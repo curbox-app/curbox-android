@@ -236,6 +236,10 @@
     <string name="desc_10_apps">10 Apps</string>
     <string name="create_grayscale_group">Create Grayscale Group</string>
     <string name="apps_to_greyscale">APPS TO GREYSCALE</string>
+    <string name="apps_to_keep_in_color">APPS THAT STAY IN COLOR</string>
+    <string name="grayscale_exclude_selected_title">Gray everywhere except selected apps</string>
+    <string name="grayscale_exclude_selected_desc">Turn every app gray, but keep the apps you pick in color. For example, keep Maps in color and make everything else gray.</string>
+    <string name="group_details_all_apps_except">All apps except %1$d</string>
     <string name="your_phone_is_designed_to_be">Your
         phone
         is

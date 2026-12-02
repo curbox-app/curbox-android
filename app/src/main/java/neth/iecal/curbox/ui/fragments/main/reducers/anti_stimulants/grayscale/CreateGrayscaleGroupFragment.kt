@@ -66,6 +66,10 @@ class CreateGrayscaleGroupFragment : Fragment() {
         val groupId = requireActivity().intent.getStringExtra("group_id") ?: arguments?.getString("group_id")
         val prefillPackage = requireActivity().intent.getStringExtra("prefill_package")
 
+        binding.switchExcludeSelectedApps.setOnCheckedChangeListener { _, isChecked ->
+            updateAppsLabel(isChecked)
+        }
+
         if (groupId == null && !isPrefilled && prefillPackage != null) {
             isPrefilled = true
             selectedApps = arrayListOf(prefillPackage)
@@ -92,6 +96,7 @@ class CreateGrayscaleGroupFragment : Fragment() {
                         binding.etGroupName.setText(group.groupName)
                         selectedApps = ArrayList(group.packages.toList())
                         binding.btnSelectApps.text = getString(R.string.select_apps_count, selectedApps.size)
+                        binding.switchExcludeSelectedApps.isChecked = group.excludeSelectedApps
 
                         binding.btnDeleteGroup.visibility = View.VISIBLE
                         binding.btnDeleteGroup.setOnClickListener {
@@ -125,7 +130,9 @@ class CreateGrayscaleGroupFragment : Fragment() {
                 return@setOnClickListener
             }
             
-            if (selectedApps.isEmpty()) {
+            val excludeSelectedApps = binding.switchExcludeSelectedApps.isChecked
+            // With no exceptions, "everywhere except" simply turns every app gray.
+            if (selectedApps.isEmpty() && !excludeSelectedApps) {
                 Toast.makeText(requireContext(), getString(R.string.please_select_at_least_one_app), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
@@ -138,7 +145,8 @@ class CreateGrayscaleGroupFragment : Fragment() {
                 groupId = if (isEditingRecord && targetExistingGroup != null) targetExistingGroup.groupId else UUID.randomUUID().toString(),
                 groupName = name,
                 packages = HashSet(selectedApps),
-                timeConfig = viewModel.currentTimeConfig
+                timeConfig = viewModel.currentTimeConfig,
+                excludeSelectedApps = excludeSelectedApps
             )
 
             binding.fabSaveGroup.isEnabled = false
@@ -164,6 +172,12 @@ class CreateGrayscaleGroupFragment : Fragment() {
         }
     }
     
+    private fun updateAppsLabel(excludeSelectedApps: Boolean) {
+        binding.tvAppsLabel.setText(
+            if (excludeSelectedApps) R.string.apps_to_keep_in_color else R.string.apps_to_greyscale
+        )
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null

@@ -81,34 +81,22 @@ class GrayScaleFilter : BaseBlocker() {
         val currentDay = if (calDay == Calendar.SUNDAY) 6 else calDay - 2
         val currentMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
 
-        var shouldGrayscale = false
-
-        // Don't grayscale Curbox itself to ensure usability
-            for (group in grayscaleGroups) {
-                if (!group.isActive) continue
-
-                if (group.packages.contains(currentPackageName)) {
-                    val config = group.timeConfig
-                    val intervals = if (config.isEveryday) {
-                        config.everydayIntervals
-                    } else {
-                        config.dailyIntervals[currentDay]
-                    }
-
-                    if (intervals == null || intervals.isEmpty()) {
-                        shouldGrayscale = true
-                        break
-                    } else {
-                        val isInInterval = intervals.any { isWithinInterval(currentMinutes, it) }
-                        if (isInInterval) {
-                            shouldGrayscale = true
-                            break
-                        }
-                    }
-                }
-            }
+        // Groups combine like app blocker groups: the app turns gray when any group asks for it.
+        // An exception in an "everywhere except" group only stops that group, so an app another
+        // group lists by name, or that another "everywhere except" group does not except, stays gray.
+        val shouldGrayscale = grayscaleGroups.any { group ->
+            group.isActive &&
+                group.packages.contains(currentPackageName) != group.excludeSelectedApps &&
+                isScheduledNow(group, currentDay, currentMinutes)
+        }
 
         setGrayscale(shouldGrayscale)
+    }
+
+    private fun isScheduledNow(group: GrayscaleGroup, currentDay: Int, currentMinutes: Int): Boolean {
+        val config = group.timeConfig
+        val intervals = if (config.isEveryday) config.everydayIntervals else config.dailyIntervals[currentDay]
+        return intervals.isNullOrEmpty() || intervals.any { isWithinInterval(currentMinutes, it) }
     }
 
     /** Writes only when the state differs, so app switches don't keep rewriting the setting. */

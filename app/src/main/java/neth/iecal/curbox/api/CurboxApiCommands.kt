@@ -436,7 +436,8 @@ object CurboxApiCommands {
                     "id" to g.groupId,
                     "name" to g.groupName,
                     "isActive" to g.isActive,
-                    "apps" to g.packages.size
+                    "apps" to g.packages.size,
+                    "excludeSelectedApps" to g.excludeSelectedApps
                 )
             }
 

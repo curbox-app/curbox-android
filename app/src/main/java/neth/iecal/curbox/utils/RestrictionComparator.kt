@@ -157,10 +157,20 @@ object RestrictionComparator {
         return old.filter { it.isActive }.all { o ->
             val n = new.find { it.groupId == o.groupId } ?: return@all false
             n.isActive &&
-                n.packages.containsAll(o.packages) &&
+                grayscaleAppCoverageSameOrWider(o, n) &&
                 grayscaleTimeCoverageSameOrWider(o.timeConfig, n.timeConfig)
         }
     }
+
+    // In "everywhere except" mode the packages are the apps that stay in color.
+    private fun grayscaleAppCoverageSameOrWider(old: GrayscaleGroup, new: GrayscaleGroup): Boolean =
+        when {
+            !old.excludeSelectedApps && !new.excludeSelectedApps -> new.packages.containsAll(old.packages)
+            old.excludeSelectedApps && new.excludeSelectedApps -> old.packages.containsAll(new.packages)
+            !old.excludeSelectedApps -> old.packages.none { it in new.packages }
+            // A list of apps can never cover every app on the phone.
+            else -> false
+        }
 
     private fun grayscaleTimeCoverageSameOrWider(old: AppTimeConfig, new: AppTimeConfig): Boolean {
         fun intervalsFor(config: AppTimeConfig, day: Int): List<TimeInterval> {
