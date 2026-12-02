@@ -444,6 +444,15 @@
                     android:minHeight="56dp"
                     android:text="@string/website_usage_tracking" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_clear_usage_history"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/clear_usage_history"
+                    app:cornerRadius="16dp" />
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

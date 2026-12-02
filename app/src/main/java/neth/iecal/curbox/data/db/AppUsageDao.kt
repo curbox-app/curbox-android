@@ -34,4 +34,7 @@ interface AppUsageDao {
 
     @Query("DELETE FROM app_usage_stats WHERE date IN (:dates)")
     suspend fun deleteByDates(dates: List<String>)
+
+    @Query("DELETE FROM app_usage_stats WHERE date != :date")
+    suspend fun deleteAllExceptDate(date: String)
 }

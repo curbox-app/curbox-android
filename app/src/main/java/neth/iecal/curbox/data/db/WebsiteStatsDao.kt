@@ -84,4 +84,7 @@ interface WebsiteStatsDao {
 
     @Query("DELETE FROM website_stats WHERE date IN (:dates)")
     suspend fun deleteByDates(dates: List<String>)
+
+    @Query("DELETE FROM website_stats WHERE date != :date")
+    suspend fun deleteAllExceptDate(date: String)
 }

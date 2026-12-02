@@ -22,11 +22,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.databinding.FragmentInfoBinding
 import neth.iecal.curbox.ui.fragments.BackupViewModel
 import neth.iecal.curbox.utils.CrashLogPreview
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.LanguageUtils
+import neth.iecal.curbox.utils.TimeTools
+import java.time.LocalDate
 
 class InfoFragment : Fragment() {
 
@@ -96,6 +99,7 @@ class InfoFragment : Fragment() {
                 dataStore.updateWebsiteUsageTrackingEnabled(checked)
             }
         }
+        binding.btnClearUsageHistory.setOnClickListener { showClearUsageHistoryDialog() }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 dataStore.settings.collect { settings ->
@@ -104,6 +108,41 @@ class InfoFragment : Fragment() {
                     binding.switchWebsiteUsageTracking.isChecked = settings.isWebsiteUsageTrackingEnabled
                     renderingTrackingSettings = false
                 }
+            }
+        }
+    }
+
+    private fun showClearUsageHistoryDialog() {
+        val choices = arrayOf(
+            getString(R.string.clear_app_usage_history),
+            getString(R.string.clear_website_usage_history)
+        )
+        val selected = booleanArrayOf(true, true)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.clear_usage_history)
+            .setMultiChoiceItems(choices, selected) { _, which, checked -> selected[which] = checked }
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.clear) { _, _ ->
+                clearUsageHistory(clearApps = selected[0], clearWebsites = selected[1])
+            }
+            .show()
+    }
+
+    // Today's rows stay because usage limits are measured from them.
+    private fun clearUsageHistory(clearApps: Boolean, clearWebsites: Boolean) {
+        if (!clearApps && !clearWebsites) return
+        val context = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val cleared = withContext(Dispatchers.IO) {
+                runCatching {
+                    val db = AppDatabase.getInstance(context)
+                    val today = TimeTools.dayKey(LocalDate.now())
+                    if (clearApps) db.appUsageDao().deleteAllExceptDate(today)
+                    if (clearWebsites) db.websiteStatsDao().deleteAllExceptDate(today)
+                }.isSuccess
+            }
+            if (cleared) {
+                Toast.makeText(context, R.string.usage_history_cleared, Toast.LENGTH_LONG).show()
             }
         }
     }

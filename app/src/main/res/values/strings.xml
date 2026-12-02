@@ -906,6 +906,10 @@
     <string name="usage_tracking_settings_description">Choose which usage data the accessibility service saves on this device.</string>
     <string name="app_usage_tracking">App Usage Tracking</string>
     <string name="website_usage_tracking">Website Usage Tracking</string>
+    <string name="clear_usage_history">Clear usage history</string>
+    <string name="clear_app_usage_history">App usage</string>
+    <string name="clear_website_usage_history">Website usage</string>
+    <string name="usage_history_cleared">Usage history cleared. Today\'s usage was kept so your time limits keep working.</string>
     <string name="usage_tracking_disabled_warning">Warning: Usage Based blocking options will not work for a tracking type while it is turned off.</string>
 
     <!-- Units -->
