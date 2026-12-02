@@ -59,6 +59,8 @@ class GrayScaleFilter : BaseBlocker() {
 
     private fun applyForPackage(currentPackageName: String, force: Boolean = false) {
         if (destroyed) return
+        // Without an active group grayscale is the user's own setting, so leave it alone.
+        if (grayscaleGroups.none { it.isActive }) return
         
         // Skip check if it's the same package or system UI or keyboard
         // We don't skip Curbox here because we want to disable grayscale when user is in the app
@@ -69,7 +71,7 @@ class GrayScaleFilter : BaseBlocker() {
         lastPackageName = currentPackageName
 
         if (currentPackageName == service.packageName) {
-            grayscaleControl.disableGrayscale(service)
+            setGrayscale(false)
             return
         }
 
@@ -106,11 +108,17 @@ class GrayScaleFilter : BaseBlocker() {
                 }
             }
 
-        if (shouldGrayscale) {
-            Log.d("GrayScaleFilter", "Enabling monochrome for $currentPackageName")
+        setGrayscale(shouldGrayscale)
+    }
+
+    /** Writes only when the state differs, so app switches don't keep rewriting the setting. */
+    private fun setGrayscale(enable: Boolean) {
+        if (grayscaleControl.isGrayscaleEnabled(service) == enable) return
+        if (enable) {
+            Log.d("GrayScaleFilter", "Enabling monochrome for $lastPackageName")
             grayscaleControl.enableGrayscale(service)
         } else {
-            Log.d("GrayScaleFilter", "Disabling monochrome for $currentPackageName")
+            Log.d("GrayScaleFilter", "Disabling monochrome for $lastPackageName")
             grayscaleControl.disableGrayscale(service)
         }
     }
@@ -138,11 +146,25 @@ class GrayScaleFilter : BaseBlocker() {
         settingsJob?.cancel()
         settingsJob = CoroutineScope(Dispatchers.IO).launch {
             service.dataStoreManager.settings.collectLatest { settings ->
+                val hadActiveGroup = grayscaleGroups.any { it.isActive }
                 grayscaleGroups = settings.grayscaleGroups
                 Log.d("GrayScaleFilter", "Grayscale Groups loaded: $grayscaleGroups")
-                
-                handler.post { recheckCurrentPackage() }
+
+                if (hadActiveGroup && grayscaleGroups.none { it.isActive }) {
+                    // The last active group was removed or paused: undo the grayscale it applied.
+                    handler.post { if (!destroyed) clearGrayscale() }
+                } else {
+                    handler.post { recheckCurrentPackage() }
+                }
             }
+        }
+    }
+
+    private fun clearGrayscale() {
+        try {
+            setGrayscale(false)
+        } catch (error: Exception) {
+            CrashLogger(service).logNonFatalError(error)
         }
     }
 
