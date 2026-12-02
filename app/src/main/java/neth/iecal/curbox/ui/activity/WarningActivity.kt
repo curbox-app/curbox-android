@@ -13,9 +13,9 @@ import android.os.VibratorManager
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -39,7 +39,7 @@ import neth.iecal.curbox.blockers.ReelBlocker
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.models.ExternalUnlockCondition
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
-import neth.iecal.curbox.databinding.DialogWarningOverlayBinding
+import neth.iecal.curbox.databinding.ActivityWarningBinding
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.FocusGoalProgress
 import java.util.Calendar
@@ -133,7 +133,6 @@ class WarningActivity : AppCompatActivity() {
     }
 
     private var proceedTimer: CountDownTimer? = null
-    private var dialog: AlertDialog? = null
 
     private var vibrator: Vibrator? = null
 
@@ -150,7 +149,7 @@ class WarningActivity : AppCompatActivity() {
     private var isFocusGoalVerified = true
     private var isPrimaryUnlockActionReady = false
 
-    private lateinit var binding: DialogWarningOverlayBinding
+    private lateinit var binding: ActivityWarningBinding
     private val barcodeLauncher = registerForActivityResult(
         ScanContract()
     ) { result ->
@@ -229,7 +228,7 @@ class WarningActivity : AppCompatActivity() {
             triggerRandomizedVibration(maxOf(3000L, (warningScreenConfig.proceedDelayInSecs / 2) * 1000L))
         }
 
-        binding = DialogWarningOverlayBinding.inflate(layoutInflater)
+        binding = ActivityWarningBinding.inflate(layoutInflater)
         isFocusGoalRequired = warningScreenConfig.isFocusGoalRequirementEnabled
         isFocusGoalVerified = !isFocusGoalRequired
         if (isFocusGoalRequired &&
@@ -241,7 +240,7 @@ class WarningActivity : AppCompatActivity() {
         val isHomePressRequested = intent.getBooleanExtra("is_press_home", false)
         binding.minsPicker.setValue(3)
         binding.minsPicker.minValue = 2
-        val isDialogCancelable =
+        val isScreenCancelable =
             mode != Constants.WARNING_SCREEN_MODE_APP_BLOCKER || isHomePressRequested
 
         if (warningScreenConfig.isProceedDisabled || isProceedLimitExceeded) {
@@ -366,14 +365,14 @@ class WarningActivity : AppCompatActivity() {
                 }.start()
         }
 
-        dialog = MaterialAlertDialogBuilder(this)
-            .setView(binding.root)
-            .setCancelable(isDialogCancelable)
-            .setOnCancelListener {
+        setContentView(binding.root)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (!isScreenCancelable) return
                 resetUnlockStreak()
                 finishAffinity()
             }
-            .show()
+        })
 
         val warningMessage = warningScreenConfig.message.randomOrNull()
         binding.warningMsg.text = warningMessage
@@ -399,7 +398,6 @@ class WarningActivity : AppCompatActivity() {
                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 startActivity(intent)
             }
-            dialog?.dismiss()
             finishAffinity()
         }
 
@@ -595,7 +593,6 @@ class WarningActivity : AppCompatActivity() {
                 CrashLogger(applicationContext).logNonFatalError(e)
             }
             sendWarningScreenVisibility(false)
-            dialog?.dismiss()
             finish()
         }
 
@@ -605,7 +602,7 @@ class WarningActivity : AppCompatActivity() {
                 val isRepeated = config.isAutoOfferEnabled &&
                     unlockStreak() >= UrgeSurfConfig.AUTO_OFFER_UNLOCK_COUNT
                 if (!config.isButtonEnabled && !isRepeated) return@launch
-                TransitionManager.beginDelayedTransition(binding.root as ViewGroup)
+                TransitionManager.beginDelayedTransition(binding.content)
                 binding.urgeSurfOffer.visibility = if (isRepeated) View.VISIBLE else View.GONE
                 binding.btnStruggling.visibility = View.VISIBLE
             } catch (e: CancellationException) {
@@ -879,7 +876,6 @@ class WarningActivity : AppCompatActivity() {
         proceedTimer?.cancel()
         mathRetryTimer?.cancel()
         vibrator?.cancel()
-        dialog?.dismiss()
     }
 
     private fun sendRefreshRequest(
@@ -913,7 +909,6 @@ class WarningActivity : AppCompatActivity() {
 
     private fun closeWarningScreen() {
         sendWarningScreenVisibility(false)
-        dialog?.dismiss()
         finishAffinity()
     }
 
