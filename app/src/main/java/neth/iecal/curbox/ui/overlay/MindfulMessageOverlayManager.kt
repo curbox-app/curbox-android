@@ -7,7 +7,6 @@ import android.graphics.PixelFormat
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.TextView
 import kotlinx.coroutines.*
@@ -71,10 +70,6 @@ class MindfulMessageOverlayManager(private val context: Context) {
             setPadding(32, 32, 32, 32)
         }
 
-        val dm = context.resources.displayMetrics
-        val screenWidth = dm.widthPixels
-        val screenHeight = dm.heightPixels
-
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -85,30 +80,45 @@ class MindfulMessageOverlayManager(private val context: Context) {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = (screenWidth * config.positionX).toInt()
-            y = (screenHeight * config.positionY).toInt()
         }
+        positionOverlay(params, config, 0, 0)
         layoutParams = params
 
         windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         windowManager?.addView(overlayView, params)
         isOverlayVisible = true
 
-        overlayView?.viewTreeObserver?.addOnGlobalLayoutListener(object :
-            ViewTreeObserver.OnGlobalLayoutListener {
-            override fun onGlobalLayout() {
-                overlayView?.viewTreeObserver?.removeOnGlobalLayoutListener(this)
-                val vw = overlayView?.width ?: 0
-                val vh = overlayView?.height ?: 0
-                params.x = ((screenWidth * config.positionX) - vw / 2f)
-                    .toInt().coerceIn(0, (screenWidth - vw).coerceAtLeast(0))
-                params.y = ((screenHeight * config.positionY) - vh / 2f)
-                    .toInt().coerceIn(0, (screenHeight - vh).coerceAtLeast(0))
+        // Kept for the overlay's lifetime: a rotation or a longer message relays it out,
+        // and the saved position is relative to the current screen size.
+        val view = overlayView
+        view?.viewTreeObserver?.addOnGlobalLayoutListener {
+            if (overlayView !== view) return@addOnGlobalLayoutListener
+            if (positionOverlay(params, config, view.width, view.height)) {
                 try {
-                    windowManager?.updateViewLayout(overlayView, params)
+                    windowManager?.updateViewLayout(view, params)
                 } catch (_: Exception) {}
             }
-        })
+        }
+    }
+
+    /** Centers the overlay on the saved point. Returns true when the position changed. */
+    private fun positionOverlay(
+        params: WindowManager.LayoutParams,
+        config: MindfulMessageConfig,
+        viewWidth: Int,
+        viewHeight: Int
+    ): Boolean {
+        val dm = context.resources.displayMetrics
+        val screenWidth = dm.widthPixels
+        val screenHeight = dm.heightPixels
+        val x = ((screenWidth * config.positionX) - viewWidth / 2f)
+            .toInt().coerceIn(0, (screenWidth - viewWidth).coerceAtLeast(0))
+        val y = ((screenHeight * config.positionY) - viewHeight / 2f)
+            .toInt().coerceIn(0, (screenHeight - viewHeight).coerceAtLeast(0))
+        if (params.x == x && params.y == y) return false
+        params.x = x
+        params.y = y
+        return true
     }
 
     private fun startTicker(
