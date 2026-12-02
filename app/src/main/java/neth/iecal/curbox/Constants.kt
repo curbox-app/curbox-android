@@ -10,6 +10,7 @@ class Constants {
         const val WARNING_SCREEN_MODE_VIEW_BLOCKER = 1
         const val WARNING_SCREEN_MODE_APP_BLOCKER = 2
         const val WARNING_SCREEN_MODE_KEYWORD_BLOCKER = 3
+        const val WARNING_SCREEN_MODE_FOCUS_MODE = 4
 
     }
 }

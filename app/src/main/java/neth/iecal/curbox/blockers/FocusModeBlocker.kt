@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Handler
+import android.os.Looper
 import androidx.core.content.ContextCompat
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
@@ -18,11 +20,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.google.gson.Gson
 import kotlinx.coroutines.withContext
+import neth.iecal.curbox.Constants
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.db.FocusStatsEntity
+import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.FocusBlockMode
 import neth.iecal.curbox.data.models.ManualFocusGroup
 import neth.iecal.curbox.data.models.PomodoroPhase
@@ -30,6 +35,7 @@ import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.hardcoded.URL_BAR_ID_LIST
 import neth.iecal.curbox.services.AppBlockerService
 import neth.iecal.curbox.services.BaseBlockingService
+import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.AppSuspendHelper
 import neth.iecal.curbox.utils.FocusModeSoundPlayer
 import neth.iecal.curbox.utils.TimerNotification
@@ -47,6 +53,7 @@ class FocusModeBlocker : BaseBlocker() {
         private const val TIMER_NOTIFICATION_ID = 1002
         const val INTENT_ACTION_REFRESH_FOCUS_MODE = "neth.iecal.curbox.refresh.focus_mode"
         const val INTENT_ACTION_UNSUSPEND_ALL = "neth.iecal.curbox.unsuspend_all_apps"
+        private val FOCUS_WARNING_CONFIG = AppBlockerWarningScreenConfig(message = emptyList(), isProceedDisabled = true)
     }
 
     @Volatile private var focusModeData: ManualFocusModeData? = null
@@ -61,6 +68,7 @@ class FocusModeBlocker : BaseBlocker() {
     private var focusKeywordsPatterns = Pair(emptyList<Regex>(), emptyList<String>())
     private val blockerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val statsMutex = Mutex()
+    private val warningHandler = Handler(Looper.getMainLooper())
 
     @Volatile private var essentialPackages: Set<String> = emptySet()
 
@@ -239,7 +247,7 @@ class FocusModeBlocker : BaseBlocker() {
                 FocusBlockMode.BLOCK_SELECTED -> {
                     if (currentFocusModeData.focusGroupData.packages.contains(packageName)) {
                         service.pressHome()
-
+                        showBlockedScreen(isPressHome = true)
                         Log.d("focus mode","home pressed $packageName")
                         return
                     }
@@ -247,8 +255,8 @@ class FocusModeBlocker : BaseBlocker() {
                 FocusBlockMode.BLOCK_ALL_EXCEPT_SELECTED -> {
                     if (!currentFocusModeData.focusGroupData.packages.contains(packageName)) {
                         service.pressHome()
+                        showBlockedScreen(isPressHome = true)
                         Log.d("focus mode","home pressed $packageName")
-
                         return
                     }
                 }
@@ -265,12 +273,30 @@ class FocusModeBlocker : BaseBlocker() {
                 if (keywordBlocker.isFocusWebsiteBlocked(packageName, focusKeywordsPatterns, currentFocusModeData.focusGroupData.blockMode)) {
                     if (now - lastBlockTime > 1500) {
                         service.pressBack()
+                        showBlockedScreen(isPressHome = false)
                         Log.d("focus mode","back pressed")
                         lastBlockTime = now
                     }
                 }
             }
         }
+    }
+
+    private fun showBlockedScreen(isPressHome: Boolean) {
+        warningHandler.removeCallbacksAndMessages(null)
+        warningHandler.postDelayed({
+            try {
+                val intent = Intent(service, WarningActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    putExtra("mode", Constants.WARNING_SCREEN_MODE_FOCUS_MODE)
+                    putExtra("is_press_home", isPressHome)
+                    putExtra("warning_config", Gson().toJson(FOCUS_WARNING_CONFIG))
+                }
+                service.startActivity(intent)
+            } catch (e: Exception) {
+                crashLogger.logNonFatalError(e)
+            }
+        }, 100)
     }
 
     fun setupReceivers() {
@@ -398,6 +424,7 @@ class FocusModeBlocker : BaseBlocker() {
     }
 
     fun onDestroy() {
+        warningHandler.removeCallbacksAndMessages(null)
         settingsJob?.cancel()
         phaseTransitionJob?.cancel()
         if (this::notificationManager.isInitialized) {
