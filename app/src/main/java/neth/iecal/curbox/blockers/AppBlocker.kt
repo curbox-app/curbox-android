@@ -74,6 +74,10 @@ class AppBlocker : BaseBlocker() {
     )
 
     private val blockedAppsList = ConcurrentHashMap<String, MutableList<AppGroupEntry>>()
+
+    // Their cooldown lasts until the user leaves the group's apps, not a real time limit.
+    @Volatile
+    private var onEachOpenGroupIds: Set<String> = emptySet()
     // Holds the warning config last shown per group, used for the cooldown intent's default duration.
     private val appBlockerWarningScrnConfgs = ConcurrentHashMap<String, AppBlockerWarningScreenConfig>()
 
@@ -250,7 +254,8 @@ class AppBlocker : BaseBlocker() {
                 Log.d("AppBlocker", "Settings updated, groups count: ${settings.blockedAppGroups.size}")
 
                 val newBlockedAppsList = ConcurrentHashMap<String, MutableList<AppGroupEntry>>()
-                settings.blockedAppGroups.upgradeLegacyAppGroupConfigs().forEach { group ->
+                val groups = settings.blockedAppGroups.upgradeLegacyAppGroupConfigs()
+                groups.forEach { group ->
                     if (!group.isActive) return@forEach
 
                     try {
@@ -269,6 +274,11 @@ class AppBlocker : BaseBlocker() {
                         Log.e("AppBlocker", "Error loading group ${group.name}", e)
                     }
                 }
+
+                onEachOpenGroupIds = groups
+                    .filter { it.warningScreenConfig.isOnOpenConfig }
+                    .map { it.id }
+                    .toSet()
 
                 // Atomic-like update of the maps
                 blockedAppsList.clear()
@@ -370,7 +380,9 @@ class AppBlocker : BaseBlocker() {
 
     private fun showNextCooldownNotification() {
         val now = System.currentTimeMillis()
-        val next = cooldownGroupsList.filterValues { it > now }.minByOrNull { it.value }
+        val next = cooldownGroupsList
+            .filter { (groupId, endTime) -> endTime > now && groupId !in onEachOpenGroupIds }
+            .minByOrNull { it.value }
         if (next == null) {
             notificationManager.stopTimer()
             return
