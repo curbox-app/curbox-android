@@ -82,18 +82,24 @@ class AntiUninstallBlocker : BaseBlocker() {
             return
         }
 
-        val appNameMatch = service.rootInActiveWindow.findAccessibilityNodeInfosByText(service.getString(R.string.app_name))
-        if(appNameMatch!=null){
-            //Device admin check
-            val admMatch = service.rootInActiveWindow.findAccessibilityNodeInfosByText("device admin app")
-            if(!admMatch.isNullOrEmpty()) bounce()
-        }
+        // The active window can be gone while Settings is switching screens.
+        service.rootInActiveWindow?.let { root ->
+            try {
+                //Device admin check
+                if (root.hasText(service.getString(R.string.app_name)) &&
+                    root.hasText("device admin app")
+                ) {
+                    bounce()
+                }
 
-        //Accessibility Service Block
-        val matches = service.rootInActiveWindow.findAccessibilityNodeInfosByText(shortcutTitle)
-        if(!matches.isNullOrEmpty()){
-            bounce()
-            return
+                //Accessibility Service Block
+                if (root.hasText(shortcutTitle)) {
+                    bounce()
+                    return
+                }
+            } finally {
+                NodeFinder.recycle(root)
+            }
         }
 
 
@@ -121,6 +127,12 @@ class AntiUninstallBlocker : BaseBlocker() {
     private fun bounce() {
         service.pressBack()
         service.pressHome()
+    }
+
+    private fun AccessibilityNodeInfo.hasText(text: String): Boolean {
+        val matches = findAccessibilityNodeInfosByText(text)
+        matches?.forEach { NodeFinder.recycle(it) }
+        return !matches.isNullOrEmpty()
     }
 
     /** True if the clicked node, or anything under it, is one of Curbox's accessibility services. */
