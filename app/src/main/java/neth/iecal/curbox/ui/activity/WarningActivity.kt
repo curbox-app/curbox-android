@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.widget.Toast
 import androidx.core.content.edit
+import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.color.MaterialColors
 import neth.iecal.curbox.anti_stimulants.MindfulMessage
@@ -374,7 +375,9 @@ class WarningActivity : AppCompatActivity() {
             }
             .show()
 
-        binding.warningMsg.text = warningScreenConfig.message.random()
+        val warningMessage = warningScreenConfig.message.randomOrNull()
+        binding.warningMsg.text = warningMessage
+        binding.warningMsg.isVisible = warningMessage != null
 
         setupUrgeSurf(mode)
 

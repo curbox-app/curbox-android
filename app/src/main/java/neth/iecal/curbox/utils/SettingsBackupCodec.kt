@@ -135,7 +135,6 @@ object SettingsBackupCodec {
             require(daily.size == 7 && daily.all { it in 0..Long.MAX_VALUE / 60_000L })
         }
         fun warning(config: AppBlockerWarningScreenConfig) {
-            require(config.message.isNotEmpty())
             require(config.timeInterval > 0 && config.proceedDelayInSecs >= 0)
             require(config.allowedProceeds >= 0 && config.proceedsTimeWindowMn in 1..Long.MAX_VALUE / 60_000L)
             require(config.qrKeys.values.all { it == -1L || it > 0L })

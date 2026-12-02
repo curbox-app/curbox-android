@@ -14,6 +14,7 @@ import com.google.android.material.textfield.TextInputLayout
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.ManualFocusGroup
+import neth.iecal.curbox.data.models.WarningMessageText
 import neth.iecal.curbox.databinding.FragmentWarningConfigBinding
 
 internal class WarningConfigFormController(
@@ -144,7 +145,7 @@ internal class WarningConfigFormController(
         )
         updateProceedWindowInput(initialInputValue)
 
-        binding.warningMsgEdit.setText(config.message.joinToString(", "))
+        binding.warningMsgEdit.setText(WarningMessageText.format(config.message))
         binding.switchVibrateBrightness.isChecked = config.vibrateAndIncBrightness
     }
 
@@ -277,10 +278,7 @@ internal class WarningConfigFormController(
             selectedSecondaryIndex(selectedChallengeIndex())
         )
         return AppBlockerWarningScreenConfig(
-            message = binding.warningMsgEdit.text.toString()
-                .split(",")
-                .map { it.trim() }
-                .filter { it.isNotEmpty() },
+            message = WarningMessageText.parse(binding.warningMsgEdit.text.toString()),
 
             timeInterval = numericInputValue(binding.fixedTimeInput) * 60_000L,
             isDynamicIntervalSettingAllowed = flags.isDynamicIntervalSettingAllowed,
