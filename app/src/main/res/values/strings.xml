@@ -895,6 +895,7 @@
     <string name="select_apps_auto_select">Auto Select %1$s</string>
     <string name="select_apps_category_fallback">Category %1$d</string>
     <string name="select_apps_add_custom_menu">Add a custom android package</string>
+    <string name="select_apps_show_all">Show all apps</string>
     <string name="select_apps_import_from_group">── Import from Group ──</string>
     <string name="select_apps_custom_hint">com.real.android.app</string>
     <string name="select_apps_add_custom_title">Add a custom package</string>
