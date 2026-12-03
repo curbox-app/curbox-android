@@ -149,6 +149,9 @@ class WarningActivity : AppCompatActivity() {
     private var isFocusGoalRequired = false
     private var isFocusGoalVerified = true
     private var isPrimaryUnlockActionReady = false
+    private var isConfirmOnly = false
+    private var isUnlockMethodLost = false
+    private var lostUnlockMethodTimer: CountDownTimer? = null
 
     private lateinit var binding: DialogWarningOverlayBinding
     private val barcodeLauncher = registerForActivityResult(
@@ -168,7 +171,7 @@ class WarningActivity : AppCompatActivity() {
                 setPrimaryUnlockActionReady(true)
                 binding.btnProceed.setText(R.string.proceed)
                 
-                if (scannedValidDuration == -1L && !warningScreenConfig.isOnOpenConfig) {
+                if (scannedValidDuration == -1L && canPickUnlockTime(warningScreenConfig)) {
                     binding.minsPicker.visibility = View.VISIBLE
                 } else {
                     binding.minsPicker.visibility = View.GONE
@@ -185,6 +188,7 @@ class WarningActivity : AppCompatActivity() {
         sendWarningScreenVisibility(true)
 
         val mode = intent.getIntExtra("mode", 0)
+        isConfirmOnly = intent.getBooleanExtra(EXTRA_CONFIRM_ONLY, false)
 
         val warningScreenConfig = Gson().fromJson<AppBlockerWarningScreenConfig>(
             intent.getStringExtra("warning_config"),
@@ -230,10 +234,12 @@ class WarningActivity : AppCompatActivity() {
         }
 
         binding = DialogWarningOverlayBinding.inflate(layoutInflater)
+        // "Never unlock" protects the blocked content, not the switch that turns the blocker off.
+        val isProceedDisabled = warningScreenConfig.isProceedDisabled && !isConfirmOnly
         isFocusGoalRequired = warningScreenConfig.isFocusGoalRequirementEnabled
         isFocusGoalVerified = !isFocusGoalRequired
         if (isFocusGoalRequired &&
-            !warningScreenConfig.isProceedDisabled &&
+            !isProceedDisabled &&
             !isProceedLimitExceeded
         ) {
             setupFocusGoalRequirement(warningScreenConfig)
@@ -242,9 +248,9 @@ class WarningActivity : AppCompatActivity() {
         binding.minsPicker.setValue(3)
         binding.minsPicker.minValue = 2
         val isDialogCancelable =
-            mode != Constants.WARNING_SCREEN_MODE_APP_BLOCKER || isHomePressRequested
+            mode != Constants.WARNING_SCREEN_MODE_APP_BLOCKER || isHomePressRequested || isConfirmOnly
 
-        if (warningScreenConfig.isProceedDisabled || isProceedLimitExceeded) {
+        if (isProceedDisabled || isProceedLimitExceeded) {
             binding.btnProceed.visibility = View.GONE
             binding.btnCancel.setText(R.string.okay)
             if (isProceedLimitExceeded) {
@@ -268,7 +274,7 @@ class WarningActivity : AppCompatActivity() {
 
                     override fun onFinish() {
                         binding.btnProceed.let { button ->
-                            if (!warningScreenConfig.isOnOpenConfig &&
+                            if (canPickUnlockTime(warningScreenConfig) &&
                                 !warningScreenConfig.isQrUnlockRequirementEnabled &&
                                 !warningScreenConfig.isNfcUnlockRequirementEnabled &&
                                 warningScreenConfig.isDynamicIntervalSettingAllowed
@@ -350,12 +356,15 @@ class WarningActivity : AppCompatActivity() {
                             } else if (warningScreenConfig.isQrUnlockRequirementEnabled && !isQrScanned) {
                                 button.text = getString(R.string.warning_scan_qr_code)
                                 setPrimaryUnlockActionReady(true)
+                                showLostUnlockMethodOption(warningScreenConfig)
                             } else if (warningScreenConfig.isNfcUnlockRequirementEnabled && !isNfcScanned) {
                                 button.text = getString(R.string.warning_scan_nfc_tag)
                                 setPrimaryUnlockActionReady(true)
+                                showLostUnlockMethodOption(warningScreenConfig)
                             } else if (warningScreenConfig.externalUnlockCondition != null) {
                                 button.setText(R.string.warning_external_check)
                                 setPrimaryUnlockActionReady(true)
+                                showLostUnlockMethodOption(warningScreenConfig)
                             } else {
                                 button.setText(R.string.proceed)
                                 setPrimaryUnlockActionReady(true)
@@ -371,7 +380,7 @@ class WarningActivity : AppCompatActivity() {
             .setCancelable(isDialogCancelable)
             .setOnCancelListener {
                 resetUnlockStreak()
-                finishAffinity()
+                finishWarning()
             }
             .show()
 
@@ -379,9 +388,9 @@ class WarningActivity : AppCompatActivity() {
         binding.warningMsg.text = warningMessage
         binding.warningMsg.isVisible = warningMessage != null
 
-        setupUrgeSurf(mode)
+        if (!isConfirmOnly) setupUrgeSurf(mode)
 
-        if (warningScreenConfig.isOnOpenConfig) {
+        if (!canPickUnlockTime(warningScreenConfig)) {
             binding.minsPicker.visibility = View.GONE
         } else {
             binding.minsPicker.setValue(
@@ -393,14 +402,14 @@ class WarningActivity : AppCompatActivity() {
 
         binding.btnCancel.setOnClickListener {
             resetUnlockStreak()
-            if (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER || mode == Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER || isHomePressRequested) {
+            if (!isConfirmOnly && (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER || mode == Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER || isHomePressRequested)) {
                 val intent = Intent(Intent.ACTION_MAIN)
                 intent.addCategory(Intent.CATEGORY_HOME)
                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 startActivity(intent)
             }
             dialog?.dismiss()
-            finishAffinity()
+            finishWarning()
         }
 
         binding.btnProceed.setOnClickListener {
@@ -435,7 +444,7 @@ class WarningActivity : AppCompatActivity() {
             }
 
             warningScreenConfig.externalUnlockCondition?.let { condition ->
-                if (!externalApproval) {
+                if (!externalApproval && !isUnlockMethodLost) {
                     checkExternalRequirement(condition)
                     return@setOnClickListener
                 }
@@ -463,6 +472,10 @@ class WarningActivity : AppCompatActivity() {
                 if (intentText.length < warningScreenConfig.minIntentLength.coerceAtLeast(1)) {
                     return@setOnClickListener
                 }
+            }
+
+            if (warningScreenConfig.isIntentRequirementEnabled && !isConfirmOnly) {
+                val intentText = binding.intentInputEdit.text.toString().trim()
                 val pkg = if (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER) {
                     intent.getStringExtra("launch_package") ?: targetId
                 } else {
@@ -488,6 +501,12 @@ class WarningActivity : AppCompatActivity() {
             }
 
             recordUnlock()
+
+            if (isConfirmOnly) {
+                setResult(RESULT_OK)
+                closeWarningScreen()
+                return@setOnClickListener
+            }
 
             if (mode == Constants.WARNING_SCREEN_MODE_VIEW_BLOCKER) {
                 intent.getStringExtra("result_id")
@@ -723,6 +742,57 @@ class WarningActivity : AppCompatActivity() {
         binding.mathProblem.text = challenge.currentProblem.expression
     }
 
+    private fun showLostUnlockMethodOption(config: AppBlockerWarningScreenConfig) {
+        if (!isConfirmOnly) return
+        TransitionManager.beginDelayedTransition(binding.root as ViewGroup)
+        binding.btnLostUnlockMethod.visibility = View.VISIBLE
+        binding.btnLostUnlockMethod.setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.warning_lost_unlock_method_title)
+                .setMessage(R.string.warning_lost_unlock_method_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.warning_lost_unlock_method_confirm) { _, _ ->
+                    startLostUnlockMethodWait(config)
+                }
+                .show()
+        }
+    }
+
+    private fun startLostUnlockMethodWait(config: AppBlockerWarningScreenConfig) {
+        if (lostUnlockMethodTimer != null) return
+        binding.btnLostUnlockMethod.isEnabled = false
+        lostUnlockMethodTimer = object : CountDownTimer(LOST_UNLOCK_METHOD_WAIT_MS, 1000L) {
+            override fun onTick(millisUntilFinished: Long) {
+                val seconds = (millisUntilFinished + 999L) / 1000L
+                binding.btnLostUnlockMethod.text = getString(
+                    R.string.warning_lost_unlock_method_wait,
+                    seconds / 60,
+                    seconds % 60
+                )
+            }
+
+            override fun onFinish() {
+                lostUnlockMethodTimer = null
+                skipLostUnlockMethods(config)
+            }
+        }.start()
+    }
+
+    private fun skipLostUnlockMethods(config: AppBlockerWarningScreenConfig) {
+        isUnlockMethodLost = true
+        isQrScanned = true
+        isNfcScanned = true
+        scannedValidDuration = -1L
+        stopNfcUnlockScan()
+        TransitionManager.beginDelayedTransition(binding.root as ViewGroup)
+        binding.btnLostUnlockMethod.visibility = View.GONE
+        binding.btnProceed.setText(R.string.proceed)
+        if (canPickUnlockTime(config) && config.isDynamicIntervalSettingAllowed) {
+            binding.minsPicker.visibility = View.VISIBLE
+        }
+        setPrimaryUnlockActionReady(true)
+    }
+
     private fun setPrimaryUnlockActionReady(isReady: Boolean) {
         isPrimaryUnlockActionReady = isReady
         binding.btnProceed.isEnabled = isReady &&
@@ -827,7 +897,7 @@ class WarningActivity : AppCompatActivity() {
                 binding.btnProceed.setText(R.string.proceed)
                 binding.minsPicker.visibility =
                     if (scannedValidDuration == -1L &&
-                        !warningScreenConfig.isOnOpenConfig
+                        canPickUnlockTime(warningScreenConfig)
                     ) {
                         View.VISIBLE
                     } else {
@@ -878,6 +948,7 @@ class WarningActivity : AppCompatActivity() {
         stopNfcUnlockScan()
         proceedTimer?.cancel()
         mathRetryTimer?.cancel()
+        lostUnlockMethodTimer?.cancel()
         vibrator?.cancel()
         dialog?.dismiss()
     }
@@ -914,8 +985,17 @@ class WarningActivity : AppCompatActivity() {
     private fun closeWarningScreen() {
         sendWarningScreenVisibility(false)
         dialog?.dismiss()
-        finishAffinity()
+        finishWarning()
     }
+
+    // Opened from inside Curbox to confirm turning a blocker off, so only this screen closes.
+    private fun finishWarning() {
+        if (isConfirmOnly) finish() else finishAffinity()
+    }
+
+    // Turning a blocker off has no unlock length to choose.
+    private fun canPickUnlockTime(config: AppBlockerWarningScreenConfig): Boolean =
+        !config.isOnOpenConfig && !isConfirmOnly
 
     private fun sendWarningScreenVisibility(isVisible: Boolean) {
         sendBroadcast(
@@ -968,16 +1048,18 @@ class WarningActivity : AppCompatActivity() {
         }
     }
 
-    private companion object {
-        const val KEY_MATH_RETRY_ENDS_AT_MS = "math_retry_ends_at_ms"
-        const val URGE_SURF_PREFS = "urge_surf"
-        const val KEY_UNLOCK_STREAK = "unlock_streak"
-        const val MATH_RETRY_DELAY_MS = 15_000L
-        const val MIN_ADAPTIVE_MATH_QUESTIONS = 1
-        const val MAX_ADAPTIVE_MATH_QUESTIONS = 10
-        const val MIN_ADAPTIVE_MATH_LEVEL = 1
-        const val MAX_ADAPTIVE_MATH_LEVEL = 10
-        const val MIN_FOCUS_GOAL_MINUTES = 15
-        const val MAX_FOCUS_GOAL_MINUTES = 24 * 60
+    companion object {
+        const val EXTRA_CONFIRM_ONLY = "confirm_only"
+        private const val LOST_UNLOCK_METHOD_WAIT_MS = 5 * 60_000L
+        private const val KEY_MATH_RETRY_ENDS_AT_MS = "math_retry_ends_at_ms"
+        private const val URGE_SURF_PREFS = "urge_surf"
+        private const val KEY_UNLOCK_STREAK = "unlock_streak"
+        private const val MATH_RETRY_DELAY_MS = 15_000L
+        private const val MIN_ADAPTIVE_MATH_QUESTIONS = 1
+        private const val MAX_ADAPTIVE_MATH_QUESTIONS = 10
+        private const val MIN_ADAPTIVE_MATH_LEVEL = 1
+        private const val MAX_ADAPTIVE_MATH_LEVEL = 10
+        private const val MIN_FOCUS_GOAL_MINUTES = 15
+        private const val MAX_FOCUS_GOAL_MINUTES = 24 * 60
     }
 }

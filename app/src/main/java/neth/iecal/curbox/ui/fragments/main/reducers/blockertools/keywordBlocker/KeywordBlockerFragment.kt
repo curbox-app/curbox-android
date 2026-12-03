@@ -19,10 +19,12 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import neth.iecal.curbox.Constants
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.KeywordGroup
 import neth.iecal.curbox.databinding.FragmentKeywordBlockerBinding
 import neth.iecal.curbox.ui.activity.FragmentActivity
+import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.DisableWarningGate
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.TemporaryDisableDialog
 import neth.iecal.curbox.utils.SettingsChangeDelayUtils
@@ -34,6 +36,7 @@ class KeywordBlockerFragment : Fragment() {
 
     private val viewModel: KeywordBlockerViewModel by activityViewModels()
     private val adapter = KeywordGroupAdapter()
+    private val disableWarningGate = DisableWarningGate(this)
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -168,17 +171,18 @@ class KeywordBlockerFragment : Fragment() {
             holder.switchActive.isChecked = group.isActive
             holder.switchActive.setOnCheckedChangeListener { _, isChecked ->
                 val pos = holder.adapterPosition
-                if (!isChecked && group.isActive && viewModel.temporaryDisableAvailable.value) {
+                if (!isChecked && group.isActive) {
                     holder.switchActive.setOnCheckedChangeListener(null)
                     holder.switchActive.isChecked = true
                     holder.switchActive.post {
                         if (pos in 0 until itemCount) notifyItemChanged(pos)
                     }
-                    TemporaryDisableDialog.show(
-                        this@KeywordBlockerFragment,
-                        getString(R.string.temporary_disable_title, group.name)
-                    ) { minutes ->
-                        viewModel.temporarilyDisableGroup(group.id, minutes)
+                    disableWarningGate.launch(
+                        Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER,
+                        group.id,
+                        group.warningScreenConfig
+                    ) {
+                        turnOffGroup(group)
                     }
                 } else {
                     viewModel.updateGroupActiveState(group.id, isChecked)
@@ -192,6 +196,19 @@ class KeywordBlockerFragment : Fragment() {
                 }
                 startActivity(intent)
             }
+        }
+    }
+
+    private fun turnOffGroup(group: KeywordGroup) {
+        if (viewModel.temporaryDisableAvailable.value) {
+            TemporaryDisableDialog.show(
+                this,
+                getString(R.string.temporary_disable_title, group.name)
+            ) { minutes ->
+                viewModel.temporarilyDisableGroup(group.id, minutes)
+            }
+        } else {
+            viewModel.updateGroupActiveState(group.id, false)
         }
     }
 

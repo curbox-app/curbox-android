@@ -13,10 +13,12 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import neth.iecal.curbox.Constants
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.ReelBlockerFragmentBinding
 import neth.iecal.curbox.hardcoded.ReelAppConfig
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
+import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.DisableWarningGate
 import neth.iecal.curbox.utils.SettingsChangeDelayUtils
 import neth.iecal.curbox.utils.TemporaryDisableDialog
 import neth.iecal.curbox.utils.ViewUtils
@@ -28,6 +30,7 @@ class ReelBlockerFragment : Fragment() {
     
     private val viewModel: ReelBlockerViewModel by activityViewModels()
     private var isUpdatingUi = false
+    private val disableWarningGate = DisableWarningGate(this)
 
     private val selectExcludedAppsLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -57,15 +60,16 @@ class ReelBlockerFragment : Fragment() {
         binding.switchEnableBlocker.setOnCheckedChangeListener { _, isChecked ->
             if (!isUpdatingUi) {
                 val config = viewModel.reelBlockerConfig.value
-                if (!isChecked && config.isActive && viewModel.temporaryDisableAvailable.value) {
+                if (!isChecked && config.isActive) {
                     isUpdatingUi = true
                     binding.switchEnableBlocker.isChecked = true
                     isUpdatingUi = false
-                    TemporaryDisableDialog.show(
-                        this,
-                        getString(R.string.temporary_disable_title, getString(R.string.reel_blocker_title))
-                    ) { minutes ->
-                        viewModel.temporarilyDisable(minutes)
+                    disableWarningGate.launch(
+                        Constants.WARNING_SCREEN_MODE_VIEW_BLOCKER,
+                        REEL_BLOCKER_WARNING_ID,
+                        config.warningScreenConfig
+                    ) {
+                        turnOffBlocker()
                     }
                 } else {
                     viewModel.setIsActive(isChecked)
@@ -153,6 +157,19 @@ class ReelBlockerFragment : Fragment() {
         }
     }
     
+    private fun turnOffBlocker() {
+        if (viewModel.temporaryDisableAvailable.value) {
+            TemporaryDisableDialog.show(
+                this,
+                getString(R.string.temporary_disable_title, getString(R.string.reel_blocker_title))
+            ) { minutes ->
+                viewModel.temporarilyDisable(minutes)
+            }
+        } else {
+            viewModel.setIsActive(false)
+        }
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
@@ -160,5 +177,6 @@ class ReelBlockerFragment : Fragment() {
 
     companion object {
         const val FRAGMENT_ID = "reel_blocker"
+        private const val REEL_BLOCKER_WARNING_ID = "reel_blocker"
     }
 }

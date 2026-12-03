@@ -20,11 +20,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import neth.iecal.curbox.CrashLogger
 import kotlinx.coroutines.withContext
+import neth.iecal.curbox.Constants
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.KeywordGroup
 import neth.iecal.curbox.data.models.ScheduledUsageConfig
 import neth.iecal.curbox.databinding.FragmentCreateKeywordGroupBinding
+import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.DisableWarningGate
 import neth.iecal.curbox.utils.KeywordFileCodec
 import java.io.BufferedReader
 import java.io.BufferedWriter
@@ -44,6 +46,7 @@ class CreateKeywordGroupFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: KeywordBlockerViewModel by activityViewModels()
+    private val disableWarningGate = DisableWarningGate(this)
     private var selectedKeywords = linkedSetOf<String>()
     private val keywordAdapter by lazy { KeywordAdapter() }
     private var isEditing = false
@@ -174,9 +177,20 @@ class CreateKeywordGroupFragment : Fragment() {
                     true
                 }
                 R.id.action_delete -> {
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        existingGroupId?.let { viewModel.deleteGroupAndWait(it) }
-                        requireActivity().finish()
+                    existingGroupId?.let { groupId ->
+                        val stored = viewModel.keywordBlockerConfig.value.keywordGroups
+                            .find { it.id == groupId }
+                        if (stored?.isActive == true) {
+                            disableWarningGate.launch(
+                                Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER,
+                                stored.id,
+                                stored.warningScreenConfig
+                            ) {
+                                deleteGroup(groupId)
+                            }
+                        } else {
+                            deleteGroup(groupId)
+                        }
                     }
                     true
                 }
@@ -184,6 +198,13 @@ class CreateKeywordGroupFragment : Fragment() {
             }
         }
         popup.show()
+    }
+
+    private fun deleteGroup(groupId: String) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.deleteGroupAndWait(groupId)
+            requireActivity().finish()
+        }
     }
 
     private fun importKeywordsFromFile(uri: Uri) {

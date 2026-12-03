@@ -779,6 +779,11 @@
     <string name="scanner_flashlight_on">Turn on flashlight</string>
     <string name="scanner_flashlight_off">Turn off flashlight</string>
     <string name="warning_scan_nfc_tag">Scan NFC Tag</string>
+    <string name="warning_lost_unlock_method">I lost my unlock key</string>
+    <string name="warning_lost_unlock_method_title">Lost your unlock key?</string>
+    <string name="warning_lost_unlock_method_message">Use this only if you lost your QR code, your NFC tag, or the app you unlock with. You will wait 5 minutes. Then you can turn this off without it.</string>
+    <string name="warning_lost_unlock_method_confirm">Start waiting</string>
+    <string name="warning_lost_unlock_method_wait">You can go on in %1$d:%2$02d</string>
     <string name="warning_math_progress">%1$d of %2$d solved</string>
     <string name="warning_math_answer_hint">Answer</string>
     <string name="warning_math_check_answer">Check answer</string>

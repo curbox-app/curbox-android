@@ -23,9 +23,11 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import neth.iecal.curbox.Constants
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.ui.activity.FragmentActivity
+import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.DisableWarningGate
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.TemporaryDisableDialog
 import neth.iecal.curbox.utils.scheduleConflictsWith
@@ -50,6 +52,7 @@ class AppBlockerGroupsFragment : Fragment() {
 
     private val viewModel: AppBlockerSettingViewModel by activityViewModels()
     private val adapter = AppGroupAdapter()
+    private val disableWarningGate = DisableWarningGate(this)
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -190,20 +193,18 @@ class AppBlockerGroupsFragment : Fragment() {
                     } else {
                         viewModel.updateGroupActiveState(pos, true)
                     }
-                } else if (!isChecked &&
-                    group.isActive &&
-                    viewModel.temporaryDisableAvailable.value
-                ) {
+                } else if (!isChecked && group.isActive) {
                     holder.switchActive.setOnCheckedChangeListener(null)
                     holder.switchActive.isChecked = true
                     holder.switchActive.post {
                         if (pos in 0 until itemCount) notifyItemChanged(pos)
                     }
-                    TemporaryDisableDialog.show(
-                        this@AppBlockerGroupsFragment,
-                        getString(R.string.temporary_disable_title, group.name)
-                    ) { minutes ->
-                        viewModel.temporarilyDisableGroup(group.id, minutes)
+                    disableWarningGate.launch(
+                        Constants.WARNING_SCREEN_MODE_APP_BLOCKER,
+                        group.id,
+                        group.warningScreenConfig
+                    ) {
+                        turnOffGroup(group)
                     }
                 } else {
                     viewModel.updateGroupActiveState(pos, isChecked)
@@ -213,6 +214,22 @@ class AppBlockerGroupsFragment : Fragment() {
             holder.itemView.setOnClickListener {
                 openGroup(group.id)
             }
+        }
+    }
+
+    private fun turnOffGroup(group: AppGroup) {
+        if (viewModel.temporaryDisableAvailable.value) {
+            TemporaryDisableDialog.show(
+                this,
+                getString(R.string.temporary_disable_title, group.name)
+            ) { minutes ->
+                viewModel.temporarilyDisableGroup(group.id, minutes)
+            }
+            return
+        }
+        val currentIndex = viewModel.groups.value.indexOfFirst { it.id == group.id }
+        if (currentIndex != -1) {
+            viewModel.updateGroupActiveState(currentIndex, false)
         }
     }
 

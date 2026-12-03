@@ -17,12 +17,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import neth.iecal.curbox.CrashLogger
 import kotlinx.coroutines.flow.collectLatest
+import neth.iecal.curbox.Constants
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.AppGroupConfig
 import neth.iecal.curbox.databinding.FragmentCreateAppGroupBinding
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
+import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.DisableWarningGate
 import neth.iecal.curbox.utils.scheduleConflictsWith
 import java.util.UUID
 
@@ -39,6 +41,7 @@ class CreateAppGroupFragment : Fragment() {
     private var isPrefilled = false
     private var autoAddNewApps = false
     private val viewModel: AppBlockerSettingViewModel by activityViewModels()
+    private val disableWarningGate = DisableWarningGate(this)
 
     private val selectAppsLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -91,11 +94,17 @@ class CreateAppGroupFragment : Fragment() {
 
                         binding.btnDeleteGroup.visibility = View.VISIBLE
                         binding.btnDeleteGroup.setOnClickListener {
-                            isDeleting = true
-                            viewLifecycleOwner.lifecycleScope.launch {
-                                viewModel.deleteGroup(group.id)
-                                Toast.makeText(requireContext(), getString(R.string.group_deleted), Toast.LENGTH_SHORT).show()
-                                requireActivity().finish()
+                            val stored = viewModel.groups.value.find { it.id == group.id }
+                            if (stored?.isActive == true) {
+                                disableWarningGate.launch(
+                                    Constants.WARNING_SCREEN_MODE_APP_BLOCKER,
+                                    stored.id,
+                                    stored.warningScreenConfig
+                                ) {
+                                    deleteGroup(group.id)
+                                }
+                            } else {
+                                deleteGroup(group.id)
                             }
                         }
 
@@ -259,5 +268,14 @@ class CreateAppGroupFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    private fun deleteGroup(groupId: String) {
+        isDeleting = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.deleteGroup(groupId)
+            Toast.makeText(requireContext(), getString(R.string.group_deleted), Toast.LENGTH_SHORT).show()
+            requireActivity().finish()
+        }
     }
 }

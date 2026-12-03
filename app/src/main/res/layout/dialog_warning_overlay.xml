@@ -163,6 +163,17 @@
         android:text="@string/cancel"
         android:textAllCaps="true" />
 
+    <Button
+        android:id="@+id/btn_lost_unlock_method"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="8dp"
+        android:text="@string/warning_lost_unlock_method"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/urge_surf_offer"
         style="@style/TextAppearance.Material3.BodyMedium"
