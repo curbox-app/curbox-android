@@ -52,7 +52,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:padding="16dp">
+                android:minHeight="100dp"
+                android:padding="20dp">
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="48dp"
@@ -90,8 +91,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/restrict_access_to_distracting_apps"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
+                        android:textSize="13sp" />
                 </LinearLayout>
 
                 <ImageView
@@ -106,7 +106,7 @@
             android:id="@+id/card_reels_blocker"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="32dp"
+            android:layout_marginBottom="20dp"
             app:cardBackgroundColor="?attr/colorSurfaceContainer"
             app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
@@ -116,6 +116,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="100dp"
                 android:padding="20dp">
 
                 <com.google.android.material.card.MaterialCardView
@@ -154,8 +155,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/disable_shortform_video_feeds"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
+                        android:textSize="13sp" />
                 </LinearLayout>
 
                 <ImageView
@@ -190,6 +190,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="100dp"
                 android:padding="20dp">
 
                 <com.google.android.material.card.MaterialCardView
@@ -228,8 +229,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/track_the_number_of_reels_consumed"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
+                        android:textSize="13sp" />
                 </LinearLayout>
 
                 <ImageView
@@ -254,6 +254,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="100dp"
                 android:padding="20dp">
 
                 <com.google.android.material.card.MaterialCardView
@@ -292,8 +293,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/put_in_messages_and_counters_floating"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
+                        android:textSize="13sp" />
                 </LinearLayout>
 
                 <ImageView
@@ -318,6 +318,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="100dp"
                 android:padding="20dp">
 
                 <com.google.android.material.card.MaterialCardView
@@ -356,8 +357,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/scheduled_notifications_card_desc"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
+                        android:textSize="13sp" />
                 </LinearLayout>
 
                 <ImageView
@@ -382,6 +382,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="100dp"
                 android:padding="20dp">
 
                 <com.google.android.material.card.MaterialCardView
@@ -415,6 +416,13 @@
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/auto_dnd_card_desc"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="13sp" />
+
                 </LinearLayout>
 
                 <ImageView
@@ -439,6 +447,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="100dp"
                 android:padding="20dp">
 
                 <com.google.android.material.card.MaterialCardView
@@ -477,8 +486,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/reduce_visual_stimulation"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
+                        android:textSize="13sp" />
                 </LinearLayout>
 
                 <ImageView
@@ -513,6 +521,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="100dp"
                 android:padding="20dp">
 
                 <com.google.android.material.card.MaterialCardView
@@ -545,6 +554,13 @@
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="16sp"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/ui_hider_card_desc"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="13sp" />
 
                 </LinearLayout>
 
@@ -606,6 +622,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
+                    android:minHeight="100dp"
                     android:padding="20dp">
 
                     <com.google.android.material.card.MaterialCardView
@@ -644,8 +661,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/sip_stretch_card_desc"
                             android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="13sp"
-                            android:visibility="gone" />
+                            android:textSize="13sp" />
                     </LinearLayout>
 
                     <ImageView
@@ -670,6 +686,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
+                    android:minHeight="100dp"
                     android:padding="20dp">
 
                     <com.google.android.material.card.MaterialCardView
@@ -708,8 +725,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/urge_surf_card_desc"
                             android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="13sp"
-                            android:visibility="gone" />
+                            android:textSize="13sp" />
                     </LinearLayout>
 
                     <ImageView
@@ -771,6 +787,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
+                    android:minHeight="100dp"
                     android:padding="20dp">
 
                     <com.google.android.material.card.MaterialCardView
@@ -834,6 +851,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
+                    android:minHeight="100dp"
                     android:padding="20dp">
 
                     <com.google.android.material.card.MaterialCardView
@@ -935,6 +953,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="100dp"
                 android:padding="20dp">
 
                 <com.google.android.material.card.MaterialCardView
@@ -998,6 +1017,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="100dp"
                 android:padding="20dp">
 
                 <com.google.android.material.card.MaterialCardView
@@ -1061,6 +1081,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="100dp"
                 android:padding="20dp">
 
                 <com.google.android.material.card.MaterialCardView
@@ -1124,6 +1145,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="100dp"
                 android:padding="20dp">
 
                 <com.google.android.material.card.MaterialCardView

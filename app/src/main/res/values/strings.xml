@@ -93,20 +93,21 @@
     <string name="sample_percentage_increase">+100%</string>
     <string name="blocker_tools">Focus Boundaries</string>
     <string name="app_blocker">Apps and Websites</string>
-    <string name="restrict_access_to_distracting_apps">Temporarily mute apps</string>
+    <string name="restrict_access_to_distracting_apps">Limit apps and websites</string>
     <string name="reels_blocker">Short-Form Video</string>
-    <string name="disable_shortform_video_feeds">Hide short-form videos to help maintain your attention span.</string>
+    <string name="disable_shortform_video_feeds">Hide reels and shorts</string>
     <string name="auto_dnd">Auto DND</string>
+    <string name="auto_dnd_card_desc">Silence your phone at set times</string>
     <string name="autodnd_help_popup">Automatically silence notifications during your focus sessions.</string>
     <string name="blocked_keywords">Keywords And Websites</string>
     <string name="filter_specific_words_across_apps">Keep your digital space peaceful by filtering out specific topics.</string>
     <string name="stimulation_reducers">Mindful Nudges</string>
     <string name="on_screen_reminder">Gentle Prompts</string>
-    <string name="put_in_messages_and_counters_floating">Subtle on-screen cues to help you stay anchored in the present.</string>
+    <string name="put_in_messages_and_counters_floating">Show gentle reminders on screen</string>
     <string name="reel_counter">Short-Form Video Counter</string>
-    <string name="track_the_number_of_reels_consumed">Track and analyze the number of short-form content consumed</string>
+    <string name="track_the_number_of_reels_consumed">Count the short videos you watch</string>
     <string name="grayscale_filter">Grayscale Filter</string>
-    <string name="reduce_visual_stimulation">Reduce visual stimulation</string>
+    <string name="reduce_visual_stimulation">Make your screen black and white</string>
     <string name="hello_this_is_nethical_the_creator">Hey, I\'m Nethical, the person behind Curbox. I\'m 18, fresh out of high school, and a little obsessed with tech, art, and building cool things from scratch. A while back I went looking for a free app blocker that actually did what I wanted. Nothing came close, so I built my own. Curbox is that app, and I\'ve been pouring into it almost every day for over two years now. So happy you\'re here. I hope it helps you take your time back.</string>
     <string name="join_the_focus_pack">Join the Focus Pack</string>
     <string name="dont_fix_your_screen_time_alone">Don\'t fix your screen time alone. Join our Discord of like-minded people holding each other accountable and sharing focus strategies to improve themselves.</string>
@@ -441,7 +442,7 @@
     <string name="label_limit_unlock_frequency">Limit unlock frequency</string>
     <string name="label_vibrate_brightness">Vibrate \u0026 max brightness on warning</string>
     <string name="label_reducer_analytics">Reducer Analytics</string>
-    <string name="label_logged_intents_desc">Review your past unlock reasons.</string>
+    <string name="label_logged_intents_desc">Review your past unlock reasons</string>
     <string name="label_app_pause">App Pause</string>
     <string name="label_rather_spend_time">I would rather spend this time ...</string>
     <string name="label_recommended">Recommended</string>
@@ -497,6 +498,7 @@
     <!-- UIHider -->
     <string name="delete">Delete</string>
     <string name="ui_hider_title">UI Hider (scripts)</string>
+    <string name="ui_hider_card_desc">Hide distracting parts of any app</string>
     <string name="ui_hider_desc">Write small scripts to analyze an app\'s UI and draw overlays, press back, or press home. Advanced; for users comfortable with simple scripting and android development. \nWe highly recommend you to join our discord to discover and request more scripts.</string>
     <string name="enable_ui_hider">Enable UI Hider</string>
     <string name="ui_hider_enable_subtitle">Run your scripts on supported apps</string>
@@ -989,7 +991,7 @@
     <string name="warning_external_denied">The requirement was not approved. You can try again.</string>
     <!-- Advanced analytics -->
     <string name="advanced_analytics">Advanced analytics</string>
-    <string name="advanced_analytics_desc">See where your time goes, hour by hour.</string>
+    <string name="advanced_analytics_desc">See where your time goes, hour by hour</string>
     <string name="analytics_range_7">7 days</string>
     <string name="analytics_range_14">14 days</string>
     <string name="analytics_range_30">30 days</string>
@@ -1100,7 +1102,7 @@
 
     <!-- Sip &amp; Stretch -->
     <string name="sip_stretch">Sip &amp; Stretch</string>
-    <string name="sip_stretch_card_desc">Take a short break to drink water and move after long use.</string>
+    <string name="sip_stretch_card_desc">Take breaks to drink water and stretch</string>
     <string name="enable_sip_stretch">Enable Sip &amp; Stretch</string>
     <string name="sip_stretch_intro">When you spend too long in the apps you pick, your phone takes a short break. All apps are blocked until the break ends, so you can drink water, stand up, and stretch.</string>
     <string name="sip_stretch_rest_note">Time away from these apps counts as rest. If you stay away as long as one break, the timer starts over.</string>
@@ -1122,7 +1124,7 @@
         <item>Shake out your hands and wrists.</item>
     </string-array>
     <string name="urge_surf">Urge Surfing</string>
-    <string name="urge_surf_card_desc">Ride out a strong craving instead of fighting it.</string>
+    <string name="urge_surf_card_desc">Ride out a strong craving</string>
     <string name="urge_surf_intro">A craving is like a wave. It rises, peaks, and fades, usually within a few minutes. Urge surfing helps you wait it out. You rate the craving, think about it for a moment, then play a calm puzzle or move your body for 3 minutes. Then you rate it again and see how much it dropped.</string>
     <string name="urge_surf_enable_button">Show \"I\'m struggling\" on block screens</string>
     <string name="urge_surf_enable_auto_offer">Offer help after 3 unlocks in a row</string>
@@ -1181,7 +1183,7 @@
     </plurals>
     <string name="urge_surf_go_home">Go to home screen</string>
     <string name="scheduled_notifications">Scheduled Notifications</string>
-    <string name="scheduled_notifications_card_desc">Get your notifications together at set times, not all day long.</string>
+    <string name="scheduled_notifications_card_desc">Get notifications at set times</string>
     <string name="enable_scheduled_notifications">Enable Scheduled Notifications</string>
     <string name="scheduled_notifications_intro">Notifications pull you back to your phone all day. With this on, Curbox holds them when they come in and gives them back together at the times you pick. For example, at 9 in the morning, 1 in the afternoon, and 6 in the evening.</string>
     <string name="scheduled_notifications_delivery_times">DELIVERY TIMES</string>
