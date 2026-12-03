@@ -485,6 +485,9 @@
     <string name="import_keywords">Import Keywords</string>
     <string name="export_keywords">Export Keywords</string>
     <string name="download_keyword_list">Download a keyword list</string>
+    <string name="keyword_action_import">Import</string>
+    <string name="keyword_action_export">Export</string>
+    <string name="keyword_action_get_lists">Get lists</string>
     <string name="delete_group">Delete Group</string>
     <string name="self_awareness">Self awareness</string>
     <string name="reducer_logs">Reducer logs</string>
@@ -729,7 +732,7 @@
     <string name="add_websites_and_keywords">Add websites and keywords</string>
     <string name="websites_and_keywords_count">Websites and keywords (%1$d)</string>
     <string name="websites_and_keywords_title">Websites and keywords</string>
-    <string name="websites_and_keywords_hint">Add a website like youtube.com. Time spent there counts toward this group\'s limit, together with its apps.</string>
+    <string name="websites_and_keywords_hint">Add a website like youtube.com. Time spent there counts toward this group\'s limit, together with its apps.\n\nWant to block a whole topic, like adult or gambling sites? Tap Get lists to find a ready list. Save it, then tap Import to add it here.</string>
     <string name="please_select_at_least_one_app_or_website">Pick at least one app or website</string>
     <string name="group_no_usage_left">No time left in this schedule</string>
     <string name="group_usage_left">%1$s left in this schedule</string>

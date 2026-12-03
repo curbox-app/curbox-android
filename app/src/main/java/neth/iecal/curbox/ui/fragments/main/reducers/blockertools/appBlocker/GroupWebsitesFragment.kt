@@ -11,7 +11,6 @@ import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
@@ -66,7 +65,11 @@ class GroupWebsitesFragment : Fragment() {
             addTypedKeyword()
             true
         }
-        binding.btnMoreOptions.setOnClickListener { showMoreOptions(it) }
+        binding.btnImport.setOnClickListener { importLauncher.launch("text/plain") }
+        binding.btnExport.setOnClickListener { exportLauncher.launch("websites.txt") }
+        binding.btnDownloadList.setOnClickListener {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KEYWORD_LIST_URL)))
+        }
         binding.fabDone.setOnClickListener { parentFragmentManager.popBackStack() }
     }
 
@@ -76,31 +79,6 @@ class GroupWebsitesFragment : Fragment() {
             updateKeywordsList()
             binding.etKeyword.setText("")
         }
-    }
-
-    private fun showMoreOptions(anchor: View) {
-        val popup = PopupMenu(requireContext(), anchor)
-        popup.menuInflater.inflate(R.menu.menu_keyword_group_options, popup.menu)
-        popup.menu.findItem(R.id.action_delete)?.isVisible = false
-
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.action_import -> {
-                    importLauncher.launch("text/plain")
-                    true
-                }
-                R.id.action_export -> {
-                    exportLauncher.launch("websites.txt")
-                    true
-                }
-                R.id.action_download -> {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KEYWORD_LIST_URL)))
-                    true
-                }
-                else -> false
-            }
-        }
-        popup.show()
     }
 
     private fun importKeywordsFromFile(uri: Uri) {

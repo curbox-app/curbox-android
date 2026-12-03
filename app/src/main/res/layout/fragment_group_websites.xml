@@ -11,29 +11,14 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <LinearLayout
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
             android:layout_marginBottom="12dp"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/websites_and_keywords_title"
-                android:textSize="25sp"
-                android:textStyle="bold" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_more_options"
-                style="@style/Widget.Material3.Button.IconButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:contentDescription="@string/more_options"
-                app:icon="@drawable/outline_more_vert_24" />
-        </LinearLayout>
+            android:text="@string/websites_and_keywords_title"
+            android:textSize="25sp"
+            android:textStyle="bold" />
 
         <TextView
             android:layout_width="match_parent"
@@ -41,6 +26,40 @@
             android:layout_marginBottom="16dp"
             android:text="@string/websites_and_keywords_hint"
             android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-12dp"
+            android:layout_marginBottom="4dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_import"
+                style="@style/Widget.Material3.Button.TextButton.Icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/import_keywords"
+                android:text="@string/keyword_action_import"
+                app:icon="@drawable/baseline_file_download_24" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_export"
+                style="@style/Widget.Material3.Button.TextButton.Icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/export_keywords"
+                android:text="@string/keyword_action_export"
+                app:icon="@drawable/baseline_file_upload_24" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_download_list"
+                style="@style/Widget.Material3.Button.TextButton.Icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/download_keyword_list"
+                android:text="@string/keyword_action_get_lists"
+                app:icon="@drawable/baseline_public_24" />
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
