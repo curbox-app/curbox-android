@@ -13,11 +13,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import neth.iecal.curbox.blockers.AppBlocker
+import neth.iecal.curbox.blockers.KeywordBlocker
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.AppTimeConfig
 import neth.iecal.curbox.data.models.AppUsageConfig
 import neth.iecal.curbox.utils.DataStoreManager
+import neth.iecal.curbox.utils.GroupUsage
+import neth.iecal.curbox.utils.KeywordMatcher
 import neth.iecal.curbox.utils.UsageStatsHelper
 import neth.iecal.curbox.utils.activeWindow
 import java.util.Calendar
@@ -26,6 +32,8 @@ class AppBlockerSettingViewModel(application: Application) : AndroidViewModel(ap
     var currentUsageConfig: AppUsageConfig = AppUsageConfig(uniformLimit = 0)
     var currentTimeConfig: AppTimeConfig = AppTimeConfig.allDay()
     var warningScrnConfig: AppBlockerWarningScreenConfig = AppBlockerWarningScreenConfig()
+    // Kept here instead of in fragment arguments because website lists can be very large.
+    var selectedKeywords: LinkedHashSet<String> = linkedSetOf()
 
     private val dataStoreManager = DataStoreManager(application)
     private val usageStats = UsageStatsHelper(application)
@@ -33,7 +41,7 @@ class AppBlockerSettingViewModel(application: Application) : AndroidViewModel(ap
     /**
      * Time left in the current schedule before this group hits its usage limit, in millis.
      * Returns null while the group's schedule is not active. Usage is the combined
-     * total of every app in the group, matching how the blocker compares it.
+     * total of every app and website in the group, matching how the blockers compare it.
      */
     suspend fun getRemainingUsageMillis(group: AppGroup): Long? {
         if (group.warningScreenConfig.isOnOpenConfig) return null
@@ -43,8 +51,11 @@ class AppBlockerSettingViewModel(application: Application) : AndroidViewModel(ap
         val limitMillis = limitForToday(config.usage) * 60_000L
         val packages = group.selectedPackages.map { it.trim() }.toSet()
         val used = withContext(Dispatchers.IO) {
-            usageStats.getForegroundUsageBetween(
+            GroupUsage.between(
+                application,
+                usageStats,
                 packages,
+                KeywordMatcher.compileKeywords(group.selectedKeywords),
                 window.startMs,
                 minOf(System.currentTimeMillis(), window.endMs)
             )
@@ -80,6 +91,17 @@ class AppBlockerSettingViewModel(application: Application) : AndroidViewModel(ap
     private fun requestAppBlockerRefresh() {
         val intent = Intent(AppBlocker.INTENT_ACTION_REFRESH_APP_BLOCKER)
         application.sendBroadcast(intent)
+    }
+
+    val blockUnsupportedBrowsers: StateFlow<Boolean> = dataStoreManager.settingsForEditing
+        .map { it.keywordBlockerConfig.isActive && it.keywordBlockerConfig.blockAllExceptSupported }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setBlockUnsupportedBrowsers(enabled: Boolean) = viewModelScope.launch {
+        dataStoreManager.updateKeywordBlockerConfig {
+            it.copy(isActive = it.isActive || enabled, blockAllExceptSupported = enabled)
+        }
+        application.sendBroadcast(Intent(KeywordBlocker.INTENT_ACTION_REFRESH_CONFIG))
     }
 
     private suspend fun persistGroups(newGroups: List<AppGroup>) {

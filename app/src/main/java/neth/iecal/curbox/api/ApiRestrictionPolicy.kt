@@ -18,10 +18,9 @@ internal object ApiRestrictionPolicy {
         val current = when (mode) {
             Constants.WARNING_SCREEN_MODE_APP_BLOCKER -> settings.blockedAppGroups
                 .firstOrNull { it.id == target && it.isActive }?.warningScreenConfig
-            Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER -> if (settings.keywordBlockerConfig.isActive) {
-                settings.keywordBlockerConfig.keywordGroups
-                    .firstOrNull { it.id == target && it.isActive }?.warningScreenConfig
-            } else null
+            Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER -> settings.blockedAppGroups
+                .firstOrNull { it.id == target && it.isActive && it.selectedKeywords.isNotEmpty() }
+                ?.warningScreenConfig
             Constants.WARNING_SCREEN_MODE_VIEW_BLOCKER -> settings.reelBlockerConfig
                 .takeIf { it.isActive }?.warningScreenConfig
             else -> null

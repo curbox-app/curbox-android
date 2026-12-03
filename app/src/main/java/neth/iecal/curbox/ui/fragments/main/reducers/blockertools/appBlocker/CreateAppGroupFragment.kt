@@ -91,6 +91,8 @@ class CreateAppGroupFragment : Fragment() {
                         selectedApps = ArrayList(group.selectedPackages)
                         autoAddNewApps = group.autoAddNewApps
                         updateSelectAppsButton()
+                        viewModel.selectedKeywords = group.selectedKeywords.toCollection(LinkedHashSet())
+                        updateWebsitesButton()
 
                         binding.btnDeleteGroup.visibility = View.VISIBLE
                         binding.btnDeleteGroup.setOnClickListener {
@@ -119,6 +121,8 @@ class CreateAppGroupFragment : Fragment() {
         }
 
         binding.btnSelectApps.setOnClickListener { openAppSelector() }
+        binding.btnSelectWebsites.setOnClickListener { openWebsitesEditor() }
+        updateWebsitesButton()
 
         binding.btnConfigureSchedule.setOnClickListener { openScheduleEditor() }
         binding.btnConfigureUsage.setOnClickListener { openUsageEditor() }
@@ -156,8 +160,8 @@ class CreateAppGroupFragment : Fragment() {
             return
         }
 
-        if (selectedApps.isEmpty() && !autoAddNewApps) {
-            Toast.makeText(requireContext(), getString(R.string.please_select_at_least_one_app), Toast.LENGTH_SHORT).show()
+        if (selectedApps.isEmpty() && !autoAddNewApps && viewModel.selectedKeywords.isEmpty()) {
+            Toast.makeText(requireContext(), getString(R.string.please_select_at_least_one_app_or_website), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -176,6 +180,7 @@ class CreateAppGroupFragment : Fragment() {
             id = newGroupId,
             name = name,
             selectedPackages = selectedApps.toList(),
+            selectedKeywords = viewModel.selectedKeywords.toList(),
             config = AppGroupConfig(
                 schedule = viewModel.currentTimeConfig,
                 usage = viewModel.currentUsageConfig
@@ -249,6 +254,28 @@ class CreateAppGroupFragment : Fragment() {
             if (autoAddNewApps) R.string.select_apps_count_plus_new else R.string.select_apps_count,
             selectedApps.size
         )
+    }
+
+    private fun openWebsitesEditor() {
+        parentFragmentManager.beginTransaction()
+            .hide(this)
+            .add(R.id.fragment_holder, GroupWebsitesFragment())
+            .addToBackStack(null)
+            .commit()
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden && _binding != null) updateWebsitesButton()
+    }
+
+    private fun updateWebsitesButton() {
+        val count = viewModel.selectedKeywords.size
+        binding.btnSelectWebsites.text = if (count == 0) {
+            getString(R.string.add_websites_and_keywords)
+        } else {
+            getString(R.string.websites_and_keywords_count, count)
+        }
     }
 
     private fun openScheduleEditor() {

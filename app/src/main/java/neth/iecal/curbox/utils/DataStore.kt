@@ -29,7 +29,8 @@ import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.data.models.SettingsChangeDelayConfig
 import neth.iecal.curbox.data.models.SettingsChangeDelayPrefs
 import neth.iecal.curbox.data.models.upgradeLegacyAppGroupConfigs
-import neth.iecal.curbox.data.models.upgradeLegacyKeywordGroupConfigs
+import neth.iecal.curbox.data.models.keywordGroupsAsAppGroups
+import neth.iecal.curbox.data.models.moveKeywordGroupsIntoAppGroups
 import neth.iecal.curbox.data.models.upgradeLegacyConfig
 import neth.iecal.curbox.hardcoded.normalized
 import neth.iecal.curbox.services.TemporaryGroupDisableJob
@@ -66,39 +67,42 @@ private class ScheduledUsageConfigMigration(
 ) : DataMigration<Settings> {
     override suspend fun shouldMigrate(currentData: Settings): Boolean {
         if (currentData.blockedAppGroups.any { it.config == null }) return true
-        if (currentData.keywordBlockerConfig.keywordGroups.any { it.config == null }) return true
+        if (currentData.keywordBlockerConfig.keywordGroups.isNotEmpty()) return true
         return currentData.settingsChangeDelayConfig2.pendingChanges.any {
             pendingChangeNeedsMigration(it)
         }
     }
 
     override suspend fun migrate(currentData: Settings): Settings {
+        // Website groups now live with the app groups, including in a waiting app group change.
+        val movedWebsiteGroups = currentData.keywordBlockerConfig.keywordGroupsAsAppGroups(gson)
         val upgradedPending = currentData.settingsChangeDelayConfig2.pendingChanges.map { change ->
             when (change.field) {
                 GatedSettingsField.APP_GROUPS.name -> {
                     val groups = parseAppGroups(change.newValueJson) ?: return@map change
+                    val ids = groups.map(AppGroup::id).toSet()
                     change.copy(
-                        newValueJson = gson.toJson(groups.upgradeLegacyAppGroupConfigs(gson))
+                        newValueJson = gson.toJson(
+                            groups.upgradeLegacyAppGroupConfigs(gson) +
+                                movedWebsiteGroups.filter { it.id !in ids }
+                        )
                     )
                 }
                 GatedSettingsField.KEYWORD_BLOCKER.name -> {
+                    // A waiting edit to an old website group is dropped. Its current, stricter
+                    // version has already moved to the app groups.
                     val config = parseKeywordBlocker(change.newValueJson) ?: return@map change
-                    change.copy(
-                        newValueJson =
-                            gson.toJson(config.upgradeLegacyKeywordGroupConfigs(gson))
-                    )
+                    change.copy(newValueJson = gson.toJson(config.copy(keywordGroups = emptyList())))
                 }
                 else -> change
             }
         }
         return currentData.copy(
             blockedAppGroups = currentData.blockedAppGroups.upgradeLegacyAppGroupConfigs(gson),
-            keywordBlockerConfig =
-                currentData.keywordBlockerConfig.upgradeLegacyKeywordGroupConfigs(gson),
             settingsChangeDelayConfig2 = currentData.settingsChangeDelayConfig2.copy(
                 pendingChanges = upgradedPending
             )
-        )
+        ).moveKeywordGroupsIntoAppGroups(gson)
     }
 
     override suspend fun cleanUp() = Unit
@@ -110,7 +114,7 @@ private class ScheduledUsageConfigMigration(
             GatedSettingsField.KEYWORD_BLOCKER.name ->
                 parseKeywordBlocker(change.newValueJson)
                     ?.keywordGroups
-                    ?.any { it.config == null } == true
+                    ?.isNotEmpty() == true
             else -> false
         }
 
@@ -248,7 +252,9 @@ class DataStoreManager(private val context: Context) {
      * device's settings change delay. Runtime focus state stays on its dedicated sync channel,
      * and pending changes remain local because their deadlines are based on this device's clock.
      */
-    suspend fun updateFromSync(remote: Settings) {
+    suspend fun updateFromSync(incoming: Settings) {
+        // A device on an older version still sends its website groups separately.
+        val remote = incoming.moveKeywordGroupsIntoAppGroups(gson)
         settingsDataStore.updateData { current ->
             val delayConfig = current.settingsChangeDelayConfig2
             val timeGateActive = delayConfig.isEnabled && delayConfig.delayMinutes > 0
@@ -266,16 +272,6 @@ class DataStoreManager(private val context: Context) {
                 },
                 reelBlockerConfig = remote.reelBlockerConfig.copy(
                     temporarilyDisabledUntilMs = current.reelBlockerConfig.temporarilyDisabledUntilMs
-                ),
-                keywordBlockerConfig = remote.keywordBlockerConfig.copy(
-                    keywordGroups = remote.keywordBlockerConfig.keywordGroups.map { group ->
-                        group.copy(
-                            temporarilyDisabledUntilMs = current.keywordBlockerConfig.keywordGroups
-                                .find { it.id == group.id }
-                                ?.temporarilyDisabledUntilMs
-                                ?: 0L
-                        )
-                    }
                 ),
                 // Active protection must be unlocked on this device. Sync must not turn it
                 // off or replace its password and release tamper-gated pending changes.
@@ -572,28 +568,6 @@ class DataStoreManager(private val context: Context) {
         return changed
     }
 
-    suspend fun temporarilyDisableKeywordGroup(groupId: String, durationMinutes: Long): Boolean {
-        val untilMs = temporaryDisableDeadline(durationMinutes)
-        var changed = false
-        var nextDeadline: Long? = null
-        settingsDataStore.updateData { current ->
-            if (current.settingsChangeDelayConfig2.isEnabled ||
-                current.settingsChangeDelayConfig2.requireTamperProtectionOff) return@updateData current
-            val config = current.keywordBlockerConfig
-            val groups = config.keywordGroups.map { group ->
-                if (group.id == groupId && group.isActive) {
-                    changed = true
-                    group.copy(isActive = false, temporarilyDisabledUntilMs = untilMs)
-                } else group
-            }
-            val updated = current.copy(keywordBlockerConfig = config.copy(keywordGroups = groups))
-            nextDeadline = earliestTemporaryDisable(updated)
-            updated
-        }
-        if (changed) TemporaryGroupDisableJob.schedule(context, nextDeadline)
-        return changed
-    }
-
     suspend fun temporarilyDisableReelBlocker(durationMinutes: Long): Boolean {
         val untilMs = temporaryDisableDeadline(durationMinutes)
         var changed = false
@@ -825,8 +799,8 @@ class DataStoreManager(private val context: Context) {
                     keywordBlockerConfig = gson.fromJson(
                         valueJson,
                         neth.iecal.curbox.data.models.KeywordBlocker::class.java
-                    ).upgradeLegacyKeywordGroupConfigs(gson)
-                )
+                    )
+                ).moveKeywordGroupsIntoAppGroups(gson)
                 GatedSettingsField.REEL_COUNTER -> settings.copy(
                     isReelCounterOn = gson.fromJson(valueJson, Boolean::class.java)
                 )

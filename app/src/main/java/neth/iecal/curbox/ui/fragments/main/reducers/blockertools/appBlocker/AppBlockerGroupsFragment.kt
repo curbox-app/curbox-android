@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
 import neth.iecal.curbox.utils.ViewUtils
+import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -67,6 +68,7 @@ class AppBlockerGroupsFragment : Fragment() {
         view.findViewById<Button>(R.id.btn_help).setOnClickListener {
             ViewUtils.showHelpPopup(it, getString(R.string.help_app_blocker), "https://curbox.app/docs/reducers/app-pause/")
         }
+        view.findViewById<Button>(R.id.btn_menu).setOnClickListener(::showOptionsMenu)
 
 
         fabAddGroup.setOnClickListener {
@@ -116,13 +118,7 @@ class AppBlockerGroupsFragment : Fragment() {
             val group = getItem(position)
             holder.tvName.text = group.name
 
-            holder.tvDetails.text = group.config?.let { config ->
-                getString(
-                    R.string.group_details_apps,
-                    group.selectedPackages.size,
-                    requireContext().appGroupScheduleSummary(config.schedule)
-                )
-            } ?: getString(R.string.group_details_apps_only, group.selectedPackages.size)
+            holder.tvDetails.text = requireContext().appGroupDetails(group)
 
             holder.tvRemaining.visibility = View.GONE
             holder.tvRemaining.tag = group.id
@@ -231,6 +227,20 @@ class AppBlockerGroupsFragment : Fragment() {
         if (currentIndex != -1) {
             viewModel.updateGroupActiveState(currentIndex, false)
         }
+    }
+
+    private fun showOptionsMenu(anchor: View) {
+        val popup = PopupMenu(requireContext(), anchor)
+        popup.menuInflater.inflate(R.menu.menu_keyword_blocker, popup.menu)
+        popup.menu.findItem(R.id.menu_help).isVisible = false
+        popup.menu.findItem(R.id.menu_block_unsupported_browsers).isChecked =
+            viewModel.blockUnsupportedBrowsers.value
+        popup.setOnMenuItemClickListener { item ->
+            if (item.itemId != R.id.menu_block_unsupported_browsers) return@setOnMenuItemClickListener false
+            viewModel.setBlockUnsupportedBrowsers(!item.isChecked)
+            true
+        }
+        popup.show()
     }
 
     private fun openGroup(groupId: String) {

@@ -81,12 +81,24 @@
                 android:id="@+id/btn_select_apps"
                 android:layout_width="match_parent"
                 android:layout_height="60dp"
-                android:layout_marginBottom="24dp"
+                android:layout_marginBottom="8dp"
                 android:text="@string/select_apps_0"
                 android:textColor="?attr/colorOnSurface"
                 app:backgroundTint="?attr/colorSurfaceContainer"
                 app:cornerRadius="16dp"
                 app:icon="@drawable/ic_app_blocker_aesthetic"
+                app:iconTint="?attr/colorPrimary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_select_websites"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_marginBottom="24dp"
+                android:text="@string/add_websites_and_keywords"
+                android:textColor="?attr/colorOnSurface"
+                app:backgroundTint="?attr/colorSurfaceContainer"
+                app:cornerRadius="16dp"
+                app:icon="@drawable/ic_keywords_aesthetic"
                 app:iconTint="?attr/colorPrimary" />
 
             <TextView

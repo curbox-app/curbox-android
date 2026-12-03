@@ -4,6 +4,8 @@ data class AppGroup(
     val id: String = "",
     val name: String = "name",
     val selectedPackages: List<String> = listOf(),
+    /** Websites and keywords blocked by this group. They share its schedule and usage limit. */
+    val selectedKeywords: List<String> = listOf(),
     val config: AppGroupConfig? = null,
     val isActive: Boolean = false,
     /** Non-zero only while the group is using the opt-in temporary-disable escape hatch. */

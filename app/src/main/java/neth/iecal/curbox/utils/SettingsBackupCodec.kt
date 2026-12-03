@@ -11,7 +11,7 @@ import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.data.models.SettingsChangeDelayConfig
 import neth.iecal.curbox.data.models.UiHiderConfig
 import neth.iecal.curbox.data.models.upgradeLegacyAppGroupConfigs
-import neth.iecal.curbox.data.models.upgradeLegacyKeywordGroupConfigs
+import neth.iecal.curbox.data.models.moveKeywordGroupsIntoAppGroups
 import neth.iecal.curbox.data.models.upgradeLegacyConfig
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -64,14 +64,11 @@ object SettingsBackupCodec {
         )
     }
 
-    private fun portableSettings(settings: Settings): Settings = settings.copy(
+    private fun portableSettings(backup: Settings): Settings {
+        val settings = backup.moveKeywordGroupsIntoAppGroups()
+        return settings.copy(
         blockedAppGroups = settings.blockedAppGroups.upgradeLegacyAppGroupConfigs().map {
             it.copy(isActive = it.isActive || it.temporarilyDisabledUntilMs > 0L, temporarilyDisabledUntilMs = 0L)
-        },
-        keywordBlockerConfig = settings.keywordBlockerConfig.upgradeLegacyKeywordGroupConfigs().let { config ->
-            config.copy(keywordGroups = config.keywordGroups.map {
-                it.copy(isActive = it.isActive || it.temporarilyDisabledUntilMs > 0L, temporarilyDisabledUntilMs = 0L)
-            })
         },
         reelBlockerConfig = settings.reelBlockerConfig.upgradeLegacyConfig().let {
             it.copy(isActive = it.isActive || it.temporarilyDisabledUntilMs > 0L, temporarilyDisabledUntilMs = 0L)
@@ -83,7 +80,8 @@ object SettingsBackupCodec {
         // Device admin must be granted on this installation before protection can be enabled.
         antiUninstallConfig2 = settings.antiUninstallConfig2.copy(isEnabled = false, unlockRequestedAtMs = 0L),
         settingsChangeDelayConfig2 = settings.settingsChangeDelayConfig2.copy(pendingChanges = emptyList())
-    )
+        )
+    }
 
     // Bound nesting before handing the document to Gson's parser.
     private fun validateDepth(json: String) {

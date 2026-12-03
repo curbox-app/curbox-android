@@ -442,8 +442,8 @@ val status = withContext(Dispatchers.IO) {
 | Command | Arguments | Scope |
 | --- | --- | --- |
 | `SET_APP_BLOCKER_GROUP` | `target`, `enable` | One existing app blocker group |
-| `SET_KEYWORD_BLOCKER` | `enable` | Global keyword blocker toggle |
-| `SET_KEYWORD_GROUP` | `target`, `enable` | One existing keyword group |
+| `SET_KEYWORD_BLOCKER` | `enable` | Global toggle for the unsupported browser rule |
+| `SET_KEYWORD_GROUP` | `target`, `enable` | One existing app blocker group that lists websites |
 | `SET_REEL_BLOCKER` | `enable` | Global reel blocker toggle |
 | `SET_UI_HIDER` | `enable` | Global UI hider toggle; fails on Play Store builds |
 | `SET_GRAYSCALE_GROUP` | `target`, `enable` | One existing grayscale group |
@@ -453,8 +453,10 @@ Group commands validate that the ID exists. Discover IDs with the matching list,
 opaque strings. A focus ID is not interchangeable with an app blocker or grayscale ID.
 
 Enabling a group preserves its current selected apps, schedule, limits, and warning settings. It
-does not mean its restrictions must trigger immediately. A keyword group still needs the global
-keyword blocker enabled. Several app groups may cover the same app; disabling one does not disable
+does not mean its restrictions must trigger immediately. Websites and keywords are part of app
+blocker groups and share the group's schedule and usage limit, so a keyword group ID is the same
+as its app blocker group ID. Website blocking does not depend on `SET_KEYWORD_BLOCKER`; that toggle
+only controls blocking browsers Curbox cannot read. Several app groups may cover the same app; disabling one does not disable
 the others. A global toggle does not expose individual per app reel configuration through the API.
 
 Grayscale settings can be updated even on a flavor without grayscale capability. In particular,
@@ -565,7 +567,7 @@ Do not rely on array order, assume an item exists, or use a group name as a uniq
 | `FOCUS_GROUPS` | `id`: string, `name`: string, `apps`: integer count, `websites`: integer count, `blockMode`: string, `exitable`: boolean, `autoTurnOnDnd`: boolean |
 | `FOCUS_GROUP_DETAILS` | Version 7. Same as `FOCUS_GROUPS`, but `websites` is the sorted list of the group's website keywords and `packages` the sorted list of its apps (`apps` stays a count). |
 | `APP_BLOCKER_GROUPS` | `id`: string, `name`: string, `isActive`: boolean, `apps`: integer count |
-| `KEYWORD_GROUPS` | `id`: string, `name`: string, `isActive`: boolean, `keywords`: integer count |
+| `KEYWORD_GROUPS` | `id`: string, `name`: string, `isActive`: boolean, `keywords`: integer count. Lists the app blocker groups that have websites or keywords. |
 | `GRAYSCALE_GROUPS` | `id`: string, `name`: string, `isActive`: boolean, `apps`: integer count, `excludeSelectedApps`: boolean (when true, `apps` counts the apps that stay in color) |
 | `AUTO_DND_GROUPS` | `id`: string, `name`: string, `autoTurnOnDnd`: boolean |
 | `UI_HIDER_SCRIPTS` | `id`: string, `label`: string, `packageName`: string, `isEnabled`: boolean |

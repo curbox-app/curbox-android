@@ -26,6 +26,8 @@ import neth.iecal.curbox.data.models.upgradeLegacyAppGroupConfigs
 import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.AppSuspendHelper
+import neth.iecal.curbox.utils.GroupUsage
+import neth.iecal.curbox.utils.KeywordMatcher
 import neth.iecal.curbox.utils.ShizukuRunner
 import neth.iecal.curbox.utils.TimerNotification
 import neth.iecal.curbox.utils.UsageStatsHelper
@@ -70,6 +72,7 @@ class AppBlocker : BaseBlocker() {
         val groupId: String,
         val config: AppGroupConfig,
         val groupPackages: List<String>,
+        val websitePatterns: Pair<List<Regex>, List<String>>,
         val warningConfig: AppBlockerWarningScreenConfig
     )
 
@@ -158,8 +161,11 @@ class AppBlocker : BaseBlocker() {
                 }
 
                 val currentUsage = runBlocking {
-                    usageStats.getForegroundUsageBetween(
+                    GroupUsage.between(
+                        service,
+                        usageStats,
                         entry.groupPackages.toSet(),
+                        entry.websitePatterns,
                         activeWindow.startMs,
                         minOf(now, activeWindow.endMs)
                     )
@@ -265,6 +271,7 @@ class AppBlocker : BaseBlocker() {
                             group.id,
                             config,
                             groupPackages,
+                            KeywordMatcher.compileKeywords(group.selectedKeywords),
                             group.warningScreenConfig
                         )
                         groupPackages.forEach { pkg ->

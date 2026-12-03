@@ -290,17 +290,17 @@ object CurboxApiCommands {
         broadcast(context, KeywordBlocker.INTENT_ACTION_REFRESH_CONFIG)
     }
 
+    // Website groups are app groups that list websites, so this toggles the whole group.
     private suspend fun setKeywordGroup(context: Context, dataStore: DataStoreManager, groupId: String, enable: Boolean) {
         val settings = dataStore.settings.first()
-        require(settings.keywordBlockerConfig.keywordGroups.any { it.id == groupId }) {
+        require(settings.blockedAppGroups.any { it.id == groupId && it.selectedKeywords.isNotEmpty() }) {
             "Unknown keyword group: $groupId"
         }
-        dataStore.updateKeywordBlockerConfig { config ->
-            config.copy(keywordGroups = config.keywordGroups.map {
-                if (it.id == groupId) it.copy(isActive = enable) else it
-            })
+        val updated = settings.blockedAppGroups.map {
+            if (it.id == groupId) it.copy(isActive = enable) else it
         }
-        broadcast(context, KeywordBlocker.INTENT_ACTION_REFRESH_CONFIG)
+        dataStore.updateAppGroups(updated)
+        broadcast(context, AppBlocker.INTENT_ACTION_REFRESH_APP_BLOCKER)
     }
 
     private suspend fun setReelBlocker(context: Context, dataStore: DataStoreManager, enable: Boolean) {
@@ -422,7 +422,7 @@ object CurboxApiCommands {
                 )
             }
 
-            ApiList.KEYWORD_GROUPS -> settings.keywordBlockerConfig.keywordGroups.map { g ->
+            ApiList.KEYWORD_GROUPS -> settings.blockedAppGroups.filter { it.selectedKeywords.isNotEmpty() }.map { g ->
                 linkedMapOf(
                     "id" to g.id,
                     "name" to g.name,

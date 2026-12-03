@@ -37,22 +37,21 @@ import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.db.WebsiteStatsEntity
 import neth.iecal.curbox.data.models.AppUsageConfig
 import neth.iecal.curbox.data.models.FocusBlockMode
-import neth.iecal.curbox.data.models.KeywordGroup
-import neth.iecal.curbox.data.models.upgradeLegacyKeywordGroupConfigs
+import neth.iecal.curbox.data.models.AppGroup
+import neth.iecal.curbox.data.models.upgradeLegacyAppGroupConfigs
 import neth.iecal.curbox.hardcoded.URL_BAR_ID_LIST
 import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.trackers.WebsiteObservation
 import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.AccessibilityHelper
 import neth.iecal.curbox.utils.ActiveTimeGroupWindow
+import neth.iecal.curbox.utils.GroupUsage
 import neth.iecal.curbox.utils.KeywordMatcher
 import neth.iecal.curbox.utils.TimerNotification
 import neth.iecal.curbox.utils.TimeTools
-import neth.iecal.curbox.utils.WebsiteUsageWindow
+import neth.iecal.curbox.utils.UsageStatsHelper
 import neth.iecal.curbox.utils.activeWindow
 import neth.iecal.curbox.utils.nextChangeAfter
-import java.time.Instant
-import java.time.ZoneId
 import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -74,12 +73,14 @@ class KeywordBlocker : BaseBlocker() {
     private lateinit var service: BaseBlockingService
     private lateinit var browserBlocker: BrowserBlocker
     private lateinit var prefs: SharedPreferences
+    private lateinit var usageStats: UsageStatsHelper
 
-    private var activeGroups = listOf<KeywordGroup>()
+    // App groups that list websites. Their apps and websites share one usage limit.
+    private var activeGroups = listOf<AppGroup>()
     // Maps group ID → (compiled regexes, lowercase literal keywords)
     private var groupPatternMap = mutableMapOf<String, Pair<List<Regex>, List<String>>>()
 
-    private val detectionCache = LruCache<String, List<KeywordGroup>>(200)
+    private val detectionCache = LruCache<String, List<AppGroup>>(200)
     private var isTurnedOn = false
     private var isUnsupportedBrowserBlockingOn = false
     private var cooldownGroupsList = ConcurrentHashMap<String, Long>()
@@ -102,7 +103,7 @@ class KeywordBlocker : BaseBlocker() {
 
     // Returns every active group whose keywords match, preserving activeGroups order so the
     // first group in the list wins the tie-break when more than one would block.
-    private fun findMatchingGroups(urlIdentifier: String): List<KeywordGroup> {
+    private fun findMatchingGroups(urlIdentifier: String): List<AppGroup> {
         detectionCache.get(urlIdentifier)?.let { return it }   // empty list = cached "no match"
 
         val matches = activeGroups.filter { group ->
@@ -110,11 +111,6 @@ class KeywordBlocker : BaseBlocker() {
         }
         detectionCache.put(urlIdentifier, matches)
         return matches
-    }
-
-    private fun matchesGroup(group: KeywordGroup, urlIdentifier: String): Boolean {
-        val patterns = groupPatternMap[group.id] ?: return false
-        return matchesPatterns(patterns, urlIdentifier)
     }
 
     // TODO: instead of this approach, add a datastore obj that automatically setups up focus mode blocker in the regular observer
@@ -249,7 +245,8 @@ class KeywordBlocker : BaseBlocker() {
 
         for (group in eligible) {
             val window = group.config?.schedule?.activeWindow(now) ?: continue
-            if (isUsageLimitExceeded(group, window)) {
+            // Like its apps, an "on each open" group asks before every visit.
+            if (group.warningScreenConfig.isOnOpenConfig || isUsageLimitExceeded(group, window)) {
                 if (!claimBlock(packageName, urlIdentifier, group.id)) {
                     recheckWhenSuppressionEnds()
                     return
@@ -301,7 +298,7 @@ class KeywordBlocker : BaseBlocker() {
     private fun blockTarget(packageName: String, urlIdentifier: String, groupId: String): String =
         "$groupId\u0000$packageName\u0000$urlIdentifier"
 
-    private fun handleBlocking(group: KeywordGroup, packageName: String) {
+    private fun handleBlocking(group: AppGroup, packageName: String) {
         Thread.sleep(250)
         if (destroyed) return
         // Back + Home can leave the tab on the blocked page, so leave it from the URL bar.
@@ -348,7 +345,7 @@ class KeywordBlocker : BaseBlocker() {
     }
 
     private fun isUsageLimitExceeded(
-        group: KeywordGroup,
+        group: AppGroup,
         window: ActiveTimeGroupWindow
     ): Boolean {
         val usage = group.config?.usage ?: return false
@@ -357,34 +354,28 @@ class KeywordBlocker : BaseBlocker() {
         }
     }
 
-    // Combined usage of every keyword in the group across all browsers, so the
-    // limit applies to the group as a whole rather than each browser separately.
+    // Combined usage of the group's apps and of its websites across all browsers, so the
+    // limit applies to the group as a whole.
     private fun groupUsage(
-        group: KeywordGroup,
+        group: AppGroup,
         window: ActiveTimeGroupWindow
     ): Long {
+        val patterns = groupPatternMap[group.id] ?: return 0L
         return runBlocking(Dispatchers.IO) {
-            val dao = AppDatabase.getInstance(service).websiteStatsDao()
-            val usageEndMs = minOf(System.currentTimeMillis(), window.endMs)
-            val zone = ZoneId.systemDefault()
-            val startDate = Instant.ofEpochMilli(window.startMs).atZone(zone).toLocalDate()
-            val endDate = Instant.ofEpochMilli(usageEndMs).atZone(zone).toLocalDate()
-            val dates = buildList {
-                var date = startDate
-                while (!date.isAfter(endDate)) {
-                    add(TimeTools.dayKey(date))
-                    date = date.plusDays(1)
-                }
-            }
-            val rows = dao.getStatsForDates(dates)
-                .filter { matchesGroup(group, it.urlIdentifier) }
-            WebsiteUsageWindow.sum(rows, window.startMs, usageEndMs)
+            GroupUsage.between(
+                service,
+                usageStats,
+                group.selectedPackages.map(String::trim).toSet(),
+                patterns,
+                window.startMs,
+                minOf(System.currentTimeMillis(), window.endMs)
+            )
         }
     }
 
     // Returns when this group should next be re-checked (0 if no re-check is needed). The caller is
     // responsible for persisting the soonest value across all matched groups.
-    private fun computeNextRecheck(group: KeywordGroup): Long {
+    private fun computeNextRecheck(group: AppGroup): Long {
         val now = System.currentTimeMillis()
         val config = group.config ?: return 0L
         var nextRecheck = config.schedule.nextChangeAfter(now) ?: 0L
@@ -425,6 +416,7 @@ class KeywordBlocker : BaseBlocker() {
         this.service = service
         this.browserBlocker = BrowserBlocker(service)
         this.prefs = service.getSharedPreferences("keyword_blocker_prefs", Context.MODE_PRIVATE)
+        this.usageStats = UsageStatsHelper(service)
         if (!::notificationManager.isInitialized) {
             notificationManager = TimerNotification(service, COOLDOWN_NOTIFICATION_ID)
         }
@@ -435,17 +427,14 @@ class KeywordBlocker : BaseBlocker() {
         configJob?.cancel()
         configJob = blockerScope.launch {
             service.dataStoreManager.settings.collectLatest { settings ->
-                val keywordConfig =
-                    settings.keywordBlockerConfig.upgradeLegacyKeywordGroupConfigs()
-                isTurnedOn = keywordConfig.isActive
-                isUnsupportedBrowserBlockingOn = keywordConfig.blockAllExceptSupported
-                browserBlocker.isTurnedOn = isTurnedOn
+                val keywordConfig = settings.keywordBlockerConfig
+                isUnsupportedBrowserBlockingOn =
+                    keywordConfig.isActive && keywordConfig.blockAllExceptSupported
+                browserBlocker.isTurnedOn = isUnsupportedBrowserBlockingOn
 
-                activeGroups = if (isTurnedOn) {
-                    keywordConfig.keywordGroups.filter { it.isActive }
-                } else {
-                    emptyList()
-                }
+                activeGroups = settings.blockedAppGroups.upgradeLegacyAppGroupConfigs()
+                    .filter { it.isActive && it.selectedKeywords.isNotEmpty() }
+                isTurnedOn = activeGroups.isNotEmpty()
 
                 groupPatternMap = activeGroups.associate { group ->
                     group.id to compileKeywords(group.selectedKeywords)
@@ -453,10 +442,7 @@ class KeywordBlocker : BaseBlocker() {
 
                 detectionCache.evictAll()
 
-                if (isTurnedOn) {
-                    startObservingDatabase()
-                    showNextCooldownNotification()
-                    reevaluateCurrentWebsite()
+                if (isUnsupportedBrowserBlockingOn) {
                     Handler(Looper.getMainLooper()).post {
                         if (destroyed) return@post
                         val currentPackage =
@@ -468,6 +454,12 @@ class KeywordBlocker : BaseBlocker() {
                         checkIfUnsupportedBrowser(event)
                         event.recycle()
                     }
+                }
+
+                if (isTurnedOn) {
+                    startObservingDatabase()
+                    showNextCooldownNotification()
+                    reevaluateCurrentWebsite()
                 } else {
                     observationJob?.cancel()
                     observationJob = null

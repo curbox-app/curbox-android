@@ -92,7 +92,7 @@
     <string name="sample_reels_count">1.3k</string>
     <string name="sample_percentage_increase">+100%</string>
     <string name="blocker_tools">Focus Boundaries</string>
-    <string name="app_blocker">Apps</string>
+    <string name="app_blocker">Apps and Websites</string>
     <string name="restrict_access_to_distracting_apps">Temporarily mute apps</string>
     <string name="reels_blocker">Short-Form Video</string>
     <string name="disable_shortform_video_feeds">Hide short-form videos to help maintain your attention span.</string>
@@ -460,6 +460,7 @@
     <string name="export_keywords">Export Keywords</string>
     <string name="download_keyword_list">Download a keyword list</string>
     <string name="delete_group">Delete Group</string>
+    <string name="self_awareness">Self awareness</string>
     <string name="reducer_logs">Reducer logs</string>
     <string name="intent_log">Intent log</string>
     <string name="advanced">Advanced</string>
@@ -647,10 +648,10 @@
     <string name="change_delay_cancelled_toast">The waiting change was cancelled. Nothing changed.</string>
     <string name="change_delay_pending_note">If you make a stricter change to the same tool while a change is waiting, the waiting change is removed.</string>
     <string name="change_delay_help_popup">When enabled, changes that weaken a rule wait before they apply. This gives you time to reconsider them.</string>
-    <string name="change_delay_field_app_groups">App blocker</string>
+    <string name="change_delay_field_app_groups">Apps and websites</string>
     <string name="change_delay_field_auto_dnd">Auto DND</string>
     <string name="change_delay_field_reel_blocker">Reel blocker</string>
-    <string name="change_delay_field_keyword_blocker">Keyword blocker</string>
+    <string name="change_delay_field_keyword_blocker">Unsupported browsers</string>
     <string name="change_delay_field_reel_counter">Reel counter</string>
     <string name="change_delay_field_grayscale">Grayscale</string>
     <string name="change_delay_field_mindful_messages">Mindful messages</string>
@@ -697,6 +698,13 @@
     <string name="group_details_apps">%1$d Apps • %2$s</string>
     <string name="group_details_keywords_only">%1$d Keywords</string>
     <string name="group_details_apps_only">%1$d Apps</string>
+    <string name="group_details_apps_and_websites">%1$d Apps, %2$d Websites</string>
+    <string name="group_details_with_schedule">%1$s • %2$s</string>
+    <string name="add_websites_and_keywords">Add websites and keywords</string>
+    <string name="websites_and_keywords_count">Websites and keywords (%1$d)</string>
+    <string name="websites_and_keywords_title">Websites and keywords</string>
+    <string name="websites_and_keywords_hint">Add a website like youtube.com. Time spent there counts toward this group\'s limit, together with its apps.</string>
+    <string name="please_select_at_least_one_app_or_website">Pick at least one app or website</string>
     <string name="group_no_usage_left">No time left in this schedule</string>
     <string name="group_usage_left">%1$s left in this schedule</string>
     <string name="warning_show_on_each_open">Show this screen each time I open the selected apps</string>
@@ -1164,7 +1172,7 @@
     <string name="help_reducers">Blocker tools and stimulation reducers help you regain focus.</string>
     <string name="help_focus">Focus mode helps you stay away from distractions for a set period of time.</string>
     <string name="help_usage">Track your application usage statistics to understand your digital habits better.</string>
-    <string name="help_app_blocker">Block distracting apps and regain control over your screen time.</string>
+    <string name="help_app_blocker">Block distracting apps and websites and regain control over your screen time.</string>
     <string name="help_ui_hider">Hide specific UI elements within apps using custom scripts.</string>
     <string name="help_reel_counter">Track how many short videos you watch to build better digital habits.</string>
     <string name="help_grayscale">Reduce visual stimulation by turning your screen grayscale for specific apps.</string>

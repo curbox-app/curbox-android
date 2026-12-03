@@ -3,11 +3,26 @@ package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.appBlocker
 import android.content.Context
 import android.text.format.DateFormat
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.AppTimeConfig
 import neth.iecal.curbox.data.models.TimeInterval
 import neth.iecal.curbox.utils.AppGroupScheduleConflict
 import neth.iecal.curbox.utils.isAllDaySchedule
 import java.util.Calendar
+
+fun Context.appGroupDetails(group: AppGroup): String {
+    val contents = if (group.selectedKeywords.isEmpty()) {
+        getString(R.string.group_details_apps_only, group.selectedPackages.size)
+    } else {
+        getString(
+            R.string.group_details_apps_and_websites,
+            group.selectedPackages.size,
+            group.selectedKeywords.size
+        )
+    }
+    val schedule = group.config?.schedule ?: return contents
+    return getString(R.string.group_details_with_schedule, contents, appGroupScheduleSummary(schedule))
+}
 
 fun Context.appGroupScheduleSummary(config: AppTimeConfig): String {
     if (config.isAllDaySchedule()) {

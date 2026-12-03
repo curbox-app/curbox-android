@@ -9,10 +9,11 @@ class ApiRestrictionPolicyTest {
     private val condition = ExternalUnlockCondition("provider", "goal", "Goal", "Check", listOf("cert"))
     private val config = AppBlockerWarningScreenConfig(externalUnlockCondition = condition)
     private val app = AppGroup(id = "apps", isActive = true, warningScreenConfig = config)
-    private val keyword = KeywordGroup(id = "keywords", isActive = true, warningScreenConfig = config)
+    private val websites = AppGroup(
+        id = "keywords", isActive = true, selectedKeywords = listOf("example.com"), warningScreenConfig = config
+    )
     private val settings = Settings(
-        blockedAppGroups = listOf(app),
-        keywordBlockerConfig = KeywordBlocker(isActive = true, keywordGroups = listOf(keyword)),
+        blockedAppGroups = listOf(app, websites),
         reelBlockerConfig = ReelBlocker(isActive = true, warningScreenConfig = config)
     )
 
@@ -33,8 +34,10 @@ class ApiRestrictionPolicyTest {
             Constants.WARNING_SCREEN_MODE_APP_BLOCKER, "apps", config))
         assertFalse(ApiRestrictionPolicy.warningStillCurrent(settings.copy(blockedAppGroups = listOf(app.copy(isActive = false))),
             Constants.WARNING_SCREEN_MODE_APP_BLOCKER, "apps", config))
-        assertFalse(ApiRestrictionPolicy.warningStillCurrent(settings.copy(keywordBlockerConfig = KeywordBlocker()),
+        assertFalse(ApiRestrictionPolicy.warningStillCurrent(settings.copy(blockedAppGroups = listOf(app)),
             Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER, "keywords", config))
+        assertFalse(ApiRestrictionPolicy.warningStillCurrent(settings,
+            Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER, "apps", config))
         assertFalse(ApiRestrictionPolicy.warningStillCurrent(settings.copy(reelBlockerConfig = ReelBlocker()),
             Constants.WARNING_SCREEN_MODE_VIEW_BLOCKER, "reel", config))
         assertFalse(ApiRestrictionPolicy.warningStillCurrent(settings, 999, "apps", config))
