@@ -170,7 +170,7 @@ User facing blocking screens go through `ui/activity/WarningActivity` with the a
 - Write for a nontechnical reader at about a sixth grade level.
 - Keep sentences short and concrete. Use a real world example when an idea is difficult.
 - Do not use hyphens, en dashes, or em dashes in user facing copy. This restriction applies to displayed text, not code, resource names, or developer documentation.
-
+- Only write strings for English until explicitly asked for all languages
 ## Common change recipes
 
 ### Add a blocker or tracker

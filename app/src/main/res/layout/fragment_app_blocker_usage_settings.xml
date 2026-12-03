@@ -4,18 +4,6 @@
     android:layout_height="match_parent"
     android:fillViewport="true">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingTop="16dp"
-        android:paddingBottom="48dp">
+    <include layout="@layout/layout_usage_limit_settings" />
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/daysListContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:nestedScrollingEnabled="false" />
-
-    </LinearLayout>
 </neth.iecal.curbox.ui.views.FocusSafeNestedScrollView>

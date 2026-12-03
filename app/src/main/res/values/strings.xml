@@ -162,9 +162,34 @@
     <string name="configure_reel_count_limit">Videos allowed during active hours</string>
     <string name="schedule_section_title">SCHEDULE</string>
     <string name="schedule_mode_title">Active hours</string>
+    <string name="schedule_mode_description">When do you want this block to be on?</string>
     <string name="schedule_mode_all_day">All day</string>
     <string name="schedule_mode_daily">Daily</string>
     <string name="schedule_mode_custom">Custom</string>
+    <string name="usage_limit_title">Usage limit</string>
+    <string name="usage_limit_description">How much time can you spend during active hours? When your time runs out, it stays blocked until active hours end.</string>
+    <string name="usage_limit_same_every_day">Same every day</string>
+    <string name="usage_limit_per_day">Different each day</string>
+    <string name="usage_limit_summary_uniform">You get %1$s each day.</string>
+    <string name="usage_limit_summary_zero">No time allowed. It stays blocked during active hours.</string>
+    <string name="usage_limit_summary_per_day">A day set to 0 stays blocked during its active hours.</string>
+    <plurals name="usage_limit_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="usage_limit_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <string name="video_limit_title">Videos allowed</string>
+    <string name="video_limit_description">How many short videos can you watch during active hours? After that, they stay blocked until active hours end.</string>
+    <string name="video_limit_hint">Videos</string>
+    <plurals name="video_limit_summary_uniform">
+        <item quantity="one">You can watch %d video each day.</item>
+        <item quantity="other">You can watch %d videos each day.</item>
+    </plurals>
+    <string name="video_limit_summary_zero">At 0 there is no video limit. Only your time limit counts.</string>
+    <string name="video_limit_summary_per_day">A day set to 0 has no video limit. Only your time limit counts.</string>
     <string name="schedule_summary_all_day">All day, every day</string>
     <string name="schedule_summary_daily">Daily, %1$s to %2$s</string>
     <string name="schedule_summary_weekdays">Monday to Friday, %1$s to %2$s</string>
@@ -873,7 +898,6 @@
     <string name="keyword_add_at_least_one">Add at least one keyword</string>
 
     <!-- Settings toasts -->
-    <string name="usage_disable_everyday_granular">Disable everyday to add granular changes</string>
     <string name="time_disable_everyday_granular">Disable everyday to set granular ranges</string>
     <string name="time_overnight_split">Overnight range split into two (up to midnight and from midnight)</string>
     <string name="uihider_enter_package">Enter a package name</string>
@@ -881,6 +905,7 @@
     <!-- Intents log -->
     <string name="intent_unlocked_for">Unlocked for %1$d mins</string>
 
+    <string name="usage_disable_everyday_granular">Disable everyday to add granular changes</string>
     <!-- Usage screen -->
     <string name="usage_export_daily_breakdown">Daily Breakdown (Time Series)</string>
     <string name="usage_export_total_summary">Total Summary</string>
