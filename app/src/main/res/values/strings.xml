@@ -1288,6 +1288,10 @@
         <item>Sunday</item>
     </string-array>
     <!-- Smart groups -->
+    <string name="app_groups_empty_title">No groups yet</string>
+    <string name="app_groups_empty_body">Not sure where to start? Curbox can look at how you use your phone and suggest groups that fit your habits.</string>
+    <string name="app_groups_empty_smart">Show smart suggestions</string>
+    <string name="app_groups_empty_create">Make my own</string>
     <string name="smart_groups_button">Smart groups</string>
     <string name="smart_groups_title">Smart groups</string>
     <string name="smart_groups_subtitle">Curbox looked at your last two weeks and made rules that fit your habits. The ones that help most are already picked. Starting with a few makes them easier to keep. All of this happens on your phone.</string>

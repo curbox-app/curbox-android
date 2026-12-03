@@ -29,6 +29,7 @@ import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.DisableWarningGate
+import neth.iecal.curbox.ui.fragments.main.usage.SmartGroupsBottomSheet
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.TemporaryDisableDialog
 import neth.iecal.curbox.utils.scheduleConflictsWith
@@ -48,7 +49,7 @@ class AppBlockerGroupsFragment : Fragment() {
     }
 
     private lateinit var rvGroups: RecyclerView
-    private lateinit var tvEmptyState: TextView
+    private lateinit var emptyState: View
     private lateinit var fabAddGroup: FloatingActionButton
 
     private val viewModel: AppBlockerSettingViewModel by activityViewModels()
@@ -62,8 +63,15 @@ class AppBlockerGroupsFragment : Fragment() {
         val view = inflater.inflate(R.layout.fragment_app_blocker_groups, container, false)
         
         rvGroups = view.findViewById(R.id.rv_app_groups)
-        tvEmptyState = view.findViewById(R.id.tv_empty_state)
+        emptyState = view.findViewById(R.id.empty_state)
         fabAddGroup = view.findViewById(R.id.fab_add_group)
+
+        view.findViewById<Button>(R.id.btn_smart_groups).setOnClickListener {
+            if (childFragmentManager.findFragmentByTag(SmartGroupsBottomSheet.TAG) == null) {
+                SmartGroupsBottomSheet().show(childFragmentManager, SmartGroupsBottomSheet.TAG)
+            }
+        }
+        view.findViewById<Button>(R.id.btn_create_own).setOnClickListener { openCreateGroup() }
 
         view.findViewById<Button>(R.id.btn_help).setOnClickListener {
             ViewUtils.showHelpPopup(it, getString(R.string.help_app_blocker), "https://curbox.app/docs/reducers/app-pause/")
@@ -71,12 +79,7 @@ class AppBlockerGroupsFragment : Fragment() {
         view.findViewById<Button>(R.id.btn_menu).setOnClickListener(::showOptionsMenu)
 
 
-        fabAddGroup.setOnClickListener {
-            val intent = Intent(requireContext(), FragmentActivity::class.java).apply {
-                putExtra("fragment", CreateAppGroupFragment.FRAGMENT_ID)
-            }
-            startActivity(intent)
-        }
+        fabAddGroup.setOnClickListener { openCreateGroup() }
 
         rvGroups.layoutManager = LinearLayoutManager(requireContext())
         rvGroups.adapter = adapter
@@ -90,7 +93,19 @@ class AppBlockerGroupsFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.groups.collectLatest { groups ->
-                    tvEmptyState.visibility = if (groups.isEmpty()) View.VISIBLE else View.GONE
+                    val showEmpty = groups.isEmpty()
+                    if ((emptyState.visibility == View.VISIBLE) != showEmpty) {
+                        emptyState.animate().cancel()
+                        if (showEmpty) {
+                            emptyState.alpha = 0f
+                            emptyState.visibility = View.VISIBLE
+                            emptyState.animate().alpha(1f).setDuration(250)
+                        } else {
+                            emptyState.visibility = View.GONE
+                        }
+                    }
+                    // The empty state has its own create button, so the extra one would repeat it.
+                    if (showEmpty) fabAddGroup.hide() else fabAddGroup.show()
                     rvGroups.visibility = if (groups.isEmpty()) View.GONE else View.VISIBLE
                     adapter.submitList(groups)
                 }
@@ -241,6 +256,13 @@ class AppBlockerGroupsFragment : Fragment() {
             true
         }
         popup.show()
+    }
+
+    private fun openCreateGroup() {
+        val intent = Intent(requireContext(), FragmentActivity::class.java).apply {
+            putExtra("fragment", CreateAppGroupFragment.FRAGMENT_ID)
+        }
+        startActivity(intent)
     }
 
     private fun openGroup(groupId: String) {
