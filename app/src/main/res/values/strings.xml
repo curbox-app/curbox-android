@@ -1307,6 +1307,7 @@
     <string name="smart_group_name_bedtime">Bedtime</string>
     <string name="smart_group_name_morning">Calm mornings</string>
     <string name="smart_group_name_tighten">Next step: %1$s</string>
+    <string name="smart_group_name_add_to">Add to %1$s</string>
     <string name="smart_group_name_grayscale">Gray screens</string>
     <string name="smart_group_name_quiet_nights">Quiet nights</string>
     <string name="smart_group_name_batch_notifications">Notifications in batches</string>
@@ -1315,6 +1316,10 @@
     <string name="smart_group_rule_pause">Wait %1$d seconds and say why, every time you open</string>
     <string name="smart_group_rule_window">Blocked %1$s to %2$s</string>
     <string name="smart_group_rule_tighten">%1$s a day, down from %2$s</string>
+    <string name="smart_group_rule_add_to_limit">Shares its %1$s a day limit</string>
+    <string name="smart_group_rule_add_to_limit_split">Shares its daily limits</string>
+    <string name="smart_group_rule_add_to_block">Blocked at the same times</string>
+    <string name="smart_group_rule_add_to_pause">Pause before opening, like the rest</string>
     <string name="smart_group_rule_grayscale">These apps turn gray while you use them</string>
     <string name="smart_group_rule_quiet_nights">Do Not Disturb from %1$s to %2$s</string>
     <string name="smart_group_rule_batch_notifications">Delivered at %1$s</string>
@@ -1324,6 +1329,9 @@
     <string name="smart_group_reason_bedtime">You use these apps for about %1$s each night. Late scrolling pushes sleep back. A block from %2$s to %3$s fits your nights and leaves time to wind down.</string>
     <string name="smart_group_reason_morning">You spend about %1$s on these in the first hour after you wake up. Starting the day with your own plans, not a feed, makes the rest of the day feel calmer.</string>
     <string name="smart_group_reason_tighten">You stayed under this limit on %1$d of the last %2$d days. Nice work. You are ready for the next small step.</string>
+    <string name="smart_group_reason_add_to_limit">You spend about %1$s a day on these, and they have no limit yet. They are like the apps already in %2$s, so they can share its limit instead of starting a new group.</string>
+    <string name="smart_group_reason_add_to_block">%2$s blocks other apps at these times, but you still use these for about %1$s a day then. Adding them closes the gap.</string>
+    <string name="smart_group_reason_add_to_pause">You open these about %1$d times a day, and most visits last about %2$s. %3$s already asks you to pause first, so they fit right in.</string>
     <string name="smart_group_reason_grayscale">You spend about %1$s a day on these apps. Bright colors make feeds more fun to look at, and that keeps pulling you back. Gray takes the shine away without blocking anything.</string>
     <string name="smart_group_reason_quiet_nights">Your phone is still in use for about %1$s each night. Do Not Disturb stops buzzes and lights from waking you up or pulling you back in.</string>
     <string name="smart_group_reason_batch_notifications">You open apps about %1$d times a day. Each notification is a small pull back to your phone. Getting them a few times a day means fewer pulls and less stress.</string>

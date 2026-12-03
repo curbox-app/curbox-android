@@ -198,6 +198,28 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
                     suggestion.daysChecked
                 )
             }
+            SmartGroupSuggestion.Kind.ADD_TO_LIMIT -> {
+                val usage = suggestion.existingGroup?.config?.usage
+                item.tvRule.text = if (usage != null && usage.isDailyUniform) {
+                    getString(R.string.smart_group_rule_add_to_limit, minutes(usage.uniformLimit))
+                } else {
+                    getString(R.string.smart_group_rule_add_to_limit_split)
+                }
+                item.tvReason.text = getString(R.string.smart_group_reason_add_to_limit, typical, groupName(suggestion))
+            }
+            SmartGroupSuggestion.Kind.ADD_TO_BLOCK -> {
+                item.tvRule.setText(R.string.smart_group_rule_add_to_block)
+                item.tvReason.text = getString(R.string.smart_group_reason_add_to_block, typical, groupName(suggestion))
+            }
+            SmartGroupSuggestion.Kind.ADD_TO_PAUSE -> {
+                item.tvRule.setText(R.string.smart_group_rule_add_to_pause)
+                item.tvReason.text = getString(
+                    R.string.smart_group_reason_add_to_pause,
+                    suggestion.dailyOpens,
+                    formatShortDuration(suggestion.averageSessionMs),
+                    groupName(suggestion)
+                )
+            }
             else -> {
                 val limit = suggestion.limit ?: return
                 if (limit.isSplit) {
@@ -299,11 +321,12 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
         if (chosen.isEmpty()) return
         val now = System.currentTimeMillis()
         val (appGroupSuggestions, toolSuggestions) = chosen.partition { it.kind.isAppGroup }
-        val groups = appGroupSuggestions.map { it.toAppGroup(nameFor(it), messagesFor(it.kind), now) }
+        val (edits, newGroups) = appGroupSuggestions.partition { it.existingGroup != null }
+        val groups = newGroups.map { it.toAppGroup(nameFor(it), messagesFor(it.kind), now) }
         val tools = toolSuggestions.map { it to nameFor(it) }
         binding.btnAddGroups.isEnabled = false
         viewLifecycleOwner.lifecycleScope.launch {
-            val saved = viewModel.applySuggestions(groups, tools)
+            val saved = viewModel.applySuggestions(groups, edits, tools)
             val activity = activity ?: return@launch
             if (saved) {
                 Toast.makeText(
@@ -390,9 +413,13 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
         SmartGroupSuggestion.Kind.GRAYSCALE -> getString(R.string.smart_group_name_grayscale)
         SmartGroupSuggestion.Kind.QUIET_NIGHTS -> getString(R.string.smart_group_name_quiet_nights)
         SmartGroupSuggestion.Kind.BATCH_NOTIFICATIONS -> getString(R.string.smart_group_name_batch_notifications)
-        SmartGroupSuggestion.Kind.TIGHTEN ->
-            getString(R.string.smart_group_name_tighten, suggestion.existingGroup?.name.orEmpty())
+        SmartGroupSuggestion.Kind.TIGHTEN -> getString(R.string.smart_group_name_tighten, groupName(suggestion))
+        SmartGroupSuggestion.Kind.ADD_TO_LIMIT,
+        SmartGroupSuggestion.Kind.ADD_TO_BLOCK,
+        SmartGroupSuggestion.Kind.ADD_TO_PAUSE -> getString(R.string.smart_group_name_add_to, groupName(suggestion))
     }
+
+    private fun groupName(suggestion: SmartGroupSuggestion): String = suggestion.existingGroup?.name.orEmpty()
 
     private fun messagesFor(kind: SmartGroupSuggestion.Kind): List<String> = resources.getStringArray(
         when (kind) {

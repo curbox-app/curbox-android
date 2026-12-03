@@ -18,7 +18,6 @@ import neth.iecal.curbox.blockers.AppBlocker
 import neth.iecal.curbox.blockers.FocusModeBlocker
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.models.AppGroup
-import neth.iecal.curbox.data.models.TimeInterval
 import neth.iecal.curbox.hardcoded.SMART_GROUP_APP_CATEGORIES
 import neth.iecal.curbox.hardcoded.SMART_GROUP_NEVER_SUGGEST
 import neth.iecal.curbox.hardcoded.URL_BAR_ID_LIST
@@ -83,13 +82,6 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
             addAll(SMART_GROUP_NEVER_SUGGEST)
         }
         val activeGroups = settings.blockedAppGroups.filter { it.isActive }
-        // Groups that are turned off still count, since the user already decided about them.
-        val existing = SmartGroupSuggester.existingRules(
-            groups = settings.blockedAppGroups,
-            hasGrayscale = settings.grayscaleGroups.isNotEmpty(),
-            hasAutoDnd = settings.autoDndGroups.isNotEmpty(),
-            hasScheduledNotifications = settings.scheduledNotificationsConfig.isActive
-        )
 
         // Every app counts here, even ones that are never limited, so sleep shows as quiet time.
         val allHourlyUsage = LongArray(24)
@@ -128,6 +120,16 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
                 websiteDaily.getOrPut(stat.domain.lowercase()) { LongArray(days.size) }[index] += stat.totalTime
             }
 
+        // Groups that are turned off still count, since the user already decided about them.
+        val existing = SmartGroupSuggester.existingRules(
+            groups = settings.blockedAppGroups,
+            hasGrayscale = settings.grayscaleGroups.isNotEmpty(),
+            hasAutoDnd = settings.autoDndGroups.isNotEmpty(),
+            hasScheduledNotifications = settings.scheduledNotificationsConfig.isActive,
+            usageOf = { group -> groupDailyUsage(group, days, usageByDay, websiteDaily) },
+            categoryOf = ::categoryOf
+        )
+
         val packageManager = getApplication<Application>().packageManager
         val launcher = getDefaultLauncherPackageName(packageManager)
         val allDailyOpens = usageByDay.values.flatten()
@@ -139,8 +141,31 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
 
         val suggestions = SmartGroupSuggester.suggest(
             apps, websiteDaily, days, allHourlyUsage, allDailyOpens, existing, instantApps
-        ) + tightenSuggestions(activeGroups, days.takeLast(SmartGroupSuggester.TIGHTEN_DAYS))
-        return if (suggestions.isEmpty()) State.NothingToSuggest else State.Ready(suggestions)
+        )
+        // A group that is getting new apps already gets a stricter limit from them.
+        val growing = suggestions.mapNotNull { it.existingGroup?.id }.toSet()
+        val tighten = tightenSuggestions(
+            activeGroups.filter { it.id !in growing },
+            days.takeLast(SmartGroupSuggester.TIGHTEN_DAYS)
+        )
+        return if (suggestions.isEmpty() && tighten.isEmpty()) State.NothingToSuggest
+        else State.Ready(suggestions + tighten)
+    }
+
+    /** A group's apps and matching websites on each day, from the usage already loaded. */
+    private fun groupDailyUsage(
+        group: AppGroup,
+        days: List<LocalDate>,
+        usageByDay: Map<LocalDate, List<AppUsageStat>>,
+        websiteDaily: Map<String, LongArray>,
+    ): LongArray {
+        val packages = group.selectedPackages.map(String::trim).toSet()
+        val patterns = KeywordMatcher.compileKeywords(group.selectedKeywords)
+        val sites = websiteDaily.filterKeys { KeywordMatcher.matchesPatterns(patterns, it) }.values
+        return LongArray(days.size) { day ->
+            usageByDay[days[day]].orEmpty().filter { it.packageName in packages }.sumOf { it.totalTime } +
+                sites.sumOf { it[day] }
+        }
     }
 
     /** Looks for simple all day limits the user kept on almost every recent day. */
@@ -151,9 +176,8 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
         val zone = ZoneId.systemDefault()
         return groups.mapNotNull { group ->
             val config = group.config ?: return@mapNotNull null
-            val isAllDay = config.schedule.isEveryday &&
-                config.schedule.everydayIntervals == listOf(TimeInterval(0, 0, 24, 0))
-            if (!isAllDay || !config.usage.isDailyUniform || config.usage.uniformLimit <= 0L ||
+            if (!SmartGroupSuggester.isAllDay(config.schedule) ||
+                !config.usage.isDailyUniform || config.usage.uniformLimit <= 0L ||
                 group.temporarilyDisabledUntilMs > 0L || group.warningScreenConfig.isOnOpenConfig
             ) return@mapNotNull null
             val packages = group.selectedPackages.map(String::trim).toSet()
@@ -197,24 +221,25 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     /**
-     * Saves new app groups and replaces app groups that share an id, such as a tighter limit.
+     * Saves new app groups and applies [edits] to the groups they change, such as a tighter
+     * limit or more apps. Edits work on the saved groups, so changes made since the analysis stay.
      * [tools] are suggestions saved as other tools, each with the name the user sees.
      * Returns true once everything is saved and each feature has been asked to reload.
      */
     suspend fun applySuggestions(
         groups: List<AppGroup>,
+        edits: List<SmartGroupSuggestion>,
         tools: List<Pair<SmartGroupSuggestion, String>>,
     ): Boolean = withContext(Dispatchers.IO) {
         try {
             val settings = dataStoreManager.settingsForEditing.first()
             val app = getApplication<Application>()
-            if (groups.isNotEmpty()) {
-                val current = settings.blockedAppGroups
-                val byId = groups.associateBy { it.id }
-                val currentIds = current.map { it.id }.toSet()
-                dataStoreManager.updateAppGroups(
-                    current.map { byId[it.id] ?: it } + groups.filter { it.id !in currentIds }
-                )
+            if (groups.isNotEmpty() || edits.isNotEmpty()) {
+                val current = settings.blockedAppGroups.map { group ->
+                    edits.filter { it.existingGroup?.id == group.id }
+                        .fold(group) { changed, edit -> edit.applyTo(changed) }
+                }
+                dataStoreManager.updateAppGroups(current + groups)
                 app.sendBroadcast(Intent(AppBlocker.INTENT_ACTION_REFRESH_APP_BLOCKER))
             }
 

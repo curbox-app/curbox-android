@@ -42,7 +42,7 @@ data class SmartGroupSuggestion(
     val endHour: Int = 24,
     val dailyOpens: Int = 0,
     val averageSessionMs: Long = 0L,
-    /** Set only for [Kind.TIGHTEN]: the group whose limit gets lower. */
+    /** Set when the suggestion changes a group the user already has instead of adding one. */
     val existingGroup: AppGroup? = null,
     val daysUnderLimit: Int = 0,
     val daysChecked: Int = 0,
@@ -53,18 +53,30 @@ data class SmartGroupSuggestion(
 ) {
     /** [isAppGroup] is false for kinds saved as another tool, like grayscale or Do Not Disturb. */
     enum class Kind(val isAppGroup: Boolean = true) {
-        SOCIAL, VIDEO, GAMES, NEWS, WEBSITES, PAUSE, BEDTIME, MORNING, TIGHTEN,
+        SOCIAL, VIDEO, GAMES, NEWS, WEBSITES, PAUSE, BEDTIME, MORNING,
+        TIGHTEN, ADD_TO_LIMIT, ADD_TO_BLOCK, ADD_TO_PAUSE,
         GRAYSCALE(false), QUIET_NIGHTS(false), BATCH_NOTIFICATIONS(false)
     }
 
     /** Unique per suggestion, since several groups can each get a tighter limit. */
     val key: String get() = existingGroup?.let { "${kind.name}:${it.id}" } ?: kind.name
 
-    fun toAppGroup(name: String, messages: List<String>, nowMs: Long = System.currentTimeMillis()): AppGroup {
-        existingGroup?.let { group ->
+    /**
+     * Makes the change to [group], the saved copy of [existingGroup]. A lower limit replaces
+     * the old one. Every other change adds [packages] and [websites] to the group.
+     */
+    fun applyTo(group: AppGroup): AppGroup {
+        if (kind == Kind.TIGHTEN) {
             val config = group.config ?: return group
             return group.copy(config = config.copy(usage = limit!!.toUsageConfig()))
         }
+        return group.copy(
+            selectedPackages = (group.selectedPackages + packages).distinct(),
+            selectedKeywords = (group.selectedKeywords + websites).distinct()
+        )
+    }
+
+    fun toAppGroup(name: String, messages: List<String>, nowMs: Long = System.currentTimeMillis()): AppGroup {
         val schedule = when (kind) {
             Kind.BEDTIME, Kind.MORNING -> windowSchedule()
             else -> AppTimeConfig.allDay()
@@ -128,6 +140,8 @@ data class SmartGroupSuggestion(
  * - Protect the edges of the day. The bedtime block follows the user's own sleep time and
  *   starts an hour early to wind down. Mornings get a block when the feed comes first.
  * - Build on success. A limit the user kept almost every day gets a slightly lower next step.
+ * - Grow what works. A new habit that looks like one the user already limits joins that
+ *   group, so one rule covers it instead of a second one next to it.
  * - Make it less rewarding. Gray screens take the color out of feeds without blocking them.
  * - Fewer pulls back. Silence at night and notifications in a few batches during the day
  *   cut the moments that pull the user back to the phone.
@@ -154,6 +168,7 @@ object SmartGroupSuggester {
      * What the user already has, so no suggestion repeats it. [limited] holds apps and
      * websites with a daily limit, [paused] holds apps that ask before each open, and
      * [blockedHours] holds the hours of the day already fully blocked by a time window.
+     * [editable] holds the groups that new apps can join.
      */
     data class ExistingRules(
         val limited: Set<String>,
@@ -162,7 +177,21 @@ object SmartGroupSuggester {
         val hasGrayscale: Boolean,
         val hasAutoDnd: Boolean,
         val hasScheduledNotifications: Boolean,
+        val editable: List<EditableGroup> = emptyList(),
     )
+
+    /**
+     * A group that is on and can take more apps. For [Role.LIMIT], [dailyUsage] is the group's
+     * usage on each day passed to [suggest] and [categories] are the kinds of apps in it.
+     */
+    class EditableGroup(
+        val group: AppGroup,
+        val role: Role,
+        val dailyUsage: LongArray = LongArray(0),
+        val categories: Set<SmartAppCategory> = emptySet(),
+    ) {
+        enum class Role { LIMIT, PAUSE, WINDOW }
+    }
 
     /** Sorts the user's app groups by what they do. */
     fun existingRules(
@@ -170,21 +199,53 @@ object SmartGroupSuggester {
         hasGrayscale: Boolean,
         hasAutoDnd: Boolean,
         hasScheduledNotifications: Boolean,
+        usageOf: (AppGroup) -> LongArray,
+        categoryOf: (String) -> SmartAppCategory?,
     ): ExistingRules {
         val limited = mutableSetOf<String>()
         val paused = mutableSetOf<String>()
         val blockedHours = mutableSetOf<Int>()
+        val editable = mutableListOf<EditableGroup>()
         groups.forEach { group ->
             val config = group.config
-            val targets = group.selectedPackages.map(String::trim) + group.selectedKeywords.map(String::lowercase)
-            when {
-                group.warningScreenConfig.isOnOpenConfig -> paused += targets
-                config != null && isTimeWindowBlock(config) -> blockedHours += coveredHours(config.schedule)
-                else -> limited += targets
+            val packages = group.selectedPackages.map(String::trim)
+            val targets = packages + group.selectedKeywords.map(String::lowercase)
+            val role = when {
+                group.warningScreenConfig.isOnOpenConfig -> EditableGroup.Role.PAUSE
+                config != null && isTimeWindowBlock(config) -> EditableGroup.Role.WINDOW
+                else -> EditableGroup.Role.LIMIT
+            }
+            when (role) {
+                EditableGroup.Role.PAUSE -> paused += targets
+                EditableGroup.Role.WINDOW -> blockedHours += coveredHours(config!!.schedule)
+                EditableGroup.Role.LIMIT -> limited += targets
+            }
+            // Adding to a group that is off or paused for now would change nothing.
+            if (config == null || !group.isActive || group.temporarilyDisabledUntilMs > 0L) return@forEach
+            when (role) {
+                EditableGroup.Role.LIMIT -> if (isAllDay(config.schedule) && hasLimitEveryDay(config.usage)) {
+                    editable += EditableGroup(group, role, usageOf(group), packages.mapNotNull(categoryOf).toSet())
+                }
+                EditableGroup.Role.PAUSE -> if (packages.isNotEmpty()) editable += EditableGroup(group, role)
+                EditableGroup.Role.WINDOW -> editable += EditableGroup(group, role)
             }
         }
-        return ExistingRules(limited, paused, blockedHours, hasGrayscale, hasAutoDnd, hasScheduledNotifications)
+        return ExistingRules(
+            limited, paused, blockedHours, hasGrayscale, hasAutoDnd, hasScheduledNotifications, editable
+        )
     }
+
+    fun isAllDay(schedule: AppTimeConfig): Boolean =
+        schedule.isEveryday && schedule.everydayIntervals == listOf(TimeInterval(0, 0, 24, 0))
+
+    // A day with a zero limit blocks the apps all day, which is far more than one small step.
+    private fun hasLimitEveryDay(usage: AppUsageConfig): Boolean =
+        if (usage.isDailyUniform) usage.uniformLimit > 0L else usage.dailyLimits.all { it > 0L }
+
+    private fun limitMinutes(usage: AppUsageConfig, date: LocalDate): Long =
+        if (usage.isDailyUniform) usage.uniformLimit
+        // Index 0 is Sunday, and DayOfWeek counts Monday as 1 and Sunday as 7.
+        else usage.dailyLimits.getOrElse(date.dayOfWeek.value % 7) { 0L }
 
     // A zero limit on part of the day, like a bedtime or work hours block. It is not a
     // daily limit, so the apps in it can still get one.
@@ -290,24 +351,64 @@ object SmartGroupSuggester {
         val suggestions = mutableListOf<SmartGroupSuggestion>()
         val distracting = mutableListOf<AppInput>()
 
+        val limitGroups = existing.editable.filter { it.role == EditableGroup.Role.LIMIT }
+        val additions = linkedMapOf<String, Addition>()
         for ((category, kind) in categoryKinds) {
             val members = apps.filter {
                 it.category == category && daily(it.totalTime) >= MIN_APP_DAILY_MS
             }
             distracting += members
-            limitSuggestion(kind, members.filter { it.packageName !in existing.limited }, days)
-                ?.let(suggestions::add)
+            val free = members.filter { it.packageName !in existing.limited }
+            val newGroup = limitSuggestion(kind, free, days)
+            // The most focused group with apps of the same kind is the natural home.
+            val target = limitGroups.filter { category in it.categories }.minByOrNull { it.categories.size }
+            if (target == null || free.isEmpty()) {
+                newGroup?.let(suggestions::add)
+                continue
+            }
+            additions.getOrPut(target.group.id) { Addition(target) }.apply {
+                this.apps += free
+                newGroup?.let(fallbacks::add)
+            }
+        }
+
+        val freeSites = freeWebsites(websiteDaily, days, existing.limited)
+        val siteTarget = limitGroups.filter { it.group.selectedKeywords.isNotEmpty() }
+            .maxByOrNull { it.group.selectedKeywords.size }
+        if (siteTarget == null || freeSites.isEmpty()) {
+            websiteSuggestion(freeSites, days)?.let(suggestions::add)
+        } else {
+            additions.getOrPut(siteTarget.group.id) { Addition(siteTarget) }.apply {
+                websites += freeSites
+                websiteSuggestion(freeSites, days)?.let(fallbacks::add)
+            }
+        }
+
+        // A change the group cannot take in one small step stays a group of its own.
+        additions.values.forEach { addition ->
+            addToLimitSuggestion(addition, days)?.let(suggestions::add) ?: suggestions.addAll(addition.fallbacks)
         }
 
         val checked = apps.filter { isCheckingHabit(it, dayCount) }
         distracting += checked
-        pauseSuggestion(checked.filter { it.packageName !in existing.paused }, dayCount)
+        val pauseTarget = existing.editable.filter { it.role == EditableGroup.Role.PAUSE }
+            .maxByOrNull { it.group.selectedPackages.size }
+        pauseSuggestion(checked.filter { it.packageName !in existing.paused }, dayCount, pauseTarget?.group)
             ?.let(suggestions::add)
-
-        websiteSuggestion(websiteDaily, days, existing.limited)?.let(suggestions::add)
 
         val (bedHour, wakeHour) = sleepWindow(allHourlyUsage)
         val nightApps = distracting.distinctBy { it.packageName }
+        // Wider blocks go first, and each app joins only one of them.
+        val claimed = mutableSetOf<String>()
+        existing.editable.filter { it.role == EditableGroup.Role.WINDOW }
+            .sortedByDescending { coveredHours(it.group.config!!.schedule).size }
+            .forEach { target ->
+                addToBlockSuggestion(target.group, nightApps.filter { it.packageName !in claimed }, dayCount)
+                    ?.let {
+                        claimed += it.packages
+                        suggestions += it
+                    }
+            }
         // Any block already in these hours counts, even if its times differ a little. A
         // working bedtime block also moves the quiet hours, so exact matches would miss it.
         if (hoursBetween(bedHour, wakeHour).none { it in existing.blockedHours }) {
@@ -376,7 +477,7 @@ object SmartGroupSuggester {
 
     // Rules that do not cut a fixed amount of time rank by a share of the time they touch.
     private fun priority(suggestion: SmartGroupSuggestion): Long = when (suggestion.kind) {
-        SmartGroupSuggestion.Kind.PAUSE -> suggestion.typicalDailyMs / 3
+        SmartGroupSuggestion.Kind.PAUSE, SmartGroupSuggestion.Kind.ADD_TO_PAUSE -> suggestion.typicalDailyMs / 3
         SmartGroupSuggestion.Kind.GRAYSCALE -> suggestion.typicalDailyMs / 4
         SmartGroupSuggestion.Kind.QUIET_NIGHTS -> suggestion.typicalDailyMs / 2
         SmartGroupSuggestion.Kind.BATCH_NOTIFICATIONS -> BATCH_PRIORITY_MS
@@ -441,20 +542,80 @@ object SmartGroupSuggester {
         return planLimit(kind, packages, emptyList(), perDay, days)
     }
 
-    private fun websiteSuggestion(
+    private fun freeWebsites(
         websiteDaily: Map<String, LongArray>,
         days: List<LocalDate>,
         limited: Set<String>,
-    ): SmartGroupSuggestion? {
-        val top = websiteDaily.entries
-            .filter { (domain, perDay) ->
-                domain !in limited && perDay.sum() / days.size >= MIN_WEBSITE_DAILY_MS
-            }
-            .sortedByDescending { it.value.sum() }
-            .take(MAX_WEBSITES)
+    ): List<Pair<String, LongArray>> = websiteDaily.entries
+        .filter { (domain, perDay) ->
+            domain !in limited && perDay.sum() / days.size >= MIN_WEBSITE_DAILY_MS
+        }
+        .sortedByDescending { it.value.sum() }
+        .take(MAX_WEBSITES)
+        .map { it.key to it.value }
+
+    private fun websiteSuggestion(top: List<Pair<String, LongArray>>, days: List<LocalDate>): SmartGroupSuggestion? {
         if (top.isEmpty()) return null
-        val perDay = LongArray(days.size) { day -> top.sumOf { it.value[day] } }
-        return planLimit(SmartGroupSuggestion.Kind.WEBSITES, emptyList(), top.map { it.key }, perDay, days)
+        val perDay = LongArray(days.size) { day -> top.sumOf { it.second[day] } }
+        return planLimit(SmartGroupSuggestion.Kind.WEBSITES, emptyList(), top.map { it.first }, perDay, days)
+    }
+
+    /** Apps and websites waiting to join [target], and the new groups to suggest if they cannot. */
+    private class Addition(val target: EditableGroup) {
+        val apps = mutableListOf<AppInput>()
+        val websites = mutableListOf<Pair<String, LongArray>>()
+        val fallbacks = mutableListOf<SmartGroupSuggestion>()
+    }
+
+    /**
+     * Adds apps to a group with a shared limit. The extra time pushes the group over its
+     * limit, so this works like a lower limit. It is skipped when that step is bigger than
+     * the one a new limit would take, since a sudden big drop is hard to keep.
+     */
+    private fun addToLimitSuggestion(addition: Addition, days: List<LocalDate>): SmartGroupSuggestion? {
+        val target = addition.target
+        val usage = target.group.config?.usage ?: return null
+        val added = days.indices.map { day ->
+            addition.apps.sumOf { it.dailyTime[day] } + addition.websites.sumOf { it.second[day] }
+        }
+        val before = days.indices.map { target.dailyUsage.getOrElse(it) { 0L } }
+        val limits = days.map { limitMinutes(usage, it) * MINUTE_MS }
+        // Only time over the limit that the new apps cause. Days the group already went over do not count.
+        val cut = days.indices.map { day ->
+            (before[day] + added[day] - limits[day]).coerceAtLeast(0L) - (before[day] - limits[day]).coerceAtLeast(0L)
+        }
+        val typicalCombined = median(days.indices.map { before[it] + added[it] })
+        val maxStep = (typicalCombined * LIMIT_CUT_SHARE).toLong().coerceIn(MIN_CUT_MS, MAX_CUT_MS)
+        val saved = median(cut)
+        if (saved > maxStep) return null
+        return SmartGroupSuggestion(
+            kind = SmartGroupSuggestion.Kind.ADD_TO_LIMIT,
+            packages = addition.apps.sortedByDescending { it.totalTime }.map { it.packageName },
+            websites = addition.websites.map { it.first },
+            typicalDailyMs = median(added),
+            savedDailyMs = saved,
+            existingGroup = target.group
+        )
+    }
+
+    /** Adds apps the user still uses while a time block is on, so the block covers them too. */
+    private fun addToBlockSuggestion(group: AppGroup, apps: List<AppInput>, dayCount: Int): SmartGroupSuggestion? {
+        val hours = coveredHours(group.config?.schedule ?: return null)
+        val inGroup = group.selectedPackages.map(String::trim).toSet()
+        val usageByApp = apps
+            .filter { it.packageName !in inGroup }
+            .associate { app -> app.packageName to hours.sumOf { app.hourlyUsage[it] } }
+            .filterValues { it > 0 && it / dayCount >= MIN_LATE_APP_DAILY_MS }
+        val dailyAverage = usageByApp.values.sum() / dayCount
+        if (usageByApp.isEmpty() || dailyAverage < MIN_MORNING_DAILY_MS) return null
+        return SmartGroupSuggestion(
+            kind = SmartGroupSuggestion.Kind.ADD_TO_BLOCK,
+            packages = usageByApp.entries.sortedByDescending { it.value }.map { it.key },
+            websites = emptyList(),
+            typicalDailyMs = dailyAverage,
+            savedDailyMs = dailyAverage,
+            existingGroup = group
+        )
     }
 
     /** Returns null when the group takes too little time for a limit to matter. */
@@ -498,13 +659,16 @@ object SmartGroupSuggester {
         )
     }
 
-    private fun pauseSuggestion(members: List<AppInput>, dayCount: Int): SmartGroupSuggestion? {
+    /** With a [target], the apps join that pause group, so even one checking habit is enough. */
+    private fun pauseSuggestion(members: List<AppInput>, dayCount: Int, target: AppGroup?): SmartGroupSuggestion? {
         val sessions = members.sumOf { it.sessions }
         val dailyOpens = sessions / dayCount
-        if (members.isEmpty() || dailyOpens < PAUSE_MIN_GROUP_DAILY_OPENS) return null
+        if (members.isEmpty()) return null
+        if (target == null && dailyOpens < PAUSE_MIN_GROUP_DAILY_OPENS) return null
         val total = members.sumOf { it.totalTime }
         return SmartGroupSuggestion(
-            kind = SmartGroupSuggestion.Kind.PAUSE,
+            kind = if (target == null) SmartGroupSuggestion.Kind.PAUSE else SmartGroupSuggestion.Kind.ADD_TO_PAUSE,
+            existingGroup = target,
             packages = members.sortedByDescending { it.sessions }.map { it.packageName },
             websites = emptyList(),
             typicalDailyMs = total / dayCount,
