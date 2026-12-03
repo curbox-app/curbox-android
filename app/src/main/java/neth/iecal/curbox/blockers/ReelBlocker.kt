@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import neth.iecal.curbox.Constants
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.AppTimeConfig
 import neth.iecal.curbox.data.models.ReelBlocker
 import neth.iecal.curbox.data.models.ReelTimeConfig
 import neth.iecal.curbox.data.models.ReelCountConfig
@@ -25,6 +26,7 @@ import neth.iecal.curbox.hardcoded.ReelAppConfig
 import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.TimeTools
+import neth.iecal.curbox.utils.activeWindow
 import neth.iecal.curbox.utils.TimerNotification
 import java.util.Calendar
 
@@ -100,21 +102,25 @@ class ReelBlocker : BaseBlocker() {
                 return
             }
 
-            val endAllowedMillis = getEndTimeInMillis()
-            if (endAllowedMillis == null) {
+            val schedule = timeBAsedConfig ?: return
+            if (AppTimeConfig(schedule.isEveryday, schedule.everydayIntervals, schedule.dailyIntervals)
+                    .activeWindow() == null
+            ) return
+
+            val usageLimit = getDailyReelUsageLimit()
+            val countLimit = getDailyReelCountLimit()
+            if (usageLimit <= 0 && countLimit <= 0) {
                 showWarningScreen(viewId)
                 return
             }
 
-            val usageLimit = getDailyReelUsageLimit()
             if (usageLimit > 0 && getTodayReelUsageMillis() >= usageLimit * 60_000L) {
                 showWarningScreen(viewId)
                 return
             }
 
             ensureCountFlowForToday()
-            val limit = getDailyReelCountLimit()
-            if (limit != null && limit > 0 && currentDailyCount >= limit) {
+            if (countLimit > 0 && currentDailyCount >= countLimit) {
                 showWarningScreen(viewId)
             }
         }
@@ -231,72 +237,17 @@ class ReelBlocker : BaseBlocker() {
         return true
     }
 
-    private fun getDailyReelCountLimit(): Int? {
-        val config = countBasedConfig ?: return null
-        if (config.isDailyUniform) {
-            return config.uniformLimit
-        } else {
-            val calendar = Calendar.getInstance()
-            val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK) - 1 // 0=Sunday, 1=Monday...
-            return config.dailyLimits[dayOfWeek]
-        }
-    }
+    private fun today(): Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1 // 0=Sunday
 
-    private fun getDailyReelUsageLimit(): Long {
-        val config = reelBlockerConfig.config?.usage ?: return 0
-        if (config.isDailyUniform) return config.uniformLimit
-        val dayOfWeek = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1
-        return config.dailyLimits[dayOfWeek]
-    }
+    private fun getDailyReelCountLimit(): Int = countBasedConfig?.limitFor(today()) ?: 0
+
+    private fun getDailyReelUsageLimit(): Long = reelBlockerConfig.config?.usage?.limitFor(today()) ?: 0
 
     private fun getTodayReelUsageMillis(): Long = runBlocking {
         AppDatabase.getInstance(service).reelUsageStatsDao()
             .getForDate(TimeTools.getCurrentDate())
             .filter { it.packageName !in reelBlockerConfig.excludedPackages }
             .sumOf { it.totalTime }
-    }
-
-    /**
-     * @return null if reels is not currently allowed by time config, or the end time in uptimeMillis if allowed.
-     */
-    private fun getEndTimeInMillis(): Long? {
-
-        if(timeBAsedConfig==null) return null
-        val calendar = Calendar.getInstance()
-        val currentHour = calendar.get(Calendar.HOUR_OF_DAY)
-        val currentMinute = calendar.get(Calendar.MINUTE)
-        val currentMinutes = TimeTools.convertToMinutesFromMidnight(currentHour, currentMinute)
-
-        val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK) - 1 // 0=Sunday, 1=Monday...
-
-        val intervals = if (timeBAsedConfig!!.isEveryday) {
-            timeBAsedConfig!!.everydayIntervals
-        } else {
-            timeBAsedConfig!!.dailyIntervals[dayOfWeek] ?: emptyList()
-        }
-
-        intervals.forEach { interval ->
-            val startMinutes = TimeTools.convertToMinutesFromMidnight(interval.startHour, interval.startMinute)
-            val endMinutes = TimeTools.convertToMinutesFromMidnight(interval.endHour, interval.endMinute)
-
-            if (startMinutes <= endMinutes) {
-                if (currentMinutes in startMinutes until endMinutes) {
-                    val remainingMins = endMinutes - currentMinutes
-                    return SystemClock.uptimeMillis() + (remainingMins * 60 * 1000L)
-                }
-            } else {
-                // cross midnight
-                if (currentMinutes >= startMinutes || currentMinutes < endMinutes) {
-                    val remainingMins = if (currentMinutes >= startMinutes) {
-                        (1440 - currentMinutes) + endMinutes
-                    } else {
-                        endMinutes - currentMinutes
-                    }
-                    return SystemClock.uptimeMillis() + (remainingMins * 60 * 1000L)
-                }
-            }
-        }
-        return null
     }
 
 }

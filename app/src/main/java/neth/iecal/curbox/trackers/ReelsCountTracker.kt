@@ -354,8 +354,6 @@ class ReelsCountTracker {
                 reelStatsDao.upsert(ReelStatsEntity(date = date, count = todayCount))
             } catch (_: Exception) { }
         }
-
-        service.lastBackPressTimeStamp = SystemClock.uptimeMillis()
     }
 
     private val refreshReceiver = object : BroadcastReceiver() {

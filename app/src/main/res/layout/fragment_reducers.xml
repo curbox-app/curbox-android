@@ -177,7 +177,7 @@
             android:layout_marginTop="8dp"/>
 
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/card_autodnd"
+            android:id="@+id/card_reel_counter"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="20dp"
@@ -204,7 +204,7 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:layout_gravity="center"
-                        android:src="@drawable/ic_timer_aesthetic"
+                        android:src="@drawable/ic_chart_aesthetic"
                         app:tint="?attr/colorSecondary" />
                 </com.google.android.material.card.MaterialCardView>
 
@@ -218,11 +218,18 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/auto_dnd"
+                        android:text="@string/reel_counter"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/track_the_number_of_reels_consumed"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <ImageView
@@ -362,7 +369,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/card_reel_counter"
+            android:id="@+id/card_autodnd"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="20dp"
@@ -389,7 +396,7 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:layout_gravity="center"
-                        android:src="@drawable/ic_chart_aesthetic"
+                        android:src="@drawable/ic_timer_aesthetic"
                         app:tint="?attr/colorSecondary" />
                 </com.google.android.material.card.MaterialCardView>
 
@@ -403,18 +410,11 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/reel_counter"
+                        android:text="@string/auto_dnd"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/track_the_number_of_reels_consumed"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
                 </LinearLayout>
 
                 <ImageView

@@ -159,7 +159,7 @@
     <string name="group_limits">LIMITS</string>
     <string name="configure_group_schedule">Active Hours</string>
     <string name="configure_group_usage">Usage Limit during active hours</string>
-    <string name="configure_reel_count_limit">Configure reel count limit</string>
+    <string name="configure_reel_count_limit">Videos allowed during active hours</string>
     <string name="schedule_section_title">SCHEDULE</string>
     <string name="schedule_mode_title">Active hours</string>
     <string name="schedule_mode_all_day">All day</string>
@@ -230,6 +230,7 @@
     <string name="desc_10_apps_included">10 Apps • Included</string>
     <string name="create_autodnd_group">Create Auto DND Group</string>
     <string name="configure_schedule">Configure Schedule</string>
+    <string name="active_hours">Active Hours</string>
     <string name="track_the_number_of_short_videos">Track the number of short videos you scroll</string>
     <string name="grayscale_filter_setup">Grayscale Filter Setup</string>
     <string name="no_grayscale_groups_yet_create_one">No Grayscale Groups yet. Create one!</string>
@@ -374,8 +375,8 @@
     <string name="dialog_selected_count">Selected: %1$d</string>
     <string name="dialog_turn_on_dnd">Turn on do not disturb</string>
     <string name="reel_blocker_title">Block Short Form Content</string>
-    <string name="reel_blocker_allowed_apps_zero">Allowed apps (0)</string>
-    <string name="reel_blocker_allowed_apps_count">Allowed apps (%1$d)</string>
+    <string name="reel_blocker_allowed_apps_zero">App Exceptions (0)</string>
+    <string name="reel_blocker_allowed_apps_count">App Exceptions (%1$d)</string>
     <string name="allow_instagram_reels_from_dm_inbox">Allow Instagram Reels opened from DM inbox</string>
     <string name="label_show_more">Show More</string>
     <string name="label_all_time">All Time</string>

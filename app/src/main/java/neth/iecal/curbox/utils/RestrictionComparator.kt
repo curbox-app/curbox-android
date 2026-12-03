@@ -13,6 +13,8 @@ import neth.iecal.curbox.data.models.KeywordBlocker
 import neth.iecal.curbox.data.models.KeywordGroup
 import neth.iecal.curbox.data.models.MindfulMessageConfig
 import neth.iecal.curbox.data.models.ReelBlocker
+import neth.iecal.curbox.data.models.ReelBlockerConfig
+import neth.iecal.curbox.data.models.ReelTimeConfig
 import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.data.models.SettingsChangeDelayConfig
 import neth.iecal.curbox.data.models.ScheduledNotificationsConfig
@@ -137,22 +139,38 @@ object RestrictionComparator {
         if (!warningConfig(o.warningScreenConfig, n.warningScreenConfig)) return false
         val oldConfig = o.config ?: return false
         val newConfig = n.config ?: return false
-        val oldUsage = if (oldConfig.usage.isDailyUniform) List(7) { oldConfig.usage.uniformLimit } else oldConfig.usage.dailyLimits.toList()
-        val newUsage = if (newConfig.usage.isDailyUniform) List(7) { newConfig.usage.uniformLimit } else newConfig.usage.dailyLimits.toList()
-        val oldCount = if (oldConfig.reelCount.isDailyUniform) List(7) { oldConfig.reelCount.uniformLimit } else oldConfig.reelCount.dailyLimits.toList()
-        val newCount = if (newConfig.reelCount.isDailyUniform) List(7) { newConfig.reelCount.uniformLimit } else newConfig.reelCount.dailyLimits.toList()
-        // Reel intervals are allowed hours, so a stricter schedule must be a subset.
+        // Reel intervals are the hours the blocker is on, so a stricter schedule covers every old hour.
         return timeCoverageSameOrWider(
-            oldFor = { day -> if (newConfig.schedule.isEveryday) newConfig.schedule.everydayIntervals else newConfig.schedule.dailyIntervals[day] ?: mutableListOf() },
-            newFor = { day -> if (oldConfig.schedule.isEveryday) oldConfig.schedule.everydayIntervals else oldConfig.schedule.dailyIntervals[day] ?: mutableListOf() }
-        ) && oldUsage.size == 7 && newUsage.size == 7 && oldCount.size == 7 && newCount.size == 7 &&
-            newUsage.indices.all { optionalLimitSameOrLower(oldUsage[it], newUsage[it]) } &&
-            newCount.indices.all { optionalLimitSameOrLower(oldCount[it].toLong(), newCount[it].toLong()) }
+            oldFor = { day -> reelIntervalsFor(oldConfig.schedule, day) },
+            newFor = { day -> reelIntervalsFor(newConfig.schedule, day) }
+        ) && (0..6).all { day ->
+            !hasActiveMinutes(oldConfig.schedule, day) || reelLimitsSameOrLower(oldConfig, newConfig, day)
+        }
     }
 
-    // Zero disables reel limits rather than blocking every reel.
+    private fun reelIntervalsFor(schedule: ReelTimeConfig, day: Int): List<TimeInterval> =
+        if (schedule.isEveryday) schedule.everydayIntervals else schedule.dailyIntervals[day].orEmpty()
+
+    // An overnight interval from the day before also runs on this day, under this day's limits.
+    private fun hasActiveMinutes(schedule: ReelTimeConfig, day: Int): Boolean =
+        reelIntervalsFor(schedule, day).any { it.toMinuteRange().first != it.toMinuteRange().second } ||
+            reelIntervalsFor(schedule, (day + 6) % 7).any { it.toMinuteRange().first > it.toMinuteRange().second }
+
+    private fun reelLimitsSameOrLower(old: ReelBlockerConfig, new: ReelBlockerConfig, day: Int): Boolean {
+        val oldUsage = old.usage.limitFor(day)
+        val newUsage = new.usage.limitFor(day)
+        val oldCount = old.reelCount.limitFor(day).toLong()
+        val newCount = new.reelCount.limitFor(day).toLong()
+        if (oldUsage < 0L || newUsage < 0L || oldCount < 0L || newCount < 0L) return false
+        // With no limit set, every reel in the active hours is blocked.
+        if (newUsage == 0L && newCount == 0L) return true
+        if (oldUsage == 0L && oldCount == 0L) return false
+        return optionalLimitSameOrLower(oldUsage, newUsage) && optionalLimitSameOrLower(oldCount, newCount)
+    }
+
+    // While the other limit is set, zero turns this one off.
     private fun optionalLimitSameOrLower(old: Long, new: Long): Boolean =
-        old >= 0L && new >= 0L && (old == 0L || new in 1..old)
+        old == 0L || new in 1..old
 
     fun grayscaleGroups(old: List<GrayscaleGroup>, new: List<GrayscaleGroup>): Boolean {
         return old.filter { it.isActive }.all { o ->
