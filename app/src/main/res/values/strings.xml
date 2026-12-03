@@ -1287,4 +1287,32 @@
         <item>Saturday</item>
         <item>Sunday</item>
     </string-array>
+    <!-- Smart groups -->
+    <string name="smart_groups_button">Smart groups</string>
+    <string name="smart_groups_title">Smart groups</string>
+    <string name="smart_groups_subtitle">Curbox looked at your last two weeks and made groups that fit your habits. All of this happens on your phone.</string>
+    <string name="smart_groups_loading">Looking at your habits...</string>
+    <string name="smart_groups_not_enough_data">Curbox needs at least 3 days of usage to make good groups. Check back in a few days.</string>
+    <string name="smart_groups_nothing">Your usage looks balanced. There is nothing to suggest right now.</string>
+    <string name="smart_group_name_social">Social media</string>
+    <string name="smart_group_name_video">Videos</string>
+    <string name="smart_group_name_games">Games</string>
+    <string name="smart_group_name_news">News</string>
+    <string name="smart_group_name_habit">Apps you check a lot</string>
+    <string name="smart_group_name_websites">Websites</string>
+    <string name="smart_group_name_bedtime">Bedtime</string>
+    <string name="smart_group_reason_limit">You spend about %1$s a day here. A limit of %2$s is a small step down you can keep.</string>
+    <string name="smart_group_reason_habit">You open these apps again and again, for about %1$s a day. A limit of %2$s helps break the habit.</string>
+    <string name="smart_group_reason_bedtime">You use these apps for about %1$s each night after %2$s. Blocking them until %3$s helps you sleep.</string>
+    <string name="smart_group_rule_limit">%1$s a day</string>
+    <string name="smart_group_rule_bedtime">Blocked %1$s to %2$s</string>
+    <string name="smart_group_more_items">+%1$d</string>
+    <plurals name="smart_groups_add">
+        <item quantity="one">Add %d group</item>
+        <item quantity="other">Add %d groups</item>
+    </plurals>
+    <plurals name="smart_groups_added">
+        <item quantity="one">Added %d group. You can change it in Apps and Websites.</item>
+        <item quantity="other">Added %d groups. You can change them in Apps and Websites.</item>
+    </plurals>
 </resources>

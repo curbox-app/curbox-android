@@ -291,6 +291,16 @@
     </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/fab_smart_groups"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:text="@string/smart_groups_button"
+        android:visibility="gone"
+        app:icon="@drawable/ic_auto_awesome_24" />
+
     <LinearLayout
         android:id="@+id/loading_overlay"
         android:layout_width="match_parent"

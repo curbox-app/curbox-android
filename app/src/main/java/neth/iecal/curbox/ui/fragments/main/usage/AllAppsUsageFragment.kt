@@ -201,6 +201,7 @@ class AllAppsUsageFragment : Fragment() {
 
 
             observeViewModel(adapter)
+            setupSmartGroupsButton()
 
             binding.btnPrevWeek.setOnClickListener {
                 viewModel.goToPreviousPeriod()
@@ -368,6 +369,43 @@ class AllAppsUsageFragment : Fragment() {
             viewModel.initialize()
         }
 
+
+        private var bottomNav: View? = null
+        private var bottomNavLayoutListener: View.OnLayoutChangeListener? = null
+
+        private fun setupSmartGroupsButton() {
+            val fab = binding.fabSmartGroups
+            // This screen draws behind the bottom navigation, so lift the button above it.
+            // The navigation grows once it pads itself for the gesture bar, so keep following it.
+            val baseMargin = (fab.layoutParams as ViewGroup.MarginLayoutParams).marginEnd
+            bottomNav = requireActivity().findViewById(R.id.bottom_nav)
+            val liftAboveNav = View.OnLayoutChangeListener { nav, _, _, _, _, _, _, _, _ ->
+                val button = _binding?.fabSmartGroups ?: return@OnLayoutChangeListener
+                val params = button.layoutParams as ViewGroup.MarginLayoutParams
+                val margin = baseMargin + if (nav.isShown) nav.height else 0
+                if (params.bottomMargin != margin) {
+                    params.bottomMargin = margin
+                    // Changing layout from inside another view's layout pass must wait a frame.
+                    button.post { button.layoutParams = params }
+                }
+            }
+            bottomNavLayoutListener = liftAboveNav
+            bottomNav?.let { nav ->
+                nav.addOnLayoutChangeListener(liftAboveNav)
+                if (nav.isLaidOut) liftAboveNav.onLayoutChange(nav, 0, 0, 0, 0, 0, 0, 0, 0)
+            }
+            fab.alpha = 0f
+            fab.visibility = View.VISIBLE
+            fab.animate().alpha(1f).setDuration(250)
+            fab.setOnClickListener {
+                if (childFragmentManager.findFragmentByTag(SmartGroupsBottomSheet.TAG) == null) {
+                    SmartGroupsBottomSheet().show(childFragmentManager, SmartGroupsBottomSheet.TAG)
+                }
+            }
+            binding.main.setOnScrollChangeListener { _: View, _: Int, scrollY: Int, _: Int, oldScrollY: Int ->
+                if (scrollY > oldScrollY) fab.shrink() else if (scrollY < oldScrollY) fab.extend()
+            }
+        }
 
         private fun isFreshInstall(): Boolean {
             return try {
@@ -1014,6 +1052,9 @@ class AllAppsUsageFragment : Fragment() {
         }
 
         override fun onDestroyView() {
+            bottomNavLayoutListener?.let { bottomNav?.removeOnLayoutChangeListener(it) }
+            bottomNavLayoutListener = null
+            bottomNav = null
             backgroundArtDialog?.dismiss()
             backgroundArtDialog = null
             chartTransitionAnimator?.cancel()
