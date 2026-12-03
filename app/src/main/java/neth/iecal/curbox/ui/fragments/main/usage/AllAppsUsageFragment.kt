@@ -153,7 +153,6 @@ class AllAppsUsageFragment : Fragment() {
             usageStatsHelper = UsageStatsHelper(requireContext().applicationContext)
             observeWellbeingImport()
 
-            if (true) { showWelcomeState(); return } // TEMP_PREVIEW
             if (welcomeDismissed || !isFreshInstall()) {
                 setupUsageScreen()
                 return
