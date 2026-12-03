@@ -8,7 +8,6 @@ import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
-import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import neth.iecal.curbox.R
@@ -94,39 +93,29 @@ internal class WarningConfigFormController(
 
         binding.typingSentenceEdit.setText(config.typingSentence)
         val intentMinLength = config.minIntentLength.coerceAtLeast(1)
-        binding.intentMinLengthSlider.value = intentMinLength.toFloat().coerceAtMost(100f)
         updateIntentMinLengthInput(intentMinLength.toLong())
 
         val mathQuestionCount = config.adaptiveMathQuestionCount.coerceAtLeast(MIN_MATH_QUESTIONS)
-        binding.mathQuestionCountSlider.value = mathQuestionCount.toFloat()
-            .coerceAtMost(MAX_MATH_QUESTIONS.toFloat())
         updateMathQuestionCountInput(mathQuestionCount.toLong())
         val mathStartingLevel = config.adaptiveMathStartingLevel.coerceAtLeast(MIN_MATH_LEVEL)
-        binding.mathStartingLevelSlider.value = mathStartingLevel.toFloat()
-            .coerceAtMost(MAX_MATH_LEVEL.toFloat())
         updateMathStartingLevelInput(mathStartingLevel.toLong())
 
         val focusGoalMinutes = config.focusGoalRequiredMinutes.coerceAtLeast(MIN_FOCUS_MINUTES)
-        binding.focusGoalMinutesSlider.value = focusGoalMinutes.toFloat()
-            .coerceAtMost(MAX_FOCUS_MINUTES.toFloat())
         updateFocusGoalMinutesInput(focusGoalMinutes.toLong())
         selectedFocusGroupId = config.focusGoalGroupId
         binding.focusGoalRequirementSwitch.isChecked = config.isFocusGoalRequirementEnabled
         binding.focusGoalSetupContainer.isVisible = config.isFocusGoalRequirementEnabled
 
         val fixedTimeMinutes = (config.timeInterval / 60_000L).coerceAtLeast(1L)
-        binding.fixedTimeSlider.value = fixedTimeMinutes.toFloat().coerceAtMost(120f)
         updateFixedTimeInput(fixedTimeMinutes)
 
         val proceedDelay = config.proceedDelayInSecs.coerceAtLeast(0)
-        binding.proceedDelaySlider.value = proceedDelay.toFloat().coerceAtMost(60f)
         updateProceedDelayInput(proceedDelay.toLong())
 
         binding.proceedLimitSwitch.isChecked = config.proceedLimitEnabled
         binding.proceedLimitContainer.isVisible = config.proceedLimitEnabled
 
         val allowedProceeds = config.allowedProceeds.coerceAtLeast(1)
-        binding.allowedProceedsSlider.value = allowedProceeds.toFloat().coerceAtMost(20f)
         updateAllowedProceedsInput(allowedProceeds.toLong())
 
         val totalMinutes = config.proceedsTimeWindowMn
@@ -138,11 +127,6 @@ internal class WarningConfigFormController(
             else -> MINUTES_INDEX to totalMinutes.coerceAtLeast(1L)
         }
         binding.proceedWindowUnitBtn.text = unitOptions()[initialUnitIndex]
-        updateProceedWindowSliderBounds(initialUnitIndex)
-        binding.proceedWindowSlider.value = initialInputValue.toFloat().coerceIn(
-            binding.proceedWindowSlider.valueFrom,
-            binding.proceedWindowSlider.valueTo
-        )
         updateProceedWindowInput(initialInputValue)
 
         binding.warningMsgEdit.setText(WarningMessageText.format(config.message))
@@ -172,17 +156,15 @@ internal class WarningConfigFormController(
         }
 
         setupNumericInput(
-            binding.fixedTimeSlider,
             binding.fixedTimeInput,
             binding.fixedTimeInputLayout,
-            maximumValue = { Long.MAX_VALUE / 60_000L },
-            updateInput = ::updateFixedTimeInput
+            minimumValue = 1L,
+            maximumValue = { Long.MAX_VALUE / 60_000L }
         )
         setupNumericInput(
-            binding.proceedDelaySlider,
             binding.proceedDelayInput,
             binding.proceedDelayInputLayout,
-            updateInput = ::updateProceedDelayInput
+            minimumValue = 0L
         )
         binding.proceedLimitSwitch.setOnCheckedChangeListener { _, isChecked ->
             binding.proceedLimitContainer.isVisible = isChecked
@@ -204,46 +186,40 @@ internal class WarningConfigFormController(
             onEachOpenChanged()
         }
         setupNumericInput(
-            binding.allowedProceedsSlider,
             binding.allowedProceedsInput,
             binding.allowedProceedsInputLayout,
-            updateInput = ::updateAllowedProceedsInput
+            minimumValue = 1L
         )
         setupNumericInput(
-            binding.proceedWindowSlider,
             binding.proceedWindowInput,
             binding.proceedWindowInputLayout,
+            minimumValue = 1L,
             maximumValue = {
                 Long.MAX_VALUE / 60_000L / minutesForUnit(selectedUnitIndex())
-            },
-            updateInput = ::updateProceedWindowInput
+            }
         )
         binding.proceedWindowUnitBtn.setOnClickListener { button ->
             showProceedWindowUnitMenu(button)
         }
         setupNumericInput(
-            binding.intentMinLengthSlider,
             binding.intentMinLengthInput,
             binding.intentMinLengthInputLayout,
-            updateInput = ::updateIntentMinLengthInput
+            minimumValue = 1L
         )
         setupNumericInput(
-            binding.mathQuestionCountSlider,
             binding.mathQuestionCountInput,
             binding.mathQuestionCountInputLayout,
-            updateInput = ::updateMathQuestionCountInput
+            minimumValue = MIN_MATH_QUESTIONS.toLong()
         )
         setupNumericInput(
-            binding.mathStartingLevelSlider,
             binding.mathStartingLevelInput,
             binding.mathStartingLevelInputLayout,
-            updateInput = ::updateMathStartingLevelInput
+            minimumValue = MIN_MATH_LEVEL.toLong()
         )
         setupNumericInput(
-            binding.focusGoalMinutesSlider,
             binding.focusGoalMinutesInput,
             binding.focusGoalMinutesInputLayout,
-            updateInput = ::updateFocusGoalMinutesInput
+            minimumValue = MIN_FOCUS_MINUTES.toLong()
         )
         binding.focusGoalGroupDropdown.setOnItemClickListener { _, _, position, _ ->
             selectedFocusGroupId = focusGroupOptions[position].groupId
@@ -353,23 +329,19 @@ internal class WarningConfigFormController(
     }
 
     private fun setupNumericInput(
-        slider: Slider,
         input: TextInputEditText,
         inputLayout: TextInputLayout,
-        maximumValue: () -> Long = { Int.MAX_VALUE.toLong() },
-        updateInput: (Long) -> Unit
+        minimumValue: Long,
+        maximumValue: () -> Long = { Int.MAX_VALUE.toLong() }
     ) {
-        slider.addOnChangeListener { _, value, _ ->
-            updateInput(value.toLong())
-        }
         input.doAfterTextChanged { editable ->
             val value = editable?.toString()?.toLongOrNull()
             if (value == null) {
                 inputLayout.error = null
                 return@doAfterTextChanged
             }
-            if (value < slider.valueFrom.toLong()) {
-                showNumericInputMinimumError(slider, inputLayout)
+            if (value < minimumValue) {
+                showNumericInputMinimumError(minimumValue, inputLayout)
                 return@doAfterTextChanged
             }
             if (value > maximumValue()) {
@@ -377,69 +349,60 @@ internal class WarningConfigFormController(
                 return@doAfterTextChanged
             }
             inputLayout.error = null
-            if (value <= slider.valueTo.toLong() && slider.value.toLong() != value) {
-                slider.value = value.toFloat()
-            }
-        }
-        input.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus && !isNumericInputValid(slider, input, maximumValue())) {
-                inputLayout.error = null
-                updateInput(slider.value.toLong())
-            }
         }
     }
 
     private fun numericInputs(): List<NumericInput> {
         return listOf(
             NumericInput(
-                binding.fixedTimeSlider,
                 binding.fixedTimeInput,
                 binding.fixedTimeInputLayout,
+                1L,
                 Long.MAX_VALUE / 60_000L
             ),
             NumericInput(
-                binding.proceedDelaySlider,
                 binding.proceedDelayInput,
-                binding.proceedDelayInputLayout
+                binding.proceedDelayInputLayout,
+                0L
             ),
             NumericInput(
-                binding.allowedProceedsSlider,
                 binding.allowedProceedsInput,
-                binding.allowedProceedsInputLayout
+                binding.allowedProceedsInputLayout,
+                1L
             ),
             NumericInput(
-                binding.proceedWindowSlider,
                 binding.proceedWindowInput,
                 binding.proceedWindowInputLayout,
+                1L,
                 Long.MAX_VALUE / 60_000L / minutesForUnit(selectedUnitIndex())
             ),
             NumericInput(
-                binding.intentMinLengthSlider,
                 binding.intentMinLengthInput,
-                binding.intentMinLengthInputLayout
+                binding.intentMinLengthInputLayout,
+                1L
             ),
             NumericInput(
-                binding.mathQuestionCountSlider,
                 binding.mathQuestionCountInput,
-                binding.mathQuestionCountInputLayout
+                binding.mathQuestionCountInputLayout,
+                MIN_MATH_QUESTIONS.toLong()
             ),
             NumericInput(
-                binding.mathStartingLevelSlider,
                 binding.mathStartingLevelInput,
-                binding.mathStartingLevelInputLayout
+                binding.mathStartingLevelInputLayout,
+                MIN_MATH_LEVEL.toLong()
             ),
             NumericInput(
-                binding.focusGoalMinutesSlider,
                 binding.focusGoalMinutesInput,
-                binding.focusGoalMinutesInputLayout
+                binding.focusGoalMinutesInputLayout,
+                MIN_FOCUS_MINUTES.toLong()
             )
         )
     }
 
     private fun validateNumericInput(numericInput: NumericInput): Boolean {
         if (isNumericInputValid(
-                numericInput.slider,
                 numericInput.input,
+                numericInput.minimumValue,
                 numericInput.maximumValue
             )
         ) {
@@ -450,25 +413,25 @@ internal class WarningConfigFormController(
         if (value != null && value > numericInput.maximumValue) {
             showNumericInputTooLargeError(numericInput.inputLayout)
         } else {
-            showNumericInputMinimumError(numericInput.slider, numericInput.inputLayout)
+            showNumericInputMinimumError(numericInput.minimumValue, numericInput.inputLayout)
         }
         numericInput.input.requestFocus()
         return false
     }
 
     private fun isNumericInputValid(
-        slider: Slider,
         input: TextInputEditText,
+        minimumValue: Long,
         maximumValue: Long
     ): Boolean {
         val value = input.text?.toString()?.toLongOrNull() ?: return false
-        return value >= slider.valueFrom.toLong() && value <= maximumValue
+        return value >= minimumValue && value <= maximumValue
     }
 
-    private fun showNumericInputMinimumError(slider: Slider, inputLayout: TextInputLayout) {
+    private fun showNumericInputMinimumError(minimumValue: Long, inputLayout: TextInputLayout) {
         inputLayout.error = fragment.getString(
             R.string.warning_numeric_value_minimum,
-            slider.valueFrom.toInt()
+            minimumValue.toInt()
         )
     }
 
@@ -579,30 +542,10 @@ internal class WarningConfigFormController(
             }
             setOnMenuItemClickListener { item ->
                 binding.proceedWindowUnitBtn.text = item.title
-                updateProceedWindowSliderBounds(item.itemId)
-                updateProceedWindowInput(
-                    binding.proceedWindowSlider.value.toLong()
-                )
                 true
             }
             show()
         }
-    }
-
-    private fun updateProceedWindowSliderBounds(unitIndex: Int) {
-        val (minimum, maximum) = when (unitIndex) {
-            HOURS_INDEX -> 1f to 24f
-            DAYS_INDEX -> 1f to 30f
-            else -> 1f to 60f
-        }
-        val currentValue = binding.proceedWindowSlider.value
-        val newValue = currentValue.coerceIn(minimum, maximum)
-        if (currentValue < minimum || currentValue > maximum) {
-            binding.proceedWindowSlider.value = minimum
-        }
-        binding.proceedWindowSlider.valueFrom = minimum
-        binding.proceedWindowSlider.valueTo = maximum
-        binding.proceedWindowSlider.value = newValue
     }
 
     private fun selectedProceedWindowMinutes(): Long {
@@ -681,11 +624,8 @@ internal class WarningConfigFormController(
         const val MINUTES_PER_HOUR = 60L
         const val MINUTES_PER_DAY = 1_440L
         const val MIN_MATH_QUESTIONS = 1
-        const val MAX_MATH_QUESTIONS = 10
         const val MIN_MATH_LEVEL = 1
-        const val MAX_MATH_LEVEL = 10
         const val MIN_FOCUS_MINUTES = 15
-        const val MAX_FOCUS_MINUTES = 24 * 60
     }
 }
 
@@ -697,8 +637,8 @@ private data class FocusGroupUnlockOption(
 }
 
 private data class NumericInput(
-    val slider: Slider,
     val input: TextInputEditText,
     val inputLayout: TextInputLayout,
+    val minimumValue: Long,
     val maximumValue: Long = Int.MAX_VALUE.toLong()
 )

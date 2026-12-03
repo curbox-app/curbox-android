@@ -1,13 +1,17 @@
 package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared
 
+import android.text.InputType
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
-import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.slider.Slider
 import com.google.android.material.switchmaterial.SwitchMaterial
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import neth.iecal.curbox.R
 
 internal class WarningUnlockTimingDialog(
@@ -38,48 +42,57 @@ internal class WarningUnlockTimingDialog(
                 topMargin = 24
             }
         }
-        val timeLabel = TextView(context).apply {
-            text = fragment.getString(R.string.warning_fixed_unlock_duration_lower, 5)
-            setPadding(8, 8, 8, 8)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
+        val timeInput = TextInputEditText(context).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            setSelectAllOnFocus(true)
+            setText(DEFAULT_MINUTES.toString())
         }
-        val slider = Slider(context).apply {
-            valueFrom = 1f
-            valueTo = 120f
-            stepSize = 1f
-            value = 5f
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            addOnChangeListener { _, value, _ ->
-                timeLabel.text = fragment.getString(
-                    R.string.warning_fixed_unlock_duration_lower,
-                    value.toInt()
-                )
-            }
+        val timeInputLayout = TextInputLayout(
+            context,
+            null,
+            com.google.android.material.R.attr.textInputOutlinedStyle
+        ).apply {
+            hint = fragment.getString(R.string.warning_fixed_unlock_duration_input)
+            suffixText = fragment.getString(R.string.unit_minutes)
+            addView(timeInput)
         }
-        pickerInnerContainer.addView(timeLabel)
-        pickerInnerContainer.addView(slider)
+        timeInput.doAfterTextChanged { timeInputLayout.error = null }
+        pickerInnerContainer.addView(timeInputLayout)
         switchDynamic.setOnCheckedChangeListener { _, isChecked ->
             pickerInnerContainer.isVisible = !isChecked
         }
         pickerContainer.addView(switchDynamic)
         pickerContainer.addView(pickerInnerContainer)
 
-        MaterialAlertDialogBuilder(context)
+        val dialog = MaterialAlertDialogBuilder(context)
             .setTitle(R.string.warning_qr_timing_title)
             .setMessage(R.string.warning_qr_timing_message)
             .setView(pickerContainer)
-            .setPositiveButton(R.string.common_continue) { _, _ ->
-                val duration =
-                    if (switchDynamic.isChecked) -1L else slider.value.toLong() * 60_000L
-                onConfigured(duration)
-            }
+            .setPositiveButton(R.string.common_continue, null)
             .setNegativeButton(R.string.cancel, null)
             .show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            if (switchDynamic.isChecked) {
+                dialog.dismiss()
+                onConfigured(-1L)
+                return@setOnClickListener
+            }
+            val minutes = timeInput.text?.toString()?.toLongOrNull()
+            when {
+                minutes == null || minutes < 1L -> timeInputLayout.error =
+                    fragment.getString(R.string.warning_numeric_value_minimum, 1)
+                minutes > Long.MAX_VALUE / 60_000L -> timeInputLayout.error =
+                    fragment.getString(R.string.warning_numeric_value_too_large)
+                else -> {
+                    dialog.dismiss()
+                    onConfigured(minutes * 60_000L)
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val DEFAULT_MINUTES = 5L
     }
 }
