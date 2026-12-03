@@ -1290,7 +1290,7 @@
     <!-- Smart groups -->
     <string name="smart_groups_button">Smart groups</string>
     <string name="smart_groups_title">Smart groups</string>
-    <string name="smart_groups_subtitle">Curbox looked at your last two weeks and made groups that fit your habits. All of this happens on your phone.</string>
+    <string name="smart_groups_subtitle">Curbox looked at your last two weeks and made rules that fit your habits. The ones that help most are already picked. Starting with a few makes them easier to keep. All of this happens on your phone.</string>
     <string name="smart_groups_loading">Looking at your habits...</string>
     <string name="smart_groups_not_enough_data">Curbox needs at least 3 days of usage to make good groups. Check back in a few days.</string>
     <string name="smart_groups_nothing">Your usage looks balanced. There is nothing to suggest right now.</string>
@@ -1298,21 +1298,63 @@
     <string name="smart_group_name_video">Videos</string>
     <string name="smart_group_name_games">Games</string>
     <string name="smart_group_name_news">News</string>
-    <string name="smart_group_name_habit">Apps you check a lot</string>
     <string name="smart_group_name_websites">Websites</string>
+    <string name="smart_group_name_pause">Pause before opening</string>
     <string name="smart_group_name_bedtime">Bedtime</string>
-    <string name="smart_group_reason_limit">You spend about %1$s a day here. A limit of %2$s is a small step down you can keep.</string>
-    <string name="smart_group_reason_habit">You open these apps again and again, for about %1$s a day. A limit of %2$s helps break the habit.</string>
-    <string name="smart_group_reason_bedtime">You use these apps for about %1$s each night after %2$s. Blocking them until %3$s helps you sleep.</string>
+    <string name="smart_group_name_morning">Calm mornings</string>
+    <string name="smart_group_name_tighten">Next step: %1$s</string>
+    <string name="smart_group_name_grayscale">Gray screens</string>
+    <string name="smart_group_name_quiet_nights">Quiet nights</string>
+    <string name="smart_group_name_batch_notifications">Notifications in batches</string>
     <string name="smart_group_rule_limit">%1$s a day</string>
-    <string name="smart_group_rule_bedtime">Blocked %1$s to %2$s</string>
+    <string name="smart_group_rule_split">%1$s on weekdays, %2$s on weekends</string>
+    <string name="smart_group_rule_pause">Wait %1$d seconds and say why, every time you open</string>
+    <string name="smart_group_rule_window">Blocked %1$s to %2$s</string>
+    <string name="smart_group_rule_tighten">%1$s a day, down from %2$s</string>
+    <string name="smart_group_rule_grayscale">These apps turn gray while you use them</string>
+    <string name="smart_group_rule_quiet_nights">Do Not Disturb from %1$s to %2$s</string>
+    <string name="smart_group_rule_batch_notifications">Delivered at %1$s</string>
+    <string name="smart_group_reason_limit">On a normal day you spend %1$s here. The limit is a small step below that. Small steps are easier to keep, and you can go lower later.</string>
+    <string name="smart_group_reason_split">On a normal weekday you spend %1$s here, and %2$s on a weekend day. Each part of the week gets a limit a little below that, so it fits your real days.</string>
+    <string name="smart_group_reason_pause">You open these about %1$d times a day, and most visits last about %2$s. Quick opens like these are often a habit, not a choice. A short pause where you type why you came gives you a moment to decide.</string>
+    <string name="smart_group_reason_bedtime">You use these apps for about %1$s each night. Late scrolling pushes sleep back. A block from %2$s to %3$s fits your nights and leaves time to wind down.</string>
+    <string name="smart_group_reason_morning">You spend about %1$s on these in the first hour after you wake up. Starting the day with your own plans, not a feed, makes the rest of the day feel calmer.</string>
+    <string name="smart_group_reason_tighten">You stayed under this limit on %1$d of the last %2$d days. Nice work. You are ready for the next small step.</string>
+    <string name="smart_group_reason_grayscale">You spend about %1$s a day on these apps. Bright colors make feeds more fun to look at, and that keeps pulling you back. Gray takes the shine away without blocking anything.</string>
+    <string name="smart_group_reason_quiet_nights">Your phone is still in use for about %1$s each night. Do Not Disturb stops buzzes and lights from waking you up or pulling you back in.</string>
+    <string name="smart_group_reason_batch_notifications">You open apps about %1$d times a day. Each notification is a small pull back to your phone. Getting them a few times a day means fewer pulls and less stress.</string>
+    <string name="smart_group_reason_batch_instant">Chats and calls still come right away.</string>
+    <string name="smart_group_needs_access">Needs one permission. Curbox will help you turn it on after you save.</string>
+    <string name="smart_group_seconds">%1$d seconds</string>
+    <string name="smart_group_saves_month">Gives you back about %1$s a month</string>
     <string name="smart_group_more_items">+%1$d</string>
     <plurals name="smart_groups_add">
-        <item quantity="one">Add %d group</item>
-        <item quantity="other">Add %d groups</item>
+        <item quantity="one">Use %d suggestion</item>
+        <item quantity="other">Use %d suggestions</item>
     </plurals>
     <plurals name="smart_groups_added">
-        <item quantity="one">Added %d group. You can change it in Apps and Websites.</item>
-        <item quantity="other">Added %d groups. You can change them in Apps and Websites.</item>
+        <item quantity="one">Done. You can change or turn it off anytime.</item>
+        <item quantity="other">Done. You can change or turn them off anytime.</item>
     </plurals>
+    <!-- Shown on the warning screen of groups made by smart groups. -->
+    <string-array name="smart_group_messages_limit">
+        <item>You set this limit for a reason. Future you will be glad you kept it.</item>
+        <item>The feed never ends. You get to decide when it stops.</item>
+        <item>Is this what you want to be doing right now?</item>
+        <item>Take three slow breaths. The urge will fade in a minute or two.</item>
+    </string-array>
+    <string-array name="smart_group_messages_pause">
+        <item>What did you come here to do?</item>
+        <item>Is this a choice, or a habit?</item>
+        <item>Notice the urge. You do not have to follow it.</item>
+    </string-array>
+    <string-array name="smart_group_messages_bedtime">
+        <item>Nothing here matters as much as a good night of sleep.</item>
+        <item>Tomorrow you will feel better with more rest.</item>
+        <item>Put the phone down and let your mind slow down.</item>
+    </string-array>
+    <string-array name="smart_group_messages_morning">
+        <item>Start the day with your own plans, not someone else\'s feed.</item>
+        <item>Your morning sets the tone. Give it something good.</item>
+    </string-array>
 </resources>
