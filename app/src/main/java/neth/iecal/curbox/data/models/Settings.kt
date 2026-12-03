@@ -20,6 +20,7 @@ data class Settings(
     val usageBackgroundArt: String = "",
     val usageTrackerIgnoredApps: List<String> = listOf(),
     val isAppUsageTrackingEnabled: Boolean = true,
+    val wellbeingUsageImported: Boolean = false,
     val isWebsiteUsageTrackingEnabled: Boolean = true,
     val mindfulMessageConfig: MindfulMessageConfig = MindfulMessageConfig(),
     val sipStretchConfig: SipStretchConfig = SipStretchConfig(),

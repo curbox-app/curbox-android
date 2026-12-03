@@ -1001,6 +1001,21 @@
     <string name="onboarding_finish_failed">Could not finish setup. Please try again.</string>
     <string name="usage_select_background_art">Select background art</string>
     <string name="usage_background_art_random">Random</string>
+    <string name="usage_import_wellbeing_title">Bring in your past screen time</string>
+    <string name="usage_import_wellbeing_beta">Beta</string>
+    <string name="usage_import_wellbeing_body">Copy your last few days of app use from Digital Wellbeing, so your charts are not empty.</string>
+    <string name="usage_import_wellbeing_accuracy">Imported stats may be slightly inaccurate.</string>
+    <string name="usage_import_wellbeing_button">Import</string>
+    <string name="usage_import_wellbeing_importing">Importing…</string>
+    <string name="usage_import_wellbeing_access_title">Allow usage access</string>
+    <string name="usage_import_wellbeing_access_message">To read your past screen time, Curbox needs usage access. On the next screen, find Curbox and turn it on. Then come back here and the import will start.</string>
+    <string name="usage_import_wellbeing_open_settings">Open settings</string>
+    <string name="usage_import_wellbeing_nothing">No past screen time was found to import.</string>
+    <string name="usage_import_wellbeing_failed">Could not import past screen time. Please try again.</string>
+    <plurals name="usage_import_wellbeing_done">
+        <item quantity="one">Imported %d day of past screen time</item>
+        <item quantity="other">Imported %d days of past screen time</item>
+    </plurals>
     <string name="warning_option_external">Finish a goal in another app</string>
     <string name="warning_option_external_desc">Another app checks your goal first, like a run or a study session.</string>
     <string name="warning_external_condition">Goal to finish</string>

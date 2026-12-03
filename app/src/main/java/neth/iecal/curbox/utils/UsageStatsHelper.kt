@@ -60,6 +60,11 @@ class UsageStatsHelper(context: Context) {
 
     suspend fun getEarliestTimestamp(): Long = dao.earliestTimestamp() ?: System.currentTimeMillis()
 
+    suspend fun hasUsageBeforeToday(): Boolean {
+        val today = TimeTools.dayKey(LocalDate.now())
+        return dao.getDistinctDates().any { it != today }
+    }
+
     /**
      * Uses the same hourly buckets shown by AppUsageBreakdown and returns only the portion that
      * overlaps [startMs, endMs]. Sessions are already split on hour boundaries by AppUsageTracker.

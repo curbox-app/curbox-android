@@ -17,7 +17,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import neth.iecal.curbox.R
 import neth.iecal.curbox.ui.views.WeeklyBarGraphView
+import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.utils.UsageStatsHelper
+import neth.iecal.curbox.utils.WellbeingUsageImporter
 import neth.iecal.curbox.utils.getDefaultLauncherPackageName
 import java.util.concurrent.ConcurrentHashMap
 import java.time.LocalDate
@@ -103,6 +105,16 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
     // Can navigate forward?
     private val _canGoNext = MutableLiveData(false)
     val canGoNext: LiveData<Boolean> = _canGoNext
+
+    private val _showWellbeingImport = MutableLiveData(false)
+    val showWellbeingImport: LiveData<Boolean> = _showWellbeingImport
+
+    private val _isImportingWellbeing = MutableLiveData(false)
+    val isImportingWellbeing: LiveData<Boolean> = _isImportingWellbeing
+
+    // Number of imported days, or -1 when the import failed. Null once the fragment has shown it.
+    private val _wellbeingImportResult = MutableLiveData<Int?>()
+    val wellbeingImportResult: LiveData<Int?> = _wellbeingImportResult
 
     private val dayLabelFormatter = DateTimeFormatter.ofPattern("MMM d")
 
@@ -195,6 +207,32 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    fun importFromWellbeing() {
+        if (_isImportingWellbeing.value == true) return
+        _isImportingWellbeing.value = true
+        viewModelScope.launch(Dispatchers.IO) {
+            val importedDays = try {
+                WellbeingUsageImporter.import(getApplication())
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                CrashLogger(getApplication()).logNonFatalError(error)
+                -1
+            }
+            withContext(Dispatchers.Main) {
+                _isImportingWellbeing.value = false
+                _wellbeingImportResult.value = importedDays
+                dayUsageCache.clear()
+                // From the welcome screen, initialize() runs the first load once the usage screen opens.
+                if (hasLoadedOnce) requestChartLoad()
+            }
+        }
+    }
+
+    fun consumeWellbeingImportResult() {
+        _wellbeingImportResult.value = null
+    }
+
     private fun requestChartLoad() {
         chartLoadJob?.cancel()
         selectionLoadJob?.cancel()
@@ -245,7 +283,13 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
 
         loadPeriodStats(periods[defaultSelected])
 
+        // Any finished import hides the card, even one that found nothing.
+        // A failed import keeps it so the user can try again.
+        val offerImport = !usageStatsHelper.hasUsageBeforeToday() &&
+            !DataStoreManager(getApplication()).settings.first().wellbeingUsageImported
+
         withContext(Dispatchers.Main) {
+            _showWellbeingImport.value = offerImport
             if (_isLoading.value == true) _isLoading.value = false
             _isChartTransitioning.value = false
         }

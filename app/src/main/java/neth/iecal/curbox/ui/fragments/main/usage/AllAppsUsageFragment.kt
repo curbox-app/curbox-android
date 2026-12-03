@@ -3,6 +3,7 @@ package neth.iecal.curbox.ui.fragments.main.usage
 import android.annotation.SuppressLint
 import android.animation.ValueAnimator
 import android.appwidget.AppWidgetManager
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.res.Resources
@@ -14,12 +15,14 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
+import android.provider.Settings
 import android.text.TextUtils
 import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -62,6 +65,7 @@ import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.PermissionUtils
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.UsageStatsHelper
+import neth.iecal.curbox.utils.WellbeingUsageImporter
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -140,16 +144,37 @@ class AllAppsUsageFragment : Fragment() {
 
         override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
             super.onViewCreated(view, savedInstanceState)
+            usageScreenReady = false
 
-            // Right after install there are no stats to show yet, so greet the user instead.
-            if (isFreshInstall()) {
-                showWelcomeState()
+            viewModel =ViewModelProvider(this)[AllAppsUsageViewModel::class.java]
+            usageStatsHelper = UsageStatsHelper(requireContext().applicationContext)
+            observeWellbeingImport()
+
+            if (!isFreshInstall()) {
+                setupUsageScreen()
                 return
             }
+            // Right after install there are no stats to show yet, so greet the user instead,
+            // unless they already imported past usage.
+            binding.main.visibility = View.INVISIBLE
+            val appContext = requireContext().applicationContext
+            viewLifecycleOwner.lifecycleScope.launch {
+                val hasHistory = withContext(Dispatchers.IO) {
+                    usageStatsHelper.hasUsageBeforeToday() ||
+                        DataStoreManager(appContext).settings.first().wellbeingUsageImported
+                }
+                if (_binding == null) return@launch
+                if (hasHistory) {
+                    binding.main.visibility = View.VISIBLE
+                    setupUsageScreen()
+                } else {
+                    showWelcomeState()
+                }
+            }
+        }
 
-            viewModel = ViewModelProvider(this)[AllAppsUsageViewModel::class.java]
-            usageStatsHelper = UsageStatsHelper(requireContext().applicationContext)
-
+        private fun setupUsageScreen() {
+            usageScreenReady = true
             viewLifecycleOwner.lifecycleScope.launch {
                 val selectedArt = DataStoreManager(requireContext()).settings.first().usageBackgroundArt
                 applyBackgroundArt(selectedArt)
@@ -167,6 +192,8 @@ class AllAppsUsageFragment : Fragment() {
             val adapter = AppUsageAdapter(emptyList())
             binding.appUsageRecyclerView.layoutManager = LinearLayoutManager(requireContext())
             binding.appUsageRecyclerView.adapter = adapter
+
+            binding.wellbeingImportCard.btnImportWellbeing.setOnClickListener { startWellbeingImport() }
 
             binding.langowageLink.setOnClickListener {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://langowage.site")))
@@ -357,6 +384,21 @@ class AllAppsUsageFragment : Fragment() {
             binding.loadingOverlay.visibility = View.GONE
             binding.welcomeState.visibility = View.VISIBLE
             binding.welcomeAscii.setAsciiArt("ascii_hello")
+            binding.welcomeWellbeingImport.btnImportWellbeing.setOnClickListener { startWellbeingImport() }
+            // On short screens the art pushes the buttons below the bottom bar, so drop it there.
+            val welcomeState = binding.welcomeState
+            welcomeState.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (welcomeState.viewTreeObserver.isAlive) {
+                        welcomeState.viewTreeObserver.removeOnPreDrawListener(this)
+                    }
+                    val b = _binding ?: return true
+                    if (b.welcomeContent.measuredHeight <= welcomeState.height) return true
+                    b.welcomeAscii.visibility = View.GONE
+                    // Skip this frame so the screen is laid out again without the art.
+                    return false
+                }
+            })
             binding.btnReadDocs.setOnClickListener {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://curbox.app/docs")))
             }
@@ -368,6 +410,37 @@ class AllAppsUsageFragment : Fragment() {
             binding.btnJoinDiscord.setOnClickListener {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.com/invite/Vs9mwUtuCN")))
             }
+        }
+
+        // Shared by the welcome screen and the usage screen, since both offer the import.
+        private fun observeWellbeingImport() {
+            viewModel.isImportingWellbeing.observe(viewLifecycleOwner) { importing ->
+                val b = _binding ?: return@observe
+                listOf(b.wellbeingImportCard, b.welcomeWellbeingImport).forEach { card ->
+                    card.btnImportWellbeing.isEnabled = !importing
+                    card.btnImportWellbeing.setText(
+                        if (importing) R.string.usage_import_wellbeing_importing
+                        else R.string.usage_import_wellbeing_button
+                    )
+                }
+            }
+
+            viewModel.wellbeingImportResult.observe(viewLifecycleOwner) { importedDays ->
+                importedDays ?: return@observe
+                viewModel.consumeWellbeingImportResult()
+                showWellbeingImportResult(importedDays)
+                if (importedDays > 0 && !usageScreenReady) leaveWelcomeState()
+            }
+        }
+
+        private fun leaveWelcomeState() {
+            val b = _binding ?: return
+            b.welcomeState.animate().alpha(0f).setDuration(250).withEndAction {
+                _binding?.welcomeState?.visibility = View.GONE
+            }
+            b.main.alpha = 0f
+            b.main.visibility = View.VISIBLE
+            setupUsageScreen()
         }
 
         private fun observeViewModel(adapter: AppUsageAdapter) {
@@ -425,6 +498,20 @@ class AllAppsUsageFragment : Fragment() {
                 if (transitioning) beginChartTransition() else markChartDataReady()
             }
 
+            viewModel.showWellbeingImport.observe(viewLifecycleOwner) { show ->
+                val card = _binding?.wellbeingImportCard?.root ?: return@observe
+                card.animate().cancel()
+                if (show && card.visibility != View.VISIBLE) {
+                    card.alpha = 0f
+                    card.visibility = View.VISIBLE
+                    card.animate().alpha(1f).setDuration(250)
+                } else if (!show && card.visibility == View.VISIBLE) {
+                    card.animate().alpha(0f).setDuration(200).withEndAction {
+                        _binding?.wellbeingImportCard?.root?.visibility = View.GONE
+                    }
+                }
+            }
+
             viewModel.canGoNext.observe(viewLifecycleOwner) { canGo ->
                 val b = _binding ?: return@observe
                 b.btnNextWeek.alpha = if (canGo) 1f else 0.3f
@@ -462,8 +549,58 @@ class AllAppsUsageFragment : Fragment() {
         override fun onResume() {
             super.onResume()
             if (::viewModel.isInitialized) {
-                viewModel.reload()
+                if (usageScreenReady) viewModel.reload()
+                if (awaitingUsageAccess) {
+                    awaitingUsageAccess = false
+                    if (WellbeingUsageImporter.hasUsageAccess(requireContext())) {
+                        viewModel.importFromWellbeing()
+                    }
+                }
             }
+        }
+
+        private var awaitingUsageAccess = false
+        private var usageScreenReady = false
+
+        private fun startWellbeingImport() {
+            if (WellbeingUsageImporter.hasUsageAccess(requireContext())) {
+                viewModel.importFromWellbeing()
+                return
+            }
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.usage_import_wellbeing_access_title)
+                .setMessage(R.string.usage_import_wellbeing_access_message)
+                .setPositiveButton(R.string.usage_import_wellbeing_open_settings) { _, _ ->
+                    awaitingUsageAccess = true
+                    openUsageAccessSettings()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+
+        private fun openUsageAccessSettings() {
+            val packageUri = Uri.parse("package:${requireContext().packageName}")
+            try {
+                startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, packageUri))
+            } catch (_: ActivityNotFoundException) {
+                // Some systems only open the full list, not the page for one app.
+                try {
+                    startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                } catch (_: ActivityNotFoundException) {
+                    awaitingUsageAccess = false
+                }
+            }
+        }
+
+        private fun showWellbeingImportResult(importedDays: Int) {
+            val message = when {
+                importedDays > 0 -> resources.getQuantityString(
+                    R.plurals.usage_import_wellbeing_done, importedDays, importedDays
+                )
+                importedDays == 0 -> getString(R.string.usage_import_wellbeing_nothing)
+                else -> getString(R.string.usage_import_wellbeing_failed)
+            }
+            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
         }
 
         private fun beginChartTransition() {

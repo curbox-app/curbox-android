@@ -129,6 +129,14 @@
                         app:tint="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
 
+                <include
+                    android:id="@+id/wellbeing_import_card"
+                    layout="@layout/view_wellbeing_import_card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:visibility="gone" />
+
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/app_usage_recycler_view"
                     android:layout_width="match_parent"
@@ -198,15 +206,21 @@
         </FrameLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <LinearLayout
+    <androidx.core.widget.NestedScrollView
         android:id="@+id/welcome_state"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:visibility="gone">
+
+    <LinearLayout
+        android:id="@+id/welcome_content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="vertical"
         android:paddingHorizontal="40dp"
-        android:paddingBottom="96dp"
-        android:visibility="gone">
+        android:paddingBottom="96dp">
 
         <TextView
             android:id="@+id/welcome_ascii"
@@ -243,6 +257,13 @@
             android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
+        <include
+            android:id="@+id/welcome_wellbeing_import"
+            layout="@layout/view_wellbeing_import_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp" />
+
         <Button
             android:id="@+id/btn_read_docs"
             style="@style/Widget.Material3.Button.TonalButton"
@@ -265,10 +286,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:layout_marginBottom="60dp"
             android:text="@string/join_the_discord" />
 
     </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <LinearLayout
         android:id="@+id/loading_overlay"

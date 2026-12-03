@@ -280,6 +280,8 @@ class DataStoreManager(private val context: Context) {
                     unlockRequestedAtMs = current.antiUninstallConfig2.unlockRequestedAtMs
                 ),
                 sipStretchBreakEndsAtMs = current.sipStretchBreakEndsAtMs,
+                // Imported usage lives in this device's database, so another device's flag means nothing here.
+                wellbeingUsageImported = current.wellbeingUsageImported,
                 serviceProtectionConfig = remote.serviceProtectionConfig.copy(
                     appBlockerLastAliveMs = current.serviceProtectionConfig.appBlockerLastAliveMs
                 ),
@@ -472,6 +474,10 @@ class DataStoreManager(private val context: Context) {
 
     suspend fun updateUsageBackgroundArt(artName: String) {
         settingsDataStore.updateData { it.copy(usageBackgroundArt = artName) }
+    }
+
+    suspend fun updateWellbeingUsageImported(imported: Boolean) {
+        settingsDataStore.updateData { it.copy(wellbeingUsageImported = imported) }
     }
 
     suspend fun updateUsageTrackerIgnoredApps(newApps: List<String>) {
