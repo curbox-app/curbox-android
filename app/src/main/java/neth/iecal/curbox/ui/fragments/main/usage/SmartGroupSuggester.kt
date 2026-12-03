@@ -150,12 +150,64 @@ object SmartGroupSuggester {
     const val PAUSE_MIN_INTENT_LENGTH = 3
     const val TIGHTEN_DAYS = 7
 
-    /** Tools the user already set up, so they are not suggested again. */
-    data class ExistingTools(
+    /**
+     * What the user already has, so no suggestion repeats it. [limited] holds apps and
+     * websites with a daily limit, [paused] holds apps that ask before each open, and
+     * [blockedHours] holds the hours of the day already fully blocked by a time window.
+     */
+    data class ExistingRules(
+        val limited: Set<String>,
+        val paused: Set<String>,
+        val blockedHours: Set<Int>,
         val hasGrayscale: Boolean,
         val hasAutoDnd: Boolean,
         val hasScheduledNotifications: Boolean,
     )
+
+    /** Sorts the user's app groups by what they do. */
+    fun existingRules(
+        groups: List<AppGroup>,
+        hasGrayscale: Boolean,
+        hasAutoDnd: Boolean,
+        hasScheduledNotifications: Boolean,
+    ): ExistingRules {
+        val limited = mutableSetOf<String>()
+        val paused = mutableSetOf<String>()
+        val blockedHours = mutableSetOf<Int>()
+        groups.forEach { group ->
+            val config = group.config
+            val targets = group.selectedPackages.map(String::trim) + group.selectedKeywords.map(String::lowercase)
+            when {
+                group.warningScreenConfig.isOnOpenConfig -> paused += targets
+                config != null && isTimeWindowBlock(config) -> blockedHours += coveredHours(config.schedule)
+                else -> limited += targets
+            }
+        }
+        return ExistingRules(limited, paused, blockedHours, hasGrayscale, hasAutoDnd, hasScheduledNotifications)
+    }
+
+    // A zero limit on part of the day, like a bedtime or work hours block. It is not a
+    // daily limit, so the apps in it can still get one.
+    private fun isTimeWindowBlock(config: AppGroupConfig): Boolean {
+        val usage = config.usage
+        val zeroLimit = if (usage.isDailyUniform) usage.uniformLimit == 0L else usage.dailyLimits.all { it == 0L }
+        return zeroLimit && coveredHours(config.schedule).size < 24
+    }
+
+    private fun coveredHours(schedule: AppTimeConfig): Set<Int> {
+        val intervals = if (schedule.isEveryday) schedule.everydayIntervals
+        else schedule.dailyIntervals.values.flatten()
+        return intervals.flatMap { interval ->
+            val start = interval.startHour * 60 + interval.startMinute
+            val end = interval.endHour * 60 + interval.endMinute
+            (0 until 24).filter { hour ->
+                val hourStart = hour * 60
+                val hourEnd = hourStart + 60
+                if (start <= end) hourStart < end && hourEnd > start
+                else hourEnd > start || hourStart < end
+            }
+        }.toSet()
+    }
 
     private const val MINUTE_MS = 60_000L
 
@@ -217,7 +269,7 @@ object SmartGroupSuggester {
     /**
      * [apps] and [websiteDaily] hold usage for each of [days]. [allHourlyUsage] covers every
      * app, including ones that are never limited, and is used to find when the user sleeps.
-     * Apps and websites in [alreadyLimited] already have a group, so they are left out.
+     * Nothing in [existing] is suggested again.
      * [allDailyOpens] counts opens of every app on a normal day. [instantApps] are installed
      * chat and call apps that should keep notifying right away.
      * Results are sorted with the rules that help most first.
@@ -228,8 +280,7 @@ object SmartGroupSuggester {
         days: List<LocalDate>,
         allHourlyUsage: LongArray,
         allDailyOpens: Int,
-        alreadyLimited: Set<String>,
-        existingTools: ExistingTools,
+        existing: ExistingRules,
         instantApps: List<String>,
     ): List<SmartGroupSuggestion> {
         if (days.size < MIN_DAYS) return emptyList()
@@ -244,31 +295,37 @@ object SmartGroupSuggester {
                 it.category == category && daily(it.totalTime) >= MIN_APP_DAILY_MS
             }
             distracting += members
-            limitSuggestion(kind, members.filter { it.packageName !in alreadyLimited }, days)
+            limitSuggestion(kind, members.filter { it.packageName !in existing.limited }, days)
                 ?.let(suggestions::add)
         }
 
         val checked = apps.filter { isCheckingHabit(it, dayCount) }
         distracting += checked
-        pauseSuggestion(checked.filter { it.packageName !in alreadyLimited }, dayCount)
+        pauseSuggestion(checked.filter { it.packageName !in existing.paused }, dayCount)
             ?.let(suggestions::add)
 
-        websiteSuggestion(websiteDaily, days, alreadyLimited)?.let(suggestions::add)
+        websiteSuggestion(websiteDaily, days, existing.limited)?.let(suggestions::add)
 
         val (bedHour, wakeHour) = sleepWindow(allHourlyUsage)
         val nightApps = distracting.distinctBy { it.packageName }
-        windowSuggestion(SmartGroupSuggestion.Kind.BEDTIME, nightApps, dayCount, bedHour, wakeHour)
-            ?.let(suggestions::add)
-        windowSuggestion(SmartGroupSuggestion.Kind.MORNING, nightApps, dayCount, wakeHour, wakeHour + 1)
-            ?.let(suggestions::add)
+        // Any block already in these hours counts, even if its times differ a little. A
+        // working bedtime block also moves the quiet hours, so exact matches would miss it.
+        if (hoursBetween(bedHour, wakeHour).none { it in existing.blockedHours }) {
+            windowSuggestion(SmartGroupSuggestion.Kind.BEDTIME, nightApps, dayCount, bedHour, wakeHour)
+                ?.let(suggestions::add)
+        }
+        if (wakeHour !in existing.blockedHours) {
+            windowSuggestion(SmartGroupSuggestion.Kind.MORNING, nightApps, dayCount, wakeHour, wakeHour + 1)
+                ?.let(suggestions::add)
+        }
 
-        if (!existingTools.hasGrayscale) {
+        if (!existing.hasGrayscale) {
             grayscaleSuggestion(apps, dayCount)?.let(suggestions::add)
         }
-        if (!existingTools.hasAutoDnd) {
+        if (!existing.hasAutoDnd) {
             quietNightsSuggestion(allHourlyUsage, dayCount, bedHour, wakeHour)?.let(suggestions::add)
         }
-        if (!existingTools.hasScheduledNotifications && allDailyOpens >= MIN_BATCH_DAILY_OPENS) {
+        if (!existing.hasScheduledNotifications && allDailyOpens >= MIN_BATCH_DAILY_OPENS) {
             suggestions += SmartGroupSuggestion(
                 kind = SmartGroupSuggestion.Kind.BATCH_NOTIFICATIONS,
                 packages = emptyList(),
@@ -301,7 +358,9 @@ object SmartGroupSuggester {
 
         val newLimit = roundDownToStep((limitMinutes * TIGHTEN_SHARE).toLong())
             .coerceAtLeast(MIN_LIMIT_MINUTES)
-        if (newLimit >= limitMinutes) return null
+        // A normal day must sit above the new limit. Otherwise the step changes nothing, and
+        // right after it is saved the older, lower usage days would suggest another one.
+        if (newLimit >= limitMinutes || typical <= newLimit * MINUTE_MS) return null
         return SmartGroupSuggestion(
             kind = SmartGroupSuggestion.Kind.TIGHTEN,
             packages = group.selectedPackages,
@@ -385,11 +444,11 @@ object SmartGroupSuggester {
     private fun websiteSuggestion(
         websiteDaily: Map<String, LongArray>,
         days: List<LocalDate>,
-        alreadyLimited: Set<String>,
+        limited: Set<String>,
     ): SmartGroupSuggestion? {
         val top = websiteDaily.entries
             .filter { (domain, perDay) ->
-                domain !in alreadyLimited && perDay.sum() / days.size >= MIN_WEBSITE_DAILY_MS
+                domain !in limited && perDay.sum() / days.size >= MIN_WEBSITE_DAILY_MS
             }
             .sortedByDescending { it.value.sum() }
             .take(MAX_WEBSITES)

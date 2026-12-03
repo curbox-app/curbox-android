@@ -1324,7 +1324,9 @@
     <string name="smart_group_reason_quiet_nights">Your phone is still in use for about %1$s each night. Do Not Disturb stops buzzes and lights from waking you up or pulling you back in.</string>
     <string name="smart_group_reason_batch_notifications">You open apps about %1$d times a day. Each notification is a small pull back to your phone. Getting them a few times a day means fewer pulls and less stress.</string>
     <string name="smart_group_reason_batch_instant">Chats and calls still come right away.</string>
-    <string name="smart_group_needs_access">Needs one permission. Curbox will help you turn it on after you save.</string>
+    <string name="smart_group_needs_access">Curbox needs your OK for this first. Tap Allow, turn on Curbox, then come back here.</string>
+    <string name="smart_group_grayscale_setup">Gray screens need a one time setup. You can add this now and finish it later in Grayscale.</string>
+    <string name="smart_group_allow_access">Allow</string>
     <string name="smart_group_seconds">%1$d seconds</string>
     <string name="smart_group_saves_month">Gives you back about %1$s a month</string>
     <string name="smart_group_more_items">+%1$d</string>

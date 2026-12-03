@@ -1,7 +1,11 @@
 package neth.iecal.curbox.ui.fragments.main.usage
 
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.text.format.DateFormat
 import android.view.LayoutInflater
 import android.view.View
@@ -11,7 +15,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.NotificationManagerCompat
-import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.viewModels
 import androidx.transition.AutoTransition
 import androidx.transition.TransitionManager
@@ -19,17 +22,16 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.BottomSheetSmartGroupsBinding
 import neth.iecal.curbox.databinding.ItemSmartGroupSuggestionBinding
-import neth.iecal.curbox.ui.fragments.main.reducers.anti_stimulants.grayscale.GrayscaleFragment
-import neth.iecal.curbox.ui.fragments.main.reducers.anti_stimulants.scheduled_notifications.ScheduledNotificationsFragment
+import neth.iecal.curbox.services.ScheduledNotificationsService
 import neth.iecal.curbox.utils.DndHelper
 import neth.iecal.curbox.utils.PermissionUtils
 import neth.iecal.curbox.utils.TimeTools
-import neth.iecal.curbox.ui.activity.FragmentActivity as CurboxFragmentActivity
 import java.util.Calendar
 
 class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
@@ -49,6 +51,9 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
 
     private var suggestions: List<SmartGroupSuggestion> = emptyList()
     private val selected = mutableSetOf<String>()
+    private val cards = mutableMapOf<String, ItemSmartGroupSuggestionBinding>()
+    // The card whose Allow button was tapped, so it can be checked once access comes back.
+    private var awaitingAccessKey: String? = null
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -92,6 +97,19 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Access may have changed in system settings while the sheet was in the background.
+        suggestions.forEach { suggestion ->
+            val item = cards[suggestion.key] ?: return@forEach
+            bindAccess(item, suggestion)
+            if (suggestion.key == awaitingAccessKey && item.cbSelected.isEnabled) {
+                item.cbSelected.isChecked = true
+            }
+        }
+        awaitingAccessKey = null
+    }
+
     private fun showMessage(messageRes: Int) {
         binding.tvMessage.setText(messageRes)
         binding.tvMessage.visibility = View.VISIBLE
@@ -102,15 +120,19 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
         if (suggestions != newSuggestions) {
             suggestions = newSuggestions
             selected.clear()
-            selected.addAll(newSuggestions.take(PRESELECTED).map { it.key })
+            selected.addAll(
+                newSuggestions.filterNot { isWaitingForAccess(it.kind) }.take(PRESELECTED).map { it.key }
+            )
         }
         binding.tvSubtitle.visibility = View.VISIBLE
         binding.suggestionsContainer.removeAllViews()
+        cards.clear()
         suggestions.forEach { suggestion ->
             val item = ItemSmartGroupSuggestionBinding.inflate(
                 layoutInflater, binding.suggestionsContainer, true
             )
             bindSuggestion(item, suggestion)
+            cards[suggestion.key] = item
         }
         binding.suggestionsContainer.visibility = View.VISIBLE
         binding.btnAddGroups.visibility = View.VISIBLE
@@ -205,8 +227,6 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
             item.tvImpact.visibility = View.VISIBLE
         }
 
-        if (needsAccess(suggestion.kind)) item.tvAccess.visibility = View.VISIBLE
-
         bindIcons(item.iconsRow, suggestion.packages)
         if (suggestion.websites.isNotEmpty()) {
             item.tvWebsites.text = suggestion.websites.joinToString(", ")
@@ -218,7 +238,26 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
             if (isChecked) selected.add(suggestion.key) else selected.remove(suggestion.key)
             updateAddButton()
         }
-        item.root.setOnClickListener { item.cbSelected.toggle() }
+        item.root.setOnClickListener { if (item.cbSelected.isEnabled) item.cbSelected.toggle() }
+        item.btnAllowAccess.setOnClickListener { askForAccess(suggestion) }
+        bindAccess(item, suggestion)
+    }
+
+    /**
+     * Quiet nights and batched notifications do nothing without access, so their card stays
+     * unchecked until the user allows it. Grayscale can be set up later from its own screen.
+     */
+    private fun bindAccess(item: ItemSmartGroupSuggestionBinding, suggestion: SmartGroupSuggestion) {
+        val missing = needsAccess(suggestion.kind)
+        val waiting = missing && isWaitingForAccess(suggestion.kind)
+        item.tvAccess.setText(
+            if (suggestion.kind == SmartGroupSuggestion.Kind.GRAYSCALE) R.string.smart_group_grayscale_setup
+            else R.string.smart_group_needs_access
+        )
+        item.accessRow.visibility = if (missing) View.VISIBLE else View.GONE
+        item.btnAllowAccess.visibility = if (waiting) View.VISIBLE else View.GONE
+        item.cbSelected.isEnabled = !waiting
+        if (waiting) item.cbSelected.isChecked = false
     }
 
     private fun bindIcons(row: LinearLayout, packages: List<String>) {
@@ -262,7 +301,6 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
         val (appGroupSuggestions, toolSuggestions) = chosen.partition { it.kind.isAppGroup }
         val groups = appGroupSuggestions.map { it.toAppGroup(nameFor(it), messagesFor(it.kind), now) }
         val tools = toolSuggestions.map { it to nameFor(it) }
-        val missingAccess = toolSuggestions.firstOrNull { needsAccess(it.kind) }?.kind
         binding.btnAddGroups.isEnabled = false
         viewLifecycleOwner.lifecycleScope.launch {
             val saved = viewModel.applySuggestions(groups, tools)
@@ -273,7 +311,6 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
                     resources.getQuantityString(R.plurals.smart_groups_added, chosen.size, chosen.size),
                     Toast.LENGTH_LONG
                 ).show()
-                missingAccess?.let { askForAccess(activity, it) }
                 dismiss()
             } else {
                 Toast.makeText(activity, R.string.settings_save_failed, Toast.LENGTH_SHORT).show()
@@ -295,20 +332,50 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
-    // Each tool's own screen already explains its permission and how to grant it.
-    private fun askForAccess(activity: FragmentActivity, kind: SmartGroupSuggestion.Kind) {
-        if (kind == SmartGroupSuggestion.Kind.QUIET_NIGHTS) {
-            DndHelper.ensureDndAccess(activity)
-            return
+    private fun isWaitingForAccess(kind: SmartGroupSuggestion.Kind): Boolean =
+        (kind == SmartGroupSuggestion.Kind.QUIET_NIGHTS || kind == SmartGroupSuggestion.Kind.BATCH_NOTIFICATIONS) &&
+            needsAccess(kind)
+
+    // Uses the same disclosure each tool shows in its own screen before opening system settings.
+    private fun askForAccess(suggestion: SmartGroupSuggestion) {
+        awaitingAccessKey = suggestion.key
+        when (suggestion.kind) {
+            SmartGroupSuggestion.Kind.QUIET_NIGHTS -> DndHelper.ensureDndAccess(requireContext())
+            SmartGroupSuggestion.Kind.BATCH_NOTIFICATIONS ->
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.scheduled_notifications_access_title)
+                    .setMessage(R.string.scheduled_notifications_access_message)
+                    .setPositiveButton(R.string.proceed) { _, _ -> openNotificationAccessSettings() }
+                    .setNegativeButton(R.string.cancel) { _, _ -> awaitingAccessKey = null }
+                    .show()
+            else -> awaitingAccessKey = null
         }
-        val fragmentId = when (kind) {
-            SmartGroupSuggestion.Kind.GRAYSCALE -> GrayscaleFragment.FRAGMENT_ID
-            SmartGroupSuggestion.Kind.BATCH_NOTIFICATIONS -> ScheduledNotificationsFragment.FRAGMENT_ID
-            else -> return
+    }
+
+    private fun openNotificationAccessSettings() {
+        val context = context ?: return
+        val intents = buildList {
+            // Newer Android can open Curbox's own switch instead of the full list.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                add(
+                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+                        Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                        ComponentName(context, ScheduledNotificationsService::class.java).flattenToString()
+                    )
+                )
+            }
+            add(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            add(Intent(Settings.ACTION_SETTINGS))
         }
-        activity.startActivity(
-            Intent(activity, CurboxFragmentActivity::class.java).putExtra("fragment", fragmentId)
-        )
+        val opened = intents.any { intent ->
+            try {
+                startActivity(intent)
+                true
+            } catch (_: ActivityNotFoundException) {
+                false
+            }
+        }
+        if (!opened) awaitingAccessKey = null
     }
 
     private fun nameFor(suggestion: SmartGroupSuggestion): String = when (suggestion.kind) {

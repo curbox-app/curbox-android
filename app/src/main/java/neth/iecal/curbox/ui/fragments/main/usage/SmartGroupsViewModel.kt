@@ -83,9 +83,13 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
             addAll(SMART_GROUP_NEVER_SUGGEST)
         }
         val activeGroups = settings.blockedAppGroups.filter { it.isActive }
-        val alreadyLimited = activeGroups
-            .flatMap { it.selectedPackages.map(String::trim) + it.selectedKeywords.map(String::lowercase) }
-            .toSet()
+        // Groups that are turned off still count, since the user already decided about them.
+        val existing = SmartGroupSuggester.existingRules(
+            groups = settings.blockedAppGroups,
+            hasGrayscale = settings.grayscaleGroups.isNotEmpty(),
+            hasAutoDnd = settings.autoDndGroups.isNotEmpty(),
+            hasScheduledNotifications = settings.scheduledNotificationsConfig.isActive
+        )
 
         // Every app counts here, even ones that are never limited, so sleep shows as quiet time.
         val allHourlyUsage = LongArray(24)
@@ -129,17 +133,12 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
         val allDailyOpens = usageByDay.values.flatten()
             .filter { it.packageName != launcher && it.packageName != getApplication<Application>().packageName }
             .sumOf { it.sessions } / days.size
-        val existingTools = SmartGroupSuggester.ExistingTools(
-            hasGrayscale = settings.grayscaleGroups.any { it.isActive },
-            hasAutoDnd = settings.autoDndGroups.any { it.autoTurnOnDnd },
-            hasScheduledNotifications = settings.scheduledNotificationsConfig.isActive
-        )
         val instantApps = SMART_GROUP_NEVER_SUGGEST
             .filter { packageManager.getLaunchIntentForPackage(it) != null }
             .sorted()
 
         val suggestions = SmartGroupSuggester.suggest(
-            apps, websiteDaily, days, allHourlyUsage, allDailyOpens, alreadyLimited, existingTools, instantApps
+            apps, websiteDaily, days, allHourlyUsage, allDailyOpens, existing, instantApps
         ) + tightenSuggestions(activeGroups, days.takeLast(SmartGroupSuggester.TIGHTEN_DAYS))
         return if (suggestions.isEmpty()) State.NothingToSuggest else State.Ready(suggestions)
     }

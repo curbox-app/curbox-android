@@ -72,16 +72,32 @@
             android:textColor="?attr/colorTertiary"
             android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/tv_access"
+        <LinearLayout
+            android:id="@+id/access_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="@string/smart_group_needs_access"
-            android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-            android:textColor="?attr/colorSecondary"
-            android:visibility="gone" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
 
+            <TextView
+                android:id="@+id/tv_access"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                android:textColor="?attr/colorSecondary" />
+
+            <Button
+                android:id="@+id/btn_allow_access"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="@string/smart_group_allow_access"
+                android:visibility="gone" />
+        </LinearLayout>
         <LinearLayout
             android:id="@+id/icons_row"
             android:layout_width="match_parent"
