@@ -43,6 +43,12 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
         // A few rules kept beat many rules dropped, so only the strongest start checked.
         private const val PRESELECTED = 3
         private const val DAYS_PER_MONTH = 30
+        private const val ARG_IMPORTED_DAYS = "imported_days"
+
+        // Opened right after an import, so the sheet says where its data came from.
+        fun afterImport(importedDays: Int) = SmartGroupsBottomSheet().apply {
+            arguments = Bundle().apply { putInt(ARG_IMPORTED_DAYS, importedDays) }
+        }
     }
 
     private var _binding: BottomSheetSmartGroupsBinding? = null
@@ -123,6 +129,12 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
             selected.addAll(
                 newSuggestions.filterNot { isWaitingForAccess(it.kind) }.take(PRESELECTED).map { it.key }
             )
+        }
+        val importedDays = arguments?.getInt(ARG_IMPORTED_DAYS) ?: 0
+        if (importedDays > 0) {
+            binding.tvSubtitle.text = resources.getQuantityString(
+                R.plurals.smart_groups_imported_intro, importedDays, importedDays
+            ) + " " + getString(R.string.smart_groups_subtitle)
         }
         binding.tvSubtitle.visibility = View.VISIBLE
         binding.suggestionsContainer.removeAllViews()

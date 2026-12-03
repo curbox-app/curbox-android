@@ -247,7 +247,12 @@
     <string name="usage_weekly_chart_description">Weekly app usage chart</string>
     <string name="crunching_numbers">Crunching numbers...</string>
     <string name="usage_welcome_title">Hello dear user</string>
-    <string name="usage_welcome_message">Your app stats will show up right here. I started keeping track the moment you installed me. Please read the docs so you can use Curbox to its fullest.</string>
+    <string name="usage_welcome_message">Your app stats will show up right here. I started keeping track the moment you installed me.</string>
+    <string name="usage_welcome_link_docs">Docs</string>
+    <string name="usage_welcome_link_github">GitHub</string>
+    <string name="usage_welcome_link_discord">Discord</string>
+    <string name="usage_welcome_import">Bring in my past screen time</string>
+    <string name="usage_welcome_import_note">Curbox copies your last few days from Digital Wellbeing and suggests rules that fit you. This is new, so some numbers may be a little off.</string>
     <string name="usage_welcome_read_docs">Read documentation</string>
     <string name="usage_welcome_star_repo">Star our repository</string>
     <string name="whats_new_title">What\'s new</string>
@@ -1003,7 +1008,8 @@
     <string name="usage_background_art_random">Random</string>
     <string name="usage_import_wellbeing_title">Bring in your past screen time</string>
     <string name="usage_import_wellbeing_beta">Beta</string>
-    <string name="usage_import_wellbeing_body">Copy your last few days of app use from Digital Wellbeing, so your charts are not empty.</string>
+    <string name="usage_import_wellbeing_body">Copy your last few days of app use from Digital Wellbeing. Your charts fill in, and Curbox can suggest rules that fit you.</string>
+    <string name="usage_import_wellbeing_skip">Not now</string>
     <string name="usage_import_wellbeing_accuracy">Imported stats may be slightly inaccurate.</string>
     <string name="usage_import_wellbeing_button">Import</string>
     <string name="usage_import_wellbeing_importing">Importing…</string>
@@ -1295,6 +1301,10 @@
     <string name="smart_groups_button">Smart groups</string>
     <string name="smart_groups_title">Smart groups</string>
     <string name="smart_groups_subtitle">Curbox looked at your last two weeks and made rules that fit your habits. The ones that help most are already picked. Starting with a few makes them easier to keep. All of this happens on your phone.</string>
+    <plurals name="smart_groups_imported_intro">
+        <item quantity="one">Curbox brought in %d day of your past screen time.</item>
+        <item quantity="other">Curbox brought in %d days of your past screen time.</item>
+    </plurals>
     <string name="smart_groups_loading">Looking at your habits...</string>
     <string name="smart_groups_not_enough_data">Curbox needs at least 3 days of usage to make good groups. Check back in a few days.</string>
     <string name="smart_groups_nothing">Your usage looks balanced. There is nothing to suggest right now.</string>

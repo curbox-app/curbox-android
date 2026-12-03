@@ -257,36 +257,72 @@
             android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <include
-            android:id="@+id/welcome_wellbeing_import"
-            layout="@layout/view_wellbeing_import_card"
+        <Button
+            android:id="@+id/btn_welcome_import"
+            style="@style/Widget.Material3.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:minHeight="56dp"
+            android:paddingHorizontal="28dp"
+            android:text="@string/usage_welcome_import"
+            app:icon="@drawable/ic_auto_awesome_24" />
+
+        <TextView
+            android:id="@+id/tv_welcome_import_note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp" />
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:lineSpacingMultiplier="1.2"
+            android:text="@string/usage_welcome_import_note"
+            android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
         <Button
-            android:id="@+id/btn_read_docs"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="@string/usage_welcome_read_docs" />
-
-        <Button
-            android:id="@+id/btn_star_repo"
+            android:id="@+id/btn_welcome_skip"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/usage_welcome_star_repo" />
+            android:layout_marginTop="4dp"
+            android:text="@string/usage_import_wellbeing_skip" />
 
-        <Button
-            android:id="@+id/btn_join_discord"
-            style="@style/Widget.Material3.Button.TextButton"
+        <View
+            android:layout_width="48dp"
+            android:layout_height="1dp"
+            android:layout_marginTop="24dp"
+            android:background="?attr/colorOutlineVariant" />
+
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/join_the_discord" />
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_read_docs"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/usage_welcome_link_docs"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <Button
+                android:id="@+id/btn_star_repo"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/usage_welcome_link_github"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <Button
+                android:id="@+id/btn_join_discord"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/usage_welcome_link_discord"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
 
     </LinearLayout>
     </androidx.core.widget.NestedScrollView>

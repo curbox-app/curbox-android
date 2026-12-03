@@ -78,6 +78,9 @@ class AllAppsUsageFragment : Fragment() {
 
         companion object {
             const val FRAGMENT_ID = "all_app_usage"
+
+            // The fragment is rebuilt on tab switches, so remember for the whole app session.
+            private var welcomeDismissed = false
         }
 
         private var _binding: FragmentAllAppUsageBinding? = null
@@ -150,7 +153,8 @@ class AllAppsUsageFragment : Fragment() {
             usageStatsHelper = UsageStatsHelper(requireContext().applicationContext)
             observeWellbeingImport()
 
-            if (!isFreshInstall()) {
+            if (true) { showWelcomeState(); return } // TEMP_PREVIEW
+            if (welcomeDismissed || !isFreshInstall()) {
                 setupUsageScreen()
                 return
             }
@@ -422,7 +426,10 @@ class AllAppsUsageFragment : Fragment() {
             binding.loadingOverlay.visibility = View.GONE
             binding.welcomeState.visibility = View.VISIBLE
             binding.welcomeAscii.setAsciiArt("ascii_hello")
-            binding.welcomeWellbeingImport.btnImportWellbeing.setOnClickListener { startWellbeingImport() }
+            binding.btnWelcomeImport.setOnClickListener { startWellbeingImport() }
+            binding.btnWelcomeSkip.setOnClickListener {
+                if (!usageScreenReady) leaveWelcomeState()
+            }
             // On short screens the art pushes the buttons below the bottom bar, so drop it there.
             val welcomeState = binding.welcomeState
             welcomeState.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
@@ -454,24 +461,46 @@ class AllAppsUsageFragment : Fragment() {
         private fun observeWellbeingImport() {
             viewModel.isImportingWellbeing.observe(viewLifecycleOwner) { importing ->
                 val b = _binding ?: return@observe
-                listOf(b.wellbeingImportCard, b.welcomeWellbeingImport).forEach { card ->
-                    card.btnImportWellbeing.isEnabled = !importing
-                    card.btnImportWellbeing.setText(
-                        if (importing) R.string.usage_import_wellbeing_importing
-                        else R.string.usage_import_wellbeing_button
-                    )
-                }
+                b.wellbeingImportCard.btnImportWellbeing.isEnabled = !importing
+                b.wellbeingImportCard.btnImportWellbeing.setText(
+                    if (importing) R.string.usage_import_wellbeing_importing
+                    else R.string.usage_import_wellbeing_button
+                )
+                b.btnWelcomeImport.isEnabled = !importing
+                b.btnWelcomeSkip.isEnabled = !importing
+                b.btnWelcomeImport.setText(
+                    if (importing) R.string.usage_import_wellbeing_importing
+                    else R.string.usage_welcome_import
+                )
             }
 
             viewModel.wellbeingImportResult.observe(viewLifecycleOwner) { importedDays ->
                 importedDays ?: return@observe
                 viewModel.consumeWellbeingImportResult()
+                // A failed import keeps the welcome screen so the user can try again.
+                if (importedDays >= 0 && !usageScreenReady) leaveWelcomeState()
+                // Enough history means suggestions can be made now, which is the natural next step.
+                if (importedDays >= SmartGroupSuggester.MIN_DAYS) {
+                    showSmartGroupsAfterImport(importedDays)
+                } else {
+                    showWellbeingImportResult(importedDays)
+                }
+            }
+        }
+
+        private fun showSmartGroupsAfterImport(importedDays: Int) {
+            if (childFragmentManager.isStateSaved) {
                 showWellbeingImportResult(importedDays)
-                if (importedDays > 0 && !usageScreenReady) leaveWelcomeState()
+                return
+            }
+            if (childFragmentManager.findFragmentByTag(SmartGroupsBottomSheet.TAG) == null) {
+                SmartGroupsBottomSheet.afterImport(importedDays)
+                    .show(childFragmentManager, SmartGroupsBottomSheet.TAG)
             }
         }
 
         private fun leaveWelcomeState() {
+            welcomeDismissed = true
             val b = _binding ?: return
             b.welcomeState.animate().alpha(0f).setDuration(250).withEndAction {
                 _binding?.welcomeState?.visibility = View.GONE

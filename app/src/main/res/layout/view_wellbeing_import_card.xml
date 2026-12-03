@@ -60,11 +60,11 @@
 
         <Button
             android:id="@+id/btn_import_wellbeing"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="8dp"
             android:text="@string/usage_import_wellbeing_button" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
