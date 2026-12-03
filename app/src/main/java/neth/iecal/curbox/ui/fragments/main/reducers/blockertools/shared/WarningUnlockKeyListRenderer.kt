@@ -1,6 +1,8 @@
 package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared
 
+import android.view.Gravity
 import android.widget.LinearLayout
+import androidx.annotation.StringRes
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
@@ -13,18 +15,26 @@ internal class WarningUnlockKeyListRenderer(
     fun render(
         container: LinearLayout,
         keys: MutableMap<String, Long>,
-        label: String,
+        @StringRes labelRes: Int,
         refresh: () -> Unit
     ) {
         container.removeAllViews()
-        keys.forEach { (key, duration) ->
+        if (keys.isEmpty()) {
+            container.addView(TextView(fragment.requireContext()).apply {
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+                text = fragment.getString(R.string.warning_unlock_none_saved)
+                setPadding(0, 16, 0, 0)
+            })
+            return
+        }
+        keys.entries.forEachIndexed { index, (key, duration) ->
             val itemView = LinearLayout(fragment.requireContext()).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 )
-                setPadding(0, 16, 0, 16)
+                gravity = Gravity.CENTER_VERTICAL
                 weightSum = 1f
             }
             val infoText = TextView(fragment.requireContext()).apply {
@@ -34,7 +44,8 @@ internal class WarningUnlockKeyListRenderer(
                     duration == -1L -> fragment.getString(R.string.warning_unlock_dynamic_time)
                     else -> fragment.getString(R.string.warning_unlock_minutes, duration / 60_000)
                 }
-                text = "$label · $durationText"
+                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+                text = "${fragment.getString(labelRes, index + 1)} · $durationText"
                 layoutParams = LinearLayout.LayoutParams(
                     0,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -45,7 +56,7 @@ internal class WarningUnlockKeyListRenderer(
             val removeButton = MaterialButton(
                 fragment.requireContext(),
                 null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle
+                androidx.appcompat.R.attr.borderlessButtonStyle
             ).apply {
                 text = fragment.getString(R.string.warning_unlock_remove)
                 layoutParams = LinearLayout.LayoutParams(

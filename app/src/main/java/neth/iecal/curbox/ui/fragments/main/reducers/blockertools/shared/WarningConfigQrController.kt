@@ -67,7 +67,7 @@ internal class WarningConfigQrController(
         keyListRenderer.render(
             binding.qrListContainer,
             currentKeys,
-            "QR/Barcode",
+            R.string.warning_saved_code_label,
             ::refreshKeyList
         )
     }

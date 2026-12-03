@@ -31,6 +31,9 @@ internal class WarningConfigFormController(
     private val warningNoEffortOptions by lazy {
         createWarningNoEffortOptions(fragment.requireContext())
     }
+    private lateinit var challengeChoices: WarningChoiceList
+    private lateinit var taskChoices: WarningChoiceList
+    private lateinit var timeChoices: WarningChoiceList
     private var focusGroupOptions: List<FocusGroupUnlockOption> = emptyList()
     private var selectedFocusGroupId = ""
     private var selectedExternalCondition: ExternalUnlockCondition? = null
@@ -60,36 +63,45 @@ internal class WarningConfigFormController(
         selectedExternalCondition = config.externalUnlockCondition
         this.supportsOnEachOpen = supportsOnEachOpen
         val isOnEachOpenEnabled = supportsOnEachOpen && config.isOnOpenConfig
-        binding.switchOnEachOpen.isVisible = supportsOnEachOpen
+        binding.onEachOpenContainer.isVisible = supportsOnEachOpen
         binding.switchOnEachOpen.isChecked = isOnEachOpenEnabled
-        binding.unlockChallengeDropdown.setAdapter(
-            WarningUnlockOptionAdapter(fragment.requireContext(), warningChallengeOptions)
+        challengeChoices = WarningChoiceList(
+            binding.unlockChallengeChoices,
+            warningChallengeOptions,
+            displayOrder = listOf(
+                WarningUnlockSelectionMapper.EFFORT_INDEX,
+                WarningUnlockSelectionMapper.NO_EFFORT_INDEX,
+                WarningUnlockSelectionMapper.NEVER_UNLOCK_INDEX
+            ),
+            onSelected = ::onChallengeSelected
         )
+        taskChoices = WarningChoiceList(binding.taskChoices, warningEffortOptions) {
+            binding.taskError.isVisible = false
+            refreshUnlockConfiguration(animate = true)
+        }
+        timeChoices = WarningChoiceList(binding.timeChoices, warningNoEffortOptions) {
+            refreshUnlockConfiguration(animate = true)
+        }
 
         if (isNew) {
-            hideUnlockConfiguration()
+            timeChoices.select(WarningUnlockSelectionMapper.FIXED_TIME_INDEX)
         } else {
             val selection = WarningUnlockSelectionMapper.fromConfig(
                 config,
                 isOnEachOpenEnabled
             )
-            binding.unlockChallengeDropdown.setText(
-                warningChallengeOptions[selection.challengeIndex].title,
-                false
-            )
-            updateSecondaryDropdown(selection.challengeIndex)
-            if (selection.secondaryIndex != -1) {
-                binding.secondaryBehaviorDropdown.setText(
-                    secondaryOptions(selection.challengeIndex)[selection.secondaryIndex].title,
-                    false
-                )
+            challengeChoices.select(selection.challengeIndex)
+            when (selection.challengeIndex) {
+                WarningUnlockSelectionMapper.EFFORT_INDEX ->
+                    taskChoices.select(selection.secondaryIndex)
+                WarningUnlockSelectionMapper.NO_EFFORT_INDEX ->
+                    timeChoices.select(selection.secondaryIndex)
             }
-            updateUiVisibility(
-                selection.challengeIndex,
-                selection.secondaryIndex,
-                animate = isOnEachOpenEnabled
-            )
+            if (selection.challengeIndex != WarningUnlockSelectionMapper.NO_EFFORT_INDEX) {
+                timeChoices.select(WarningUnlockSelectionMapper.FIXED_TIME_INDEX)
+            }
         }
+        refreshUnlockConfiguration(animate = false)
 
         binding.typingSentenceEdit.setText(config.typingSentence)
         val intentMinLength = config.minIntentLength.coerceAtLeast(1)
@@ -134,27 +146,6 @@ internal class WarningConfigFormController(
     }
 
     fun setupListeners(onSave: () -> Unit) {
-        binding.unlockChallengeDropdown.setOnItemClickListener { _, _, position, _ ->
-            updateSecondaryDropdown(position)
-            val isOnEachOpenEnabled = isOnEachOpenEnabled()
-            if (!(isOnEachOpenEnabled &&
-                    position == WarningUnlockSelectionMapper.NO_EFFORT_INDEX)) {
-                binding.secondaryBehaviorDropdown.setText("", false)
-            }
-            val secondaryIndex =
-                if (isOnEachOpenEnabled &&
-                    position == WarningUnlockSelectionMapper.NO_EFFORT_INDEX) {
-                    WarningUnlockSelectionMapper.FIXED_TIME_INDEX
-                } else {
-                    -1
-                }
-            updateUiVisibility(position, secondaryIndex, animate = true)
-        }
-
-        binding.secondaryBehaviorDropdown.setOnItemClickListener { _, _, position, _ ->
-            updateUiVisibility(selectedChallengeIndex(), position, animate = true)
-        }
-
         setupNumericInput(
             binding.fixedTimeInput,
             binding.fixedTimeInputLayout,
@@ -167,22 +158,14 @@ internal class WarningConfigFormController(
             minimumValue = 0L
         )
         binding.proceedLimitSwitch.setOnCheckedChangeListener { _, isChecked ->
+            TransitionManager.beginDelayedTransition(
+                binding.mainContentContainer,
+                AutoTransition()
+            )
             binding.proceedLimitContainer.isVisible = isChecked
         }
-        binding.switchOnEachOpen.setOnCheckedChangeListener { _, isChecked ->
-            val challengeIndex = selectedChallengeIndex()
-            if (isChecked && challengeIndex == WarningUnlockSelectionMapper.NO_EFFORT_INDEX) {
-                binding.secondaryBehaviorDropdown.setText(
-                    warningNoEffortOptions[WarningUnlockSelectionMapper.FIXED_TIME_INDEX].title,
-                    false
-                )
-            }
-            updateSecondaryDropdown(challengeIndex)
-            updateUiVisibility(
-                challengeIndex,
-                selectedSecondaryIndex(challengeIndex),
-                animate = true
-            )
+        binding.switchOnEachOpen.setOnCheckedChangeListener { _, _ ->
+            refreshUnlockConfiguration(animate = true)
             onEachOpenChanged()
         }
         setupNumericInput(
@@ -226,21 +209,14 @@ internal class WarningConfigFormController(
             binding.focusGoalGroupLayout.error = null
         }
         binding.focusGoalRequirementSwitch.setOnCheckedChangeListener { _, isChecked ->
-            binding.focusGoalSetupContainer.isVisible = isChecked
-            if (!isChecked) {
-                binding.focusGoalGroupLayout.error = null
-            }
-        }
-        binding.advancedSettingsHeader.setOnClickListener {
-            val isCurrentlyVisible = binding.advancedSettingsContent.isVisible
             TransitionManager.beginDelayedTransition(
                 binding.mainContentContainer,
                 AutoTransition()
             )
-            binding.advancedSettingsContent.isVisible = !isCurrentlyVisible
-            binding.advancedSettingsArrow.animate()
-                .rotation(if (isCurrentlyVisible) 0f else 90f)
-                .start()
+            binding.focusGoalSetupContainer.isVisible = isChecked
+            if (!isChecked) {
+                binding.focusGoalGroupLayout.error = null
+            }
         }
         binding.saveconfigs.setOnClickListener { onSave() }
     }
@@ -309,6 +285,17 @@ internal class WarningConfigFormController(
     }
 
     fun validate(): Boolean {
+        if (selectedChallengeIndex() == -1) {
+            binding.unlockChallengeError.isVisible = true
+            scrollTo(binding.unlockChallengeChoices)
+            return false
+        }
+        if (selectedChallengeIndex() == WarningUnlockSelectionMapper.EFFORT_INDEX &&
+            selectedSecondaryIndex(selectedChallengeIndex()) == -1) {
+            binding.taskError.isVisible = true
+            scrollTo(binding.taskSection)
+            return false
+        }
         if (selectedChallengeIndex() == WarningUnlockSelectionMapper.EFFORT_INDEX &&
             selectedSecondaryIndex(selectedChallengeIndex()) == 5 && selectedExternalCondition == null) {
             binding.externalConditionLayout.error = fragment.getString(R.string.warning_external_select)
@@ -439,53 +426,26 @@ internal class WarningConfigFormController(
         inputLayout.error = fragment.getString(R.string.warning_numeric_value_too_large)
     }
 
-    private fun hideUnlockConfiguration() {
-        binding.secondaryBehaviorLayout.isVisible = false
-        binding.timingContainer.isVisible = false
-        binding.proceedDelayContainer.isVisible = false
-        binding.qrSetupContainer.isVisible = false
-        binding.nfcSetupContainer.isVisible = false
-        binding.typingSetupContainer.isVisible = false
-        binding.mathSetupContainer.isVisible = false
-        binding.externalConditionLayout.isVisible = false
-    }
-
-    private fun updateSecondaryDropdown(challengeIndex: Int) {
-        if (isOnEachOpenEnabled() &&
-            challengeIndex == WarningUnlockSelectionMapper.NO_EFFORT_INDEX) {
-            binding.secondaryBehaviorLayout.isVisible = false
-            binding.secondaryBehaviorDropdown.setText(
-                warningNoEffortOptions[WarningUnlockSelectionMapper.FIXED_TIME_INDEX].title,
-                false
-            )
-            return
-        }
-        val options = when (challengeIndex) {
-            WarningUnlockSelectionMapper.EFFORT_INDEX -> warningEffortOptions
-            WarningUnlockSelectionMapper.NO_EFFORT_INDEX -> warningNoEffortOptions
-            else -> null
-        }
-        if (options == null) {
-            binding.secondaryBehaviorLayout.isVisible = false
-        } else {
-            binding.secondaryBehaviorDropdown.setAdapter(
-                WarningUnlockOptionAdapter(fragment.requireContext(), options)
-            )
-            binding.secondaryBehaviorLayout.isVisible = true
+    private fun onChallengeSelected(challengeIndex: Int) {
+        binding.unlockChallengeError.isVisible = false
+        binding.taskError.isVisible = false
+        refreshUnlockConfiguration(animate = true)
+        if (challengeIndex == WarningUnlockSelectionMapper.EFFORT_INDEX &&
+            taskChoices.selectedIndex == -1) {
+            scrollTo(binding.taskSection)
         }
     }
 
-    private fun updateUiVisibility(
-        challengeIndex: Int,
-        secondaryIndex: Int,
-        animate: Boolean
-    ) {
+    private fun refreshUnlockConfiguration(animate: Boolean) {
         if (animate) {
             TransitionManager.beginDelayedTransition(
                 binding.mainContentContainer,
                 AutoTransition()
             )
         }
+        val challengeIndex = selectedChallengeIndex()
+        val secondaryIndex = selectedSecondaryIndex(challengeIndex)
+        val isEffort = challengeIndex == WarningUnlockSelectionMapper.EFFORT_INDEX
         val usesSharedTiming = when (challengeIndex) {
             WarningUnlockSelectionMapper.NO_EFFORT_INDEX ->
                 secondaryIndex == WarningUnlockSelectionMapper.FIXED_TIME_INDEX
@@ -493,44 +453,40 @@ internal class WarningConfigFormController(
                 secondaryIndex == 1 || secondaryIndex == 2 || secondaryIndex == 4 || secondaryIndex == 5
             else -> false
         }
+        binding.taskSection.isVisible = isEffort
+        binding.timeChoiceSection.isVisible =
+            challengeIndex == WarningUnlockSelectionMapper.NO_EFFORT_INDEX &&
+                !isOnEachOpenEnabled()
         binding.timingContainer.isVisible = !isOnEachOpenEnabled() && usesSharedTiming
         binding.proceedDelayContainer.isVisible =
             challengeIndex != WarningUnlockSelectionMapper.NEVER_UNLOCK_INDEX &&
                 challengeIndex != -1
-        binding.qrSetupContainer.isVisible =
-            challengeIndex == WarningUnlockSelectionMapper.EFFORT_INDEX &&
-                secondaryIndex == 0
-        binding.typingSetupContainer.isVisible =
-            challengeIndex == WarningUnlockSelectionMapper.EFFORT_INDEX &&
-                secondaryIndex == 1
-        binding.intentSetupContainer.isVisible =
-            challengeIndex == WarningUnlockSelectionMapper.EFFORT_INDEX &&
-                secondaryIndex == 2
-        binding.nfcSetupContainer.isVisible =
-            challengeIndex == WarningUnlockSelectionMapper.EFFORT_INDEX &&
-                secondaryIndex == 3
-        binding.externalConditionLayout.isVisible =
-            challengeIndex == WarningUnlockSelectionMapper.EFFORT_INDEX && secondaryIndex == 5
-        binding.mathSetupContainer.isVisible =
-            challengeIndex == WarningUnlockSelectionMapper.EFFORT_INDEX &&
-                secondaryIndex == 4
+        binding.qrSetupContainer.isVisible = isEffort && secondaryIndex == 0
+        binding.typingSetupContainer.isVisible = isEffort && secondaryIndex == 1
+        binding.intentSetupContainer.isVisible = isEffort && secondaryIndex == 2
+        binding.nfcSetupContainer.isVisible = isEffort && secondaryIndex == 3
+        binding.mathSetupContainer.isVisible = isEffort && secondaryIndex == 4
+        binding.externalConditionLayout.isVisible = isEffort && secondaryIndex == 5
     }
 
-    private fun selectedChallengeIndex(): Int {
-        val selectedTitle = binding.unlockChallengeDropdown.text.toString()
-        return warningChallengeOptions.indexOfFirst { it.title == selectedTitle }
+    private fun scrollTo(view: View) {
+        binding.configScroll.post {
+            binding.configScroll.smoothScrollTo(0, view.top)
+        }
     }
+
+    private fun selectedChallengeIndex(): Int = challengeChoices.selectedIndex
 
     private fun selectedSecondaryIndex(challengeIndex: Int): Int {
-        val selectedTitle = binding.secondaryBehaviorDropdown.text.toString()
-        return secondaryOptions(challengeIndex).indexOfFirst { it.title == selectedTitle }
-    }
-
-    private fun secondaryOptions(challengeIndex: Int): List<WarningUnlockOption> {
         return when (challengeIndex) {
-            WarningUnlockSelectionMapper.EFFORT_INDEX -> warningEffortOptions
-            WarningUnlockSelectionMapper.NO_EFFORT_INDEX -> warningNoEffortOptions
-            else -> emptyList()
+            WarningUnlockSelectionMapper.EFFORT_INDEX -> taskChoices.selectedIndex
+            WarningUnlockSelectionMapper.NO_EFFORT_INDEX ->
+                if (isOnEachOpenEnabled()) {
+                    WarningUnlockSelectionMapper.FIXED_TIME_INDEX
+                } else {
+                    timeChoices.selectedIndex
+                }
+            else -> -1
         }
     }
 

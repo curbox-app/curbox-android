@@ -2,13 +2,11 @@ package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared
 
 import android.content.Context
 import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.TextView
+import android.widget.LinearLayout
 import androidx.core.view.isVisible
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
+import neth.iecal.curbox.databinding.ItemWarningChoiceBinding
 
 internal data class WarningUnlockOption(
     val title: String,
@@ -136,31 +134,41 @@ internal object WarningUnlockSelectionMapper {
     }
 }
 
-internal class WarningUnlockOptionAdapter(
-    context: Context,
-    options: List<WarningUnlockOption>
-) : ArrayAdapter<WarningUnlockOption>(
-    context,
-    R.layout.item_dropdown_with_subtext,
-    options
+internal class WarningChoiceList(
+    container: LinearLayout,
+    options: List<WarningUnlockOption>,
+    displayOrder: List<Int> = options.indices.toList(),
+    private val onSelected: (Int) -> Unit
 ) {
-    override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-        val view = convertView ?: LayoutInflater.from(context)
-            .inflate(R.layout.item_dropdown_with_subtext, parent, false)
-        val optionTitle = view.findViewById<TextView>(R.id.option_title)
-        val optionSubtext = view.findViewById<TextView>(R.id.option_subtext)
-        val recommendedBadge = view.findViewById<View>(R.id.recommended_badge)
+    private val rows = mutableMapOf<Int, ItemWarningChoiceBinding>()
 
-        getItem(position)?.let { option ->
-            optionTitle.text = option.title
-            optionSubtext.text = option.subtext
-            recommendedBadge.isVisible = option.isRecommended
+    var selectedIndex = -1
+        private set
+
+    init {
+        val inflater = LayoutInflater.from(container.context)
+        container.removeAllViews()
+        displayOrder.forEach { index ->
+            val option = options[index]
+            val row = ItemWarningChoiceBinding.inflate(inflater, container, false)
+            row.choiceTitle.text = option.title
+            row.choiceSubtext.text = option.subtext
+            row.recommendedBadge.isVisible = option.isRecommended
+            row.root.setOnClickListener {
+                if (selectedIndex == index) return@setOnClickListener
+                select(index)
+                onSelected(index)
+            }
+            container.addView(row.root)
+            rows[index] = row
         }
-        return view
     }
 
-    override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
-        return getView(position, convertView, parent)
+    fun select(index: Int) {
+        selectedIndex = index
+        rows.forEach { (rowIndex, row) ->
+            row.root.isChecked = rowIndex == index
+            row.choiceRadio.isChecked = rowIndex == index
+        }
     }
-
 }

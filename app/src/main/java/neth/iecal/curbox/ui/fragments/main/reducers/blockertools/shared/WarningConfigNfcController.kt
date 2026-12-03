@@ -44,7 +44,7 @@ internal class WarningConfigNfcController(
         keyListRenderer.render(
             binding.nfcListContainer,
             currentKeys,
-            "NFC tag",
+            R.string.warning_saved_tag_label,
             ::refreshKeyList
         )
     }
