@@ -41,7 +41,6 @@ import neth.iecal.curbox.utils.TimerNotification
 import neth.iecal.curbox.utils.UsageStatsHelper
 import neth.iecal.curbox.utils.activeWindow
 import neth.iecal.curbox.utils.getCurrentKeyboardPackageName
-import neth.iecal.curbox.utils.isActivePackage
 import neth.iecal.curbox.utils.nextChangeAfter
 import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
@@ -119,7 +118,7 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
     fun doAppBlockerCheck(event: AccessibilityEvent?) {
         if (event == null || (event.eventType and TARGET_EVENTS_MASK) == 0) return
 
-        val packageName = event.packageName?.toString() ?: return
+        val packageName = service.webAppResolver.appPackageOf(event) ?: return
 
         if (packageName == service.packageName &&
             (isWarningScreenVisible || event.className?.toString() == WarningActivity::class.java.name)
@@ -133,7 +132,7 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
         }
         // A ghost app's blip does not end the app in use, unless the ghost is blocked itself.
         if (packageName in ghostApps && blockedAppsList[packageName] == null) return
-        if (!service.isActivePackage(packageName)) return
+        if (service.activeAppPackage() != packageName) return
 
         clearFinishedOnEachOpenSessions(packageName)
 
@@ -316,7 +315,7 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
                 // Force a check for the currently open app after settings change
                 handler.post {
                     try {
-                        val currentPackage = service.rootInActiveWindow?.packageName?.toString()
+                        val currentPackage = service.activeAppPackage()
                         if (currentPackage != null) {
                             Log.d("AppBlocker", "Forcing re-check for current package: $currentPackage")
                             lastPackage = "" // Reset lastPackage to ensure doAppBlockerCheck doesn't return early
@@ -512,7 +511,7 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
         val runnable = Runnable {
             try {
                 cooldownGroupId?.let(::removeCooldownFrom)
-                val currentPackage = service.rootInActiveWindow?.packageName?.toString()
+                val currentPackage = service.activeAppPackage()
                 if (currentPackage != null) {
                     lastPackage = ""
                     val event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)

@@ -20,6 +20,7 @@ import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.ServiceProtectionManager
+import neth.iecal.curbox.utils.WebAppResolver
 import kotlin.lazy
 
 @SuppressLint("AccessibilityPolicy")
@@ -28,6 +29,8 @@ open class BaseBlockingService : AccessibilityService() {
     val dataStoreManager  by lazy {
         DataStoreManager(this)
     }
+
+    val webAppResolver by lazy { WebAppResolver(this) }
 
     private val protectionScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var lastHeartbeatMs = 0L
@@ -135,6 +138,17 @@ open class BaseBlockingService : AccessibilityService() {
     override fun onInterrupt() {
     }
 
+
+    /** The app in the active window, telling an installed web app apart from its browser. */
+    @Suppress("DEPRECATION")
+    fun activeAppPackage(): String? {
+        val root = rootInActiveWindow ?: return null
+        return try {
+            webAppResolver.appPackageOf(root)
+        } finally {
+            root.recycle()
+        }
+    }
 
     fun isDelayOver( delay: Int): Boolean {
         val currentTime = SystemClock.uptimeMillis().toFloat()

@@ -117,6 +117,7 @@ class AppBlockerService : BaseBlockingService() {
                 antiUninstallBlocker.doAntiUninstallCheck(event)
             }
             ghostAppDetector.onEvent(event)
+            webAppResolver.onEvent(event)
             launcherSuspender.suspendedPackageFor(event)?.let(::onSuspendedAppOpened)
             appBlocker.doAppBlockerCheck(event)
             grayScaleFilter.doGrayscaleCheck(event)
