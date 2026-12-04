@@ -1,6 +1,7 @@
 package neth.iecal.curbox.ui.fragments.main.focus
 
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -425,10 +426,18 @@ class FocusFragment : Fragment() {
         snapHelper.attachToRecyclerView(bInitial.rvRuler)
 
         bInitial.rvRuler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            private var lastHapticPos = RecyclerView.NO_POSITION
+
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 if (isProgrammaticScroll || viewModel.currentRunningFocus.value.first != null) return
                 val centerView = snapHelper.findSnapView(layoutManager) ?: return
                 val pos = layoutManager.getPosition(centerView)
+                if (pos != lastHapticPos) {
+                    if (lastHapticPos != RecyclerView.NO_POSITION) {
+                        recyclerView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    }
+                    lastHapticPos = pos
+                }
                 updateTime(pos)
             }
         })
