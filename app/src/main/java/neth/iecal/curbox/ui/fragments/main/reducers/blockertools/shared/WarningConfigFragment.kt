@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.databinding.FragmentWarningConfigBinding
+import neth.iecal.curbox.ui.views.GhostAppsTip
 import neth.iecal.curbox.utils.DataStoreManager
 
 class WarningConfigFragment : Fragment() {
@@ -52,6 +53,9 @@ class WarningConfigFragment : Fragment() {
             onEachOpenChanged = {
                 qrController?.refreshKeyList()
                 nfcController?.refreshKeyList()
+                if (this.formController?.isOnEachOpenEnabled() == true) {
+                    GhostAppsTip.showIfNeeded(this)
+                }
             }
         )
         val timingDialog = WarningUnlockTimingDialog(

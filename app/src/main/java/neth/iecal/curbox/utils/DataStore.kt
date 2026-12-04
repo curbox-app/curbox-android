@@ -486,6 +486,10 @@ class DataStoreManager(private val context: Context) {
         }
     }
 
+    suspend fun updateGhostAppsTipHidden(hidden: Boolean) {
+        settingsDataStore.updateData { it.copy(isGhostAppsTipHidden = hidden) }
+    }
+
     // Skips the settings change delay on purpose: the service found it, the user did not ask.
     suspend fun addDetectedGhostApp(packageName: String) = withContext(Dispatchers.Default) {
         fun patch(config: GhostAppsConfig): GhostAppsConfig =

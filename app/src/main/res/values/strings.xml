@@ -991,10 +991,13 @@
     <string name="clear_website_usage_history">Website usage</string>
     <string name="usage_history_cleared">Usage history cleared. Today\'s usage was kept so your time limits keep working.</string>
     <string name="ghost_apps_title">Ghost apps</string>
-    <string name="ghost_apps_description">Some apps pop up for a split second, like a chat bubble or a quick system check. Curbox can think you left your app. Then grayscale may flicker, or an app may ask you to unlock it again. Curbox finds these apps by itself and ignores their quick pop ups.</string>
+    <string name="ghost_apps_description">Some apps pop up for a split second, like a chat bubble or a quick system check. Curbox can think you left your app. Then grayscale may flicker, or an app may ask you to unlock it again. Curbox learns these apps as you use it and then ignores their quick pop ups. The more you use it, the better it gets.</string>
     <string name="ghost_apps_empty">No ghost apps found yet.</string>
     <string name="ghost_apps_choose">Choose ghost apps</string>
     <string name="ghost_apps_remove">Remove %1$s</string>
+    <string name="ghost_apps_tip_title">About ghost apps</string>
+    <string name="ghost_apps_tip_message">Some apps pop up for a split second, like a chat bubble or a quick system check. We call these ghost apps.\n\nWhen one pops up, Curbox may think you left your app. Grayscale may flicker, or an app may ask you to unlock it again.\n\nCurbox learns which apps are ghosts as you use it. The first few times, you may still see a flicker or an extra unlock. After that, Curbox spots the ghost app and ignores it. The more you use this feature, the better it gets.\n\nYou can see or change the list on the Info page.</string>
+    <string name="never_show_again">Never show again</string>
     <string name="usage_tracking_disabled_warning">Warning: Usage Based blocking options will not work for a tracking type while it is turned off.</string>
 
     <!-- Units -->

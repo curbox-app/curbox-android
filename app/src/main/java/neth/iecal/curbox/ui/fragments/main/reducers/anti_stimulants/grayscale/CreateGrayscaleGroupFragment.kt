@@ -23,6 +23,7 @@ import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.data.models.TimeInterval
 import neth.iecal.curbox.databinding.FragmentCreateGrayscaleGroupBinding
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
+import neth.iecal.curbox.ui.views.GhostAppsTip
 import java.util.UUID
 
 class CreateGrayscaleGroupFragment : Fragment() {
@@ -159,7 +160,13 @@ class CreateGrayscaleGroupFragment : Fragment() {
                     }
 
                     Toast.makeText(requireContext(), getString(R.string.group_saved_successfully), Toast.LENGTH_SHORT).show()
-                    requireActivity().finish()
+                    if (isEditingRecord) {
+                        requireActivity().finish()
+                    } else {
+                        GhostAppsTip.showIfNeeded(this@CreateGrayscaleGroupFragment) {
+                            activity?.finish()
+                        }
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

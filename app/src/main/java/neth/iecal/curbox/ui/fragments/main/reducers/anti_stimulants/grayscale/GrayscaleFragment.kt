@@ -1,5 +1,6 @@
 package neth.iecal.curbox.ui.fragments.main.reducers.anti_stimulants.grayscale
 
+import neth.iecal.curbox.ui.views.GhostAppsTip
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -135,6 +136,7 @@ class GrayscaleFragment : Fragment() {
             holder.itemBinding.switchActive.setOnCheckedChangeListener { _, isChecked ->
                 val updatedGroup = group.copy(isActive = isChecked)
                 viewModel.updateGroup(updatedGroup)
+                if (isChecked) GhostAppsTip.showIfNeeded(this@GrayscaleFragment)
             }
             
             holder.itemView.setOnClickListener {
