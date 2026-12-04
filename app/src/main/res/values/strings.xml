@@ -28,7 +28,7 @@
     <string name="focus_add_break_time_title">Make your break longer</string>
     <string name="focus_add_time_option">Add %1$s</string>
     <string name="focus_group">Focus Group</string>
-    <string name="focus_new_group">Create New Group</string>
+    <string name="focus_new_group">New group</string>
     <string name="focus_stats">Focus Stats</string>
     <string name="focus_sessions_label">Sessions</string>
     <string name="focus_total_time_label">Total Time</string>
@@ -221,15 +221,15 @@
     <string name="value_zero_minutes">0m</string>
     <string name="value_zero_percent">0%</string>
     <string name="a_few_final_steps">A few final steps</string>
-    <string name="create_a_new_group">Create a new group</string>
-    <string name="use_a_focus_group_to_instantly">Use a Focus Group to instantly launch a focus session with your chosen apps and websites.</string>
-    <string name="enter_group_name">Enter Group Name</string>
+    <string name="create_a_new_group">New focus group</string>
+    <string name="use_a_focus_group_to_instantly">Save the apps and websites you want gone, so you can start focusing with one tap.</string>
+    <string name="enter_group_name">Group name</string>
     <string name="select_apps">Select Apps</string>
     <string name="selected_0">Selected: 0</string>
-    <string name="what_action_would_you_like_to">Select what happens when you open an app or a website</string>
-    <string name="block_selected">Block Selected</string>
-    <string name="block_all_except_selected">Block All Except Selected</string>
-    <string name="let_me_quit_midsessions">Let me quit mid-sessions</string>
+    <string name="what_action_would_you_like_to">What should be blocked?</string>
+    <string name="block_selected">Only my picks</string>
+    <string name="block_all_except_selected">All but my picks</string>
+    <string name="let_me_quit_midsessions">Let me quit early</string>
     <string name="save_group">Save Group</string>
     <string name="reel_limits">Reel Limits</string>
     <string name="apply_same_limit_to_every_day">Apply same limit to every day</string>
@@ -402,7 +402,7 @@
     <string name="onboarding_shizuku_grant">Grant all permissions with Shizuku</string>
     <string name="dnd_access_dialog_title">Do Not Disturb</string>
     <string name="dnd_access_dialog_message">Curbox needs this to turn on Do Not Disturb for you, so it can mute calls and alerts while you focus. Without it, Curbox cannot silence distractions on its own.\n\n🔒 Curbox does not collect, send, or store any of your data on a server without your permission.\n\n🛡️ Curbox respects your peace: It uses this only to mute distractions when you ask it to.</string>
-    <string name="dialog_add_websites">Add Websites</string>
+    <string name="dialog_add_websites">Websites</string>
     <string name="dialog_selected_count">Selected: %1$d</string>
     <string name="dialog_turn_on_dnd">Turn on do not disturb</string>
     <string name="reel_blocker_title">Block Short Form Content</string>
@@ -786,6 +786,36 @@
 
     <!-- Focus setup -->
     <string name="focus_unknown_group">Unknown Group</string>
+    <string name="focus_setup_title">Ready to focus?</string>
+    <string name="focus_setup_subtitle">Pick a group. Curbox will block it for %1$s.</string>
+    <string name="focus_setup_subtitle_pomodoro">Pick a group. Curbox will block it in rounds of %1$s.</string>
+    <string name="focus_edit_group_title">Edit focus group</string>
+    <string name="focus_apps_row">Apps</string>
+    <string name="focus_nothing_picked">Tap to pick</string>
+    <string name="focus_mode_hint_selected">Only the apps and websites you pick get blocked. Everything else works as usual.</string>
+    <string name="focus_mode_hint_all_except">Everything gets blocked except the apps and websites you pick. For example, keep only your notes app open.</string>
+    <string name="focus_exitable_summary">Turn this off so you can\'t end the session before the timer runs out.</string>
+    <string name="focus_dnd_summary">Silence calls and alerts while you focus.</string>
+    <string name="focus_group_name_error">Give your group a name</string>
+    <string name="focus_group_pick_error">Pick at least one app or website to block</string>
+    <string name="focus_group_untitled">Untitled group</string>
+    <string name="focus_group_blocks">Blocks %1$s</string>
+    <string name="focus_group_blocks_all_except">Blocks everything except %1$s</string>
+    <string name="focus_group_blocks_everything">Blocks every app</string>
+    <string name="focus_group_blocks_nothing">Nothing picked yet</string>
+    <string name="focus_group_and">%1$s and %2$s</string>
+    <string name="focus_group_can_quit">You can quit early</string>
+    <string name="focus_group_locked">Locked until time is up</string>
+    <string name="focus_group_dnd_on">Do not disturb turns on</string>
+    <string name="desc_back_to_groups">Back</string>
+    <plurals name="focus_group_apps">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <plurals name="focus_group_websites">
+        <item quantity="one">%d website</item>
+        <item quantity="other">%d websites</item>
+    </plurals>
     <string name="focus_delete_group_title">Delete Focus Group</string>
     <string name="focus_delete_group_message">Are you sure you want to delete this group? All associated focus statistics will also be deleted.</string>
     <string name="focus_no_browser_title">No Browser Selected</string>

@@ -1,5 +1,6 @@
 package neth.iecal.curbox.ui.fragments.main.focus
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
@@ -9,14 +10,22 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.ArrayAdapter
+import android.view.inputmethod.InputMethodManager
+import androidx.activity.ComponentDialog
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.widget.doAfterTextChanged
+import androidx.core.animation.doOnEnd
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
@@ -33,17 +42,23 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
     private val binding get() = _binding!!
     private val viewModel: FocusViewModel by activityViewModels()
 
-    private lateinit var autoCompleteAdapter: ArrayAdapter<ManualFocusGroup>
-
     // The view model may reselect a group whenever settings change, so it can't tell create from edit.
     private var editingGroupId: String? = null
+    private var isShowingForm = false
+    private var sheetHeightAnimator: ValueAnimator? = null
+
+    private val backToGroupsCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            showGroupPicker()
+        }
+    }
 
     private val selectAppsLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
             val selectedApps = result.data?.getStringArrayListExtra("SELECTED_APPS") ?: return@registerForActivityResult
             viewModel.newGroupSelectedApps = HashSet(selectedApps)
-            binding.selectedAppCount.text = getString(R.string.selected_count, selectedApps.size)
+            if (_binding != null) updatePickCounts()
         }
 
     override fun onCreateView(
@@ -57,38 +72,49 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        setupGroupSelectionDropdown()
+        (dialog as? ComponentDialog)?.onBackPressedDispatcher?.addCallback(viewLifecycleOwner, backToGroupsCallback)
+
         setupPomodoroOptions()
+        setupGroupForm()
         observeViewModel()
 
         if (viewModel.groups.value.isEmpty()) {
-            binding.createGroup.visibility = View.VISIBLE
-            binding.selectGrouo.visibility = View.GONE
+            showGroupForm(null)
         } else {
-            viewModel.selectedGroup?.let { group ->
-                binding.groupDropdown.setText(group.toString(), false)
-                binding.btnEditGroup.visibility = View.VISIBLE
-                binding.btnDeleteGroup.visibility = View.VISIBLE
-            }
+            showGroupPicker()
         }
 
         binding.btnCreateGroup.setOnClickListener {
-            // clear if creating new
-            viewModel.selectedGroup = null
-            editingGroupId = null
-            binding.groupName.setText("")
-            viewModel.newGroupSelectedApps = HashSet()
-            viewModel.newGroupSelectedKeywords = hashSetOf()
-            binding.selectedAppCount.text = getString(R.string.selected_count, 0)
-            binding.selectedWebsiteCount.text = getString(R.string.selected_count, viewModel.newGroupSelectedKeywords.size)
-            binding.exitable.isChecked = true
-            binding.autoTurnOnDnd.isChecked = false
-            
-            binding.createGroup.visibility = View.VISIBLE
-            binding.selectGrouo.visibility = View.GONE
+            showGroupForm(null)
+        }
+
+        binding.groupChips.setOnCheckedStateChangeListener { group, checkedIds ->
+            val groupId = checkedIds.firstOrNull()?.let { group.findViewById<View>(it)?.tag as? String }
+            viewModel.selectedGroup = viewModel.groups.value.find { it.groupId == groupId }
+            updateSelectedGroupSummary()
+        }
+
+        binding.btnEditGroup.setOnClickListener {
+            val group = viewModel.selectedGroup ?: return@setOnClickListener
+            showGroupForm(group)
+        }
+
+        binding.btnDeleteGroup.setOnClickListener {
+            val group = viewModel.selectedGroup ?: return@setOnClickListener
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.focus_delete_group_title)
+                .setMessage(R.string.focus_delete_group_message)
+                .setPositiveButton(R.string.delete) { _, _ ->
+                    viewModel.removeGroup(group)
+                    viewModel.selectedGroup = null
+                    updateSelectedGroupSummary()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
         }
 
         binding.btnConfirmStart.setOnClickListener {
+            if (viewModel.selectedGroup == null) return@setOnClickListener
             val breakMinutes = binding.pomodoroBreakMinutes.text
                 ?.toString()
                 ?.toIntOrNull()
@@ -105,50 +131,19 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             viewModel.startFocusing()
             dismiss()
         }
+    }
 
-        binding.groupDropdown.setOnItemClickListener { parent, view, position, id ->
-            val clickedItem = parent.getItemAtPosition(position)
-            val selectedGroup = clickedItem as ManualFocusGroup
-            viewModel.selectedGroup = selectedGroup
-            binding.btnEditGroup.visibility = View.VISIBLE
-            binding.btnDeleteGroup.visibility = View.VISIBLE
+    private fun setupGroupForm() {
+        binding.btnBackToGroups.setOnClickListener {
+            showGroupPicker()
         }
 
-        binding.btnEditGroup.setOnClickListener {
-            val group = viewModel.selectedGroup ?: return@setOnClickListener
-            editingGroupId = group.groupId
-            // Pre-fill the create group form with this group's details
-            binding.createGroup.visibility = View.VISIBLE
-            binding.selectGrouo.visibility = View.GONE
-            
-            binding.groupName.setText(group.groupName)
-            viewModel.newGroupSelectedApps = HashSet(group.packages)
-            viewModel.newGroupSelectedKeywords = HashSet(group.keywords)
-            binding.selectedAppCount.text = getString(R.string.selected_count, group.packages.size)
-            binding.selectedWebsiteCount.text = getString(R.string.selected_count, group.keywords.size)
-            if (group.blockMode == FocusBlockMode.BLOCK_SELECTED) {
-                binding.selectedBlockAction.check(R.id.btn_selected)
-            } else {
-                binding.selectedBlockAction.check(R.id.btn_block_all_excpt_selected)
-            }
-            binding.exitable.isChecked = group.exitable
-            binding.autoTurnOnDnd.isChecked = group.autoTurnOnDnd
+        binding.groupName.doAfterTextChanged {
+            binding.groupNameLayout.error = null
         }
 
-        binding.btnDeleteGroup.setOnClickListener {
-            val group = viewModel.selectedGroup ?: return@setOnClickListener
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.focus_delete_group_title)
-                .setMessage(R.string.focus_delete_group_message)
-                .setPositiveButton(R.string.delete) { _, _ ->
-                    viewModel.removeGroup(group)
-                    viewModel.selectedGroup = null
-                    binding.groupDropdown.setText("", false)
-                    binding.btnEditGroup.visibility = View.GONE
-                    binding.btnDeleteGroup.visibility = View.GONE
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+        binding.selectedBlockAction.addOnButtonCheckedListener { _, _, _ ->
+            updateBlockModeHint()
         }
 
         binding.btnSelectApps.setOnClickListener {
@@ -161,7 +156,15 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             showAddWebsitesDialog()
         }
 
-        binding.autoTurnOnDnd.setOnCheckedChangeListener { buttonView, isChecked ->
+        binding.exitableRow.setOnClickListener {
+            binding.exitable.toggle()
+        }
+
+        binding.dndRow.setOnClickListener {
+            binding.autoTurnOnDnd.toggle()
+        }
+
+        binding.autoTurnOnDnd.setOnCheckedChangeListener { _, isChecked ->
             if (isChecked && !neth.iecal.curbox.utils.DndHelper.ensureDndAccess(requireContext())) {
                 binding.autoTurnOnDnd.isChecked = false
             }
@@ -169,12 +172,24 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
 
         binding.saveGroup.setOnClickListener {
             val isEditing = editingGroupId != null
-            val blockMode = if(binding.selectedBlockAction.checkedButtonId == R.id.btn_selected) FocusBlockMode.BLOCK_SELECTED else FocusBlockMode.BLOCK_ALL_EXCEPT_SELECTED
-            
+            val blockMode = selectedBlockMode()
+
+            if (binding.groupName.text.isNullOrBlank()) {
+                binding.groupNameLayout.error = getString(R.string.focus_group_name_error)
+                binding.groupName.requestFocus()
+                return@setOnClickListener
+            }
+
+            val nothingPicked = viewModel.newGroupSelectedApps.isEmpty() && viewModel.newGroupSelectedKeywords.isEmpty()
+            if (blockMode == FocusBlockMode.BLOCK_SELECTED && nothingPicked) {
+                binding.pickError.visibility = View.VISIBLE
+                return@setOnClickListener
+            }
+
             if (viewModel.newGroupSelectedKeywords.isNotEmpty()) {
                 val supportedBrowsers = URL_BAR_ID_LIST.keys
                 val hasBrowserSelected = viewModel.newGroupSelectedApps.any { it in supportedBrowsers }
-                
+
                 if (!hasBrowserSelected) {
                     if (blockMode == FocusBlockMode.BLOCK_ALL_EXCEPT_SELECTED) {
                         MaterialAlertDialogBuilder(requireContext())
@@ -207,10 +222,249 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
+    private fun showGroupPicker() {
+        if (viewModel.groups.value.isEmpty()) {
+            showGroupForm(null)
+            return
+        }
+        isShowingForm = false
+        editingGroupId = null
+        backToGroupsCallback.isEnabled = false
+        hideKeyboard()
+        swapSections(showForm = false)
+        rebuildGroupChips()
+    }
+
+    /** Opens the group form. Pass a group to edit it, or null to create a new one. */
+    private fun showGroupForm(group: ManualFocusGroup?) {
+        isShowingForm = true
+        editingGroupId = group?.groupId
+        val canGoBack = viewModel.groups.value.isNotEmpty()
+        backToGroupsCallback.isEnabled = canGoBack
+        binding.btnBackToGroups.visibility = if (canGoBack) View.VISIBLE else View.GONE
+
+        binding.groupFormTitle.setText(
+            if (group == null) R.string.create_a_new_group else R.string.focus_edit_group_title
+        )
+        binding.groupFormSubtitle.visibility = if (group == null) View.VISIBLE else View.GONE
+        binding.groupName.setText(group?.groupName.orEmpty())
+        binding.groupNameLayout.error = null
+        viewModel.newGroupSelectedApps = HashSet(group?.packages.orEmpty())
+        viewModel.newGroupSelectedKeywords = HashSet(group?.keywords.orEmpty())
+        binding.selectedBlockAction.check(
+            if (group?.blockMode == FocusBlockMode.BLOCK_ALL_EXCEPT_SELECTED) {
+                R.id.btn_block_all_excpt_selected
+            } else {
+                R.id.btn_selected
+            }
+        )
+        binding.exitable.isChecked = group?.exitable ?: true
+        binding.autoTurnOnDnd.isChecked = group?.autoTurnOnDnd ?: false
+        updatePickCounts()
+        updateBlockModeHint()
+        swapSections(showForm = true)
+    }
+
+    private fun swapSections(showForm: Boolean) {
+        val incoming = if (showForm) binding.createGroup else binding.selectGroup
+        val outgoing = if (showForm) binding.selectGroup else binding.createGroup
+        if (incoming.visibility == View.VISIBLE && outgoing.visibility == View.GONE) return
+
+        outgoing.animate().cancel()
+        incoming.animate().cancel()
+
+        if (outgoing.visibility != View.VISIBLE || !binding.root.isLaidOut) {
+            outgoing.visibility = View.GONE
+            incoming.visibility = View.VISIBLE
+            incoming.alpha = 1f
+            return
+        }
+
+        // Fade the old page out, then grow or shrink the sheet while the new page fades in.
+        outgoing.animate()
+            .alpha(0f)
+            .setDuration(SECTION_FADE_MS)
+            .withEndAction {
+                if (_binding == null) return@withEndAction
+                animateSheetHeight {
+                    outgoing.visibility = View.GONE
+                    outgoing.alpha = 1f
+                    incoming.alpha = 0f
+                    incoming.visibility = View.VISIBLE
+                    binding.root.scrollTo(0, 0)
+                }
+                incoming.animate()
+                    .alpha(1f)
+                    .setDuration(SHEET_RESIZE_MS)
+                    .start()
+            }
+            .start()
+    }
+
+    /** Applies [change] and smoothly resizes the sheet from its old height to the new one. */
+    private fun animateSheetHeight(change: () -> Unit) {
+        val sheet = (dialog as? BottomSheetDialog)
+            ?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+        if (sheet == null || !sheet.isLaidOut) {
+            change()
+            return
+        }
+
+        sheetHeightAnimator?.cancel()
+        val startHeight = sheet.height
+        change()
+
+        sheet.measure(
+            View.MeasureSpec.makeMeasureSpec(sheet.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        val maxHeight = (sheet.parent as? View)?.height ?: sheet.measuredHeight
+        val endHeight = sheet.measuredHeight.coerceAtMost(maxHeight)
+
+        sheet.layoutParams.height = startHeight
+        sheet.requestLayout()
+        sheetHeightAnimator = ValueAnimator.ofInt(startHeight, endHeight).apply {
+            duration = SHEET_RESIZE_MS
+            interpolator = FastOutSlowInInterpolator()
+            addUpdateListener {
+                sheet.layoutParams.height = it.animatedValue as Int
+                sheet.requestLayout()
+            }
+            doOnEnd {
+                sheet.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                sheet.requestLayout()
+            }
+            start()
+        }
+    }
+
+    private fun selectedBlockMode(): FocusBlockMode {
+        return if (binding.selectedBlockAction.checkedButtonId == R.id.btn_selected) {
+            FocusBlockMode.BLOCK_SELECTED
+        } else {
+            FocusBlockMode.BLOCK_ALL_EXCEPT_SELECTED
+        }
+    }
+
+    private fun updateBlockModeHint() {
+        binding.blockModeHint.setText(
+            if (selectedBlockMode() == FocusBlockMode.BLOCK_SELECTED) {
+                R.string.focus_mode_hint_selected
+            } else {
+                R.string.focus_mode_hint_all_except
+            }
+        )
+        binding.pickError.visibility = View.GONE
+    }
+
+    private fun updatePickCounts() {
+        val apps = viewModel.newGroupSelectedApps.size
+        val websites = viewModel.newGroupSelectedKeywords.size
+        binding.selectedAppCount.text = if (apps == 0) {
+            getString(R.string.focus_nothing_picked)
+        } else {
+            resources.getQuantityString(R.plurals.focus_group_apps, apps, apps)
+        }
+        binding.selectedWebsiteCount.text = if (websites == 0) {
+            getString(R.string.focus_nothing_picked)
+        } else {
+            resources.getQuantityString(R.plurals.focus_group_websites, websites, websites)
+        }
+        if (apps + websites > 0) binding.pickError.visibility = View.GONE
+    }
+
+    private fun rebuildGroupChips() {
+        val groups = viewModel.groups.value
+        // Settings may have replaced the group object, so look it up again by id.
+        val selected = groups.find { it.groupId == viewModel.selectedGroup?.groupId }
+
+        binding.groupChips.removeAllViews()
+        viewModel.selectedGroup = selected
+        val inflater = LayoutInflater.from(requireContext())
+        for (group in groups) {
+            val chip = inflater.inflate(R.layout.item_focus_group_chip, binding.groupChips, false) as Chip
+            chip.id = View.generateViewId()
+            chip.tag = group.groupId
+            chip.text = group.groupName.ifBlank { getString(R.string.focus_group_untitled) }
+            binding.groupChips.addView(chip)
+            if (group.groupId == selected?.groupId) {
+                binding.groupChips.check(chip.id)
+            }
+        }
+        updateSelectedGroupSummary()
+    }
+
+    private fun updateSelectedGroupSummary() {
+        val group = viewModel.selectedGroup
+        binding.btnConfirmStart.isEnabled = group != null
+        updateSetupSubtitle()
+
+        if (group == null) {
+            binding.groupSummaryCard.visibility = View.GONE
+            return
+        }
+
+        binding.groupSummaryTitle.text = describeBlockedItems(group)
+        val details = mutableListOf(
+            getString(if (group.exitable) R.string.focus_group_can_quit else R.string.focus_group_locked)
+        )
+        if (group.autoTurnOnDnd) details.add(getString(R.string.focus_group_dnd_on))
+        binding.groupSummaryDetail.text = details.joinToString(" • ")
+        binding.groupSummaryCard.visibility = View.VISIBLE
+    }
+
+    private fun describeBlockedItems(group: ManualFocusGroup): String {
+        val parts = mutableListOf<String>()
+        if (group.packages.isNotEmpty()) {
+            parts.add(resources.getQuantityString(R.plurals.focus_group_apps, group.packages.size, group.packages.size))
+        }
+        if (group.keywords.isNotEmpty()) {
+            parts.add(resources.getQuantityString(R.plurals.focus_group_websites, group.keywords.size, group.keywords.size))
+        }
+        val items = when (parts.size) {
+            0 -> null
+            1 -> parts[0]
+            else -> getString(R.string.focus_group_and, parts[0], parts[1])
+        }
+
+        return if (group.blockMode == FocusBlockMode.BLOCK_SELECTED) {
+            items?.let { getString(R.string.focus_group_blocks, it) }
+                ?: getString(R.string.focus_group_blocks_nothing)
+        } else {
+            items?.let { getString(R.string.focus_group_blocks_all_except, it) }
+                ?: getString(R.string.focus_group_blocks_everything)
+        }
+    }
+
+    private fun updateSetupSubtitle() {
+        val duration = formatDuration(viewModel.selectedMins)
+        binding.setupSubtitle.text = if (binding.switchPomodoro.isChecked) {
+            getString(R.string.focus_setup_subtitle_pomodoro, duration)
+        } else {
+            getString(R.string.focus_setup_subtitle, duration)
+        }
+    }
+
+    private fun formatDuration(totalMinutes: Int): String {
+        val hours = totalMinutes / 60
+        val minutes = totalMinutes % 60
+        return when {
+            hours == 0 -> getString(R.string.focus_duration_minutes_short, minutes)
+            minutes == 0 -> getString(R.string.focus_duration_hours_short, hours)
+            else -> getString(R.string.focus_duration_hours_minutes_short, hours, minutes)
+        }
+    }
+
+    private fun hideKeyboard() {
+        val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(binding.root.windowToken, 0)
+        binding.groupName.clearFocus()
+    }
+
     private fun saveFocusGroup(isEditing: Boolean, blockMode: FocusBlockMode) {
         val newGroup = ManualFocusGroup(
             groupId = if (isEditing) editingGroupId!! else java.util.UUID.randomUUID().toString(),
-            groupName = binding.groupName.text.toString(),
+            groupName = binding.groupName.text.toString().trim(),
             packages = viewModel.newGroupSelectedApps,
             keywords = viewModel.newGroupSelectedKeywords,
             blockMode = blockMode,
@@ -224,15 +478,14 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             viewModel.addGroup(newGroup)
         }
 
-        editingGroupId = null
-        binding.createGroup.visibility = View.GONE
-        binding.selectGrouo.visibility = View.VISIBLE
-
-        // Select it after it was created/edited
+        // Select it right away. The saved list arrives a moment later and rebuilds the chips.
         viewModel.selectedGroup = newGroup
-        binding.groupDropdown.setText(newGroup.toString(), false)
-        binding.btnEditGroup.visibility = View.VISIBLE
-        binding.btnDeleteGroup.visibility = View.VISIBLE
+        isShowingForm = false
+        editingGroupId = null
+        backToGroupsCallback.isEnabled = false
+        hideKeyboard()
+        swapSections(showForm = false)
+        updateSelectedGroupSummary()
     }
 
     private fun showAddWebsitesDialog() {
@@ -269,7 +522,7 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             .setView(view)
             .setPositiveButton(R.string.save) { _, _ ->
                 viewModel.newGroupSelectedKeywords = HashSet(tempKeywords)
-                binding.selectedWebsiteCount.text = getString(R.string.selected_count, tempKeywords.size)
+                updatePickCounts()
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -301,16 +554,6 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
         override fun getItemCount() = items.size
     }
 
-    private fun setupGroupSelectionDropdown() {
-        autoCompleteAdapter = ArrayAdapter(
-            requireContext(),
-            android.R.layout.simple_dropdown_item_1line,
-            mutableListOf()
-        )
-
-        binding.groupDropdown.setAdapter(autoCompleteAdapter)
-    }
-
     private fun setupPomodoroOptions() {
         binding.switchPomodoro.isChecked = viewModel.isPomodoroEnabled
         binding.pomodoroBreakMinutes.setText(viewModel.pomodoroBreakMins.toString())
@@ -324,8 +567,12 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             }
         }
 
+        binding.pomodoroRow.setOnClickListener {
+            binding.switchPomodoro.toggle()
+        }
         binding.switchPomodoro.setOnCheckedChangeListener { _, _ ->
-            updateVisibility()
+            animateSheetHeight { updateVisibility() }
+            updateSetupSubtitle()
         }
         updateVisibility()
     }
@@ -333,12 +580,26 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
     private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.groups.collect { suggestions ->
-                    autoCompleteAdapter.clear()
-                    autoCompleteAdapter.addAll(suggestions)
-                    autoCompleteAdapter.notifyDataSetChanged()
+                viewModel.groups.collect { groups ->
+                    if (isShowingForm) {
+                        val canGoBack = groups.isNotEmpty()
+                        backToGroupsCallback.isEnabled = canGoBack
+                        binding.btnBackToGroups.visibility = if (canGoBack) View.VISIBLE else View.GONE
+                    } else if (groups.isEmpty()) {
+                        showGroupForm(null)
+                    } else {
+                        rebuildGroupChips()
+                    }
                 }
             }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (dialog as? BottomSheetDialog)?.behavior?.apply {
+            skipCollapsed = true
+            state = BottomSheetBehavior.STATE_EXPANDED
         }
     }
 
@@ -349,11 +610,15 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
     }
 
     override fun onDestroyView() {
+        sheetHeightAnimator?.cancel()
+        sheetHeightAnimator = null
         super.onDestroyView()
         _binding = null
     }
 
     companion object {
         const val FRAGMENT_ID = "focus_session_screen_config"
+        private const val SECTION_FADE_MS = 100L
+        private const val SHEET_RESIZE_MS = 320L
     }
 }
