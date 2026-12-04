@@ -14,6 +14,7 @@ import android.os.HandlerThread
 import android.os.PowerManager
 import android.util.DisplayMetrics
 import android.view.Display
+import android.view.Surface
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -70,7 +71,7 @@ class TimelapseScreen(context: Context, private val projection: MediaProjection)
             showOn(width, height, dpi)
         }
         val frame = withTimeout(FRAME_TIMEOUT_MS) { awaitFrame(width, height) }
-        val file = target(0)
+        val file = target(turnToStandUp(width, height))
         try {
             FileOutputStream(file).use { frame.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
         } catch (e: Exception) {
@@ -149,6 +150,16 @@ class TimelapseScreen(context: Context, private val projection: MediaProjection)
         plane.buffer.rewind()
         padded.copyPixelsFromBuffer(plane.buffer)
         return if (rowWidth == image.width) padded else Bitmap.createBitmap(padded, 0, 0, image.width, image.height)
+    }
+
+    /**
+     * The cards are tall, so a wide frame, like a full screen video, would be cropped to its middle.
+     * Instead it is turned on its side the way the phone was held, so it stays whole and the viewer can tilt to watch.
+     */
+    private fun turnToStandUp(width: Int, height: Int): Int {
+        if (width <= height) return 0
+        val rotation = displayManager.getDisplay(Display.DEFAULT_DISPLAY).rotation
+        return if (rotation == Surface.ROTATION_270) 270 else 90
     }
 
     /** The screen's shape, shrunk so its long edge matches the camera photos. */
