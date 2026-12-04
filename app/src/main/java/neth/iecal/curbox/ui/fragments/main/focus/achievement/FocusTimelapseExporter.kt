@@ -10,12 +10,10 @@ import kotlinx.coroutines.ensureActive
 import java.io.File
 
 /**
- * Turns the timelapse photos into a 10 second story video with the card drawn on top.
+ * Turns the timelapse photos into a 10 second video in the card's size with the card drawn on top.
  * Frames are decoded, drawn, and encoded one at a time, so memory stays flat however many photos there are.
  */
 object FocusTimelapseExporter {
-    private const val WIDTH = 720
-    private const val HEIGHT = 1280
     private const val BIT_RATE = 3_000_000
     private const val I_FRAME_INTERVAL_SECONDS = 1
     private const val DRAIN_TIMEOUT_US = 10_000L
@@ -29,7 +27,10 @@ object FocusTimelapseExporter {
         target: File
     ) {
         require(frames.isNotEmpty())
-        val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, WIDTH, HEIGHT).apply {
+        // Each size is a multiple of 16 pixels, which every phone's video encoder accepts.
+        val width = card.format.videoWidth
+        val height = card.format.videoHeight
+        val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, BIT_RATE)
             setInteger(MediaFormat.KEY_FRAME_RATE, FocusTimelapse.FPS)
@@ -46,7 +47,7 @@ object FocusTimelapseExporter {
             codec.start()
             muxer = MediaMuxer(target.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
 
-            val scale = WIDTH / FocusAchievementCardView.W
+            val scale = width / FocusAchievementCardView.W
             for (i in 0 until FocusTimelapse.OUTPUT_FRAMES) {
                 currentCoroutineContext().ensureActive()
                 card.showShot(player.shotAt(i))

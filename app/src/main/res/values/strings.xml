@@ -77,6 +77,9 @@
     <string name="focus_card_brand" translatable="false">curbox.app</string>
     <string name="focus_card_theme_mono">Mono</string>
     <string name="focus_card_edit">Edit card</string>
+    <string name="focus_card_format_story">Story 9:16</string>
+    <string name="focus_card_format_post">Post 4:5</string>
+    <string name="focus_card_format_square">Square 1:1</string>
     <string name="focus_card_making_video">Making video</string>
     <string name="focus_card_save">Save card</string>
     <string name="focus_card_saved">Saved. Find it in Focus stats under Saved cards.</string>

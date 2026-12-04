@@ -25,9 +25,9 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Draws the shareable focus card. Everything is laid out on a 1080 by 1920 story canvas
- * and scaled to the view, so the preview and the exported image always match.
- * Content stays between y 300 and 1640, clear of the Instagram story header and reply bar.
+ * Draws the shareable focus card. Everything is laid out on a canvas [W] wide and as tall as the
+ * chosen [Format], then scaled to the view, so the preview and the exported file always match.
+ * On a story, content stays between y 300 and 1640, clear of the Instagram story header and reply bar.
  */
 class FocusAchievementCardView @JvmOverloads constructor(
     context: Context,
@@ -45,7 +45,34 @@ class FocusAchievementCardView @JvmOverloads constructor(
         POLAROID(R.string.focus_card_theme_polaroid, 0xFFEDE8DF.toInt(), usesPhoto = true)
     }
 
+    /** The social media size the card is made for. Each one follows that app's recommended size. */
+    enum class Format(
+        @StringRes val label: Int,
+        val height: Float,
+        val videoWidth: Int,
+        val videoHeight: Int
+    ) {
+        // Stories, Reels, TikTok and Shorts.
+        STORY(R.string.focus_card_format_story, 1920f, 720, 1280),
+        // The tallest post Instagram and Facebook feeds show in full.
+        POST(R.string.focus_card_format_post, 1350f, 768, 960),
+        // Feeds, chats, X and LinkedIn.
+        SQUARE(R.string.focus_card_format_square, 1080f, 720, 720)
+    }
+
     private var data: FocusAchievement? = null
+    var format = Format.STORY
+        set(value) {
+            field = value
+            shadeFormat = null
+            requestLayout()
+            invalidate()
+        }
+
+    /** The canvas height for the current [format]. */
+    private val h get() = format.height
+    private val isStory get() = format == Format.STORY
+
     var theme = Theme.MONO
         set(value) {
             field = value
@@ -142,12 +169,10 @@ class FocusAchievementCardView @JvmOverloads constructor(
     private val inkBounds = Rect()
 
     // Soft shade at the top and bottom of the Photo theme, so white text reads on bright photos.
-    private val topShade = Paint().apply {
-        shader = LinearGradient(0f, 0f, 0f, 560f, 0x59000000, 0, Shader.TileMode.CLAMP)
-    }
-    private val bottomShade = Paint().apply {
-        shader = LinearGradient(0f, 1000f, 0f, H, 0, 0x8C000000.toInt(), Shader.TileMode.CLAMP)
-    }
+    // Rebuilt only when the format changes.
+    private val topShade = Paint()
+    private val bottomShade = Paint()
+    private var shadeFormat: Format? = null
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val path = Path()
     private val logoPath: Path = PathParser.createPathFromPathData(LOGO_PATH)
@@ -159,12 +184,12 @@ class FocusAchievementCardView @JvmOverloads constructor(
 
     /** Renders the full story sized image, ready to share. */
     fun renderStory(): Bitmap {
-        val bitmap = Bitmap.createBitmap(W.toInt(), H.toInt(), Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(W.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
         drawStory(Canvas(bitmap))
         return bitmap
     }
 
-    /** Draws the full story onto a canvas scaled to [W] by [H], the way it is exported. */
+    /** Draws the full card onto a canvas [W] wide and [Format.height] tall, the way it is exported. */
     fun drawStory(canvas: Canvas) {
         val savedReveal = reveal
         val savedCorner = cornerRadius
@@ -178,8 +203,8 @@ class FocusAchievementCardView @JvmOverloads constructor(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val maxW = MeasureSpec.getSize(widthMeasureSpec)
         val maxH = MeasureSpec.getSize(heightMeasureSpec)
-        val width = min(maxW.toFloat(), maxH * W / H)
-        setMeasuredDimension(width.roundToInt(), (width * H / W).roundToInt())
+        val width = min(maxW.toFloat(), maxH * W / h)
+        setMeasuredDimension(width.roundToInt(), (width * h / W).roundToInt())
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -196,7 +221,7 @@ class FocusAchievementCardView @JvmOverloads constructor(
         canvas.save()
         if (cornerRadius > 0f) {
             path.reset()
-            path.addRoundRect(0f, 0f, W, H, cornerRadius, cornerRadius, Path.Direction.CW)
+            path.addRoundRect(0f, 0f, W, h, cornerRadius, cornerRadius, Path.Direction.CW)
             canvas.clipPath(path)
         }
         canvas.drawColor(theme.background)
@@ -211,39 +236,56 @@ class FocusAchievementCardView @JvmOverloads constructor(
     }
 
     // Mono and Ink: one number, centered, nothing else competing with it.
+    // The date sits at the top and the brand at the bottom. The number is centered between them.
     private fun drawMono(canvas: Canvas, d: FocusAchievement, ink: Int, faint: Int) {
-        drawText(canvas, date(d).upper(), CX, 360f, 28f, sans, faint, Paint.Align.CENTER, 0.3f)
+        val top = if (isStory) 360f else 150f
+        val brandY = if (isStory) 1600f else h - 110f
+        val numberY = if (isStory) 1080f else (top + brandY) / 2 + 150f
+        drawText(canvas, date(d).upper(), CX, top, 28f, sans, faint, Paint.Align.CENTER, 0.3f)
         if (isAnimated) {
-            drawPhase(canvas, CX, 760f, Paint.Align.CENTER, ink)
-            drawClock(canvas, clock(d), CX, 1080f, 400f, ink, Paint.Align.CENTER, 900f)
+            drawPhase(canvas, CX, numberY - 320f, Paint.Align.CENTER, ink)
+            drawClock(canvas, clock(d), CX, numberY, 400f, ink, Paint.Align.CENTER, 900f)
         } else {
-            drawText(canvas, durationNumber(d, reveal), CX, 1080f, 400f, display, ink, Paint.Align.CENTER, -0.04f, 900f)
+            drawText(canvas, durationNumber(d, reveal), CX, numberY, 400f, display, ink, Paint.Align.CENTER, -0.04f, 900f)
         }
-        drawText(canvas, unit(d).upper(), CX, 1190f, 32f, sans, ink, Paint.Align.CENTER, 0.3f)
-        drawText(canvas, streak(d), CX, 1250f, 30f, sans, faint, Paint.Align.CENTER, 0f)
-        brand(canvas, CX, 1600f, 40f, ink, Paint.Align.CENTER)
+        drawText(canvas, unit(d).upper(), CX, numberY + 110f, 32f, sans, ink, Paint.Align.CENTER, 0.3f)
+        drawText(canvas, streak(d), CX, numberY + 170f, 30f, sans, faint, Paint.Align.CENTER, 0f)
+        brand(canvas, CX, brandY, 40f, ink, Paint.Align.CENTER)
     }
 
     // Photo and Timelapse: the picture full bleed, with the numbers in the corner.
     // Everything sits on one left edge, measured from where each line's ink starts, not its text box.
+    // The numbers stack up from the bottom edge, so they keep their spacing at every size.
     private fun drawPhoto(canvas: Canvas, d: FocusAchievement) {
-        drawPhotoCover(canvas, 0f, 0f, W, H)
-        canvas.drawRect(0f, 0f, W, 560f, topShade)
-        canvas.drawRect(0f, 1000f, W, H, bottomShade)
+        val brandY = if (isStory) 1615f else h - 100f
+        val unitY = brandY - 95f
+        val numberY = unitY - 80f
+        val topShadeEnd = if (isStory) 560f else 380f
+        val bottomShadeStart = numberY - 440f
+        if (shadeFormat != format) {
+            topShade.shader = LinearGradient(0f, 0f, 0f, topShadeEnd, 0x59000000, 0, Shader.TileMode.CLAMP)
+            bottomShade.shader = LinearGradient(0f, bottomShadeStart, 0f, h, 0, 0x8C000000.toInt(), Shader.TileMode.CLAMP)
+            shadeFormat = format
+        }
+
+        drawPhotoCover(canvas, 0f, 0f, W, h)
+        canvas.drawRect(0f, 0f, W, topShadeEnd, topShade)
+        canvas.drawRect(0f, bottomShadeStart, W, h, bottomShade)
         val white = 0xFFFFFFFF.toInt()
         val left = PHOTO_MARGIN
         text.setShadowLayer(18f, 0f, 2f, 0x66000000)
         line.setShadowLayer(18f, 0f, 2f, 0x66000000)
-        drawText(canvas, date(d).upper(), left, 360f, 30f, sans, white, Paint.Align.LEFT, 0.25f, inkAligned = true)
-        drawPhase(canvas, left, 1180f)
+        drawText(canvas, date(d).upper(), left, if (isStory) 360f else 140f, 30f, sans, white, Paint.Align.LEFT, 0.25f,
+            inkAligned = true)
+        drawPhase(canvas, left, numberY - 260f)
         if (isAnimated) {
-            drawClock(canvas, clock(d), left, 1440f, 300f, white, Paint.Align.LEFT, W - 2 * left)
+            drawClock(canvas, clock(d), left, numberY, 300f, white, Paint.Align.LEFT, W - 2 * left)
         } else {
-            drawText(canvas, durationNumber(d, reveal), left, 1440f, 300f, display, white, Paint.Align.LEFT, -0.04f,
+            drawText(canvas, durationNumber(d, reveal), left, numberY, 300f, display, white, Paint.Align.LEFT, -0.04f,
                 W - 2 * left, inkAligned = true)
         }
-        drawText(canvas, unit(d).upper(), left, 1520f, 32f, sans, white, Paint.Align.LEFT, 0.3f, inkAligned = true)
-        brand(canvas, left, 1615f, 40f, white, Paint.Align.LEFT)
+        drawText(canvas, unit(d).upper(), left, unitY, 32f, sans, white, Paint.Align.LEFT, 0.3f, inkAligned = true)
+        brand(canvas, left, brandY, 40f, white, Paint.Align.LEFT)
         text.clearShadowLayer()
         line.clearShadowLayer()
     }
@@ -252,6 +294,14 @@ class FocusAchievementCardView @JvmOverloads constructor(
     private fun drawPolaroid(canvas: Canvas, d: FocusAchievement) {
         val ink = 0xFF22201C.toInt()
         val faint = 0xFF8F897E.toInt()
+        // The print and brand span y 330 to 1630 on a story. Shorter sizes shrink them to fit and center them.
+        canvas.save()
+        if (!isStory) {
+            val scale = min(1f, (h - 2 * POLAROID_EDGE) / POLAROID_SPAN)
+            canvas.translate(CX, h / 2)
+            canvas.scale(scale, scale)
+            canvas.translate(-CX, POLAROID_CENTER_Y)
+        }
         canvas.save()
         canvas.rotate(-2.5f, CX, 900f)
         fill.color = 0xFFD9D2C5.toInt()
@@ -269,6 +319,7 @@ class FocusAchievementCardView @JvmOverloads constructor(
         drawText(canvas, date(d), CX, 1390f, 32f, sans, faint, Paint.Align.CENTER, 0f)
         canvas.restore()
         brand(canvas, CX, 1610f, 40f, ink, Paint.Align.CENTER)
+        canvas.restore()
     }
 
     /** The user's photo, or the current timelapse frame fading into the next one when the card is animated. */
@@ -309,13 +360,13 @@ class FocusAchievementCardView @JvmOverloads constructor(
 
     /** The picture behind a plain theme, softened with the theme's color so its text stays easy to read. */
     private fun drawBackdrop(canvas: Canvas) {
-        drawPhotoCover(canvas, 0f, 0f, W, H)
+        drawPhotoCover(canvas, 0f, 0f, W, h)
         val strength = when (theme) {
             Theme.MONO -> 0xC7
             else -> 0xA6
         }
         fill.color = (theme.background and 0x00FFFFFF) or (strength shl 24)
-        canvas.drawRect(0f, 0f, W, H, fill)
+        canvas.drawRect(0f, 0f, W, h, fill)
     }
 
     private fun drawCover(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, bitmap: Bitmap?) {
@@ -491,9 +542,11 @@ class FocusAchievementCardView @JvmOverloads constructor(
 
     companion object {
         private const val PHOTO_MARGIN = 96f
+        private const val POLAROID_SPAN = 1300f
+        private const val POLAROID_EDGE = 70f
+        private const val POLAROID_CENTER_Y = -980f
 
         const val W = 1080f
-        const val H = 1920f
         private const val CX = W / 2
 
         // The stroke from res/drawable/logo.xml.

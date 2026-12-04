@@ -36,6 +36,7 @@ import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
@@ -70,6 +71,8 @@ class FocusAchievementDialog : DialogFragment() {
     private lateinit var achievement: FocusAchievement
     private var themeIndex = 0
     private val themes = FocusAchievementCardView.Theme.values().toList()
+    private val formats = FocusAchievementCardView.Format.values().toList()
+    private var format = FocusAchievementCardView.Format.STORY
     private var revealAnimator: ValueAnimator? = null
     private var timelapseFrames: List<FocusTimelapse.Frame>? = null
     private var timelapseTimeline: FocusTimelapse.Timeline? = null
@@ -156,12 +159,16 @@ class FocusAchievementDialog : DialogFragment() {
             insets
         }
 
+        format = formats.find { it.name == (savedInstanceState?.getString(STATE_FORMAT) ?: prefs().getString(PREF_FORMAT, null)) }
+            ?: FocusAchievementCardView.Format.STORY
+        binding.achievementCard.format = format
         binding.achievementCard.bind(achievement)
         binding.achievementCard.theme = themes[themeIndex]
         binding.achievementCard.photoUsesTimelapse = photoUsesTimelapse
         backgroundEnabled = savedInstanceState?.getBoolean(STATE_BACKGROUND) ?: false
         binding.achievementCard.backgroundEnabled = backgroundEnabled
         buildSwatches()
+        buildFormatOptions()
         setupSwipe()
         if (photoFile.exists()) loadSavedPhoto()
 
@@ -196,6 +203,7 @@ class FocusAchievementDialog : DialogFragment() {
         outState.putBoolean(STATE_KEPT, isKept)
         outState.putBoolean(STATE_BACKGROUND, backgroundEnabled)
         outState.putBoolean(STATE_EDITING, isEditing)
+        outState.putString(STATE_FORMAT, format.name)
     }
 
     override fun onDestroyView() {
@@ -306,8 +314,55 @@ class FocusAchievementDialog : DialogFragment() {
         val visibility = if (editing) View.VISIBLE else View.GONE
         b.achievementSwatchScroller.visibility = visibility
         b.achievementThemeRow.visibility = visibility
+        b.achievementFormatRow.visibility = visibility
         b.achievementEdit.imageTintList = ColorStateList.valueOf(if (editing) Color.WHITE else 0xB3FFFFFF.toInt())
         if (editing) refreshSwatches(animate = false)
+    }
+
+    /** Pills for the social media sizes, so the card and its video fit where they will be posted. */
+    private fun buildFormatOptions() {
+        val row = binding.achievementFormatRow
+        row.removeAllViews()
+        val density = resources.displayMetrics.density
+        formats.forEach { option ->
+            val pill = TextView(requireContext()).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, (30 * density).toInt()
+                ).apply { setMargins((4 * density).toInt(), 0, (4 * density).toInt(), 0) }
+                gravity = android.view.Gravity.CENTER
+                setPadding((12 * density).toInt(), 0, (12 * density).toInt(), 0)
+                setText(option.label)
+                textSize = 13f
+                typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.inter)
+                setOnClickListener { selectFormat(option) }
+            }
+            row.addView(pill)
+        }
+        refreshFormatOptions()
+    }
+
+    private fun refreshFormatOptions() {
+        val row = _binding?.achievementFormatRow ?: return
+        val density = resources.displayMetrics.density
+        formats.forEachIndexed { i, option ->
+            val pill = row.getChildAt(i) as? TextView ?: return@forEachIndexed
+            val selected = option == format
+            pill.background = GradientDrawable().apply {
+                cornerRadius = 100 * density
+                if (selected) setColor(0xFFF5F1E8.toInt()) else setStroke((1 * density).toInt(), 0x4DFFFFFF)
+            }
+            pill.setTextColor(if (selected) 0xFF121212.toInt() else 0xCCFFFFFF.toInt())
+        }
+    }
+
+    private fun selectFormat(option: FocusAchievementCardView.Format) {
+        if (option == format) return
+        format = option
+        prefs().edit().putString(PREF_FORMAT, option.name).apply()
+        binding.achievementCard.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        TransitionManager.beginDelayedTransition(binding.achievementContent, AutoTransition().setDuration(EDIT_TRANSITION_MS))
+        binding.achievementCard.format = option
+        refreshFormatOptions()
     }
 
     private fun buildSwatches() {
@@ -561,6 +616,7 @@ class FocusAchievementDialog : DialogFragment() {
         val exportCard = FocusAchievementCardView(requireContext()).apply {
             bind(achievement)
             theme = card.theme
+            format = card.format
             photoUsesTimelapse = this@FocusAchievementDialog.photoUsesTimelapse
             backgroundEnabled = this@FocusAchievementDialog.backgroundEnabled
             photo = card.photo
@@ -678,6 +734,8 @@ class FocusAchievementDialog : DialogFragment() {
         private const val STATE_KEPT = "kept"
         private const val STATE_BACKGROUND = "background"
         private const val STATE_EDITING = "editing"
+        private const val STATE_FORMAT = "format"
+        private const val PREF_FORMAT = "focusCardFormatName"
         private const val PREF_THEME = "focusCardThemeName"
         private const val PHOTO_FILE = "focus_card_photo.jpg"
         private const val MAX_PHOTO_SIDE = 2000
