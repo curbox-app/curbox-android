@@ -21,6 +21,7 @@ import neth.iecal.curbox.blockers.BaseBlocker
 import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.data.models.TimeInterval
 import neth.iecal.curbox.services.BaseBlockingService
+import neth.iecal.curbox.ui.overlay.GrayscaleOverlayManager
 import neth.iecal.curbox.utils.GrayscaleControl
 import neth.iecal.curbox.utils.getCurrentKeyboardPackageName
 import java.util.Calendar
@@ -29,11 +30,15 @@ class GrayScaleFilter : BaseBlocker() {
 
     companion object {
         const val INTENT_ACTION_REFRESH_GRAYSCALE = "neth.iecal.curbox.refresh.grayscale"
+        private const val SHORTCUT_SETTLE_MS = 1_500L
         private const val TARGET_EVENTS_MASK = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
     }
 
     private lateinit var service: BaseBlockingService
     private val grayscaleControl = GrayscaleControl()
+    private var overlayManager: GrayscaleOverlayManager? = null
+    private var shortcutPressPending = false
+    private var shortcutWorks = true
     private var ignoredGrayScalePackages: List<String> = listOf()
     private var lastPackageName: String? = null
     private var settingsJob: Job? = null
@@ -54,6 +59,10 @@ class GrayScaleFilter : BaseBlocker() {
         if (event == null || (event.eventType and TARGET_EVENTS_MASK) == 0) return
 
         val currentPackageName = event.packageName?.toString() ?: return
+        // Adding or removing the gray overlay sends events from our own package. Only treat
+        // them as "Curbox is open" when Curbox really owns the active window, or it flickers.
+        if (currentPackageName == service.packageName && overlayManager?.isShowing == true &&
+            service.rootInActiveWindow?.packageName?.toString() != service.packageName) return
         applyForPackage(currentPackageName)
     }
 
@@ -101,6 +110,18 @@ class GrayScaleFilter : BaseBlocker() {
 
     /** Writes only when the state differs, so app switches don't keep rewriting the setting. */
     private fun setGrayscale(enable: Boolean) {
+        if (!GrayscaleControl.canUseSystemGrayscale(service)) {
+            val shortcutAction = if (shortcutWorks) GrayscaleControl.shortcutToggleAction(service) else null
+            if (shortcutAction != null) {
+                setOverlay(false)
+                toggleThroughShortcut(enable, shortcutAction)
+            } else {
+                setOverlay(enable)
+            }
+            return
+        }
+        // Access was granted while the overlay was up: hand over to the system filter.
+        setOverlay(false)
         if (grayscaleControl.isGrayscaleEnabled(service) == enable) return
         if (enable) {
             Log.d("GrayScaleFilter", "Enabling monochrome for $lastPackageName")
@@ -108,6 +129,39 @@ class GrayScaleFilter : BaseBlocker() {
         } else {
             Log.d("GrayScaleFilter", "Disabling monochrome for $lastPackageName")
             grayscaleControl.disableGrayscale(service)
+        }
+    }
+
+    /**
+     * Presses the user's accessibility shortcut, which flips system grayscale on or off.
+     * The switch lands a moment later, so a second press before then would undo the first.
+     */
+    private fun toggleThroughShortcut(enable: Boolean, action: Int) {
+        if (grayscaleControl.isGrayscaleEnabled(service) == enable) return
+        if (shortcutPressPending) return
+        shortcutPressPending = true
+        Log.d("GrayScaleFilter", "Pressing accessibility shortcut, grayscale=$enable for $lastPackageName")
+        service.performGlobalAction(action)
+        handler.postDelayed({
+            shortcutPressPending = false
+            if (destroyed) return@postDelayed
+            if (grayscaleControl.isGrayscaleEnabled(service) != enable) {
+                // Something like a confirm dialog got in the way. Use the overlay until the
+                // next refresh instead of pressing the shortcut over and over.
+                Log.w("GrayScaleFilter", "Accessibility shortcut did not switch grayscale, using overlay")
+                shortcutWorks = false
+            }
+            recheckCurrentPackage()
+        }, SHORTCUT_SETTLE_MS)
+    }
+
+    private fun setOverlay(enable: Boolean) {
+        if (enable) {
+            val manager = overlayManager ?: GrayscaleOverlayManager(service).also { overlayManager = it }
+            if (!manager.isShowing) Log.d("GrayScaleFilter", "Showing gray overlay for $lastPackageName")
+            manager.show()
+        } else {
+            overlayManager?.hide()
         }
     }
 
@@ -124,6 +178,7 @@ class GrayScaleFilter : BaseBlocker() {
     fun setup(service: BaseBlockingService) {
         this.service = service
         destroyed = false
+        shortcutWorks = true
         handler.removeCallbacks(scheduleChecker)
         handler.postDelayed(scheduleChecker, 60_000L - System.currentTimeMillis() % 60_000L)
         ignoredGrayScalePackages = listOf(
@@ -188,6 +243,11 @@ class GrayScaleFilter : BaseBlocker() {
         }
         settingsJob?.cancel()
         handler.removeCallbacksAndMessages(null)
+        try {
+            overlayManager?.hide()
+        } catch (error: Exception) {
+            CrashLogger(service).logNonFatalError(error)
+        }
     }
 
     private val refreshReceiver = object : BroadcastReceiver() {
