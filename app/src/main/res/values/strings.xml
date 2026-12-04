@@ -74,6 +74,38 @@
         <item quantity="one">Pomodoro, %1$d round</item>
         <item quantity="other">Pomodoro, %1$d rounds</item>
     </plurals>
+    <string name="focus_card_brand" translatable="false">curbox.app</string>
+    <string name="focus_card_theme_mono">Mono</string>
+    <string name="focus_card_theme_ink">Ink</string>
+    <string name="focus_card_theme_gingham">Picnic</string>
+    <string name="focus_card_theme_photo">Photo</string>
+    <string name="focus_card_theme_polaroid">Polaroid</string>
+    <string name="focus_card_theme_stamp">Stamp</string>
+    <string name="focus_card_caption">%1$s focused</string>
+    <string name="focus_card_photo_take">Take a photo</string>
+    <string name="focus_card_photo_pick">Choose from gallery</string>
+    <string name="focus_card_photo_title">Add a photo of your desk</string>
+    <string name="focus_card_photo_change">Change photo</string>
+    <string name="focus_card_photo_failed">Could not load that photo.</string>
+    <string name="focus_card_camera_denied">Curbox needs the camera to take the photo.</string>
+    <string name="focus_card_minutes">%1$d min</string>
+    <string name="focus_card_hours">%1$dh</string>
+    <string name="focus_card_hours_minutes">%1$dh %2$dm</string>
+    <string name="focus_card_unit_focused">focused</string>
+    <string name="focus_card_pair">%1$s  •  %2$s</string>
+    <string name="focus_card_share">Share</string>
+    <string name="focus_card_done">Done</string>
+    <string name="focus_card_share_title">Share your focus card</string>
+    <string name="focus_card_share_text">I just stayed focused for %1$s with Curbox. curbox.app</string>
+    <string name="focus_card_share_failed">Could not share the card. Please try again.</string>
+    <plurals name="focus_card_streak">
+        <item quantity="one">%d day streak</item>
+        <item quantity="other">%d day streak</item>
+    </plurals>
+    <plurals name="focus_card_minutes_word">
+        <item quantity="one">minute focused</item>
+        <item quantity="other">minutes focused</item>
+    </plurals>
     <string name="quick_setup_guide">Quick Setup Guide</string>
     <string name="curbox_needs_accessibility_permissions_to_help">Curbox needs Accessibility permissions to help you track your screen time. The setup process varies based on how you installed the app.</string>
     <string name="fdroid_installation">F-Droid Installation</string>
