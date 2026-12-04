@@ -112,7 +112,38 @@ class FocusAchievementCardView @JvmOverloads constructor(
     private val isPlain get() = !theme.usesPhoto
 
     /** Whether the card shows the photo or timelapse at all. */
-    private val showsImage get() = !isPlain || backgroundEnabled
+    val showsImage get() = !isPlain || backgroundEnabled
+
+    /**
+     * Where the picture sits in its frame, from -1 to 1 on each side, 0 being centered. It is a share of how far
+     * the picture can move, so the same position fits the photo and every timelapse frame, at every card size.
+     */
+    var imagePanX = 0f
+    var imagePanY = 0f
+
+    /** How far the picture is zoomed in, from 1 to [MAX_ZOOM]. */
+    var imageZoom = 1f
+
+    // From the last picture drawn, so a drag moves the picture exactly as far as the finger.
+    private var coverScale = 0f
+    private var coverSpareX = 0f
+    private var coverSpareY = 0f
+
+    /** Moves the picture by a finger drag measured in view pixels. */
+    fun panBy(dx: Float, dy: Float) {
+        if (!showsImage || width == 0 || coverScale == 0f) return
+        val toCanvas = W / width
+        // Dragging right shows more of the left side, so the visible window moves left.
+        if (coverSpareX > 0f) imagePanX = (imagePanX - 2 * dx * toCanvas / coverScale / coverSpareX).coerceIn(-1f, 1f)
+        if (coverSpareY > 0f) imagePanY = (imagePanY - 2 * dy * toCanvas / coverScale / coverSpareY).coerceIn(-1f, 1f)
+        invalidate()
+    }
+
+    fun zoomBy(factor: Float) {
+        if (!showsImage) return
+        imageZoom = (imageZoom * factor).coerceIn(1f, MAX_ZOOM)
+        invalidate()
+    }
 
     val isAnimated get() = showsImage && photoUsesTimelapse
 
@@ -377,11 +408,16 @@ class FocusAchievementCardView @JvmOverloads constructor(
         }
         val targetW = right - left
         val targetH = bottom - top
-        val scale = maxOf(targetW / bitmap.width, targetH / bitmap.height)
+        val scale = maxOf(targetW / bitmap.width, targetH / bitmap.height) * imageZoom
         val srcW = targetW / scale
         val srcH = targetH / scale
-        val srcLeft = (bitmap.width - srcW) / 2
-        val srcTop = (bitmap.height - srcH) / 2
+        val spareX = bitmap.width - srcW
+        val spareY = bitmap.height - srcH
+        val srcLeft = spareX * (0.5f + 0.5f * imagePanX)
+        val srcTop = spareY * (0.5f + 0.5f * imagePanY)
+        coverScale = scale
+        coverSpareX = spareX
+        coverSpareY = spareY
         srcRect.set(srcLeft.toInt(), srcTop.toInt(), (srcLeft + srcW).toInt(), (srcTop + srcH).toInt())
         rect.set(left, top, right, bottom)
         canvas.drawBitmap(bitmap, srcRect, rect, bitmapPaint)
@@ -542,6 +578,7 @@ class FocusAchievementCardView @JvmOverloads constructor(
 
     companion object {
         private const val PHOTO_MARGIN = 96f
+        private const val MAX_ZOOM = 4f
         private const val POLAROID_SPAN = 1300f
         private const val POLAROID_EDGE = 70f
         private const val POLAROID_CENTER_Y = -980f

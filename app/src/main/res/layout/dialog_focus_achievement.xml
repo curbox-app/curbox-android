@@ -45,6 +45,20 @@
                     android:layout_height="wrap_content" />
 
                 <ImageButton
+                    android:id="@+id/achievement_photo"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="bottom|end"
+                    android:layout_marginEnd="60dp"
+                    android:layout_marginBottom="12dp"
+                    android:background="@drawable/bg_dark_circle"
+                    android:contentDescription="@string/focus_card_photo_change"
+                    android:padding="10dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_photo_camera_24"
+                    app:tint="#B3FFFFFF" />
+
+                <ImageButton
                     android:id="@+id/achievement_edit"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
@@ -95,19 +109,6 @@
                 android:textColor="#99FFFFFF"
                 android:textSize="13sp" />
 
-            <TextView
-                android:id="@+id/achievement_change_photo"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginStart="12dp"
-                android:background="?attr/selectableItemBackground"
-                android:fontFamily="@font/inter"
-                android:gravity="center"
-                android:paddingHorizontal="8dp"
-                android:text="@string/focus_card_photo_change"
-                android:textColor="@android:color/white"
-                android:textSize="13sp"
-                android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
@@ -125,18 +126,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/achievement_done"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_marginEnd="12dp"
-                android:layout_weight="1"
-                android:fontFamily="@font/inter"
-                android:text="@string/focus_card_done"
-                android:textColor="#CCFFFFFF"
-                android:textSize="16sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/achievement_gallery"
@@ -162,7 +151,7 @@
                 android:id="@+id/achievement_share"
                 android:layout_width="0dp"
                 android:layout_height="56dp"
-                android:layout_weight="1.6"
+                android:layout_weight="1"
                 android:backgroundTint="#F5F1E8"
                 android:fontFamily="@font/inter"
                 android:text="@string/focus_card_share"

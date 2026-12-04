@@ -31,6 +31,7 @@ import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
@@ -60,7 +61,6 @@ import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.DialogFocusAchievementBinding
 import java.io.File
-import kotlin.math.abs
 
 /** Celebrates a finished focus session with a card the user can share to stories or chats. */
 class FocusAchievementDialog : DialogFragment() {
@@ -169,7 +169,10 @@ class FocusAchievementDialog : DialogFragment() {
         binding.achievementCard.backgroundEnabled = backgroundEnabled
         buildSwatches()
         buildFormatOptions()
-        setupSwipe()
+        setupImageGestures()
+        binding.achievementCard.imagePanX = savedInstanceState?.getFloat(STATE_PAN_X) ?: 0f
+        binding.achievementCard.imagePanY = savedInstanceState?.getFloat(STATE_PAN_Y) ?: 0f
+        binding.achievementCard.imageZoom = savedInstanceState?.getFloat(STATE_ZOOM) ?: 1f
         if (photoFile.exists()) loadSavedPhoto()
 
         savedToActivity = savedInstanceState?.getBoolean(STATE_SAVED) ?: false
@@ -178,7 +181,6 @@ class FocusAchievementDialog : DialogFragment() {
         TooltipCompat.setTooltipText(binding.achievementEdit, getString(R.string.focus_card_edit))
         setEditing(savedInstanceState?.getBoolean(STATE_EDITING) ?: false, animate = false)
         binding.achievementClose.setOnClickListener { close() }
-        binding.achievementDone.setOnClickListener { close() }
         binding.achievementShare.setOnClickListener { share() }
         binding.achievementSave.setOnClickListener { saveToActivity() }
         binding.achievementGallery.setOnClickListener { saveToGallery() }
@@ -186,7 +188,8 @@ class FocusAchievementDialog : DialogFragment() {
         TooltipCompat.setTooltipText(binding.achievementGallery, getString(R.string.focus_card_save_gallery))
         binding.achievementSave.isEnabled = !savedToActivity
         (dialog as? ComponentDialog)?.onBackPressedDispatcher?.addCallback(viewLifecycleOwner) { close() }
-        binding.achievementChangePhoto.setOnClickListener {
+        TooltipCompat.setTooltipText(binding.achievementPhoto, binding.achievementPhoto.contentDescription)
+        binding.achievementPhoto.setOnClickListener {
             showPhotoChooser(forBackground = !themes[themeIndex].usesPhoto)
         }
 
@@ -204,6 +207,11 @@ class FocusAchievementDialog : DialogFragment() {
         outState.putBoolean(STATE_BACKGROUND, backgroundEnabled)
         outState.putBoolean(STATE_EDITING, isEditing)
         outState.putString(STATE_FORMAT, format.name)
+        _binding?.achievementCard?.let {
+            outState.putFloat(STATE_PAN_X, it.imagePanX)
+            outState.putFloat(STATE_PAN_Y, it.imagePanY)
+            outState.putFloat(STATE_ZOOM, it.imageZoom)
+        }
     }
 
     override fun onDestroyView() {
@@ -293,7 +301,7 @@ class FocusAchievementDialog : DialogFragment() {
             start()
         }
 
-        listOf(b.achievementHeader, b.achievementEdit, b.achievementSwatchScroller, b.achievementThemeRow, b.achievementActions)
+        listOf(b.achievementHeader, b.achievementEdit, b.achievementPhoto, b.achievementSwatchScroller, b.achievementThemeRow, b.achievementActions)
             .forEachIndexed { index, item ->
                 item.alpha = 0f
                 item.translationY = 16 * density
@@ -457,18 +465,19 @@ class FocusAchievementDialog : DialogFragment() {
 
     private fun hasImage() = photoFile.exists() || photoUsesTimelapse
 
-    /** The photo button under the swatches. Plain themes use it to add or change their background. */
+    /** The camera button on the card. Plain themes use it to add or change their background. */
     private fun refreshImageButton() {
         val b = _binding ?: return
         val theme = themes[themeIndex]
-        b.achievementChangePhoto.visibility = View.VISIBLE
-        b.achievementChangePhoto.setText(
+        val label = getString(
             when {
                 theme.usesPhoto -> R.string.focus_card_photo_change
                 backgroundEnabled -> R.string.focus_card_background_change
                 else -> R.string.focus_card_background_add
             }
         )
+        b.achievementPhoto.contentDescription = label
+        TooltipCompat.setTooltipText(b.achievementPhoto, label)
     }
 
     /** With [forBackground], the choice becomes the background of the plain themes. */
@@ -576,24 +585,27 @@ class FocusAchievementDialog : DialogFragment() {
         }
     }
 
-    private fun setupSwipe() {
-        val detector = GestureDetector(requireContext(), object : GestureDetector.SimpleOnGestureListener() {
-            override fun onDown(e: MotionEvent) = true
-
-            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-                if (abs(velocityX) < abs(velocityY) || abs(velocityX) < 300) return false
-                val step = if (velocityX < 0) 1 else -1
-                // Swiping skips photo themes until there is a photo, so it never opens the camera.
-                var next = themeIndex
-                do {
-                    next = (next + step + themes.size) % themes.size
-                } while (themes[next].usesPhoto && !hasImage())
-                applyTheme(next)
+    /** Drag to move the picture inside the card and pinch to zoom it, like cropping a photo. */
+    private fun setupImageGestures() {
+        val card = binding.achievementCard
+        val pinch = ScaleGestureDetector(requireContext(), object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                card.zoomBy(detector.scaleFactor)
                 return true
             }
         })
-        binding.achievementCard.setOnTouchListener { v, event ->
-            val handled = detector.onTouchEvent(event)
+        val drag = GestureDetector(requireContext(), object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+
+            override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
+                card.panBy(-distanceX, -distanceY)
+                return true
+            }
+        })
+        card.setOnTouchListener { v, event ->
+            if (card.showsImage) v.parent?.requestDisallowInterceptTouchEvent(true)
+            pinch.onTouchEvent(event)
+            val handled = if (pinch.isInProgress) true else drag.onTouchEvent(event)
             if (event.action == MotionEvent.ACTION_UP && !handled) v.performClick()
             true
         }
@@ -617,6 +629,9 @@ class FocusAchievementDialog : DialogFragment() {
             bind(achievement)
             theme = card.theme
             format = card.format
+            imagePanX = card.imagePanX
+            imagePanY = card.imagePanY
+            imageZoom = card.imageZoom
             photoUsesTimelapse = this@FocusAchievementDialog.photoUsesTimelapse
             backgroundEnabled = this@FocusAchievementDialog.backgroundEnabled
             photo = card.photo
@@ -655,7 +670,7 @@ class FocusAchievementDialog : DialogFragment() {
         isBusy = busy
         val b = _binding ?: return
         val makingVideo = busy && b.achievementCard.isAnimated
-        listOf(b.achievementShare, b.achievementSave, b.achievementGallery, b.achievementDone).forEach { it.isEnabled = !busy }
+        listOf(b.achievementShare, b.achievementSave, b.achievementGallery, b.achievementPhoto).forEach { it.isEnabled = !busy }
         b.achievementSave.isEnabled = !busy && !savedToActivity
         b.achievementClose.isEnabled = !busy
         b.achievementShare.setText(if (makingVideo) R.string.focus_card_making_video else R.string.focus_card_share)
@@ -735,6 +750,9 @@ class FocusAchievementDialog : DialogFragment() {
         private const val STATE_BACKGROUND = "background"
         private const val STATE_EDITING = "editing"
         private const val STATE_FORMAT = "format"
+        private const val STATE_PAN_X = "pan_x"
+        private const val STATE_PAN_Y = "pan_y"
+        private const val STATE_ZOOM = "zoom"
         private const val PREF_FORMAT = "focusCardFormatName"
         private const val PREF_THEME = "focusCardThemeName"
         private const val PHOTO_FILE = "focus_card_photo.jpg"
