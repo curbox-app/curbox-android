@@ -1,5 +1,10 @@
 package neth.iecal.curbox.ui.fragments.main.focus
 
+import android.graphics.Matrix
+import android.graphics.SurfaceTexture
+import android.view.Surface
+import android.view.TextureView
+import neth.iecal.curbox.services.TimelapsePreview
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
@@ -39,6 +44,7 @@ class FocusFragment : Fragment() {
     private var itemWidthPx = 0
     private val snapHelper = LinearSnapHelper()
     private var nfcTapDialog: androidx.appcompat.app.AlertDialog? = null
+    private var previewTexture: SurfaceTexture? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -178,6 +184,75 @@ class FocusFragment : Fragment() {
         }
         setupRuler()
         setupClicks()
+        setupTimelapsePreview()
+    }
+
+    /**
+     * While a timelapse records, the camera fills the background so the user can aim the phone.
+     * The surface is only offered while the screen is visible, so the camera can rest in the background.
+     */
+    private fun setupTimelapsePreview() {
+        val preview = binding.timelapsePreview
+        preview.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
+                previewTexture = texture
+                if (viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    TimelapsePreview.texture.value = texture
+                }
+            }
+
+            override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) {
+                TimelapsePreview.spec.value?.let { fitPreview(it) }
+            }
+
+            override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
+                previewTexture = null
+                if (TimelapsePreview.texture.value === texture) TimelapsePreview.texture.value = null
+                return true
+            }
+
+            override fun onSurfaceTextureUpdated(texture: SurfaceTexture) = Unit
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                TimelapsePreview.texture.value = previewTexture
+                try {
+                    TimelapsePreview.spec.collect { spec ->
+                        val b = _binding ?: return@collect
+                        if (spec != null) fitPreview(spec)
+                        b.timelapsePreview.animate().alpha(if (spec != null) 1f else 0f).setDuration(PREVIEW_FADE_MS).start()
+                        b.timelapseScrim.animate().alpha(if (spec != null) PREVIEW_SCRIM_ALPHA else 0f).setDuration(PREVIEW_FADE_MS).start()
+                    }
+                } finally {
+                    if (TimelapsePreview.texture.value === previewTexture) TimelapsePreview.texture.value = null
+                }
+            }
+        }
+    }
+
+    /** Fills the screen with the camera picture without stretching it, cropping the edges instead. */
+    private fun fitPreview(spec: TimelapsePreview.Spec) {
+        val view = _binding?.timelapsePreview ?: return
+        val viewW = view.width.toFloat()
+        val viewH = view.height.toFloat()
+        if (viewW == 0f || viewH == 0f) return
+        // The camera already turns the picture upright for the phone held in its natural way.
+        val sensorSideways = spec.sensorOrientation % 180 != 0
+        val naturalW = (if (sensorSideways) spec.height else spec.width).toFloat()
+        val naturalH = (if (sensorSideways) spec.width else spec.height).toFloat()
+        val displayDegrees = (view.display?.rotation ?: Surface.ROTATION_0) * 90
+        val turned = displayDegrees % 180 != 0
+        val shownW = if (turned) naturalH else naturalW
+        val shownH = if (turned) naturalW else naturalH
+        val cx = viewW / 2
+        val cy = viewH / 2
+        val scale = maxOf(viewW / shownW, viewH / shownH)
+        view.setTransform(Matrix().apply {
+            setScale(naturalW / viewW, naturalH / viewH, cx, cy)
+            postRotate(-displayDegrees.toFloat(), cx, cy)
+            postScale(scale, scale, cx, cy)
+        })
     }
 
     private fun setupClicks() {
@@ -488,5 +563,10 @@ class FocusFragment : Fragment() {
         super.onDestroyView()
         stopFocusNfcWrite()
         _binding = null
+    }
+
+    private companion object {
+        const val PREVIEW_FADE_MS = 400L
+        const val PREVIEW_SCRIM_ALPHA = 0.55f
     }
 }

@@ -34,7 +34,13 @@ class FocusAchievementCardView @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : View(context, attrs) {
 
-    enum class Theme(@StringRes val label: Int, val background: Int, val usesPhoto: Boolean = false) {
+    enum class Theme(
+        @StringRes val label: Int,
+        val background: Int,
+        val usesPhoto: Boolean = false,
+        val usesTimelapse: Boolean = false
+    ) {
+        TIMELAPSE(R.string.focus_card_theme_timelapse, 0xFF1E1E1E.toInt(), usesTimelapse = true),
         MONO(R.string.focus_card_theme_mono, 0xFFF4F2EE.toInt()),
         INK(R.string.focus_card_theme_ink, 0xFF111111.toInt()),
         GINGHAM(R.string.focus_card_theme_gingham, 0xFFFFF4D2.toInt()),
@@ -56,6 +62,21 @@ class FocusAchievementCardView @JvmOverloads constructor(
             field = value
             invalidate()
         }
+
+    /** The current photo of the desk timelapse, used by the timelapse theme. */
+    var frame: Bitmap? = null
+        private set
+
+    /** The photo after [frame], faded in by [frameBlend] so sparse photos change smoothly. */
+    private var nextFrame: Bitmap? = null
+    private var frameBlend = 0f
+
+    fun setFrames(current: Bitmap?, next: Bitmap?, blend: Float) {
+        frame = current
+        nextFrame = next
+        frameBlend = blend
+        invalidate()
+    }
 
     /** 0 to 1. Counts the focus time up when the card first appears. */
     var reveal = 1f
@@ -92,14 +113,19 @@ class FocusAchievementCardView @JvmOverloads constructor(
     /** Renders the full story sized image, ready to share. */
     fun renderStory(): Bitmap {
         val bitmap = Bitmap.createBitmap(W.toInt(), H.toInt(), Bitmap.Config.ARGB_8888)
+        drawStory(Canvas(bitmap))
+        return bitmap
+    }
+
+    /** Draws the full story onto a canvas scaled to [W] by [H], the way it is exported. */
+    fun drawStory(canvas: Canvas) {
         val savedReveal = reveal
         val savedCorner = cornerRadius
         reveal = 1f
         cornerRadius = 0f
-        drawCard(Canvas(bitmap))
+        drawCard(canvas)
         reveal = savedReveal
         cornerRadius = savedCorner
-        return bitmap
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -131,7 +157,8 @@ class FocusAchievementCardView @JvmOverloads constructor(
             Theme.MONO -> drawMono(canvas, d, 0xFF111111.toInt(), 0xFF8C8A85.toInt())
             Theme.INK -> drawMono(canvas, d, 0xFFF4F2EE.toInt(), 0xFF8A8883.toInt())
             Theme.GINGHAM -> drawGingham(canvas, d)
-            Theme.PHOTO -> drawPhoto(canvas, d)
+            Theme.PHOTO -> drawPhoto(canvas, d, photo)
+            Theme.TIMELAPSE -> drawPhoto(canvas, d, frame, nextFrame, frameBlend)
             Theme.POLAROID -> drawPolaroid(canvas, d)
             Theme.STAMP -> drawStamp(canvas, d)
         }
@@ -147,9 +174,14 @@ class FocusAchievementCardView @JvmOverloads constructor(
         brand(canvas, CX, 1600f, 40f, ink, Paint.Align.CENTER)
     }
 
-    // Photo: the user's own picture, full bleed, with the numbers in the corner.
-    private fun drawPhoto(canvas: Canvas, d: FocusAchievement) {
-        drawPhotoCover(canvas, 0f, 0f, W, H)
+    // Photo and Timelapse: the picture full bleed, with the numbers in the corner.
+    private fun drawPhoto(canvas: Canvas, d: FocusAchievement, bitmap: Bitmap?, next: Bitmap? = null, blend: Float = 0f) {
+        drawPhotoCover(canvas, 0f, 0f, W, H, bitmap)
+        if (next != null && blend > 0f) {
+            bitmapPaint.alpha = (blend * 255).roundToInt()
+            drawPhotoCover(canvas, 0f, 0f, W, H, next)
+            bitmapPaint.alpha = 255
+        }
         val white = 0xFFFFFFFF.toInt()
         text.setShadowLayer(18f, 0f, 2f, 0x66000000)
         line.setShadowLayer(18f, 0f, 2f, 0x66000000)
@@ -193,8 +225,9 @@ class FocusAchievementCardView @JvmOverloads constructor(
             rect.left + 48f, 1575f, 28f, sans, faint, Paint.Align.LEFT, 0f, rect.width() - 96f)
     }
 
-    private fun drawPhotoCover(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
-        val bitmap = photo
+    private fun drawPhotoCover(
+        canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, bitmap: Bitmap? = photo
+    ) {
         if (bitmap == null) {
             fill.color = 0xFF3A3A3A.toInt()
             canvas.drawRect(left, top, right, bottom, fill)

@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusAchievement
 import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusAchievementDialog
+import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusTimelapse
 import neth.iecal.curbox.utils.DataStoreManager
 import java.time.ZoneId
 
@@ -215,6 +216,9 @@ class FragmentActivity : AppCompatActivity() {
     // Room and DataStore both notify across processes, so a session the service finishes
     // while the app is open shows its card right away.
     private fun watchFocusAchievements() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            FocusTimelapse.deleteStale(this@FragmentActivity, System.currentTimeMillis())
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 val prefs = getSharedPreferences("AppPreferences", Context.MODE_PRIVATE)

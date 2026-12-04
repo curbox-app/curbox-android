@@ -18,6 +18,7 @@ import neth.iecal.curbox.data.models.PomodoroPhase
 import neth.iecal.curbox.data.models.PomodoroState
 import neth.iecal.curbox.data.models.UiHiderScript
 import neth.iecal.curbox.hardcoded.allScripts
+import neth.iecal.curbox.services.FocusTimelapseService
 import neth.iecal.curbox.utils.DataStoreManager
 
 class FocusViewModel(application: Application) : AndroidViewModel(application) {
@@ -47,6 +48,8 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("AppPreferences", android.content.Context.MODE_PRIVATE)
     var selectedMins = prefs.getInt("lastFocusDuration", 25)
     var isPomodoroEnabled = prefs.getBoolean("lastPomodoroEnabled", false)
+    var isTimelapseEnabled = prefs.getBoolean("lastTimelapseEnabled", false)
+    var isTimelapseFrontCamera = prefs.getBoolean("lastTimelapseFrontCamera", false)
     var pomodoroBreakMins = prefs.getInt(
         "lastPomodoroBreakDuration",
         PomodoroState.DEFAULT_BREAK_MINUTES
@@ -163,6 +166,8 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
             .putInt("lastFocusDuration", selectedMins)
             .putString("lastFocusGroupId", selectedGroup?.groupId)
             .putBoolean("lastPomodoroEnabled", isPomodoroEnabled)
+            .putBoolean("lastTimelapseEnabled", isTimelapseEnabled)
+            .putBoolean("lastTimelapseFrontCamera", isTimelapseFrontCamera)
             .putInt("lastPomodoroBreakDuration", pomodoroState.breakMinutes)
             .putInt("lastPomodoroFocusIntervals", pomodoroState.totalFocusIntervals)
             .apply()
@@ -192,6 +197,7 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
                 endTime
             )
             requestFocusBlockerRefresh()
+            if (isTimelapseEnabled) FocusTimelapseService.start(application, isTimelapseFrontCamera)
         }
     }
 

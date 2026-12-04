@@ -1,16 +1,19 @@
 package neth.iecal.curbox.ui.fragments.main.focus
 
+import android.Manifest
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
+import android.widget.Toast
 import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,6 +38,7 @@ import neth.iecal.curbox.data.models.ManualFocusGroup
 import neth.iecal.curbox.data.models.PomodoroState
 import neth.iecal.curbox.databinding.DialogFocusSessionConfigBinding
 import neth.iecal.curbox.hardcoded.URL_BAR_ID_LIST
+import neth.iecal.curbox.services.FocusTimelapseService
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 
 class FocusSetupBottomSheet : BottomSheetDialogFragment() {
@@ -62,6 +66,13 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             if (_binding != null) updatePickCounts()
         }
 
+    private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) {
+            _binding?.switchTimelapse?.isChecked = false
+            Toast.makeText(requireContext(), R.string.focus_timelapse_camera_denied, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
@@ -76,6 +87,7 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
         (dialog as? ComponentDialog)?.onBackPressedDispatcher?.addCallback(viewLifecycleOwner, backToGroupsCallback)
 
         setupPomodoroOptions()
+        setupTimelapseOption()
         setupGroupForm()
         observeViewModel()
 
@@ -129,6 +141,9 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
                 breakMinutes = breakMinutes,
                 focusIntervals = focusIntervals
             )
+            viewModel.isTimelapseEnabled = binding.switchTimelapse.isChecked &&
+                FocusTimelapseService.canRecord(requireContext())
+            viewModel.isTimelapseFrontCamera = binding.timelapseCameraGroup.checkedButtonId == R.id.btn_camera_front
             viewModel.startFocusing()
             dismiss()
         }
@@ -680,6 +695,30 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
         binding.switchPomodoro.setOnCheckedChangeListener { _, _ ->
             animateSheetHeight { updateVisibility() }
             updateSetupSubtitle()
+        }
+        updateVisibility()
+    }
+
+    private fun setupTimelapseOption() {
+        val context = requireContext()
+        if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+            binding.timelapseRow.visibility = View.GONE
+            return
+        }
+        binding.switchTimelapse.isChecked = viewModel.isTimelapseEnabled && FocusTimelapseService.canRecord(context)
+        binding.timelapseCameraGroup.check(
+            if (viewModel.isTimelapseFrontCamera) R.id.btn_camera_front else R.id.btn_camera_back
+        )
+
+        fun updateVisibility() {
+            binding.timelapseCameraGroup.visibility = if (binding.switchTimelapse.isChecked) View.VISIBLE else View.GONE
+        }
+
+        binding.timelapseRow.setOnClickListener { binding.switchTimelapse.toggle() }
+        binding.switchTimelapse.setOnCheckedChangeListener { _, isChecked ->
+            val granted = context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            if (isChecked && !granted) cameraPermission.launch(Manifest.permission.CAMERA)
+            animateSheetHeight { updateVisibility() }
         }
         updateVisibility()
     }

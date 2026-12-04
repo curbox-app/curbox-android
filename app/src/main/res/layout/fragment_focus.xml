@@ -1,10 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
-    android:orientation="vertical">
+    android:background="?android:attr/colorBackground">
+
+    <!-- Shows what the focus timelapse is recording. Alpha 0 rather than gone, so its surface still exists. -->
+    <TextureView
+        android:id="@+id/timelapsePreview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0" />
+
+    <!-- Keeps the timer readable over the camera in both light and dark themes. -->
+    <View
+        android:id="@+id/timelapseScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:background="?android:attr/colorBackground" />
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/setupContainer"
@@ -136,4 +150,4 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-</LinearLayout>
+</FrameLayout>
