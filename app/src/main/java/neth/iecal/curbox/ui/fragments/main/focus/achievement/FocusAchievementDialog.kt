@@ -173,6 +173,7 @@ class FocusAchievementDialog : DialogFragment() {
         binding.achievementCard.imagePanX = savedInstanceState?.getFloat(STATE_PAN_X) ?: 0f
         binding.achievementCard.imagePanY = savedInstanceState?.getFloat(STATE_PAN_Y) ?: 0f
         binding.achievementCard.imageZoom = savedInstanceState?.getFloat(STATE_ZOOM) ?: 1f
+        binding.achievementCard.timelapseRotation = savedInstanceState?.getInt(STATE_ROTATION) ?: 0
         if (photoFile.exists()) loadSavedPhoto()
 
         savedToActivity = savedInstanceState?.getBoolean(STATE_SAVED) ?: false
@@ -211,6 +212,7 @@ class FocusAchievementDialog : DialogFragment() {
             outState.putFloat(STATE_PAN_X, it.imagePanX)
             outState.putFloat(STATE_PAN_Y, it.imagePanY)
             outState.putFloat(STATE_ZOOM, it.imageZoom)
+            outState.putInt(STATE_ROTATION, it.timelapseRotation)
         }
     }
 
@@ -236,6 +238,7 @@ class FocusAchievementDialog : DialogFragment() {
             timelapseTimeline = timeline
             timelapseFrames = frames
             binding.achievementCard.hasBreaks = timeline.includesBreaks
+            refreshRotateOption()
             // Every card uses the timelapse, Mono and Ink as their background. A photo picked later still replaces it,
             // and after a rotation the user's last choice is kept.
             if (isFresh) {
@@ -346,7 +349,43 @@ class FocusAchievementDialog : DialogFragment() {
             }
             row.addView(pill)
         }
+        val size = (30 * density).toInt()
+        val rotate = ImageView(requireContext()).apply {
+            id = R.id.achievement_rotate
+            layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                setMargins((8 * density).toInt(), 0, (4 * density).toInt(), 0)
+            }
+            val inset = (6 * density).toInt()
+            setPadding(inset, inset, inset, inset)
+            setImageResource(R.drawable.ic_rotate_right_24)
+            imageTintList = ColorStateList.valueOf(0xCCFFFFFF.toInt())
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setStroke((1 * density).toInt(), 0x4DFFFFFF)
+            }
+            contentDescription = getString(R.string.focus_card_rotate)
+            TooltipCompat.setTooltipText(this, contentDescription)
+            setOnClickListener { rotateTimelapse() }
+        }
+        row.addView(rotate)
         refreshFormatOptions()
+        refreshRotateOption()
+    }
+
+    // Only a timelapse can be turned, so the button waits until one has loaded.
+    private fun refreshRotateOption() {
+        val rotate = _binding?.achievementFormatRow?.findViewById<View>(R.id.achievement_rotate) ?: return
+        rotate.visibility = if (timelapseFrames != null) View.VISIBLE else View.GONE
+    }
+
+    /** Turns the timelapse a quarter turn clockwise, for a phone that recorded on its side. */
+    private fun rotateTimelapse() {
+        val card = binding.achievementCard
+        card.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        // The old position meant a different part of the picture once turned, so it starts centered again.
+        card.imagePanX = 0f
+        card.imagePanY = 0f
+        card.timelapseRotation += 90
     }
 
     private fun refreshFormatOptions() {
@@ -753,6 +792,7 @@ class FocusAchievementDialog : DialogFragment() {
         private const val STATE_PAN_X = "pan_x"
         private const val STATE_PAN_Y = "pan_y"
         private const val STATE_ZOOM = "zoom"
+        private const val STATE_ROTATION = "timelapse_rotation"
         private const val PREF_FORMAT = "focusCardFormatName"
         private const val PREF_THEME = "focusCardThemeName"
         private const val PHOTO_FILE = "focus_card_photo.jpg"

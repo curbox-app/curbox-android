@@ -124,6 +124,13 @@ class FocusAchievementCardView @JvmOverloads constructor(
     /** How far the picture is zoomed in, from 1 to [MAX_ZOOM]. */
     var imageZoom = 1f
 
+    /** How far the timelapse is turned clockwise, in steps of 90 degrees. The user's own photo is never turned. */
+    var timelapseRotation = 0
+        set(value) {
+            field = (value % 360 + 360) % 360
+            invalidate()
+        }
+
     // From the last picture drawn, so a drag moves the picture exactly as far as the finger.
     private var coverScale = 0f
     private var coverSpareX = 0f
@@ -359,11 +366,11 @@ class FocusAchievementCardView @JvmOverloads constructor(
             drawCover(canvas, left, top, right, bottom, photo)
             return
         }
-        drawCover(canvas, left, top, right, bottom, frame)
+        drawCover(canvas, left, top, right, bottom, frame, timelapseRotation)
         val next = nextFrame
         if (next != null && frameBlend > 0f) {
             bitmapPaint.alpha = (frameBlend * 255).roundToInt()
-            drawCover(canvas, left, top, right, bottom, next)
+            drawCover(canvas, left, top, right, bottom, next, timelapseRotation)
             bitmapPaint.alpha = 255
         }
     }
@@ -400,12 +407,43 @@ class FocusAchievementCardView @JvmOverloads constructor(
         canvas.drawRect(0f, 0f, W, h, fill)
     }
 
-    private fun drawCover(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, bitmap: Bitmap?) {
+    /** Fills the area with [bitmap] turned clockwise by [rotation], cropping what does not fit. */
+    private fun drawCover(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, bitmap: Bitmap?, rotation: Int = 0) {
         if (bitmap == null) {
             fill.color = 0xFF3A3A3A.toInt()
             canvas.drawRect(left, top, right, bottom, fill)
             return
         }
+        if (rotation == 0) {
+            drawCoverUpright(canvas, left, top, right, bottom, bitmap)
+            return
+        }
+        // Measured as the picture looks once turned, so pan and zoom behave the same either way.
+        val sideways = rotation % 180 != 0
+        val imageW = (if (sideways) bitmap.height else bitmap.width).toFloat()
+        val imageH = (if (sideways) bitmap.width else bitmap.height).toFloat()
+        val targetW = right - left
+        val targetH = bottom - top
+        val scale = maxOf(targetW / imageW, targetH / imageH) * imageZoom
+        val spareX = imageW - targetW / scale
+        val spareY = imageH - targetH / scale
+        coverScale = scale
+        coverSpareX = spareX
+        coverSpareY = spareY
+        // The part of the turned picture that lands in the middle of the area.
+        val centerX = targetW / scale / 2 + spareX * (0.5f + 0.5f * imagePanX)
+        val centerY = targetH / scale / 2 + spareY * (0.5f + 0.5f * imagePanY)
+        canvas.save()
+        canvas.clipRect(left, top, right, bottom)
+        canvas.translate((left + right) / 2, (top + bottom) / 2)
+        canvas.scale(scale, scale)
+        canvas.translate(imageW / 2 - centerX, imageH / 2 - centerY)
+        canvas.rotate(rotation.toFloat())
+        canvas.drawBitmap(bitmap, -bitmap.width / 2f, -bitmap.height / 2f, bitmapPaint)
+        canvas.restore()
+    }
+
+    private fun drawCoverUpright(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, bitmap: Bitmap) {
         val targetW = right - left
         val targetH = bottom - top
         val scale = maxOf(targetW / bitmap.width, targetH / bitmap.height) * imageZoom

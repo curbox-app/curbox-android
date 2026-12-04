@@ -77,6 +77,7 @@
     <string name="focus_card_brand" translatable="false">curbox.app</string>
     <string name="focus_card_theme_mono">Mono</string>
     <string name="focus_card_edit">Edit card</string>
+    <string name="focus_card_rotate">Rotate video</string>
     <string name="focus_card_format_story">Story 9:16</string>
     <string name="focus_card_format_post">Post 4:5</string>
     <string name="focus_card_format_square">Square 1:1</string>
