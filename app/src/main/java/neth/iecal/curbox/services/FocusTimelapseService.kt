@@ -15,6 +15,8 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.graphics.SurfaceTexture
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
@@ -25,7 +27,13 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -38,7 +46,9 @@ import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusTimelapse
 import neth.iecal.curbox.utils.DataStoreManager
 
 /**
- * Records the desk timelapse while a focus session runs. Photos are spaced so the planned session
+ * Runs the timelapse camera. Before focus starts it only shows the camera on the focus screen, so the
+ * user can aim the phone, and it turns itself off soon after nothing shows it.
+ * Once focus starts it records the desk timelapse until the session ends. Photos are spaced so the planned session
  * fills [FocusTimelapse.MAX_FRAMES]. If the session runs longer, every second photo is dropped and the
  * gap doubles, so storage stays capped however long the user focuses. Pomodoro breaks are skipped.
  */
@@ -50,8 +60,9 @@ class FocusTimelapseService : Service() {
         private const val ACTION_STOP = "neth.iecal.curbox.timelapse.STOP"
         private const val EXTRA_FRONT_CAMERA = "front_camera"
 
-        // Focus mode is saved a moment after this service starts.
-        private const val START_TIMEOUT_MS = 15_000L
+        // How long the camera waits unseen for focus to start before it turns off.
+        // Also covers focus mode being saved a moment after this service starts.
+        private const val UNSEEN_STOP_MS = 5_000L
         // Short sessions take photos this often, so even a 1 minute timer fills most of the video.
         private const val MIN_INTERVAL_MS = 250L
 
@@ -78,42 +89,58 @@ class FocusTimelapseService : Service() {
                 CrashLogger(context).logNonFatalError(e)
             }
         }
+
+        /** Keeps the photos taken so far. The card still shows them when the session ends. */
+        fun stop(context: Context) {
+            context.stopService(Intent(context, FocusTimelapseService::class.java))
+        }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var recording: Job? = null
+    private var running: Job? = null
+    private var camera: TimelapseCamera? = null
+    private var latestStartId = 0
     private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            // Keeps the photos taken so far. The card still shows them when the session ends.
-            if (recording?.isActive == true) recording?.cancel() else stopSelf()
+            if (running?.isActive == true) running?.cancel() else stopSelf()
             return START_NOT_STICKY
         }
-        if (!startForegroundNotification()) {
+        if (!startForegroundNotification(R.string.focus_timelapse_notif_ready)) {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (recording?.isActive != true) {
-            val useFront = intent?.getBooleanExtra(EXTRA_FRONT_CAMERA, false) ?: false
-            recording = scope.launch { record(useFront) }.also { job ->
-                job.invokeOnCompletion { Handler(Looper.getMainLooper()).post { stopSelf() } }
+        latestStartId = startId
+        val useFront = intent?.getBooleanExtra(EXTRA_FRONT_CAMERA, false) ?: false
+        if (running?.isActive == true) {
+            camera?.let { scope.launch { runCatching { it.setFacing(useFront) } } }
+        } else {
+            val newCamera = TimelapseCamera(applicationContext, useFront)
+            camera = newCamera
+            running = scope.launch { run(newCamera) }.also { job ->
+                // A start that arrived while this run was ending keeps the service alive.
+                job.invokeOnCompletion { Handler(Looper.getMainLooper()).post { stopSelf(latestStartId) } }
             }
         }
         return START_NOT_STICKY
     }
 
-    private suspend fun record(useFront: Boolean) {
+    private suspend fun run(camera: TimelapseCamera) {
         val context = applicationContext
         val settings = DataStoreManager(context).settings
-        val camera = TimelapseCamera(context, useFront)
-        FocusTimelapse.begin(context, System.currentTimeMillis())
-        acquireWakeLock()
+        var began = false
         try {
-            val first = withTimeoutOrNull(START_TIMEOUT_MS) { settings.first { it.isFocusActive() } } ?: return
             coroutineScope {
                 val preview = launch { showPreviewWhileAsked(camera) }
-                takePhotos(camera, settings, firstInterval(first))
+                val first = waitForFocus(settings)
+                if (first != null) {
+                    FocusTimelapse.begin(context, System.currentTimeMillis())
+                    began = true
+                    acquireWakeLock()
+                    startForegroundNotification(R.string.focus_timelapse_notif_title)
+                    takePhotos(camera, settings, firstInterval(first))
+                }
                 preview.cancel()
             }
         } catch (e: CancellationException) {
@@ -123,10 +150,23 @@ class FocusTimelapseService : Service() {
         } finally {
             withContext(NonCancellable) {
                 camera.release()
-                runCatching { FocusTimelapse.finish(context, System.currentTimeMillis()) }
+                if (began) runCatching { FocusTimelapse.finish(context, System.currentTimeMillis()) }
                 releaseWakeLock()
             }
         }
+    }
+
+    /** Returns the settings once focus starts, or null when nothing has shown the camera for a while. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun waitForFocus(settings: Flow<Settings>): Settings? {
+        val focusStarted = settings.filter { it.isFocusActive() }.map<Settings, Settings?> { it }
+        val leftUnseen = TimelapsePreview.texture.transformLatest<SurfaceTexture?, Settings?> { texture ->
+            if (texture == null) {
+                delay(UNSEEN_STOP_MS)
+                emit(null)
+            }
+        }
+        return merge(focusStarted, leftUnseen).first()
     }
 
     private suspend fun takePhotos(camera: TimelapseCamera, settings: Flow<Settings>, firstInterval: Long) {
@@ -212,7 +252,7 @@ class FocusTimelapseService : Service() {
         wakeLock = null
     }
 
-    private fun startForegroundNotification(): Boolean {
+    private fun startForegroundNotification(@StringRes title: Int): Boolean {
         val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, getString(R.string.focus_timelapse_channel), NotificationManager.IMPORTANCE_LOW)
@@ -225,7 +265,7 @@ class FocusTimelapseService : Service() {
             PendingIntent.getActivity(this, 0, it, flags)
         }
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.focus_timelapse_notif_title))
+            .setContentTitle(getString(title))
             .setContentText(getString(R.string.focus_timelapse_notif_text))
             .setSmallIcon(R.drawable.icon)
             .setContentIntent(openIntent)

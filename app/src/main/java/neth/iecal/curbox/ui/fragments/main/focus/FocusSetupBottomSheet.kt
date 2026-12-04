@@ -67,7 +67,9 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
         }
 
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (!granted) {
+        if (granted) {
+            viewModel.setTimelapseEnabled(true)
+        } else {
             _binding?.switchTimelapse?.isChecked = false
             Toast.makeText(requireContext(), R.string.focus_timelapse_camera_denied, Toast.LENGTH_SHORT).show()
         }
@@ -141,9 +143,6 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
                 breakMinutes = breakMinutes,
                 focusIntervals = focusIntervals
             )
-            viewModel.isTimelapseEnabled = binding.switchTimelapse.isChecked &&
-                FocusTimelapseService.canRecord(requireContext())
-            viewModel.isTimelapseFrontCamera = binding.timelapseCameraGroup.checkedButtonId == R.id.btn_camera_front
             viewModel.startFocusing()
             dismiss()
         }
@@ -705,19 +704,26 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             binding.timelapseRow.visibility = View.GONE
             return
         }
-        binding.switchTimelapse.isChecked = viewModel.isTimelapseEnabled && FocusTimelapseService.canRecord(context)
+        binding.switchTimelapse.isChecked = viewModel.timelapseEnabled.value
         binding.timelapseCameraGroup.check(
             if (viewModel.isTimelapseFrontCamera) R.id.btn_camera_front else R.id.btn_camera_back
         )
+        binding.timelapseCameraGroup.addOnButtonCheckedListener { _, id, isChecked ->
+            if (isChecked) viewModel.setTimelapseFrontCamera(id == R.id.btn_camera_front)
+        }
 
         fun updateVisibility() {
             binding.timelapseCameraGroup.visibility = if (binding.switchTimelapse.isChecked) View.VISIBLE else View.GONE
         }
 
         binding.timelapseRow.setOnClickListener { binding.switchTimelapse.toggle() }
+        // The camera turns on as soon as the switch does, so the user can aim it before starting.
         binding.switchTimelapse.setOnCheckedChangeListener { _, isChecked ->
-            val granted = context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-            if (isChecked && !granted) cameraPermission.launch(Manifest.permission.CAMERA)
+            when {
+                !isChecked -> viewModel.setTimelapseEnabled(false)
+                FocusTimelapseService.canRecord(context) -> viewModel.setTimelapseEnabled(true)
+                else -> cameraPermission.launch(Manifest.permission.CAMERA)
+            }
             animateSheetHeight { updateVisibility() }
         }
         updateVisibility()

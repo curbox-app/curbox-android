@@ -48,8 +48,12 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("AppPreferences", android.content.Context.MODE_PRIVATE)
     var selectedMins = prefs.getInt("lastFocusDuration", 25)
     var isPomodoroEnabled = prefs.getBoolean("lastPomodoroEnabled", false)
-    var isTimelapseEnabled = prefs.getBoolean("lastTimelapseEnabled", false)
+    private val _timelapseEnabled = MutableStateFlow(
+        prefs.getBoolean("lastTimelapseEnabled", false) && FocusTimelapseService.canRecord(application)
+    )
+    val timelapseEnabled: StateFlow<Boolean> = _timelapseEnabled
     var isTimelapseFrontCamera = prefs.getBoolean("lastTimelapseFrontCamera", false)
+        private set
     var pomodoroBreakMins = prefs.getInt(
         "lastPomodoroBreakDuration",
         PomodoroState.DEFAULT_BREAK_MINUTES
@@ -166,8 +170,6 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
             .putInt("lastFocusDuration", selectedMins)
             .putString("lastFocusGroupId", selectedGroup?.groupId)
             .putBoolean("lastPomodoroEnabled", isPomodoroEnabled)
-            .putBoolean("lastTimelapseEnabled", isTimelapseEnabled)
-            .putBoolean("lastTimelapseFrontCamera", isTimelapseFrontCamera)
             .putInt("lastPomodoroBreakDuration", pomodoroState.breakMinutes)
             .putInt("lastPomodoroFocusIntervals", pomodoroState.totalFocusIntervals)
             .apply()
@@ -197,8 +199,29 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
                 endTime
             )
             requestFocusBlockerRefresh()
-            if (isTimelapseEnabled) FocusTimelapseService.start(application, isTimelapseFrontCamera)
+            if (_timelapseEnabled.value) FocusTimelapseService.start(application, isTimelapseFrontCamera)
         }
+    }
+
+    /**
+     * Turns the timelapse camera on or off. On, it shows the camera right away so the user can aim
+     * the phone, and records once focus starts. The caller must hold the camera permission.
+     */
+    fun setTimelapseEnabled(enabled: Boolean) {
+        _timelapseEnabled.value = enabled
+        prefs.edit().putBoolean("lastTimelapseEnabled", enabled).apply()
+        if (enabled) {
+            FocusTimelapseService.start(application, isTimelapseFrontCamera)
+        } else {
+            FocusTimelapseService.stop(application)
+        }
+    }
+
+    fun setTimelapseFrontCamera(front: Boolean) {
+        if (front == isTimelapseFrontCamera) return
+        isTimelapseFrontCamera = front
+        prefs.edit().putBoolean("lastTimelapseFrontCamera", front).apply()
+        if (_timelapseEnabled.value) FocusTimelapseService.start(application, front)
     }
 
     fun configurePomodoro(enabled: Boolean, breakMinutes: Int, focusIntervals: Int) {

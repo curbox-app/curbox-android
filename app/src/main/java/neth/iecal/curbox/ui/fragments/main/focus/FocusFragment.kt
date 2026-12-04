@@ -1,5 +1,12 @@
 package neth.iecal.curbox.ui.fragments.main.focus
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.TooltipCompat
+import com.google.android.material.color.MaterialColors
+import neth.iecal.curbox.services.FocusTimelapseService
 import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.view.Surface
@@ -185,6 +192,48 @@ class FocusFragment : Fragment() {
         setupRuler()
         setupClicks()
         setupTimelapsePreview()
+        setupTimelapseShortcut()
+    }
+
+    private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            viewModel.setTimelapseEnabled(true)
+        } else {
+            Toast.makeText(requireContext(), R.string.focus_timelapse_camera_denied, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Turns the timelapse camera on or off, the same setting as the switch in the setup sheet. */
+    private fun setupTimelapseShortcut() {
+        val button = binding.btnTimelapseCamera
+        val context = requireContext()
+        if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+            button.visibility = View.GONE
+            return
+        }
+        TooltipCompat.setTooltipText(button, getString(R.string.focus_timelapse_shortcut))
+        button.setOnClickListener {
+            when {
+                viewModel.timelapseEnabled.value -> viewModel.setTimelapseEnabled(false)
+                FocusTimelapseService.canRecord(context) -> viewModel.setTimelapseEnabled(true)
+                else -> cameraPermission.launch(Manifest.permission.CAMERA)
+            }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.timelapseEnabled.collect { enabled ->
+                    val b = _binding ?: return@collect
+                    val color = MaterialColors.getColor(
+                        b.btnTimelapseCamera,
+                        if (enabled) androidx.appcompat.R.attr.colorPrimary
+                        else com.google.android.material.R.attr.colorOnSurfaceVariant
+                    )
+                    b.btnTimelapseCamera.iconTint = ColorStateList.valueOf(color)
+                    // Coming back to this screen turns the camera on again, so the user can see their aim.
+                    if (enabled) FocusTimelapseService.start(context.applicationContext, viewModel.isTimelapseFrontCamera)
+                }
+            }
+        }
     }
 
     /**

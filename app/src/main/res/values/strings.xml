@@ -86,7 +86,9 @@
     <string name="focus_timelapse_notif_text">Stand your phone up so the camera can see you or your desk.</string>
     <string name="focus_timelapse_back_camera">Back camera</string>
     <string name="focus_timelapse_front_camera">Front camera</string>
-    <string name="focus_timelapse_stop">Stop recording</string>
+    <string name="focus_timelapse_stop">Turn off camera</string>
+    <string name="focus_timelapse_notif_ready">Camera is on for your timelapse</string>
+    <string name="focus_timelapse_shortcut">Timelapse camera</string>
     <string name="focus_card_theme_ink">Ink</string>
     <string name="focus_card_theme_gingham">Picnic</string>
     <string name="focus_card_theme_photo">Photo</string>

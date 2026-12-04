@@ -38,7 +38,7 @@ import kotlin.math.abs
  * Callers close the camera between photos when they are far apart, so it is off most of the time,
  * unless the focus screen is showing the camera through [setPreview].
  */
-class TimelapseCamera(context: Context, private val useFront: Boolean) {
+class TimelapseCamera(context: Context, private var useFront: Boolean) {
 
     private val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
     private val thread = HandlerThread("TimelapseCamera").apply { start() }
@@ -98,6 +98,16 @@ class TimelapseCamera(context: Context, private val useFront: Boolean) {
             closeLocked()
             throw e
         }
+    }
+
+    /** Switches between the front and back camera, reopening it if it was on. */
+    suspend fun setFacing(front: Boolean) = lock.withLock {
+        if (front == useFront) return@withLock
+        useFront = front
+        cameraId = null
+        val wasOpen = device != null
+        closeLocked()
+        if (wasOpen) open()
     }
 
     /** Turns the camera off between photos, unless the focus screen is showing it. */
