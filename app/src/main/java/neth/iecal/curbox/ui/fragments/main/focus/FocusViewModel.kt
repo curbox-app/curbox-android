@@ -48,8 +48,11 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("AppPreferences", android.content.Context.MODE_PRIVATE)
     var selectedMins = prefs.getInt("lastFocusDuration", 25)
     var isPomodoroEnabled = prefs.getBoolean("lastPomodoroEnabled", false)
+    var isTimelapseScreen = prefs.getBoolean("lastTimelapseScreen", false)
+        private set
     private val _timelapseEnabled = MutableStateFlow(
-        prefs.getBoolean("lastTimelapseEnabled", false) && FocusTimelapseService.canRecord(application)
+        prefs.getBoolean("lastTimelapseEnabled", false) &&
+            (isTimelapseScreen || FocusTimelapseService.canRecord(application))
     )
     val timelapseEnabled: StateFlow<Boolean> = _timelapseEnabled
     var isTimelapseFrontCamera = prefs.getBoolean("lastTimelapseFrontCamera", false)
@@ -154,7 +157,8 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun startFocusing() {
+    /** [screenConsent] is the answer to Android's screen recording prompt, needed when the timelapse records the screen. */
+    fun startFocusing(screenConsent: Intent? = null) {
         if(selectedGroup == null) return
         val pomodoroState = if (isPomodoroEnabled) {
             PomodoroState(
@@ -201,13 +205,19 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
                 endTime
             )
             requestFocusBlockerRefresh()
-            if (_timelapseEnabled.value) startTimelapseCamera()
+            if (_timelapseEnabled.value) {
+                if (isTimelapseScreen) {
+                    screenConsent?.let { FocusTimelapseService.startScreen(application, it, isTimelapseRecordingBreaks) }
+                } else {
+                    startTimelapseCamera()
+                }
+            }
         }
     }
 
     /**
      * Turns the timelapse camera on or off. On, it shows the camera right away so the user can aim
-     * the phone, and records once focus starts. The caller must hold the camera permission.
+     * the phone, and records once focus starts. The caller must hold the camera permission unless it records the screen.
      */
     fun setTimelapseEnabled(enabled: Boolean) {
         _timelapseEnabled.value = enabled
@@ -219,11 +229,35 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Records with a camera instead of the screen. The caller must hold the camera permission when the timelapse is on. */
     fun setTimelapseFrontCamera(front: Boolean) {
-        if (front == isTimelapseFrontCamera) return
+        if (front == isTimelapseFrontCamera && !isTimelapseScreen) return
         isTimelapseFrontCamera = front
-        prefs.edit().putBoolean("lastTimelapseFrontCamera", front).apply()
+        isTimelapseScreen = false
+        prefs.edit()
+            .putBoolean("lastTimelapseFrontCamera", front)
+            .putBoolean("lastTimelapseScreen", false)
+            .apply()
         if (_timelapseEnabled.value) startTimelapseCamera()
+    }
+
+    /**
+     * Records the screen instead of a camera, and turns the timelapse on. Android asks the user before each
+     * screen recording, so it starts with focus, or right away with [consent] when focus already runs.
+     */
+    fun setTimelapseScreen(consent: Intent? = null) {
+        isTimelapseScreen = true
+        _timelapseEnabled.value = true
+        prefs.edit()
+            .putBoolean("lastTimelapseScreen", true)
+            .putBoolean("lastTimelapseEnabled", true)
+            .apply()
+        if (consent != null) {
+            FocusTimelapseService.startScreen(application, consent, isTimelapseRecordingBreaks)
+        } else {
+            // The camera was only on so the user could aim it.
+            FocusTimelapseService.stop(application)
+        }
     }
 
     fun setTimelapseRecordingBreaks(enabled: Boolean) {
@@ -233,8 +267,9 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         if (_timelapseEnabled.value) startTimelapseCamera()
     }
 
-    /** Starts the camera, or passes it the current choices when it is already on. */
+    /** Starts the camera, or passes it the current choices when it is already on. Does nothing for the screen. */
     fun startTimelapseCamera() {
+        if (isTimelapseScreen) return
         FocusTimelapseService.start(application, isTimelapseFrontCamera, isTimelapseRecordingBreaks)
     }
 

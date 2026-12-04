@@ -99,7 +99,7 @@
     <string name="focus_card_phase_break">on a break</string>
     <string name="focus_timelapse_breaks">Record breaks too</string>
     <string name="focus_timelapse">Record timelapse</string>
-    <string name="focus_timelapse_summary">Your camera takes a photo every few seconds. When you finish, you get a 10 second video to share.</string>
+    <string name="focus_timelapse_summary">Curbox takes a photo with your camera, or a picture of your screen, every few seconds. When you finish, you get a 10 second video to share.</string>
     <string name="focus_timelapse_camera_denied">Curbox needs the camera to record a timelapse.</string>
     <string name="focus_timelapse_channel">Focus timelapse</string>
     <string name="focus_timelapse_notif_title">Recording your focus timelapse</string>
@@ -110,6 +110,10 @@
     <string name="focus_timelapse_notif_ready">Camera is on for your timelapse</string>
     <string name="focus_timelapse_shortcut">Timelapse camera</string>
     <string name="focus_timelapse_off">Off</string>
+    <string name="focus_timelapse_screen">Screen</string>
+    <string name="focus_timelapse_screen_denied">Curbox needs to record your screen to make a screen timelapse.</string>
+    <string name="focus_timelapse_notif_screen_text">Curbox saves a small picture of your screen every few seconds. Nothing leaves your phone unless you share it.</string>
+    <string name="focus_timelapse_stop_screen">Stop recording</string>
     <string name="focus_card_theme_ink">Ink</string>
     <string name="focus_card_theme_photo">Photo</string>
     <string name="focus_card_theme_polaroid">Polaroid</string>

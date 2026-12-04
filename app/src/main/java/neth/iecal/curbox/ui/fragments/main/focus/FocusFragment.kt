@@ -1,6 +1,7 @@
 package neth.iecal.curbox.ui.fragments.main.focus
 
 import android.Manifest
+import android.app.Activity
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import androidx.activity.result.contract.ActivityResultContracts
@@ -195,22 +196,29 @@ class FocusFragment : Fragment() {
         setupTimelapseShortcut()
     }
 
+    private var pendingFrontCamera = false
+
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
+            viewModel.setTimelapseFrontCamera(pendingFrontCamera)
             viewModel.setTimelapseEnabled(true)
         } else {
             Toast.makeText(requireContext(), R.string.focus_timelapse_camera_denied, Toast.LENGTH_SHORT).show()
         }
     }
 
-    /** Picks the timelapse camera, front or back, or turns it off. The same setting as in the setup sheet. */
+    private val screenConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val consent = result.data
+        if (result.resultCode == Activity.RESULT_OK && consent != null) {
+            viewModel.setTimelapseScreen(consent)
+        } else {
+            Toast.makeText(requireContext(), R.string.focus_timelapse_screen_denied, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Picks the timelapse camera, front or back, the screen, or turns it off. The same setting as in the setup sheet. */
     private fun setupTimelapseShortcut() {
         val button = binding.btnTimelapseCamera
-        val context = requireContext()
-        if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
-            button.visibility = View.GONE
-            return
-        }
         TooltipCompat.setTooltipText(button, getString(R.string.focus_timelapse_shortcut))
         button.setOnClickListener { showTimelapseCameraPicker() }
         viewLifecycleOwner.lifecycleScope.launch {
@@ -276,29 +284,45 @@ class FocusFragment : Fragment() {
 
     private fun showTimelapseCameraPicker() {
         val context = requireContext()
-        val options = arrayOf(
-            getString(R.string.focus_timelapse_off),
-            getString(R.string.focus_timelapse_back_camera),
-            getString(R.string.focus_timelapse_front_camera)
+        val hasCamera = context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+        val choices = listOfNotNull(
+            TIMELAPSE_OFF,
+            TIMELAPSE_BACK.takeIf { hasCamera },
+            TIMELAPSE_FRONT.takeIf { hasCamera },
+            TIMELAPSE_SCREEN
         )
         val current = when {
-            !viewModel.timelapseEnabled.value -> 0
-            viewModel.isTimelapseFrontCamera -> 2
-            else -> 1
+            !viewModel.timelapseEnabled.value -> TIMELAPSE_OFF
+            viewModel.isTimelapseScreen -> TIMELAPSE_SCREEN
+            viewModel.isTimelapseFrontCamera -> TIMELAPSE_FRONT
+            else -> TIMELAPSE_BACK
         }
         MaterialAlertDialogBuilder(context)
             .setTitle(R.string.focus_timelapse)
-            .setSingleChoiceItems(options, current) { dialog, which ->
+            .setSingleChoiceItems(choices.map { getString(it) }.toTypedArray(), choices.indexOf(current)) { dialog, which ->
                 dialog.dismiss()
-                if (which == 0) {
+                val choice = choices[which]
+                if (choice == TIMELAPSE_OFF) {
                     viewModel.setTimelapseEnabled(false)
                     return@setSingleChoiceItems
                 }
-                // Set the side first, so the camera opens on the right one.
-                viewModel.setTimelapseFrontCamera(which == 2)
+                if (choice == TIMELAPSE_SCREEN) {
+                    // Android asks before every screen recording, so it is only asked now when focus already runs.
+                    if (viewModel.currentRunningFocus.value.first != null) {
+                        screenConsent.launch(FocusTimelapseService.screenConsentIntent(context))
+                    } else {
+                        viewModel.setTimelapseScreen()
+                    }
+                    return@setSingleChoiceItems
+                }
+                val front = choice == TIMELAPSE_FRONT
                 if (FocusTimelapseService.canRecord(context)) {
+                    // Set the side first, so the camera opens on the right one.
+                    viewModel.setTimelapseFrontCamera(front)
                     viewModel.setTimelapseEnabled(true)
                 } else {
+                    // Nothing changes until the camera is allowed, so a screen recording keeps going if it is not.
+                    pendingFrontCamera = front
                     cameraPermission.launch(Manifest.permission.CAMERA)
                 }
             }
@@ -642,5 +666,11 @@ class FocusFragment : Fragment() {
     private companion object {
         const val PREVIEW_FADE_MS = 400L
         const val PREVIEW_SCRIM_ALPHA = 0.55f
+
+        // The timelapse picker's choices, named by their labels.
+        val TIMELAPSE_OFF = R.string.focus_timelapse_off
+        val TIMELAPSE_BACK = R.string.focus_timelapse_back_camera
+        val TIMELAPSE_FRONT = R.string.focus_timelapse_front_camera
+        val TIMELAPSE_SCREEN = R.string.focus_timelapse_screen
     }
 }

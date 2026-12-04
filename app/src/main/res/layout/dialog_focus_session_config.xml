@@ -273,6 +273,14 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/focus_timelapse_front_camera" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_camera_screen"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/focus_timelapse_screen" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
             <com.google.android.material.checkbox.MaterialCheckBox

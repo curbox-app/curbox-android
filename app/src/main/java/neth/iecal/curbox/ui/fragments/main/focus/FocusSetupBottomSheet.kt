@@ -66,12 +66,32 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             if (_binding != null) updatePickCounts()
         }
 
+    // The camera picked while asking for the camera, when the user switched to it from the screen.
+    private var pendingFrontCamera: Boolean? = null
+
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val front = pendingFrontCamera
+        pendingFrontCamera = null
         if (granted) {
+            front?.let { viewModel.setTimelapseFrontCamera(it) }
             viewModel.setTimelapseEnabled(true)
         } else {
-            _binding?.switchTimelapse?.isChecked = false
+            if (viewModel.isTimelapseScreen) {
+                _binding?.timelapseCameraGroup?.check(R.id.btn_camera_screen)
+            } else {
+                _binding?.switchTimelapse?.isChecked = false
+            }
             Toast.makeText(requireContext(), R.string.focus_timelapse_camera_denied, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private val screenConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val consent = result.data
+        if (result.resultCode == Activity.RESULT_OK && consent != null) {
+            viewModel.startFocusing(consent)
+            dismiss()
+        } else {
+            Toast.makeText(requireContext(), R.string.focus_timelapse_screen_denied, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -143,6 +163,11 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
                 breakMinutes = breakMinutes,
                 focusIntervals = focusIntervals
             )
+            if (viewModel.timelapseEnabled.value && viewModel.isTimelapseScreen) {
+                // Android asks before every screen recording. Focus starts once the user agrees.
+                screenConsent.launch(FocusTimelapseService.screenConsentIntent(requireContext()))
+                return@setOnClickListener
+            }
             viewModel.startFocusing()
             dismiss()
         }
@@ -703,16 +728,30 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
 
     private fun setupTimelapseOption() {
         val context = requireContext()
-        if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
-            binding.timelapseRow.visibility = View.GONE
-            return
+        val hasCamera = context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+        if (!hasCamera) {
+            binding.btnCameraBack.visibility = View.GONE
+            binding.btnCameraFront.visibility = View.GONE
         }
         binding.switchTimelapse.isChecked = viewModel.timelapseEnabled.value
         binding.timelapseCameraGroup.check(
-            if (viewModel.isTimelapseFrontCamera) R.id.btn_camera_front else R.id.btn_camera_back
+            when {
+                viewModel.isTimelapseScreen || !hasCamera -> R.id.btn_camera_screen
+                viewModel.isTimelapseFrontCamera -> R.id.btn_camera_front
+                else -> R.id.btn_camera_back
+            }
         )
         binding.timelapseCameraGroup.addOnButtonCheckedListener { _, id, isChecked ->
-            if (isChecked) viewModel.setTimelapseFrontCamera(id == R.id.btn_camera_front)
+            if (!isChecked) return@addOnButtonCheckedListener
+            val front = id == R.id.btn_camera_front
+            when {
+                id == R.id.btn_camera_screen -> viewModel.setTimelapseScreen()
+                FocusTimelapseService.canRecord(context) -> viewModel.setTimelapseFrontCamera(front)
+                else -> {
+                    pendingFrontCamera = front
+                    cameraPermission.launch(Manifest.permission.CAMERA)
+                }
+            }
         }
         binding.timelapseBreaks.isChecked = viewModel.isTimelapseRecordingBreaks
         binding.timelapseBreaks.setOnCheckedChangeListener { _, isChecked ->
@@ -729,6 +768,7 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
         binding.switchTimelapse.setOnCheckedChangeListener { _, isChecked ->
             when {
                 !isChecked -> viewModel.setTimelapseEnabled(false)
+                viewModel.isTimelapseScreen || !hasCamera -> viewModel.setTimelapseScreen()
                 FocusTimelapseService.canRecord(context) -> viewModel.setTimelapseEnabled(true)
                 else -> cameraPermission.launch(Manifest.permission.CAMERA)
             }
