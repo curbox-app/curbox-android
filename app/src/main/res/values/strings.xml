@@ -417,6 +417,12 @@
     <string name="grayscale_shizuku_title">Shizuku Permission Required</string>
     <string name="grayscale_shizuku_desc">This feature needs Shizuku permission to apply the grayscale filter correctly.</string>
     <string name="grayscale_secure_settings_desc">Curbox needs a one time permission to change your screen colors. Grant it once with Shizuku. After that grayscale works on its own, even after you restart your phone.</string>
+    <string name="grayscale_upgrade_title">Want full grayscale? (optional)</string>
+    <string name="grayscale_upgrade_desc">Grayscale already works. Right now Curbox fades colors with a gray layer. For true black and white, set up one of these.</string>
+    <string name="grayscale_upgrade_shortcut">No extra app needed. Open Accessibility settings, then Color correction. Choose Grayscale and turn on its shortcut. Keep Color correction as the only feature on that shortcut.</string>
+    <string name="grayscale_upgrade_shizuku">Or use Shizuku if you already have it.</string>
+    <string name="grayscale_open_accessibility_settings">Open settings</string>
+    <string name="grayscale_use_shizuku">Use Shizuku</string>
     <string name="btn_grant_permission">Grant Permission</string>
     <string name="label_group_name">Group Name</string>
     <string name="label_app_blocker">App Blocker</string>
@@ -1348,6 +1354,7 @@
     <string name="smart_group_reason_batch_instant">Chats and calls still come right away.</string>
     <string name="smart_group_needs_access">Curbox needs your OK for this first. Tap Allow, turn on Curbox, then come back here.</string>
     <string name="smart_group_grayscale_setup">Gray screens need a one time setup. You can add this now and finish it later in Grayscale.</string>
+    <string name="smart_group_grayscale_optional">Works right away by fading colors. For full gray, you can finish an optional setup later in Grayscale.</string>
     <string name="smart_group_allow_access">Allow</string>
     <string name="smart_group_seconds">%1$d seconds</string>
     <string name="smart_group_saves_month">Gives you back about %1$s a month</string>

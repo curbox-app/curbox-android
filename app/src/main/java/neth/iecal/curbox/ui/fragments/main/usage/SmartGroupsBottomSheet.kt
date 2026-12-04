@@ -24,13 +24,12 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
-import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.BottomSheetSmartGroupsBinding
 import neth.iecal.curbox.databinding.ItemSmartGroupSuggestionBinding
 import neth.iecal.curbox.services.ScheduledNotificationsService
 import neth.iecal.curbox.utils.DndHelper
-import neth.iecal.curbox.utils.PermissionUtils
+import neth.iecal.curbox.utils.GrayscaleControl
 import neth.iecal.curbox.utils.TimeTools
 import java.util.Calendar
 
@@ -279,13 +278,14 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
 
     /**
      * Quiet nights and batched notifications do nothing without access, so their card stays
-     * unchecked until the user allows it. Grayscale can be set up later from its own screen.
+     * unchecked until the user allows it. Grayscale works right away with a gray overlay; its
+     * optional setup for full grayscale can be finished later from its own screen.
      */
     private fun bindAccess(item: ItemSmartGroupSuggestionBinding, suggestion: SmartGroupSuggestion) {
         val missing = needsAccess(suggestion.kind)
         val waiting = missing && isWaitingForAccess(suggestion.kind)
         item.tvAccess.setText(
-            if (suggestion.kind == SmartGroupSuggestion.Kind.GRAYSCALE) R.string.smart_group_grayscale_setup
+            if (suggestion.kind == SmartGroupSuggestion.Kind.GRAYSCALE) R.string.smart_group_grayscale_optional
             else R.string.smart_group_needs_access
         )
         item.accessRow.visibility = if (missing) View.VISIBLE else View.GONE
@@ -358,8 +358,8 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
         val context = requireContext()
         return when (kind) {
             SmartGroupSuggestion.Kind.GRAYSCALE ->
-                if (BuildConfig.SUPPORTS_WRITE_SECURE_SETTINGS) !PermissionUtils.hasWriteSecureSettings(context)
-                else !PermissionUtils.hasShizukuPermission()
+                !GrayscaleControl.canUseSystemGrayscale(context) &&
+                    GrayscaleControl.shortcutToggleAction(context) == null
             SmartGroupSuggestion.Kind.QUIET_NIGHTS -> !DndHelper.hasDndAccess(context)
             SmartGroupSuggestion.Kind.BATCH_NOTIFICATIONS ->
                 context.packageName !in NotificationManagerCompat.getEnabledListenerPackages(context)

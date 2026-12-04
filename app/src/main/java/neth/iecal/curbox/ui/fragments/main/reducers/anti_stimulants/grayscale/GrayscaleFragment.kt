@@ -155,21 +155,20 @@ class GrayscaleFragment : Fragment() {
     }
 
     private fun checkGrayscalePermission() {
-        // Full and fdroid hold WRITE_SECURE_SETTINGS themselves; Shizuku is only
-        // needed once to grant it. Playstore shells out via Shizuku on every toggle.
-        val hasAccess = if (BuildConfig.SUPPORTS_WRITE_SECURE_SETTINGS) {
-            PermissionUtils.hasWriteSecureSettings(requireContext())
-        } else {
-            PermissionUtils.hasShizukuPermission()
-        }
-        if (hasAccess) {
-            binding.cardShizukuWarning.visibility = View.GONE
-            return
-        }
+        // Grayscale always works through the gray overlay. This card only offers the
+        // optional setups that give true grayscale, so hide it once one of them is ready.
+        val context = requireContext()
+        val hasFullGrayscale = GrayscaleControl.canUseSystemGrayscale(context) ||
+            GrayscaleControl.shortcutToggleAction(context) != null
+        binding.cardShizukuWarning.visibility = if (hasFullGrayscale) View.GONE else View.VISIBLE
+        if (hasFullGrayscale) return
 
-        binding.cardShizukuWarning.visibility = View.VISIBLE
-        if (BuildConfig.SUPPORTS_WRITE_SECURE_SETTINGS) {
-            binding.tvShizukuDesc.setText(R.string.grayscale_secure_settings_desc)
+        binding.btnOpenAccessibility.setOnClickListener {
+            try {
+                startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
         binding.btnActionShizuku.setOnClickListener {
             when {
