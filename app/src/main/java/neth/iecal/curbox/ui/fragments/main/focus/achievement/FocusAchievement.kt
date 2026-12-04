@@ -56,8 +56,8 @@ data class FocusAchievement(
         )
 
         /**
-         * Returns the newest session or Pomodoro that was finished in full after [lastCelebratedEndMs].
-         * A Pomodoro counts once, after its last round, and not while it is still going.
+         * Returns the newest session or Pomodoro that ended after [lastCelebratedEndMs], in full or early.
+         * An early end shows the time actually focused. A Pomodoro counts once, after it ends, and not while it is still going.
          */
         fun findNew(
             rows: List<FocusStatsEntity>,
@@ -75,7 +75,7 @@ data class FocusAchievement(
                     .values
 
             val newest = units
-                .filter { members -> members.all { it.status == FocusStatsEntity.STATUS_COMPLETED } }
+                .filter { members -> members.none { it.status == FocusStatsEntity.STATUS_RUNNING } }
                 .map { members -> members to members.maxOf { it.actualEndTimeInMillis } }
                 .filter { (_, end) -> end > lastCelebratedEndMs && now - end in 0..MAX_AGE_MS }
                 .maxByOrNull { (_, end) -> end }

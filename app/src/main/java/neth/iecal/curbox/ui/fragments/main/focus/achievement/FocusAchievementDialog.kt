@@ -69,6 +69,9 @@ class FocusAchievementDialog : DialogFragment() {
     private var revealAnimator: ValueAnimator? = null
     private var timelapseFrames: List<FocusTimelapse.Frame>? = null
 
+    /** The user chose the timelapse as the picture for the photo themes. */
+    private var photoUsesTimelapse = false
+
     /** A photo theme the user picked before adding a photo. It applies once the photo loads. */
     private var pendingPhotoTheme = -1
 
@@ -117,6 +120,7 @@ class FocusAchievementDialog : DialogFragment() {
         achievement = FocusAchievement.fromBundle(requireArguments())
         pendingPhotoTheme = savedInstanceState?.getInt(STATE_PENDING_PHOTO, -1) ?: -1
         val restoredTheme = savedInstanceState?.getString(STATE_THEME)
+        photoUsesTimelapse = savedInstanceState?.getBoolean(STATE_PHOTO_TIMELAPSE) ?: false
         themeIndex = themes.indexOfFirst { it.name == restoredTheme }.takeIf { it >= 0 } ?: savedThemeIndex()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.achievementContent) { v, insets ->
@@ -128,6 +132,7 @@ class FocusAchievementDialog : DialogFragment() {
 
         binding.achievementCard.bind(achievement)
         binding.achievementCard.theme = themes[themeIndex]
+        binding.achievementCard.photoUsesTimelapse = photoUsesTimelapse
         buildSwatches()
         setupSwipe()
         if (photoFile.exists()) loadSavedPhoto()
@@ -145,6 +150,7 @@ class FocusAchievementDialog : DialogFragment() {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_THEME, themes[themeIndex].name)
         outState.putInt(STATE_PENDING_PHOTO, pendingPhotoTheme)
+        outState.putBoolean(STATE_PHOTO_TIMELAPSE, photoUsesTimelapse)
     }
 
     override fun onDestroyView() {
@@ -153,10 +159,10 @@ class FocusAchievementDialog : DialogFragment() {
         _binding = null
     }
 
-    // Only a real dismiss lands here, not a rotation. The card cannot come back, so its photos go.
+    // The card cannot come back once dismissed, so its photos go. A rotation also lands here, and keeps them.
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
-        if (timelapseFrames == null) return
+        if (timelapseFrames == null || activity?.isChangingConfigurations == true) return
         val context = context?.applicationContext ?: return
         Thread { FocusTimelapse.clear(context) }.start()
     }
@@ -186,7 +192,7 @@ class FocusAchievementDialog : DialogFragment() {
                 var position = 0
                 while (true) {
                     val card = _binding?.achievementCard ?: return@repeatOnLifecycle
-                    if (card.theme != FocusAchievementCardView.Theme.TIMELAPSE) {
+                    if (!card.isAnimated) {
                         delay(IDLE_CHECK_MS)
                         continue
                     }
@@ -307,7 +313,7 @@ class FocusAchievementDialog : DialogFragment() {
             if (theme.usesPhoto) showPhotoChooser()
             return
         }
-        if (theme.usesPhoto && !photoFile.exists()) {
+        if (theme.usesPhoto && !hasImage()) {
             pendingPhotoTheme = index
             showPhotoChooser()
             return
@@ -332,18 +338,37 @@ class FocusAchievementDialog : DialogFragment() {
     private fun savedThemeIndex(): Int {
         val saved = themes.find { it.name == prefs().getString(PREF_THEME, null) }
             ?: FocusAchievementCardView.Theme.MONO
-        val usable = if (saved.usesPhoto && !photoFile.exists()) FocusAchievementCardView.Theme.MONO else saved
+        val usable = if (saved.usesPhoto && !hasImage()) FocusAchievementCardView.Theme.MONO else saved
         return themes.indexOf(usable)
     }
 
+    private fun hasImage() = photoFile.exists() || photoUsesTimelapse
+
     private fun showPhotoChooser() {
+        val options = mutableListOf(R.string.focus_card_photo_take, R.string.focus_card_photo_pick)
+        if (timelapseFrames != null) options.add(0, R.string.focus_card_photo_timelapse)
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.focus_card_photo_title)
-            .setItems(arrayOf(getString(R.string.focus_card_photo_take), getString(R.string.focus_card_photo_pick))) { _, which ->
-                if (which == 0) openCamera() else pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            .setItems(options.map { getString(it) }.toTypedArray()) { _, which ->
+                when (options[which]) {
+                    R.string.focus_card_photo_timelapse -> useTimelapseAsPhoto()
+                    R.string.focus_card_photo_take -> openCamera()
+                    else -> pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
             }
             .setOnCancelListener { pendingPhotoTheme = -1 }
             .show()
+    }
+
+    private fun useTimelapseAsPhoto() {
+        setPhotoUsesTimelapse(true)
+        if (pendingPhotoTheme >= 0) applyTheme(pendingPhotoTheme)
+        pendingPhotoTheme = -1
+    }
+
+    private fun setPhotoUsesTimelapse(enabled: Boolean) {
+        photoUsesTimelapse = enabled
+        binding.achievementCard.photoUsesTimelapse = enabled
     }
 
     private fun openCamera() {
@@ -374,6 +399,7 @@ class FocusAchievementDialog : DialogFragment() {
                     decodePhoto(target)
                 } ?: error("Photo could not be decoded")
                 binding.achievementCard.photo = bitmap
+                setPhotoUsesTimelapse(false)
                 if (pendingPhotoTheme >= 0) applyTheme(pendingPhotoTheme)
             } catch (e: CancellationException) {
                 throw e
@@ -405,7 +431,7 @@ class FocusAchievementDialog : DialogFragment() {
                 var next = themeIndex
                 do {
                     next = (next + step + themes.size) % themes.size
-                } while (themes[next].usesPhoto && !photoFile.exists())
+                } while (themes[next].usesPhoto && !hasImage())
                 applyTheme(next)
                 return true
             }
@@ -419,7 +445,7 @@ class FocusAchievementDialog : DialogFragment() {
 
     private fun share() {
         val frames = timelapseFrames
-        if (binding.achievementCard.theme == FocusAchievementCardView.Theme.TIMELAPSE && frames != null) {
+        if (binding.achievementCard.isAnimated && frames != null) {
             shareVideo(frames)
             return
         }
@@ -447,7 +473,8 @@ class FocusAchievementDialog : DialogFragment() {
         // A separate card off screen, so the preview keeps playing while the video is drawn.
         val exportCard = FocusAchievementCardView(requireContext()).apply {
             bind(achievement)
-            theme = FocusAchievementCardView.Theme.TIMELAPSE
+            theme = binding.achievementCard.theme
+            photoUsesTimelapse = this@FocusAchievementDialog.photoUsesTimelapse
         }
         binding.achievementShare.isEnabled = false
         binding.achievementShare.setText(R.string.focus_card_making_video)
@@ -515,6 +542,7 @@ class FocusAchievementDialog : DialogFragment() {
         const val TAG = "focus_achievement"
         private const val STATE_THEME = "theme"
         private const val STATE_PENDING_PHOTO = "pending_photo"
+        private const val STATE_PHOTO_TIMELAPSE = "photo_timelapse"
         private const val PREF_THEME = "focusCardThemeName"
         private const val PHOTO_FILE = "focus_card_photo.jpg"
         private const val MAX_PHOTO_SIDE = 2000

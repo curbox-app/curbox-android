@@ -71,6 +71,16 @@ class FocusAchievementCardView @JvmOverloads constructor(
     private var nextFrame: Bitmap? = null
     private var frameBlend = 0f
 
+    /** When true, the photo themes show the timelapse instead of [photo]. */
+    var photoUsesTimelapse = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    /** Whether this card plays the timelapse, and so is shared as a video. */
+    val isAnimated get() = theme.usesTimelapse || (theme.usesPhoto && photoUsesTimelapse)
+
     fun setFrames(current: Bitmap?, next: Bitmap?, blend: Float) {
         frame = current
         nextFrame = next
@@ -157,8 +167,7 @@ class FocusAchievementCardView @JvmOverloads constructor(
             Theme.MONO -> drawMono(canvas, d, 0xFF111111.toInt(), 0xFF8C8A85.toInt())
             Theme.INK -> drawMono(canvas, d, 0xFFF4F2EE.toInt(), 0xFF8A8883.toInt())
             Theme.GINGHAM -> drawGingham(canvas, d)
-            Theme.PHOTO -> drawPhoto(canvas, d, photo)
-            Theme.TIMELAPSE -> drawPhoto(canvas, d, frame, nextFrame, frameBlend)
+            Theme.PHOTO, Theme.TIMELAPSE -> drawPhoto(canvas, d)
             Theme.POLAROID -> drawPolaroid(canvas, d)
             Theme.STAMP -> drawStamp(canvas, d)
         }
@@ -175,13 +184,8 @@ class FocusAchievementCardView @JvmOverloads constructor(
     }
 
     // Photo and Timelapse: the picture full bleed, with the numbers in the corner.
-    private fun drawPhoto(canvas: Canvas, d: FocusAchievement, bitmap: Bitmap?, next: Bitmap? = null, blend: Float = 0f) {
-        drawPhotoCover(canvas, 0f, 0f, W, H, bitmap)
-        if (next != null && blend > 0f) {
-            bitmapPaint.alpha = (blend * 255).roundToInt()
-            drawPhotoCover(canvas, 0f, 0f, W, H, next)
-            bitmapPaint.alpha = 255
-        }
+    private fun drawPhoto(canvas: Canvas, d: FocusAchievement) {
+        drawPhotoCover(canvas, 0f, 0f, W, H)
         val white = 0xFFFFFFFF.toInt()
         text.setShadowLayer(18f, 0f, 2f, 0x66000000)
         line.setShadowLayer(18f, 0f, 2f, 0x66000000)
@@ -225,9 +229,22 @@ class FocusAchievementCardView @JvmOverloads constructor(
             rect.left + 48f, 1575f, 28f, sans, faint, Paint.Align.LEFT, 0f, rect.width() - 96f)
     }
 
-    private fun drawPhotoCover(
-        canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, bitmap: Bitmap? = photo
-    ) {
+    /** The user's photo, or the current timelapse frame fading into the next one when the card is animated. */
+    private fun drawPhotoCover(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
+        if (!isAnimated) {
+            drawCover(canvas, left, top, right, bottom, photo)
+            return
+        }
+        drawCover(canvas, left, top, right, bottom, frame)
+        val next = nextFrame
+        if (next != null && frameBlend > 0f) {
+            bitmapPaint.alpha = (frameBlend * 255).roundToInt()
+            drawCover(canvas, left, top, right, bottom, next)
+            bitmapPaint.alpha = 255
+        }
+    }
+
+    private fun drawCover(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, bitmap: Bitmap?) {
         if (bitmap == null) {
             fill.color = 0xFF3A3A3A.toInt()
             canvas.drawRect(left, top, right, bottom, fill)

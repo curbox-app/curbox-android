@@ -203,7 +203,7 @@ class FocusFragment : Fragment() {
         }
     }
 
-    /** Turns the timelapse camera on or off, the same setting as the switch in the setup sheet. */
+    /** Picks the timelapse camera, front or back, or turns it off. The same setting as in the setup sheet. */
     private fun setupTimelapseShortcut() {
         val button = binding.btnTimelapseCamera
         val context = requireContext()
@@ -212,13 +212,7 @@ class FocusFragment : Fragment() {
             return
         }
         TooltipCompat.setTooltipText(button, getString(R.string.focus_timelapse_shortcut))
-        button.setOnClickListener {
-            when {
-                viewModel.timelapseEnabled.value -> viewModel.setTimelapseEnabled(false)
-                FocusTimelapseService.canRecord(context) -> viewModel.setTimelapseEnabled(true)
-                else -> cameraPermission.launch(Manifest.permission.CAMERA)
-            }
-        }
+        button.setOnClickListener { showTimelapseCameraPicker() }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.timelapseEnabled.collect { enabled ->
@@ -278,6 +272,37 @@ class FocusFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun showTimelapseCameraPicker() {
+        val context = requireContext()
+        val options = arrayOf(
+            getString(R.string.focus_timelapse_off),
+            getString(R.string.focus_timelapse_back_camera),
+            getString(R.string.focus_timelapse_front_camera)
+        )
+        val current = when {
+            !viewModel.timelapseEnabled.value -> 0
+            viewModel.isTimelapseFrontCamera -> 2
+            else -> 1
+        }
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.focus_timelapse)
+            .setSingleChoiceItems(options, current) { dialog, which ->
+                dialog.dismiss()
+                if (which == 0) {
+                    viewModel.setTimelapseEnabled(false)
+                    return@setSingleChoiceItems
+                }
+                // Set the side first, so the camera opens on the right one.
+                viewModel.setTimelapseFrontCamera(which == 2)
+                if (FocusTimelapseService.canRecord(context)) {
+                    viewModel.setTimelapseEnabled(true)
+                } else {
+                    cameraPermission.launch(Manifest.permission.CAMERA)
+                }
+            }
+            .show()
     }
 
     /** Fills the screen with the camera picture without stretching it, cropping the edges instead. */

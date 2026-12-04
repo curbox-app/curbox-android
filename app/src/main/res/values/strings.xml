@@ -78,7 +78,7 @@
     <string name="focus_card_theme_mono">Mono</string>
     <string name="focus_card_theme_timelapse">Timelapse</string>
     <string name="focus_card_making_video">Making video</string>
-    <string name="focus_timelapse">Desk timelapse</string>
+    <string name="focus_timelapse">Record timelapse</string>
     <string name="focus_timelapse_summary">Your camera takes a photo every few seconds. When you finish, you get a 10 second video to share.</string>
     <string name="focus_timelapse_camera_denied">Curbox needs the camera to record a timelapse.</string>
     <string name="focus_timelapse_channel">Focus timelapse</string>
@@ -89,6 +89,7 @@
     <string name="focus_timelapse_stop">Turn off camera</string>
     <string name="focus_timelapse_notif_ready">Camera is on for your timelapse</string>
     <string name="focus_timelapse_shortcut">Timelapse camera</string>
+    <string name="focus_timelapse_off">Off</string>
     <string name="focus_card_theme_ink">Ink</string>
     <string name="focus_card_theme_gingham">Picnic</string>
     <string name="focus_card_theme_photo">Photo</string>
@@ -97,6 +98,7 @@
     <string name="focus_card_caption">%1$s focused</string>
     <string name="focus_card_photo_take">Take a photo</string>
     <string name="focus_card_photo_pick">Choose from gallery</string>
+    <string name="focus_card_photo_timelapse">Use your timelapse</string>
     <string name="focus_card_photo_title">Add a photo of your desk</string>
     <string name="focus_card_photo_change">Change photo</string>
     <string name="focus_card_photo_failed">Could not load that photo.</string>
