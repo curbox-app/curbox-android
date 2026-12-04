@@ -307,6 +307,11 @@ class FocusAchievementCardView @JvmOverloads constructor(
         }
 
         drawPhotoCover(canvas, 0f, 0f, W, h)
+        // Timelapse frames are often bright, like a white app on screen, so they sit a little darker under the text.
+        if (isAnimated) {
+            fill.color = TIMELAPSE_DIM
+            canvas.drawRect(0f, 0f, W, h, fill)
+        }
         canvas.drawRect(0f, 0f, W, topShadeEnd, topShade)
         canvas.drawRect(0f, bottomShadeStart, W, h, bottomShade)
         val white = 0xFFFFFFFF.toInt()
@@ -617,6 +622,8 @@ class FocusAchievementCardView @JvmOverloads constructor(
     companion object {
         private const val PHOTO_MARGIN = 96f
         private const val MAX_ZOOM = 4f
+        // About 15 percent black.
+        private const val TIMELAPSE_DIM = 0x26000000
         private const val POLAROID_SPAN = 1300f
         private const val POLAROID_EDGE = 70f
         private const val POLAROID_CENTER_Y = -980f
