@@ -62,6 +62,15 @@ class FocusStatsFragment : Fragment() {
         binding.toolbar.setNavigationOnClickListener {
             parentFragmentManager.popBackStack()
         }
+        binding.toolbar.inflateMenu(R.menu.menu_focus_stats)
+        binding.toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId != R.id.menu_saved_cards) return@setOnMenuItemClickListener false
+            parentFragmentManager.beginTransaction()
+                .replace(R.id.fragment_holder, neth.iecal.curbox.ui.fragments.main.focus.achievement.SavedFocusCardsFragment())
+                .addToBackStack(null)
+                .commit()
+            true
+        }
 
         return binding.root
     }

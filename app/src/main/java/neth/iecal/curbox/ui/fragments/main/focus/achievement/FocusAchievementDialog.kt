@@ -15,7 +15,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.InputStream
-import android.content.ClipData
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
@@ -26,6 +25,8 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.transition.AutoTransition
+import android.transition.TransitionManager
 import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
@@ -40,6 +41,10 @@ import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.activity.ComponentDialog
+import androidx.activity.addCallback
+import androidx.annotation.StringRes
+import androidx.appcompat.widget.TooltipCompat
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -64,14 +69,32 @@ class FocusAchievementDialog : DialogFragment() {
 
     private lateinit var achievement: FocusAchievement
     private var themeIndex = 0
-    // The timelapse theme joins once photos for this session are found.
-    private var themes = FocusAchievementCardView.Theme.values().filter { !it.usesTimelapse }
+    private val themes = FocusAchievementCardView.Theme.values().toList()
     private var revealAnimator: ValueAnimator? = null
     private var timelapseFrames: List<FocusTimelapse.Frame>? = null
     private var timelapseTimeline: FocusTimelapse.Timeline? = null
 
     /** The user chose the timelapse as the picture for the photo themes. */
     private var photoUsesTimelapse = false
+
+    /** The plain themes show the photo or timelapse behind them. */
+    private var backgroundEnabled = false
+
+    /** The picker was opened to choose a background for a plain theme. */
+    private var pendingBackground = false
+
+    /** The theme options are showing. They stay hidden until the edit button is pressed. */
+    private var isEditing = false
+
+    /** Saved to Curbox, so the Save button is done. */
+    private var savedToActivity = false
+
+    /** Saved to Curbox or the gallery, so closing does not need to warn about losing the timelapse. */
+    private var isKept = false
+
+    private val storagePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) saveToGallery() else Toast.makeText(requireContext(), R.string.focus_card_storage_denied, Toast.LENGTH_SHORT).show()
+    }
 
     /** A photo theme the user picked before adding a photo. It applies once the photo loads. */
     private var pendingPhotoTheme = -1
@@ -84,12 +107,14 @@ class FocusAchievementDialog : DialogFragment() {
     }
 
     private val takePicture = registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        if (saved) importPhoto { captureFile.inputStream() }
+        if (saved) importPhoto { captureFile.inputStream() } else clearPendingImageChoice()
     }
 
     private val pickPhoto = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             importPhoto { requireContext().contentResolver.openInputStream(uri) ?: error("Photo could not be opened") }
+        } else {
+            clearPendingImageChoice()
         }
     }
 
@@ -134,20 +159,32 @@ class FocusAchievementDialog : DialogFragment() {
         binding.achievementCard.bind(achievement)
         binding.achievementCard.theme = themes[themeIndex]
         binding.achievementCard.photoUsesTimelapse = photoUsesTimelapse
+        backgroundEnabled = savedInstanceState?.getBoolean(STATE_BACKGROUND) ?: false
+        binding.achievementCard.backgroundEnabled = backgroundEnabled
         buildSwatches()
         setupSwipe()
         if (photoFile.exists()) loadSavedPhoto()
 
-        binding.achievementClose.setOnClickListener { dismiss() }
-        binding.achievementDone.setOnClickListener { dismiss() }
+        savedToActivity = savedInstanceState?.getBoolean(STATE_SAVED) ?: false
+        isKept = savedInstanceState?.getBoolean(STATE_KEPT) ?: false
+        binding.achievementEdit.setOnClickListener { setEditing(!isEditing) }
+        TooltipCompat.setTooltipText(binding.achievementEdit, getString(R.string.focus_card_edit))
+        setEditing(savedInstanceState?.getBoolean(STATE_EDITING) ?: false, animate = false)
+        binding.achievementClose.setOnClickListener { close() }
+        binding.achievementDone.setOnClickListener { close() }
         binding.achievementShare.setOnClickListener { share() }
-        binding.achievementChangePhoto.setOnClickListener { showPhotoChooser() }
+        binding.achievementSave.setOnClickListener { saveToActivity() }
+        binding.achievementGallery.setOnClickListener { saveToGallery() }
+        TooltipCompat.setTooltipText(binding.achievementSave, getString(R.string.focus_card_save))
+        TooltipCompat.setTooltipText(binding.achievementGallery, getString(R.string.focus_card_save_gallery))
+        binding.achievementSave.isEnabled = !savedToActivity
+        (dialog as? ComponentDialog)?.onBackPressedDispatcher?.addCallback(viewLifecycleOwner) { close() }
+        binding.achievementChangePhoto.setOnClickListener {
+            showPhotoChooser(forBackground = !themes[themeIndex].usesPhoto)
+        }
 
         if (savedInstanceState == null) playEntrance() else binding.achievementCard.reveal = 1f
-        loadTimelapse(
-            isFresh = savedInstanceState == null,
-            select = savedInstanceState == null || restoredTheme == FocusAchievementCardView.Theme.TIMELAPSE.name
-        )
+        loadTimelapse(isFresh = savedInstanceState == null)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -155,6 +192,10 @@ class FocusAchievementDialog : DialogFragment() {
         outState.putString(STATE_THEME, themes[themeIndex].name)
         outState.putInt(STATE_PENDING_PHOTO, pendingPhotoTheme)
         outState.putBoolean(STATE_PHOTO_TIMELAPSE, photoUsesTimelapse)
+        outState.putBoolean(STATE_SAVED, savedToActivity)
+        outState.putBoolean(STATE_KEPT, isKept)
+        outState.putBoolean(STATE_BACKGROUND, backgroundEnabled)
+        outState.putBoolean(STATE_EDITING, isEditing)
     }
 
     override fun onDestroyView() {
@@ -171,25 +212,21 @@ class FocusAchievementDialog : DialogFragment() {
         Thread { FocusTimelapse.clear(context) }.start()
     }
 
-    private fun loadTimelapse(isFresh: Boolean, select: Boolean) {
+    private fun loadTimelapse(isFresh: Boolean) {
         val context = requireContext().applicationContext
-        val initialTheme = themes[themeIndex]
         viewLifecycleOwner.lifecycleScope.launch {
             val frames = FocusTimelapse.awaitFor(context, achievement) ?: return@launch
             val timeline = FocusTimelapse.timelineFor(context, frames)
             timelapseTimeline = timeline
             timelapseFrames = frames
             binding.achievementCard.hasBreaks = timeline.includesBreaks
-            // The photo cards use the timelapse too. A photo picked later still replaces it,
+            // Every card uses the timelapse, Mono and Ink as their background. A photo picked later still replaces it,
             // and after a rotation the user's last choice is kept.
-            if (isFresh) setPhotoUsesTimelapse(true)
-            val current = themes[themeIndex]
-            themes = FocusAchievementCardView.Theme.values().toList()
-            themeIndex = themes.indexOf(current)
-            buildSwatches()
+            if (isFresh) {
+                setPhotoUsesTimelapse(true)
+                setBackgroundEnabled(true)
+            }
             playTimelapse(frames, timeline)
-            // The user asked for the timelapse before focusing, so it is shown first unless they already moved on.
-            if (select && current == initialTheme) applyTheme(themes.indexOf(FocusAchievementCardView.Theme.TIMELAPSE))
         }
     }
 
@@ -248,7 +285,7 @@ class FocusAchievementDialog : DialogFragment() {
             start()
         }
 
-        listOf(b.achievementHeader, b.achievementSwatchScroller, b.achievementThemeRow, b.achievementActions)
+        listOf(b.achievementHeader, b.achievementEdit, b.achievementSwatchScroller, b.achievementThemeRow, b.achievementActions)
             .forEachIndexed { index, item ->
                 item.alpha = 0f
                 item.translationY = 16 * density
@@ -259,6 +296,18 @@ class FocusAchievementDialog : DialogFragment() {
                     .setInterpolator(DecelerateInterpolator())
                     .start()
             }
+    }
+
+    /** Shows or hides the theme swatches and the photo button, so the card stays clean until the user wants to change it. */
+    private fun setEditing(editing: Boolean, animate: Boolean = true) {
+        isEditing = editing
+        val b = binding
+        if (animate) TransitionManager.beginDelayedTransition(b.achievementContent, AutoTransition().setDuration(EDIT_TRANSITION_MS))
+        val visibility = if (editing) View.VISIBLE else View.GONE
+        b.achievementSwatchScroller.visibility = visibility
+        b.achievementThemeRow.visibility = visibility
+        b.achievementEdit.imageTintList = ColorStateList.valueOf(if (editing) Color.WHITE else 0xB3FFFFFF.toInt())
+        if (editing) refreshSwatches(animate = false)
     }
 
     private fun buildSwatches() {
@@ -274,10 +323,10 @@ class FocusAchievementDialog : DialogFragment() {
                     shape = GradientDrawable.OVAL
                     setColor(theme.background)
                 }
-                if (theme.usesPhoto || theme.usesTimelapse) {
+                if (theme.usesPhoto) {
                     val padding = (7 * density).toInt()
                     setPadding(padding, padding, padding, padding)
-                    setImageResource(if (theme.usesTimelapse) R.drawable.ic_timelapse_24 else R.drawable.ic_photo_camera_24)
+                    setImageResource(R.drawable.ic_photo_camera_24)
                     val isLight = ColorUtils.calculateLuminance(theme.background) > 0.5
                     imageTintList = ColorStateList.valueOf(if (isLight) 0xFF222222.toInt() else Color.WHITE)
                 }
@@ -293,7 +342,7 @@ class FocusAchievementDialog : DialogFragment() {
         val density = resources.displayMetrics.density
         val theme = themes[themeIndex]
         binding.achievementThemeName.setText(theme.label)
-        binding.achievementChangePhoto.visibility = if (theme.usesPhoto) View.VISIBLE else View.GONE
+        refreshImageButton()
         for (i in 0 until binding.achievementSwatches.childCount) {
             val swatch = binding.achievementSwatches.getChildAt(i)
             val selected = i == themeIndex
@@ -333,8 +382,7 @@ class FocusAchievementDialog : DialogFragment() {
 
     private fun applyTheme(index: Int) {
         themeIndex = index
-        // Most sessions have no timelapse, so it is never remembered as the usual theme.
-        if (!themes[index].usesTimelapse) prefs().edit().putString(PREF_THEME, themes[index].name).apply()
+        prefs().edit().putString(PREF_THEME, themes[index].name).apply()
         binding.achievementCard.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         refreshSwatches(animate = true)
         val card = binding.achievementCard
@@ -354,26 +402,68 @@ class FocusAchievementDialog : DialogFragment() {
 
     private fun hasImage() = photoFile.exists() || photoUsesTimelapse
 
-    private fun showPhotoChooser() {
+    /** The photo button under the swatches. Plain themes use it to add or change their background. */
+    private fun refreshImageButton() {
+        val b = _binding ?: return
+        val theme = themes[themeIndex]
+        b.achievementChangePhoto.visibility = View.VISIBLE
+        b.achievementChangePhoto.setText(
+            when {
+                theme.usesPhoto -> R.string.focus_card_photo_change
+                backgroundEnabled -> R.string.focus_card_background_change
+                else -> R.string.focus_card_background_add
+            }
+        )
+    }
+
+    /** With [forBackground], the choice becomes the background of the plain themes. */
+    private fun showPhotoChooser(forBackground: Boolean = false) {
         val options = mutableListOf(R.string.focus_card_photo_take, R.string.focus_card_photo_pick)
         if (timelapseFrames != null) options.add(0, R.string.focus_card_photo_timelapse)
+        if (forBackground && backgroundEnabled) options.add(R.string.focus_card_background_none)
+        pendingBackground = forBackground
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.focus_card_photo_title)
+            .setTitle(if (forBackground) R.string.focus_card_background_title else R.string.focus_card_photo_title)
             .setItems(options.map { getString(it) }.toTypedArray()) { _, which ->
                 when (options[which]) {
                     R.string.focus_card_photo_timelapse -> useTimelapseAsPhoto()
                     R.string.focus_card_photo_take -> openCamera()
+                    R.string.focus_card_background_none -> {
+                        pendingBackground = false
+                        setBackgroundEnabled(false)
+                    }
                     else -> pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
             }
-            .setOnCancelListener { pendingPhotoTheme = -1 }
+            .setOnCancelListener {
+                pendingPhotoTheme = -1
+                pendingBackground = false
+            }
             .show()
     }
 
     private fun useTimelapseAsPhoto() {
         setPhotoUsesTimelapse(true)
+        applyPendingImageChoice()
+    }
+
+    /** After a photo or the timelapse is picked, applies the theme or background it was picked for. */
+    private fun applyPendingImageChoice() {
         if (pendingPhotoTheme >= 0) applyTheme(pendingPhotoTheme)
+        if (pendingBackground) setBackgroundEnabled(true)
         pendingPhotoTheme = -1
+        pendingBackground = false
+    }
+
+    private fun clearPendingImageChoice() {
+        pendingPhotoTheme = -1
+        pendingBackground = false
+    }
+
+    private fun setBackgroundEnabled(enabled: Boolean) {
+        backgroundEnabled = enabled
+        binding.achievementCard.backgroundEnabled = enabled
+        refreshImageButton()
     }
 
     private fun setPhotoUsesTimelapse(enabled: Boolean) {
@@ -410,7 +500,7 @@ class FocusAchievementDialog : DialogFragment() {
                 } ?: error("Photo could not be decoded")
                 binding.achievementCard.photo = bitmap
                 setPhotoUsesTimelapse(false)
-                if (pendingPhotoTheme >= 0) applyTheme(pendingPhotoTheme)
+                applyPendingImageChoice()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -418,6 +508,7 @@ class FocusAchievementDialog : DialogFragment() {
                 Toast.makeText(context, R.string.focus_card_photo_failed, Toast.LENGTH_SHORT).show()
             } finally {
                 pendingPhotoTheme = -1
+                pendingBackground = false
             }
         }
     }
@@ -453,79 +544,118 @@ class FocusAchievementDialog : DialogFragment() {
         }
     }
 
-    private fun share() {
-        val frames = timelapseFrames
-        val timeline = timelapseTimeline
-        if (binding.achievementCard.isAnimated && frames != null && timeline != null) {
-            shareVideo(frames, timeline)
-            return
-        }
+    /** A finished card: a video when it plays the timelapse, or an image. [preview] is a still of it. */
+    private class RenderedCard(val file: File, val isVideo: Boolean, val preview: Bitmap)
+
+    private suspend fun renderCard(): RenderedCard {
         val context = requireContext().applicationContext
         val card = binding.achievementCard
-        binding.achievementShare.isEnabled = false
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val bitmap = card.renderStory()
-                val file = withContext(Dispatchers.IO) { writeCard(context, bitmap) }
-                sendShare(context, file, "image/png")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                CrashLogger(context).logNonFatalError(e)
-                Toast.makeText(context, R.string.focus_card_share_failed, Toast.LENGTH_SHORT).show()
-            } finally {
-                _binding?.achievementShare?.isEnabled = true
-            }
+        val preview = card.renderStory()
+        val frames = timelapseFrames
+        val timeline = timelapseTimeline
+        if (!card.isAnimated || frames == null || timeline == null) {
+            val file = withContext(Dispatchers.IO) { writeCard(context, preview) }
+            return RenderedCard(file, isVideo = false, preview = preview)
         }
-    }
-
-    private fun shareVideo(frames: List<FocusTimelapse.Frame>, timeline: FocusTimelapse.Timeline) {
-        val context = requireContext().applicationContext
         // A separate card off screen, so the preview keeps playing while the video is drawn.
         val exportCard = FocusAchievementCardView(requireContext()).apply {
             bind(achievement)
-            theme = binding.achievementCard.theme
+            theme = card.theme
             photoUsesTimelapse = this@FocusAchievementDialog.photoUsesTimelapse
+            backgroundEnabled = this@FocusAchievementDialog.backgroundEnabled
+            photo = card.photo
             hasBreaks = timeline.includesBreaks
         }
-        binding.achievementShare.isEnabled = false
-        binding.achievementShare.setText(R.string.focus_card_making_video)
+        val file = withContext(Dispatchers.Default) {
+            newShareFile(context, "mp4").also { FocusTimelapseExporter.export(exportCard, frames, timeline, it) }
+        }
+        return RenderedCard(file, isVideo = true, preview = preview)
+    }
+
+    /** Renders the card, then runs [action] with it. The buttons wait while a video is made. */
+    private fun withRenderedCard(@StringRes failure: Int, action: suspend (RenderedCard) -> Unit) {
+        val context = requireContext().applicationContext
+        setBusy(true)
         viewLifecycleOwner.lifecycleScope.launch {
+            var rendered: RenderedCard? = null
             try {
-                val file = withContext(Dispatchers.Default) {
-                    newShareFile(context, "mp4").also { FocusTimelapseExporter.export(exportCard, frames, timeline, it) }
-                }
-                sendShare(context, file, "video/mp4")
+                rendered = renderCard()
+                action(rendered)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 CrashLogger(context).logNonFatalError(e)
-                Toast.makeText(context, R.string.focus_card_share_failed, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, failure, Toast.LENGTH_SHORT).show()
             } finally {
-                _binding?.achievementShare?.apply {
-                    isEnabled = true
-                    setText(R.string.focus_card_share)
-                }
+                rendered?.preview?.recycle()
+                setBusy(false)
             }
         }
     }
 
-    private fun sendShare(context: Context, file: File, mimeType: String) {
-        val uri = FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.provider", file)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = mimeType
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, getString(R.string.focus_card_share_text, durationText()))
-            clipData = ClipData.newRawUri(null, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    private var isBusy = false
+
+    private fun setBusy(busy: Boolean) {
+        isBusy = busy
+        val b = _binding ?: return
+        val makingVideo = busy && b.achievementCard.isAnimated
+        listOf(b.achievementShare, b.achievementSave, b.achievementGallery, b.achievementDone).forEach { it.isEnabled = !busy }
+        b.achievementSave.isEnabled = !busy && !savedToActivity
+        b.achievementClose.isEnabled = !busy
+        b.achievementShare.setText(if (makingVideo) R.string.focus_card_making_video else R.string.focus_card_share)
+    }
+
+    private fun share() {
+        withRenderedCard(R.string.focus_card_share_failed) { rendered ->
+            FocusCardShare.send(this, rendered.file, rendered.isVideo, achievement.focusMs)
         }
-        startActivity(Intent.createChooser(intent, getString(R.string.focus_card_share_title)))
+    }
+
+    private fun saveToActivity(then: (() -> Unit)? = null) {
+        val context = requireContext().applicationContext
+        withRenderedCard(R.string.focus_card_save_failed) { rendered ->
+            withContext(Dispatchers.IO) {
+                SavedFocusCards.save(context, achievement, rendered.file, rendered.isVideo, rendered.preview)
+            }
+            savedToActivity = true
+            isKept = true
+            Toast.makeText(context, R.string.focus_card_saved, Toast.LENGTH_SHORT).show()
+            then?.invoke()
+        }
+    }
+
+    private fun saveToGallery() {
+        if (FocusCardGallery.needsPermission(requireContext())) {
+            storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            return
+        }
+        val context = requireContext().applicationContext
+        withRenderedCard(R.string.focus_card_save_failed) { rendered ->
+            withContext(Dispatchers.IO) { FocusCardGallery.save(context, rendered.file, rendered.isVideo) }
+            isKept = true
+            Toast.makeText(context, R.string.focus_card_saved_gallery, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** A timelapse is deleted when the card closes, so leaving without saving it asks first. */
+    private fun close() {
+        // Closing now would cancel the video being made.
+        if (isBusy) return
+        if (timelapseFrames == null || isKept) {
+            dismiss()
+            return
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.focus_card_leave_title)
+            .setMessage(R.string.focus_card_leave_message)
+            .setPositiveButton(R.string.focus_card_leave_save) { _, _ -> saveToActivity { dismiss() } }
+            .setNegativeButton(R.string.focus_card_leave_discard) { _, _ -> dismiss() }
+            .show()
     }
 
     private fun writeCard(context: Context, bitmap: Bitmap): File {
         val file = newShareFile(context, "png")
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        bitmap.recycle()
         return file
     }
 
@@ -537,17 +667,6 @@ class FocusAchievementDialog : DialogFragment() {
         return File(dir, "curbox_focus_${System.currentTimeMillis()}.$extension")
     }
 
-    private fun durationText(): String {
-        val totalMinutes = (achievement.focusMs / 60_000L).toInt()
-        val hours = totalMinutes / 60
-        val minutes = totalMinutes % 60
-        return when {
-            hours == 0 -> getString(R.string.focus_duration_minutes_short, minutes)
-            minutes == 0 -> getString(R.string.focus_duration_hours_short, hours)
-            else -> getString(R.string.focus_duration_hours_minutes_short, hours, minutes)
-        }
-    }
-
     private fun prefs() = requireContext().getSharedPreferences("AppPreferences", Context.MODE_PRIVATE)
 
     companion object {
@@ -555,10 +674,15 @@ class FocusAchievementDialog : DialogFragment() {
         private const val STATE_THEME = "theme"
         private const val STATE_PENDING_PHOTO = "pending_photo"
         private const val STATE_PHOTO_TIMELAPSE = "photo_timelapse"
+        private const val STATE_SAVED = "saved"
+        private const val STATE_KEPT = "kept"
+        private const val STATE_BACKGROUND = "background"
+        private const val STATE_EDITING = "editing"
         private const val PREF_THEME = "focusCardThemeName"
         private const val PHOTO_FILE = "focus_card_photo.jpg"
         private const val MAX_PHOTO_SIDE = 2000
         private const val IDLE_CHECK_MS = 250L
+        private const val EDIT_TRANSITION_MS = 220L
 
         /** Decodes a photo small enough to draw quickly, turned upright using its camera tag. */
         private fun decodePhoto(file: File): Bitmap? {

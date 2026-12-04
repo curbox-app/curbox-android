@@ -34,15 +34,34 @@
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusAchievementCardView
-                android:id="@+id/achievement_card"
+            <FrameLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center" />
+                android:layout_gravity="center">
+
+                <neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusAchievementCardView
+                    android:id="@+id/achievement_card"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+
+                <ImageButton
+                    android:id="@+id/achievement_edit"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="bottom|end"
+                    android:layout_margin="12dp"
+                    android:background="@drawable/bg_dark_circle"
+                    android:contentDescription="@string/focus_card_edit"
+                    android:padding="10dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_edit_24"
+                    app:tint="#B3FFFFFF" />
+            </FrameLayout>
         </FrameLayout>
 
         <HorizontalScrollView
             android:id="@+id/achievement_swatch_scroller"
+            android:visibility="gone"
             android:layout_width="wrap_content"
             android:layout_height="44dp"
             android:layout_marginTop="20dp"
@@ -61,6 +80,7 @@
 
         <LinearLayout
             android:id="@+id/achievement_theme_row"
+            android:visibility="gone"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
             android:layout_marginTop="4dp"
@@ -108,6 +128,26 @@
                 android:text="@string/focus_card_done"
                 android:textColor="#CCFFFFFF"
                 android:textSize="16sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/achievement_gallery"
+                style="@style/Widget.Material3.Button.IconButton"
+                android:layout_width="52dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="4dp"
+                android:contentDescription="@string/focus_card_save_gallery"
+                app:icon="@drawable/baseline_file_download_24"
+                app:iconTint="#CCFFFFFF" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/achievement_save"
+                style="@style/Widget.Material3.Button.IconButton"
+                android:layout_width="52dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="12dp"
+                android:contentDescription="@string/focus_card_save"
+                app:icon="@drawable/ic_bookmark_24"
+                app:iconTint="#CCFFFFFF" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/achievement_share"

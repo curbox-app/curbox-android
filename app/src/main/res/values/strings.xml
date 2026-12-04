@@ -76,8 +76,22 @@
     </plurals>
     <string name="focus_card_brand" translatable="false">curbox.app</string>
     <string name="focus_card_theme_mono">Mono</string>
-    <string name="focus_card_theme_timelapse">Timelapse</string>
+    <string name="focus_card_edit">Edit card</string>
     <string name="focus_card_making_video">Making video</string>
+    <string name="focus_card_save">Save card</string>
+    <string name="focus_card_saved">Saved. Find it in Focus stats under Saved cards.</string>
+    <string name="focus_card_save_gallery">Save to gallery</string>
+    <string name="focus_card_saved_gallery">Saved to your gallery.</string>
+    <string name="focus_card_save_failed">Could not save the card. Please try again.</string>
+    <string name="focus_card_storage_denied">Curbox needs storage access to save to your gallery.</string>
+    <string name="focus_card_leave_title">Keep this timelapse?</string>
+    <string name="focus_card_leave_message">If you leave now, this timelapse is deleted. Save it to watch or share it later.</string>
+    <string name="focus_card_leave_save">Save</string>
+    <string name="focus_card_leave_discard">Leave</string>
+    <string name="focus_saved_cards">Saved cards</string>
+    <string name="focus_saved_cards_empty">Cards you save show up here. Tap Save on a focus card to keep it.</string>
+    <string name="focus_saved_card_delete_title">Delete this card?</string>
+    <string name="focus_saved_card_delete_message">It will be removed from Curbox. Copies in your gallery stay.</string>
     <string name="focus_card_phase_focus">focusing…</string>
     <string name="focus_card_phase_break">on a break</string>
     <string name="focus_timelapse_breaks">Record breaks too</string>
@@ -94,14 +108,16 @@
     <string name="focus_timelapse_shortcut">Timelapse camera</string>
     <string name="focus_timelapse_off">Off</string>
     <string name="focus_card_theme_ink">Ink</string>
-    <string name="focus_card_theme_gingham">Picnic</string>
     <string name="focus_card_theme_photo">Photo</string>
     <string name="focus_card_theme_polaroid">Polaroid</string>
-    <string name="focus_card_theme_stamp">Stamp</string>
     <string name="focus_card_caption">%1$s focused</string>
     <string name="focus_card_photo_take">Take a photo</string>
     <string name="focus_card_photo_pick">Choose from gallery</string>
     <string name="focus_card_photo_timelapse">Use your timelapse</string>
+    <string name="focus_card_background_add">Add background</string>
+    <string name="focus_card_background_change">Change background</string>
+    <string name="focus_card_background_none">No background</string>
+    <string name="focus_card_background_title">Pick a background</string>
     <string name="focus_card_photo_title">Add a photo of your desk</string>
     <string name="focus_card_photo_change">Change photo</string>
     <string name="focus_card_photo_failed">Could not load that photo.</string>
@@ -110,7 +126,6 @@
     <string name="focus_card_hours">%1$dh</string>
     <string name="focus_card_hours_minutes">%1$dh %2$dm</string>
     <string name="focus_card_unit_focused">focused</string>
-    <string name="focus_card_pair">%1$s  •  %2$s</string>
     <string name="focus_card_share">Share</string>
     <string name="focus_card_done">Done</string>
     <string name="focus_card_share_title">Share your focus card</string>
