@@ -28,6 +28,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
+import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.FocusBlockMode
 import neth.iecal.curbox.data.models.ManualFocusGroup
@@ -156,6 +157,20 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             showAddWebsitesDialog()
         }
 
+        binding.advancedHeader.setOnClickListener {
+            val expand = binding.advancedContent.visibility != View.VISIBLE
+            animateSheetHeight { setAdvancedExpanded(expand) }
+        }
+
+        binding.btnPickGrayscale.setOnClickListener {
+            showPickGrayscaleDialog()
+        }
+
+        binding.btnPickUiHider.visibility = if (BuildConfig.SUPPORTS_UI_HIDER) View.VISIBLE else View.GONE
+        binding.btnPickUiHider.setOnClickListener {
+            showPickUiHiderDialog()
+        }
+
         binding.exitableRow.setOnClickListener {
             binding.exitable.toggle()
         }
@@ -251,6 +266,8 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
         binding.groupNameLayout.error = null
         viewModel.newGroupSelectedApps = HashSet(group?.packages.orEmpty())
         viewModel.newGroupSelectedKeywords = HashSet(group?.keywords.orEmpty())
+        viewModel.newGroupGrayscaleIds = HashSet(group?.grayscaleGroupIds.orEmpty())
+        viewModel.newGroupUiHiderIds = HashSet(group?.uiHiderScriptIds.orEmpty())
         binding.selectedBlockAction.check(
             if (group?.blockMode == FocusBlockMode.BLOCK_ALL_EXCEPT_SELECTED) {
                 R.id.btn_block_all_excpt_selected
@@ -260,6 +277,10 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
         )
         binding.exitable.isChecked = group?.exitable ?: true
         binding.autoTurnOnDnd.isChecked = group?.autoTurnOnDnd ?: false
+        // Keep advanced picks in view when the group already uses them.
+        setAdvancedExpanded(
+            viewModel.newGroupGrayscaleIds.isNotEmpty() || viewModel.newGroupUiHiderIds.isNotEmpty()
+        )
         updatePickCounts()
         updateBlockModeHint()
         swapSections(showForm = true)
@@ -338,6 +359,11 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
+    private fun setAdvancedExpanded(expanded: Boolean) {
+        binding.advancedContent.visibility = if (expanded) View.VISIBLE else View.GONE
+        binding.advancedArrow.animate().rotation(if (expanded) 180f else 0f).start()
+    }
+
     private fun selectedBlockMode(): FocusBlockMode {
         return if (binding.selectedBlockAction.checkedButtonId == R.id.btn_selected) {
             FocusBlockMode.BLOCK_SELECTED
@@ -371,6 +397,79 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             resources.getQuantityString(R.plurals.focus_group_websites, websites, websites)
         }
         if (apps + websites > 0) binding.pickError.visibility = View.GONE
+
+        val grayscaleGroups = countExisting(
+            viewModel.newGroupGrayscaleIds, viewModel.grayscaleGroups.value.map { it.groupId }
+        )
+        binding.selectedGrayscaleCount.text = if (grayscaleGroups == 0) {
+            getString(R.string.focus_nothing_picked)
+        } else {
+            resources.getQuantityString(R.plurals.focus_group_grayscale_groups, grayscaleGroups, grayscaleGroups)
+        }
+        val uiHiderScripts = countExisting(
+            viewModel.newGroupUiHiderIds, viewModel.uiHiderScripts.value.map { it.id }
+        )
+        binding.selectedUiHiderCount.text = if (uiHiderScripts == 0) {
+            getString(R.string.focus_nothing_picked)
+        } else {
+            resources.getQuantityString(R.plurals.focus_group_ui_hider_scripts, uiHiderScripts, uiHiderScripts)
+        }
+    }
+
+    /** Counts only picks that still exist, since a grayscale group or script may have been deleted. */
+    private fun countExisting(picked: Set<String>, existingIds: List<String>): Int =
+        existingIds.count { it in picked }
+
+    private fun showPickGrayscaleDialog() {
+        val groups = viewModel.grayscaleGroups.value
+        showMultiPickDialog(
+            title = R.string.focus_grayscale_pick_title,
+            emptyMessage = R.string.focus_grayscale_none,
+            ids = groups.map { it.groupId },
+            labels = groups.map { it.groupName.ifBlank { getString(R.string.focus_group_untitled) } },
+            picked = viewModel.newGroupGrayscaleIds
+        ) { viewModel.newGroupGrayscaleIds = it }
+    }
+
+    private fun showPickUiHiderDialog() {
+        val scripts = viewModel.uiHiderScripts.value
+        showMultiPickDialog(
+            title = R.string.focus_ui_hider_pick_title,
+            emptyMessage = R.string.focus_ui_hider_none,
+            ids = scripts.map { it.id },
+            labels = scripts.map { it.label.ifBlank { it.packageName } },
+            picked = viewModel.newGroupUiHiderIds
+        ) { viewModel.newGroupUiHiderIds = it }
+    }
+
+    private fun showMultiPickDialog(
+        title: Int,
+        emptyMessage: Int,
+        ids: List<String>,
+        labels: List<String>,
+        picked: Set<String>,
+        onSave: (HashSet<String>) -> Unit
+    ) {
+        if (ids.isEmpty()) {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(title)
+                .setMessage(emptyMessage)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
+        }
+        val checked = BooleanArray(ids.size) { ids[it] in picked }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(title)
+            .setMultiChoiceItems(labels.toTypedArray(), checked) { _, which, isChecked ->
+                checked[which] = isChecked
+            }
+            .setPositiveButton(R.string.save) { _, _ ->
+                onSave(ids.filterIndexedTo(HashSet()) { index, _ -> checked[index] })
+                if (_binding != null) updatePickCounts()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun rebuildGroupChips() {
@@ -409,6 +508,12 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             getString(if (group.exitable) R.string.focus_group_can_quit else R.string.focus_group_locked)
         )
         if (group.autoTurnOnDnd) details.add(getString(R.string.focus_group_dnd_on))
+        if (viewModel.grayscaleGroups.value.any { it.groupId in group.grayscaleGroupIds }) {
+            details.add(getString(R.string.focus_group_grayscale_on))
+        }
+        if (BuildConfig.SUPPORTS_UI_HIDER && viewModel.uiHiderScripts.value.any { it.id in group.uiHiderScriptIds }) {
+            details.add(getString(R.string.focus_group_ui_hider_on))
+        }
         binding.groupSummaryDetail.text = details.joinToString(" • ")
         binding.groupSummaryCard.visibility = View.VISIBLE
     }
@@ -469,7 +574,9 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             keywords = viewModel.newGroupSelectedKeywords,
             blockMode = blockMode,
             exitable = binding.exitable.isChecked,
-            autoTurnOnDnd = binding.autoTurnOnDnd.isChecked
+            autoTurnOnDnd = binding.autoTurnOnDnd.isChecked,
+            grayscaleGroupIds = viewModel.newGroupGrayscaleIds,
+            uiHiderScriptIds = viewModel.newGroupUiHiderIds
         )
 
         if (isEditing) {

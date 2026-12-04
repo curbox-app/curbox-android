@@ -20,6 +20,7 @@ import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.blockers.BaseBlocker
 import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.data.models.TimeInterval
+import neth.iecal.curbox.data.models.runningFocusGroup
 import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.trackers.GhostAppDetector
 import neth.iecal.curbox.ui.overlay.GrayscaleOverlayManager
@@ -55,6 +56,9 @@ class GrayScaleFilter : BaseBlocker() {
 
     @Volatile
     private var grayscaleGroups: List<GrayscaleGroup> = emptyList()
+    // Groups the running focus session turns on, even when paused or outside their schedule.
+    @Volatile
+    private var focusGroupIds: Set<String> = emptySet()
     @Volatile
     private var ghostApps: Set<String> = emptySet()
 
@@ -72,7 +76,7 @@ class GrayScaleFilter : BaseBlocker() {
     private fun applyForPackage(currentPackageName: String, force: Boolean = false) {
         if (destroyed) return
         // Without an active group grayscale is the user's own setting, so leave it alone.
-        if (grayscaleGroups.none { it.isActive }) return
+        if (!hasActiveGroup()) return
         
         // Skip check if it's the same package or system UI or keyboard
         // We don't skip Curbox here because we want to disable grayscale when user is in the app
@@ -96,9 +100,9 @@ class GrayScaleFilter : BaseBlocker() {
         // An exception in an "everywhere except" group only stops that group, so an app another
         // group lists by name, or that another "everywhere except" group does not except, stays gray.
         val shouldGrayscale = grayscaleGroups.any { group ->
-            group.isActive &&
-                group.packages.contains(currentPackageName) != group.excludeSelectedApps &&
-                isScheduledNow(group, currentDay, currentMinutes)
+            val isOn = (group.isActive && isScheduledNow(group, currentDay, currentMinutes)) ||
+                group.groupId in focusGroupIds
+            isOn && group.packages.contains(currentPackageName) != group.excludeSelectedApps
         }
 
         // A ghost app's blip may turn the screen gray but never back to color.
@@ -107,6 +111,9 @@ class GrayScaleFilter : BaseBlocker() {
         lastPackageName = currentPackageName
         setGrayscale(shouldGrayscale)
     }
+
+    private fun hasActiveGroup(): Boolean =
+        grayscaleGroups.any { it.isActive || it.groupId in focusGroupIds }
 
     private fun isScheduledNow(group: GrayscaleGroup, currentDay: Int, currentMinutes: Int): Boolean {
         val config = group.timeConfig
@@ -195,12 +202,14 @@ class GrayScaleFilter : BaseBlocker() {
         settingsJob?.cancel()
         settingsJob = CoroutineScope(Dispatchers.IO).launch {
             service.dataStoreManager.settings.collectLatest { settings ->
-                val hadActiveGroup = grayscaleGroups.any { it.isActive }
+                val hadActiveGroup = hasActiveGroup()
                 grayscaleGroups = settings.grayscaleGroups
+                focusGroupIds = settings.runningFocusGroup()?.grayscaleGroupIds.orEmpty()
+                Log.w("FocusTest", "grayscale phase=${settings.activePomodoroState.phase} pomodoro=${settings.activePomodoroState.isActive} focusIds=$focusGroupIds hasActive=${hasActiveGroup()}")
                 ghostApps = GhostAppDetector.ignorableGhostApps(service, settings.ghostAppsConfig)
                 Log.d("GrayScaleFilter", "Grayscale Groups loaded: $grayscaleGroups")
 
-                if (hadActiveGroup && grayscaleGroups.none { it.isActive }) {
+                if (hadActiveGroup && !hasActiveGroup()) {
                     // The last active group was removed or paused: undo the grayscale it applied.
                     handler.post { if (!destroyed) clearGrayscale() }
                 } else {

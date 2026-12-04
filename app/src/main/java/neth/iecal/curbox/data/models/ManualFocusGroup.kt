@@ -9,7 +9,10 @@ data class ManualFocusGroup(
     val keywords: HashSet<String> = hashSetOf(),
     val blockMode: FocusBlockMode = FocusBlockMode.BLOCK_SELECTED,
     val exitable: Boolean = true,
-    val autoTurnOnDnd: Boolean = false
+    val autoTurnOnDnd: Boolean = false,
+    // Grayscale groups and UI hider rules that are turned on while this group's session runs.
+    val grayscaleGroupIds: HashSet<String> = hashSetOf(),
+    val uiHiderScriptIds: HashSet<String> = hashSetOf()
 ){
     override fun toString(): String {
         val mode = if(blockMode == FocusBlockMode.BLOCK_SELECTED) "included" else "excluded"
@@ -20,4 +23,12 @@ data class ManualFocusGroup(
         }
     }
 
+}
+
+/** The focus group whose session is running now, or null when none runs or a Pomodoro break is on. */
+fun Settings.runningFocusGroup(): ManualFocusGroup? {
+    val (groupId, endTimeInMillis) = activeManualFocusGroupId
+    if (groupId == null || endTimeInMillis <= System.currentTimeMillis()) return null
+    if (activePomodoroState.isActive && activePomodoroState.phase == PomodoroPhase.BREAK) return null
+    return manualFocusGroups.find { it.groupId == groupId }
 }

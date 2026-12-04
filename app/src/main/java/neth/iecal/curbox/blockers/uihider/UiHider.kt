@@ -26,6 +26,7 @@ import neth.iecal.curbox.blockers.uihider.script.Parser
 import neth.iecal.curbox.blockers.uihider.script.ScriptError
 import neth.iecal.curbox.blockers.uihider.script.Stmt
 import neth.iecal.curbox.data.models.UiHiderConfig
+import neth.iecal.curbox.data.models.runningFocusGroup
 import neth.iecal.curbox.hardcoded.allScripts
 import neth.iecal.curbox.services.BaseBlockingService
 
@@ -88,10 +89,28 @@ class UiHider : BaseBlocker() {
         blockerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         settingsJob = blockerScope?.launch(Dispatchers.IO) {
             service.dataStoreManager.settings.collectLatest { settings ->
-                config = settings.uiHiderConfig
+                val focusScriptIds = settings.runningFocusGroup()?.uiHiderScriptIds.orEmpty()
+                config = withFocusScripts(settings.uiHiderConfig, focusScriptIds)
                 recompile()
+                Log.w("FocusTest", "uihider phase=${settings.activePomodoroState.phase} active=${config.isActive} scripts=${scriptsByPackage.mapValues { it.value.map { s -> s.id } }}")
             }
         }
+    }
+
+    /**
+     * Turns on the rules a running focus session asks for. When the UI hider itself is off,
+     * only those rules run, so the user's other rules stay off.
+     */
+    private fun withFocusScripts(config: UiHiderConfig, focusScriptIds: Set<String>): UiHiderConfig {
+        if (focusScriptIds.isEmpty()) return config
+        val keepOwnRules = config.isActive
+        return config.copy(
+            isActive = true,
+            scripts = config.scripts.map {
+                it.copy(isEnabled = it.id in focusScriptIds || (keepOwnRules && it.isEnabled))
+            },
+            enabledPresetIds = focusScriptIds.toList() + if (keepOwnRules) config.enabledPresetIds else emptyList()
+        )
     }
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")

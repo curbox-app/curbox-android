@@ -12,14 +12,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.blockers.FocusModeBlocker
+import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.data.models.ManualFocusGroup
 import neth.iecal.curbox.data.models.PomodoroPhase
 import neth.iecal.curbox.data.models.PomodoroState
+import neth.iecal.curbox.data.models.UiHiderScript
+import neth.iecal.curbox.hardcoded.allScripts
 import neth.iecal.curbox.utils.DataStoreManager
 
 class FocusViewModel(application: Application) : AndroidViewModel(application) {
     var newGroupSelectedApps = hashSetOf<String>()
     var newGroupSelectedKeywords = hashSetOf<String>()
+    var newGroupGrayscaleIds = hashSetOf<String>()
+    var newGroupUiHiderIds = hashSetOf<String>()
 
     private val dataStoreManager = DataStoreManager(application)
     private val db = neth.iecal.curbox.data.db.AppDatabase.getInstance(application)
@@ -32,6 +37,12 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _autoDndGroups = MutableStateFlow<List<neth.iecal.curbox.data.models.AutoDndGroup>>(emptyList())
     val autoDndGroups: StateFlow<List<neth.iecal.curbox.data.models.AutoDndGroup>> = _autoDndGroups
+
+    private val _grayscaleGroups = MutableStateFlow<List<GrayscaleGroup>>(emptyList())
+    val grayscaleGroups: StateFlow<List<GrayscaleGroup>> = _grayscaleGroups
+
+    private val _uiHiderScripts = MutableStateFlow<List<UiHiderScript>>(emptyList())
+    val uiHiderScripts: StateFlow<List<UiHiderScript>> = _uiHiderScripts
     
     private val prefs = application.getSharedPreferences("AppPreferences", android.content.Context.MODE_PRIVATE)
     var selectedMins = prefs.getInt("lastFocusDuration", 25)
@@ -62,6 +73,9 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch {
             dataStoreManager.settings.collectLatest { settings ->
+                // Set before the groups, which the setup sheet reads them for.
+                _grayscaleGroups.value = settings.grayscaleGroups
+                _uiHiderScripts.value = settings.uiHiderConfig.allScripts()
                 _groups.value = settings.manualFocusGroups
                 _autoDndGroups.value = settings.autoDndGroups
                 _currentPomodoroState.value = settings.activePomodoroState

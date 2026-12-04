@@ -816,6 +816,22 @@
         <item quantity="one">%d website</item>
         <item quantity="other">%d websites</item>
     </plurals>
+    <string name="focus_grayscale_row">Gray screen</string>
+    <string name="focus_ui_hider_row">Hide parts of apps</string>
+    <string name="focus_grayscale_pick_title">Turn gray while you focus</string>
+    <string name="focus_ui_hider_pick_title">Hide while you focus</string>
+    <string name="focus_grayscale_none">You have no grayscale groups yet. Make one in Grayscale Filter first.</string>
+    <string name="focus_ui_hider_none">You have no UI hider scripts yet. Add one in UI Hider first.</string>
+    <string name="focus_group_grayscale_on">Gray screen turns on</string>
+    <string name="focus_group_ui_hider_on">Hides parts of apps</string>
+    <plurals name="focus_group_grayscale_groups">
+        <item quantity="one">%d grayscale group</item>
+        <item quantity="other">%d grayscale groups</item>
+    </plurals>
+    <plurals name="focus_group_ui_hider_scripts">
+        <item quantity="one">%d script</item>
+        <item quantity="other">%d scripts</item>
+    </plurals>
     <string name="focus_delete_group_title">Delete Focus Group</string>
     <string name="focus_delete_group_message">Are you sure you want to delete this group? All associated focus statistics will also be deleted.</string>
     <string name="focus_no_browser_title">No Browser Selected</string>
