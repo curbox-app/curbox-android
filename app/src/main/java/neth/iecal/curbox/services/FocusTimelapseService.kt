@@ -1,6 +1,7 @@
 package neth.iecal.curbox.services
 
 import android.Manifest
+import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -9,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -16,9 +18,9 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.graphics.SurfaceTexture
-import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +32,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -46,9 +50,10 @@ import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusTimelapse
 import neth.iecal.curbox.utils.DataStoreManager
 
 /**
- * Runs the timelapse camera. Before focus starts it only shows the camera on the focus screen, so the
- * user can aim the phone, and it turns itself off soon after nothing shows it.
- * Once focus starts it records the desk timelapse until the session ends. Photos are spaced so the planned session
+ * Runs the timelapse camera or screen recording. Before focus starts the camera only shows on the focus screen,
+ * so the user can aim the phone, and it turns itself off soon after nothing shows it.
+ * The screen is only recorded once focus runs, because Android asks the user for each recording.
+ * Once focus starts it records the timelapse until the session ends. Photos are spaced so the planned session
  * fills [FocusTimelapse.MAX_FRAMES]. If the session runs longer, every second photo is dropped and the
  * gap doubles, so storage stays capped however long the user focuses. Pomodoro breaks are skipped.
  */
@@ -60,6 +65,7 @@ class FocusTimelapseService : Service() {
         private const val ACTION_STOP = "neth.iecal.curbox.timelapse.STOP"
         private const val EXTRA_FRONT_CAMERA = "front_camera"
         private const val EXTRA_RECORD_BREAKS = "record_breaks"
+        private const val EXTRA_SCREEN_CONSENT = "screen_consent"
 
         // How long the camera waits unseen for focus to start before it turns off.
         // Also covers focus mode being saved a moment after this service starts.
@@ -92,6 +98,25 @@ class FocusTimelapseService : Service() {
             }
         }
 
+        /** Android's prompt asking the user to let Curbox record the screen. Its answer goes to [startScreen]. */
+        fun screenConsentIntent(context: Context): Intent =
+            context.getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent()
+
+        /**
+         * Records the screen, using [consent], the data the screen recording prompt returned. It can only be used once.
+         * Switches over from the camera when that is already recording.
+         */
+        fun startScreen(context: Context, consent: Intent, recordBreaks: Boolean) {
+            try {
+                val intent = Intent(context, FocusTimelapseService::class.java)
+                    .putExtra(EXTRA_SCREEN_CONSENT, consent)
+                    .putExtra(EXTRA_RECORD_BREAKS, recordBreaks)
+                ContextCompat.startForegroundService(context, intent)
+            } catch (e: Exception) {
+                CrashLogger(context).logNonFatalError(e)
+            }
+        }
+
         /** Keeps the photos taken so far. The card still shows them when the session ends. */
         fun stop(context: Context) {
             context.stopService(Intent(context, FocusTimelapseService::class.java))
@@ -100,8 +125,11 @@ class FocusTimelapseService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var running: Job? = null
-    private var camera: TimelapseCamera? = null
+    private val source = MutableStateFlow<TimelapseSource?>(null)
     private var latestStartId = 0
+
+    @Volatile
+    private var recording = false
 
     // Can change while recording, from the setup sheet.
     @Volatile
@@ -113,19 +141,33 @@ class FocusTimelapseService : Service() {
             if (running?.isActive == true) running?.cancel() else stopSelf()
             return START_NOT_STICKY
         }
-        if (!startForegroundNotification(R.string.focus_timelapse_notif_ready)) {
-            stopSelf()
+        val consent = intent?.let { IntentCompat.getParcelableExtra(it, EXTRA_SCREEN_CONSENT, Intent::class.java) }
+        val isRunning = running?.isActive == true
+        // Android only hands over the screen once the service runs as a screen recorder.
+        if (!startForegroundNotification(screen = consent != null, recording = consent != null || recording)) {
+            if (!isRunning) stopSelf()
             return START_NOT_STICKY
         }
         latestStartId = startId
         recordBreaks = intent?.getBooleanExtra(EXTRA_RECORD_BREAKS, false) ?: false
         val useFront = intent?.getBooleanExtra(EXTRA_FRONT_CAMERA, false) ?: false
-        if (running?.isActive == true) {
-            camera?.let { scope.launch { runCatching { it.setFacing(useFront) } } }
+        val current = source.value
+        if (isRunning && consent == null && current is TimelapseCamera) {
+            scope.launch { runCatching { current.setFacing(useFront) } }
+            return START_NOT_STICKY
+        }
+        val next = if (consent != null) openScreen(consent) else TimelapseCamera(applicationContext, useFront)
+        if (next == null) {
+            if (!isRunning) stopSelf()
+            return START_NOT_STICKY
+        }
+        source.value = next
+        if (isRunning) {
+            // Switching mid session keeps the pictures taken so far.
+            current?.let { scope.launch { runCatching { it.release() } } }
+            if (recording) updateWakeLock(next)
         } else {
-            val newCamera = TimelapseCamera(applicationContext, useFront)
-            camera = newCamera
-            running = scope.launch { run(newCamera) }.also { job ->
+            running = scope.launch { run() }.also { job ->
                 // A start that arrived while this run was ending keeps the service alive.
                 job.invokeOnCompletion { Handler(Looper.getMainLooper()).post { stopSelf(latestStartId) } }
             }
@@ -133,20 +175,29 @@ class FocusTimelapseService : Service() {
         return START_NOT_STICKY
     }
 
-    private suspend fun run(camera: TimelapseCamera) {
+    private fun openScreen(consent: Intent): TimelapseScreen? = try {
+        val manager = getSystemService(MediaProjectionManager::class.java)
+        manager.getMediaProjection(Activity.RESULT_OK, consent)?.let { TimelapseScreen(applicationContext, it) }
+    } catch (e: Exception) {
+        CrashLogger(this).logNonFatalError(e)
+        null
+    }
+
+    private suspend fun run() {
         val context = applicationContext
         val settings = DataStoreManager(context).settings
         var began = false
         try {
             coroutineScope {
-                val preview = launch { showPreviewWhileAsked(camera) }
+                val preview = launch { showPreviewWhileAsked() }
                 val first = waitForFocus(settings)
                 if (first != null) {
                     FocusTimelapse.begin(context, System.currentTimeMillis())
                     began = true
-                    acquireWakeLock()
-                    startForegroundNotification(R.string.focus_timelapse_notif_title)
-                    takePhotos(camera, settings, firstInterval(first))
+                    recording = true
+                    updateWakeLock(source.value)
+                    startForegroundNotification(screen = source.value is TimelapseScreen, recording = true)
+                    takePhotos(settings, firstInterval(first))
                 }
                 preview.cancel()
             }
@@ -156,7 +207,9 @@ class FocusTimelapseService : Service() {
             CrashLogger(context).logNonFatalError(e)
         } finally {
             withContext(NonCancellable) {
-                camera.release()
+                recording = false
+                source.value?.let { runCatching { it.release() } }
+                source.value = null
                 if (began) runCatching { FocusTimelapse.finish(context, System.currentTimeMillis()) }
                 releaseWakeLock()
             }
@@ -176,7 +229,7 @@ class FocusTimelapseService : Service() {
         return merge(focusStarted, leftUnseen).first()
     }
 
-    private suspend fun takePhotos(camera: TimelapseCamera, settings: Flow<Settings>, firstInterval: Long) {
+    private suspend fun takePhotos(settings: Flow<Settings>, firstInterval: Long) {
         val context = applicationContext
         var interval = firstInterval
         var nextIndex = 0
@@ -193,13 +246,16 @@ class FocusTimelapseService : Service() {
             }
             if (ended) return
             nextShotAt = maxOf(nextShotAt + interval, SystemClock.elapsedRealtime())
+            // Read each time, as the user can switch between the camera and the screen mid session.
+            val current = source.value ?: return
+            if (current.hasEnded) return
             val onBreak = settings.first().isOnBreak()
-            if (onBreak && !recordBreaks) {
-                camera.closeIfIdle()
+            if ((onBreak && !recordBreaks) || !current.canCaptureNow()) {
+                current.closeIfIdle()
                 continue
             }
             try {
-                camera.capture { rotation -> FocusTimelapse.frameFile(context, nextIndex++, rotation, onBreak, System.currentTimeMillis()) }
+                current.capture { rotation -> FocusTimelapse.frameFile(context, nextIndex++, rotation, onBreak, System.currentTimeMillis()) }
                 stored++
                 failures = 0
             } catch (e: CancellationException) {
@@ -213,16 +269,16 @@ class FocusTimelapseService : Service() {
                 stored = FocusTimelapse.thin(context)
                 interval *= 2
             }
-            if (interval >= KEEP_OPEN_BELOW_MS) camera.closeIfIdle()
+            if (interval >= KEEP_OPEN_BELOW_MS) current.closeIfIdle()
         }
     }
 
     // The focus screen hands over its surface while visible, so the user can see what is being recorded.
-    private suspend fun showPreviewWhileAsked(camera: TimelapseCamera) {
+    private suspend fun showPreviewWhileAsked() {
         var loggedFailure = false
-        TimelapsePreview.texture.collect { texture ->
+        combine(TimelapsePreview.texture, source) { texture, current -> texture to current }.collect { (texture, current) ->
             try {
-                camera.setPreview(texture)
+                (current as? TimelapseCamera)?.setPreview(texture)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -248,7 +304,13 @@ class FocusTimelapseService : Service() {
     private fun Settings.isOnBreak() = activePomodoroState.isActive && activePomodoroState.phase == PomodoroPhase.BREAK
 
     // Without it the phone sleeps with the screen off and the photos stop until it wakes.
-    private fun acquireWakeLock() {
+    // The screen has nothing to record while it is off, so it does not need one.
+    private fun updateWakeLock(current: TimelapseSource?) {
+        if (current !is TimelapseCamera) {
+            releaseWakeLock()
+            return
+        }
+        if (wakeLock?.isHeld == true) return
         val power = getSystemService(Context.POWER_SERVICE) as PowerManager
         wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "curbox:focus_timelapse").apply {
             setReferenceCounted(false)
@@ -261,7 +323,7 @@ class FocusTimelapseService : Service() {
         wakeLock = null
     }
 
-    private fun startForegroundNotification(@StringRes title: Int): Boolean {
+    private fun startForegroundNotification(screen: Boolean, recording: Boolean): Boolean {
         val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, getString(R.string.focus_timelapse_channel), NotificationManager.IMPORTANCE_LOW)
@@ -273,17 +335,22 @@ class FocusTimelapseService : Service() {
         val openIntent = packageManager.getLaunchIntentForPackage(packageName)?.let {
             PendingIntent.getActivity(this, 0, it, flags)
         }
+        val title = if (recording) R.string.focus_timelapse_notif_title else R.string.focus_timelapse_notif_ready
+        val text = if (screen) R.string.focus_timelapse_notif_screen_text else R.string.focus_timelapse_notif_text
+        val stop = if (screen) R.string.focus_timelapse_stop_screen else R.string.focus_timelapse_stop
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(title))
-            .setContentText(getString(R.string.focus_timelapse_notif_text))
+            .setContentText(getString(text))
             .setSmallIcon(R.drawable.icon)
             .setContentIntent(openIntent)
-            .addAction(0, getString(R.string.focus_timelapse_stop), stopIntent)
+            .addAction(0, getString(stop), stopIntent)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .build()
         return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (screen && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
             } else {
                 startForeground(NOTIFICATION_ID, notification)

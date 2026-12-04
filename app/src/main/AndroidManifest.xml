@@ -22,9 +22,10 @@
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <!-- Focus timelapse: takes desk photos while a focus session runs. -->
+    <!-- Focus timelapse: takes desk photos or screen pictures while a focus session runs. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Saving a focus card to the gallery on Android 9 and older. -->
     <uses-permission
@@ -159,7 +160,7 @@
         <service
             android:name=".services.FocusTimelapseService"
             android:exported="false"
-            android:foregroundServiceType="camera" />
+            android:foregroundServiceType="camera|mediaProjection" />
 
         <service
             android:name=".services.ServiceWatchdogJob"

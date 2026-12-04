@@ -38,7 +38,7 @@ import kotlin.math.abs
  * Callers close the camera between photos when they are far apart, so it is off most of the time,
  * unless the focus screen is showing the camera through [setPreview].
  */
-class TimelapseCamera(context: Context, private var useFront: Boolean) {
+class TimelapseCamera(context: Context, private var useFront: Boolean) : TimelapseSource {
 
     private val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
     private val thread = HandlerThread("TimelapseCamera").apply { start() }
@@ -64,8 +64,7 @@ class TimelapseCamera(context: Context, private var useFront: Boolean) {
         }
     }
 
-    /** Takes one photo and writes it to the file [target] names for its upright rotation. */
-    suspend fun capture(target: (rotation: Int) -> File) = lock.withLock {
+    override suspend fun capture(target: (rotation: Int) -> File): Unit = lock.withLock {
         try {
             if (device == null) open()
             // A freshly opened camera needs a few frames to set its exposure, or the photo comes out dark.
@@ -111,11 +110,11 @@ class TimelapseCamera(context: Context, private var useFront: Boolean) {
     }
 
     /** Turns the camera off between photos, unless the focus screen is showing it. */
-    suspend fun closeIfIdle() = lock.withLock {
+    override suspend fun closeIfIdle() = lock.withLock {
         if (previewTexture == null) closeLocked()
     }
 
-    suspend fun release() {
+    override suspend fun release() {
         lock.withLock {
             previewTexture = null
             closeLocked()
