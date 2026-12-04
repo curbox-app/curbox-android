@@ -1456,4 +1456,25 @@
         <item>Start the day with your own plans, not someone else\'s feed.</item>
         <item>Your morning sets the tone. Give it something good.</item>
     </string-array>
+    <string name="breakdown_section_daily">Day by day</string>
+    <string name="breakdown_section_hours">Time of day</string>
+    <string name="breakdown_section_short_videos">Short videos</string>
+    <string name="breakdown_section_websites">Top websites</string>
+    <string name="breakdown_see_all_websites">See all websites</string>
+    <string name="breakdown_daily_average">Daily average</string>
+    <string name="breakdown_trend_more">%1$d%% more than the %2$d days before</string>
+    <string name="breakdown_trend_less">%1$d%% less than the %2$d days before</string>
+    <string name="breakdown_trend_same">About the same as the %1$d days before</string>
+    <string name="breakdown_day_selected">%1$s • %2$s</string>
+    <string name="breakdown_hours_peak">You use it most around %1$s.</string>
+    <string name="breakdown_hours_selected">%1$s to %2$s • %3$s</string>
+    <string name="breakdown_tile_opens">Opens</string>
+    <string name="breakdown_tile_per_open">Per open</string>
+    <string name="breakdown_tile_peak_hour">Busiest hour</string>
+    <string name="breakdown_tile_videos">Videos</string>
+    <string name="breakdown_tile_video_time">Time spent</string>
+    <string name="breakdown_tile_per_video">Attention span</string>
+    <string name="breakdown_none">None</string>
+    <string name="breakdown_no_rules">No rules for this app yet. Add one to help you use it less.</string>
+    <string name="breakdown_total">TOTAL</string>
 </resources>

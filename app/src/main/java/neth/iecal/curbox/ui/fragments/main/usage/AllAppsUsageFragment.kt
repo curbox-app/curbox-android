@@ -920,7 +920,13 @@ class AllAppsUsageFragment : Fragment() {
                         // stats don't apply here. Go straight to the website list.
                         WebsiteUsageFragment.newInstance(stats.packageName)
                     } else {
-                        AppUsageBreakdown(stats)
+                        AppUsageBreakdown.newInstance(
+                            stat = stats,
+                            websites = websiteStats.filter { it.packageName == stats.packageName },
+                            reelUsage = reelUsageStats.find { it.packageName == stats.packageName },
+                            periodLabel = viewModel.selectedPeriodAnalytics.value?.totalLabel,
+                            periodEnd = viewModel.selectedPeriod()?.endInclusive
+                        )
                     }
                     activity?.supportFragmentManager?.beginTransaction()
                         ?.setCustomAnimations(R.anim.fade_in, R.anim.fade_out)

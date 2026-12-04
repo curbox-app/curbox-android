@@ -196,6 +196,9 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    fun selectedPeriod(): AppUsagePeriod? =
+        displayedPeriods.getOrNull(_selectedPeriodIndex.value ?: -1)
+
     fun reload() {
         if (_chartData.value == null && chartLoadJob?.isActive == true) return
         dayUsageCache.remove(LocalDate.now())
