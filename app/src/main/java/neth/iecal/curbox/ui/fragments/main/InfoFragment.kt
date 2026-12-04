@@ -1,5 +1,6 @@
 package neth.iecal.curbox.ui.fragments.main
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
@@ -10,20 +11,25 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.databinding.FragmentInfoBinding
+import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.fragments.BackupViewModel
 import neth.iecal.curbox.utils.CrashLogPreview
 import neth.iecal.curbox.utils.DataStoreManager
@@ -45,6 +51,15 @@ class InfoFragment : Fragment() {
         if (uri != null) backupViewModel.export(uri)
     }
 
+    private var ghostApps: List<String> = emptyList()
+    private val selectGhostAppsLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+        val apps = result.data?.getStringArrayListExtra("SELECTED_APPS") ?: return@registerForActivityResult
+        lifecycleScope.launch { dataStore.updateGhostApps(apps) }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
@@ -59,6 +74,7 @@ class InfoFragment : Fragment() {
         binding.textAppVersion.text = getString(R.string.app_version, BuildConfig.VERSION_NAME)
         setupAccountSection()
         setupUsageTrackingSettings()
+        setupGhostApps()
         setupClickListeners()
         setupBackup()
         LanguageUtils.bindLanguageSelector(binding.languageSelector, binding.textCurrentLanguage)
@@ -110,6 +126,54 @@ class InfoFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun setupGhostApps() {
+        binding.btnChooseGhostApps.setOnClickListener {
+            val intent = Intent(requireContext(), SelectAppsActivity::class.java)
+            intent.putStringArrayListExtra("PRE_SELECTED_APPS", ArrayList(ghostApps))
+            selectGhostAppsLauncher.launch(intent)
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                dataStore.settingsForEditing
+                    .map { it.ghostAppsConfig.ghostApps }
+                    .distinctUntilChanged()
+                    .collect { apps ->
+                        ghostApps = apps
+                        renderGhostApps(apps)
+                    }
+            }
+        }
+    }
+
+    private suspend fun renderGhostApps(apps: List<String>) {
+        val packageManager = requireContext().packageManager
+        val labeledApps = withContext(Dispatchers.IO) {
+            apps.map { packageName ->
+                packageName to runCatching {
+                    packageManager.getApplicationLabel(
+                        packageManager.getApplicationInfo(packageName, 0)
+                    ).toString()
+                }.getOrDefault(packageName)
+            }.sortedBy { it.second.lowercase() }
+        }
+        val chipGroup = binding.chipGroupGhostApps
+        chipGroup.removeAllViews()
+        labeledApps.forEach { (packageName, label) ->
+            chipGroup.addView(Chip(requireContext()).apply {
+                text = label
+                isCloseIconVisible = true
+                closeIconContentDescription = getString(R.string.ghost_apps_remove, label)
+                setOnCloseIconClickListener {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        dataStore.updateGhostApps(ghostApps - packageName)
+                    }
+                }
+            })
+        }
+        chipGroup.isVisible = apps.isNotEmpty()
+        binding.textGhostAppsEmpty.isVisible = apps.isEmpty()
     }
 
     private fun showClearUsageHistoryDialog() {

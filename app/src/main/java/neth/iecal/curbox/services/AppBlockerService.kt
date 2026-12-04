@@ -32,6 +32,7 @@ import neth.iecal.curbox.blockers.ReelScriptRunner
 import neth.iecal.curbox.blockers.uihider.NodePicker
 import neth.iecal.curbox.blockers.uihider.UiHider
 import neth.iecal.curbox.trackers.AppUsageTracker
+import neth.iecal.curbox.trackers.GhostAppDetector
 import neth.iecal.curbox.trackers.ReelsCountTracker
 import neth.iecal.curbox.trackers.ReelUsageTracker
 import neth.iecal.curbox.trackers.WebsiteObservation
@@ -62,6 +63,7 @@ class AppBlockerService : BaseBlockingService() {
     private val sipStretch = SipStretch()
     private val websiteUsageTracker = WebsiteUsageTracker()
     private val appUsageTracker = AppUsageTracker()
+    private val ghostAppDetector = GhostAppDetector()
 
     // Keeps companion apps such as Curbox Sync alive without their own foreground service.
     private val companionHost by lazy { neth.iecal.curbox.api.CompanionHost.Binder(this) }
@@ -111,6 +113,7 @@ class AppBlockerService : BaseBlockingService() {
             if (BuildConfig.SUPPORTS_ANTI_UNINSTALL) {
                 antiUninstallBlocker.doAntiUninstallCheck(event)
             }
+            ghostAppDetector.onEvent(event)
             appBlocker.doAppBlockerCheck(event)
             grayScaleFilter.doGrayscaleCheck(event)
             focusModeBlocker.doFocusModeCheck(event)
@@ -227,6 +230,7 @@ class AppBlockerService : BaseBlockingService() {
             websiteObservationChannel.trySend(observation)
         }
         appUsageTracker.setup(this)
+        ghostAppDetector.setup(this)
         neth.iecal.curbox.utils.UsageStatsCleaner.watch(this)
 
         focusModeBlocker.setupReceivers()
@@ -291,6 +295,7 @@ class AppBlockerService : BaseBlockingService() {
         cleanupFeature("reel usage") { reelUsageTracker.onDestroy() }
         cleanupFeature("website usage") { websiteUsageTracker.onDestroy() }
         cleanupFeature("app usage") { appUsageTracker.onDestroy() }
+        cleanupFeature("ghost apps") { ghostAppDetector.onDestroy() }
     }
 
     private inline fun cleanupFeature(name: String, cleanup: () -> Unit) {

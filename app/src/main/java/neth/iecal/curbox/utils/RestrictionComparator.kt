@@ -62,6 +62,8 @@ object RestrictionComparator {
                         current.scheduledNotificationsConfig,
                         proposed.scheduledNotificationsConfig
                     )
+                GatedSettingsField.GHOST_APPS ->
+                    current.ghostAppsConfig.ghostApps.containsAll(proposed.ghostAppsConfig.ghostApps)
                 GatedSettingsField.UI_HIDER ->
                     uiHider(current.uiHiderConfig, proposed.uiHiderConfig)
                 GatedSettingsField.APP_USAGE_TRACKING ->

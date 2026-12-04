@@ -17,6 +17,7 @@ data class Settings(
     val keywordBlockerConfig: KeywordBlocker = KeywordBlocker(),
     val isReelCounterOn: Boolean = true,
     val grayscaleGroups: List<GrayscaleGroup> = listOf(),
+    val ghostAppsConfig: GhostAppsConfig = GhostAppsConfig(),
     val usageBackgroundArt: String = "",
     val usageTrackerIgnoredApps: List<String> = listOf(),
     val isAppUsageTrackingEnabled: Boolean = true,

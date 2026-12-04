@@ -21,6 +21,7 @@ import neth.iecal.curbox.blockers.BaseBlocker
 import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.data.models.TimeInterval
 import neth.iecal.curbox.services.BaseBlockingService
+import neth.iecal.curbox.trackers.GhostAppDetector
 import neth.iecal.curbox.ui.overlay.GrayscaleOverlayManager
 import neth.iecal.curbox.utils.GrayscaleControl
 import neth.iecal.curbox.utils.getCurrentKeyboardPackageName
@@ -54,6 +55,8 @@ class GrayScaleFilter : BaseBlocker() {
 
     @Volatile
     private var grayscaleGroups: List<GrayscaleGroup> = emptyList()
+    @Volatile
+    private var ghostApps: Set<String> = emptySet()
 
     fun doGrayscaleCheck(event: AccessibilityEvent?) {
         if (event == null || (event.eventType and TARGET_EVENTS_MASK) == 0) return
@@ -77,9 +80,8 @@ class GrayScaleFilter : BaseBlocker() {
             currentPackageName == "com.android.systemui" ||
             ignoredGrayScalePackages.contains(currentPackageName)) return
 
-        lastPackageName = currentPackageName
-
         if (currentPackageName == service.packageName) {
+            lastPackageName = currentPackageName
             setGrayscale(false)
             return
         }
@@ -99,6 +101,10 @@ class GrayScaleFilter : BaseBlocker() {
                 isScheduledNow(group, currentDay, currentMinutes)
         }
 
+        // A ghost app's blip may turn the screen gray but never back to color.
+        if (!force && !shouldGrayscale && currentPackageName in ghostApps) return
+
+        lastPackageName = currentPackageName
         setGrayscale(shouldGrayscale)
     }
 
@@ -191,6 +197,7 @@ class GrayScaleFilter : BaseBlocker() {
             service.dataStoreManager.settings.collectLatest { settings ->
                 val hadActiveGroup = grayscaleGroups.any { it.isActive }
                 grayscaleGroups = settings.grayscaleGroups
+                ghostApps = GhostAppDetector.ignorableGhostApps(service, settings.ghostAppsConfig)
                 Log.d("GrayScaleFilter", "Grayscale Groups loaded: $grayscaleGroups")
 
                 if (hadActiveGroup && grayscaleGroups.none { it.isActive }) {

@@ -24,6 +24,7 @@ import neth.iecal.curbox.data.models.AppGroupConfig
 import neth.iecal.curbox.data.models.AppUsageConfig
 import neth.iecal.curbox.data.models.upgradeLegacyAppGroupConfigs
 import neth.iecal.curbox.services.BaseBlockingService
+import neth.iecal.curbox.trackers.GhostAppDetector
 import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.AppSuspendHelper
 import neth.iecal.curbox.utils.GroupUsage
@@ -81,6 +82,8 @@ class AppBlocker : BaseBlocker() {
     // Their cooldown lasts until the user leaves the group's apps, not a real time limit.
     @Volatile
     private var onEachOpenGroupIds: Set<String> = emptySet()
+    @Volatile
+    private var ghostApps: Set<String> = emptySet()
     // Holds the warning config last shown per group, used for the cooldown intent's default duration.
     private val appBlockerWarningScrnConfgs = ConcurrentHashMap<String, AppBlockerWarningScreenConfig>()
 
@@ -116,6 +119,8 @@ class AppBlocker : BaseBlocker() {
         if (lastPackage == packageName || ignoredApps.contains(packageName)) {
             return
         }
+        // A ghost app's blip does not end the app in use, unless the ghost is blocked itself.
+        if (packageName in ghostApps && blockedAppsList[packageName] == null) return
         if (!service.isActivePackage(packageName)) return
 
         clearFinishedOnEachOpenSessions(packageName)
@@ -282,6 +287,7 @@ class AppBlocker : BaseBlocker() {
                     }
                 }
 
+                ghostApps = GhostAppDetector.ignorableGhostApps(service, settings.ghostAppsConfig)
                 onEachOpenGroupIds = groups
                     .filter { it.warningScreenConfig.isOnOpenConfig }
                     .map { it.id }

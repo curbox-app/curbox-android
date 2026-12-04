@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.GatedSettingsField
+import neth.iecal.curbox.data.models.GhostAppsConfig
 import neth.iecal.curbox.data.models.KeywordBlocker
 import neth.iecal.curbox.data.models.ManualFocusGroup
 import neth.iecal.curbox.data.models.PendingSettingsChange
@@ -299,6 +300,7 @@ class DataStoreManager(private val context: Context) {
                 keywordBlockerConfig = current.keywordBlockerConfig,
                 isReelCounterOn = current.isReelCounterOn,
                 grayscaleGroups = current.grayscaleGroups,
+                ghostAppsConfig = current.ghostAppsConfig,
                 isAppUsageTrackingEnabled = current.isAppUsageTrackingEnabled,
                 isWebsiteUsageTrackingEnabled = current.isWebsiteUsageTrackingEnabled,
                 mindfulMessageConfig = current.mindfulMessageConfig,
@@ -470,6 +472,39 @@ class DataStoreManager(private val context: Context) {
 
     suspend fun updateGrayscaleGroups(newGroups: List<neth.iecal.curbox.data.models.GrayscaleGroup>) {
         updateGated(GatedSettingsField.GRAYSCALE_GROUPS) { newGroups }
+    }
+
+    /** Apps taken off the list are remembered, so detection never adds them back. */
+    suspend fun updateGhostApps(ghostApps: List<String>) {
+        updateGated(GatedSettingsField.GHOST_APPS) { settings ->
+            val old = settings.ghostAppsConfig
+            val removed = old.ghostApps - ghostApps.toSet()
+            GhostAppsConfig(
+                ghostApps = ghostApps.distinct(),
+                dismissedApps = (old.dismissedApps - ghostApps.toSet() + removed).distinct()
+            )
+        }
+    }
+
+    // Skips the settings change delay on purpose: the service found it, the user did not ask.
+    suspend fun addDetectedGhostApp(packageName: String) = withContext(Dispatchers.Default) {
+        fun patch(config: GhostAppsConfig): GhostAppsConfig =
+            if (packageName in config.ghostApps || packageName in config.dismissedApps) config
+            else config.copy(ghostApps = config.ghostApps + packageName)
+        settingsDataStore.updateData { current ->
+            val delayConfig = current.settingsChangeDelayConfig2
+            val pendingChanges = delayConfig.pendingChanges.map { change ->
+                if (change.field != GatedSettingsField.GHOST_APPS.name) return@map change
+                val pending = runCatching {
+                    gson.fromJson(change.newValueJson, GhostAppsConfig::class.java)
+                }.getOrNull() ?: return@map change
+                change.copy(newValueJson = gson.toJson(patch(pending)))
+            }
+            current.copy(
+                ghostAppsConfig = patch(current.ghostAppsConfig),
+                settingsChangeDelayConfig2 = delayConfig.copy(pendingChanges = pendingChanges)
+            )
+        }
     }
 
     suspend fun updateUsageBackgroundArt(artName: String) {
@@ -822,6 +857,9 @@ class DataStoreManager(private val context: Context) {
                 GatedSettingsField.SCHEDULED_NOTIFICATIONS -> settings.copy(
                     scheduledNotificationsConfig = gson.fromJson(valueJson, neth.iecal.curbox.data.models.ScheduledNotificationsConfig::class.java)
                 )
+                GatedSettingsField.GHOST_APPS -> settings.copy(
+                    ghostAppsConfig = gson.fromJson(valueJson, GhostAppsConfig::class.java)
+                )
                 GatedSettingsField.UI_HIDER -> settings.copy(
                     uiHiderConfig = gson.fromJson(valueJson, neth.iecal.curbox.data.models.UiHiderConfig::class.java)
                 )
@@ -855,6 +893,7 @@ class DataStoreManager(private val context: Context) {
                 GatedSettingsField.MINDFUL_MESSAGES -> settings.mindfulMessageConfig
                 GatedSettingsField.SIP_STRETCH -> settings.sipStretchConfig
                 GatedSettingsField.SCHEDULED_NOTIFICATIONS -> settings.scheduledNotificationsConfig
+                GatedSettingsField.GHOST_APPS -> settings.ghostAppsConfig
                 GatedSettingsField.UI_HIDER -> settings.uiHiderConfig
                 GatedSettingsField.APP_USAGE_TRACKING -> settings.isAppUsageTrackingEnabled
                 GatedSettingsField.WEBSITE_USAGE_TRACKING -> settings.isWebsiteUsageTrackingEnabled
