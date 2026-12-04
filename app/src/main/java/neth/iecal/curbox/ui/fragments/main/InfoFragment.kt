@@ -287,6 +287,7 @@ class InfoFragment : Fragment() {
         }
 
         binding.btnDonate.setOnClickListener {
+            neth.iecal.curbox.utils.DonationPrompt.recordDonateClick(requireContext())
             openUrl("https://curbox.app/donate")
         }
 

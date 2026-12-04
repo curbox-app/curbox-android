@@ -145,6 +145,14 @@
                     android:layout_marginTop="24dp"
                     android:visibility="gone" />
 
+                <include
+                    android:id="@+id/donate_card"
+                    layout="@layout/view_donate_card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:visibility="gone" />
+
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/app_usage_recycler_view"
                     android:layout_width="match_parent"

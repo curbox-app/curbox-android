@@ -211,6 +211,41 @@
     <string name="donate_prompt_give">I\'ll chip in ❤</string>
     <string name="donate_prompt_share">I\'ll share it instead</string>
     <string name="donate_prompt_later">Maybe later</string>
+    <string name="donate_card_donate">Donate ❤</string>
+    <string name="donate_card_share">Share Curbox</string>
+    <string name="donate_card_debug_next">Next card</string>
+    <string-array name="donate_card_titles">
+        <item>No ads. No investors. Just you.</item>
+        <item>Curbox has a tiny wallet</item>
+        <item>This card is not a reel</item>
+        <item>Curbox costs you $0</item>
+        <item>Guess what keeps Curbox free?</item>
+        <item>A small confession</item>
+        <item>Time saved: lots. Money made: zero.</item>
+        <item>Curbox blocks reels, not bills</item>
+    </string-array>
+    <string-array name="donate_card_bodies">
+        <item>Curbox never shows ads or sells your data. Donations are the only thing keeping it alive. Like, the only thing.</item>
+        <item>It\'s empty. Very empty. You can hear an echo in there. A coffee sized donation helps a lot.</item>
+        <item>You can\'t scroll past it forever. Okay, you can. But a small donation keeps Curbox free for you and everyone else.</item>
+        <item>It has cost me 1500+ hours so far. Donations help me keep building it.</item>
+        <item>Not ads. Not your data. Not magic. Just donations from people like you.</item>
+        <item>I build Curbox between school and exams. A small donation means more time fixing bugs and less time crying about them.</item>
+        <item>Curbox gives you back hours every week and never asks for a thing. Well, except right now.</item>
+        <item>It can stop you from scrolling, but it can\'t pay for itself. A small donation keeps new features coming.</item>
+    </string-array>
+    <string-array name="share_card_titles">
+        <item>Know someone glued to their phone?</item>
+        <item>A free way to help</item>
+        <item>You are the billboard</item>
+        <item>Quitting is easier with a buddy</item>
+    </string-array>
+    <string-array name="share_card_bodies">
+        <item>Send them Curbox. It\'s free, and they might even thank you. Eventually.</item>
+        <item>Can\'t donate? No problem. Telling one friend about Curbox helps more than you think.</item>
+        <item>Curbox has no ads, so it only grows when people talk about it. Tell a friend?</item>
+        <item>Send Curbox to a friend and take back your time together. Loser buys snacks.</item>
+    </string-array>
     <string name="share_curbox_message">I\'ve been using Curbox to take back control of my screen time. It\'s free, give it a try: https://curbox.app</string>
     <string name="extension_promo_label">New</string>
     <string name="extension_promo_title">Curbox is on your computer too</string>

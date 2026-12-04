@@ -2,9 +2,11 @@ package neth.iecal.curbox.utils
 
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 
 /**
@@ -18,6 +20,10 @@ import neth.iecal.curbox.R
  *  - Decreasing frequency: the cooldown between asks doubles each time it is shown,
  *    so a user who keeps declining is bothered less and less instead of more.
  *
+ * The usage screen also shows a small card now and then (see [pickCard]). It shares
+ * this state, so the card and the dialog never ask on the same day, and a donate tap
+ * from anywhere calms both down.
+ *
  * State lives in the existing "AppPreferences" SharedPreferences, matching the rest
  * of the app's lightweight flags.
  */
@@ -28,6 +34,10 @@ object DonationPrompt {
     private const val KEY_LAST_SHOWN = "donate_last_shown"
     private const val KEY_TIMES_SHOWN = "donate_times_shown"
     private const val KEY_OPTED_OUT = "donate_opted_out"
+    private const val KEY_DONATE_CLICKED = "donate_clicked_at"
+    private const val KEY_CARD_LAST_SHOWN = "donate_card_last_shown"
+    private const val KEY_CARD_TIMES_DISMISSED = "donate_card_times_dismissed"
+    private const val KEY_CARD_LAST_MESSAGE = "donate_card_last_message"
 
     private const val DONATE_URL = "https://curbox.app/donate"
 
@@ -57,6 +67,7 @@ object DonationPrompt {
         val now = System.currentTimeMillis()
 
         if (now - lastShown < cooldownMs(timesShown)) return
+        if (now - prefs.getLong(KEY_CARD_LAST_SHOWN, 0L) < CARD_GAP_DAYS * ONE_DAY_MS) return
 
         show(activity, prefs, timesShown, now)
     }
@@ -66,7 +77,7 @@ object DonationPrompt {
         return days * ONE_DAY_MS
     }
 
-    private fun show(activity: AppCompatActivity, prefs: android.content.SharedPreferences, timesShown: Int, now: Long) {
+    private fun show(activity: AppCompatActivity, prefs: SharedPreferences, timesShown: Int, now: Long) {
         prefs.edit()
             .putLong(KEY_LAST_SHOWN, now)
             .putInt(KEY_TIMES_SHOWN, timesShown + 1)
@@ -79,7 +90,7 @@ object DonationPrompt {
             // Acting once is enough. Once the user has helped, we stop asking and they
             // can still donate any time from the Info screen.
             .setPositiveButton(R.string.donate_prompt_give) { _, _ ->
-                prefs.edit().putBoolean(KEY_OPTED_OUT, true).apply()
+                recordDonateClick(activity)
                 openUrl(activity, DONATE_URL)
             }
             .setNeutralButton(R.string.donate_prompt_share) { _, _ ->
@@ -90,21 +101,155 @@ object DonationPrompt {
             .show()
     }
 
-    private fun openUrl(activity: AppCompatActivity, url: String) {
+    /** Call from every donate button so both the dialog and the card know the user already helped. */
+    fun recordDonateClick(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_OPTED_OUT, true)
+            .putLong(KEY_DONATE_CLICKED, System.currentTimeMillis())
+            .apply()
+    }
+
+    // ---- Usage screen card ----
+    //
+    // Why it works the way it does:
+    //  - Earned timing: nothing shows in the first week, so the ask comes after Curbox
+    //    has already given the user something.
+    //  - Variable timing: once due, the card only rolls in on some app opens. A card that
+    //    sits there every day turns into wallpaper and gets ignored.
+    //  - Humor and one tap to close: a joke lowers the "you're guilting me" reflex, and
+    //    an easy exit keeps the ask feeling like a favor, not a toll.
+    //  - Small asks first: about a third of cards only ask for a share. Saying yes to a
+    //    free favor makes people see themselves as supporters, which makes a later
+    //    donation more likely (foot in the door).
+    //  - Backing off: each close stretches the wait, so the card fades for people who
+    //    keep saying no.
+    //  - Respecting givers: after a donate tap there are no donate cards for months,
+    //    only a rare share card.
+
+    enum class CardKind { DONATE, SHARE }
+
+    data class Card(val kind: CardKind, val title: String, val body: String)
+
+    private const val CARD_MIN_INSTALL_DAYS = 7L
+    private const val CARD_BASE_COOLDOWN_DAYS = 5L
+    private const val CARD_MAX_COOLDOWN_DAYS = 40L
+    private const val DONOR_COOLDOWN_DAYS = 90L
+    private const val CARD_GAP_DAYS = 2L
+    private const val CARD_CHANCE = 0.35
+    private const val SHARE_CHANCE = 0.35
+
+    // Decided once per app session, so switching tabs does not reroll or flash the card.
+    private var sessionCardDecided = false
+    private var sessionCard: Card? = null
+
+    /** Returns the card to show on the usage screen this session, or null for none. */
+    fun pickCard(context: Context): Card? {
+        // Debug builds always show a card so the copy can be reviewed.
+        if (BuildConfig.DEBUG) return debugCard(context, 0)
+        if (sessionCardDecided) return sessionCard
+        sessionCardDecided = true
+        sessionCard = chooseCard(context)
+        return sessionCard
+    }
+
+    private fun chooseCard(context: Context): Card? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+
+        val installedAt = try {
+            context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
+        } catch (e: Exception) {
+            now
+        }
+        if (now - installedAt < CARD_MIN_INSTALL_DAYS * ONE_DAY_MS) return null
+
+        // Never stack on top of the dialog.
+        if (now - prefs.getLong(KEY_LAST_SHOWN, 0L) < CARD_GAP_DAYS * ONE_DAY_MS) return null
+
+        val donatedAt = prefs.getLong(KEY_DONATE_CLICKED, 0L)
+        val cooldownDays = if (donatedAt > 0L) {
+            DONOR_COOLDOWN_DAYS
+        } else {
+            val dismissed = prefs.getInt(KEY_CARD_TIMES_DISMISSED, 0).coerceAtMost(4)
+            (CARD_BASE_COOLDOWN_DAYS shl dismissed).coerceAtMost(CARD_MAX_COOLDOWN_DAYS)
+        }
+        val lastCard = maxOf(prefs.getLong(KEY_CARD_LAST_SHOWN, 0L), donatedAt)
+        if (now - lastCard < cooldownDays * ONE_DAY_MS) return null
+
+        if (Math.random() >= CARD_CHANCE) return null
+
+        val kind = if (donatedAt > 0L || Math.random() < SHARE_CHANCE) CardKind.SHARE else CardKind.DONATE
+        val res = context.resources
+        val titles = res.getStringArray(if (kind == CardKind.DONATE) R.array.donate_card_titles else R.array.share_card_titles)
+        val bodies = res.getStringArray(if (kind == CardKind.DONATE) R.array.donate_card_bodies else R.array.share_card_bodies)
+
+        // Skip the message seen last time so it always feels fresh.
+        val lastKey = prefs.getString(KEY_CARD_LAST_MESSAGE, null)
+        val choices = titles.indices.filter { "${kind.name}$it" != lastKey }.ifEmpty { titles.indices.toList() }
+        val index = choices.random()
+
+        prefs.edit()
+            .putLong(KEY_CARD_LAST_SHOWN, now)
+            .putString(KEY_CARD_LAST_MESSAGE, "${kind.name}$index")
+            .apply()
+
+        return Card(kind, titles[index], bodies[index])
+    }
+
+    private var debugIndex = 0
+
+    /** Debug builds only. Steps through every card in order; pass 1 for the next one. */
+    fun debugCard(context: Context, step: Int): Card {
+        val res = context.resources
+        val cards = res.getStringArray(R.array.donate_card_titles)
+            .zip(res.getStringArray(R.array.donate_card_bodies))
+            .map { Card(CardKind.DONATE, it.first, it.second) } +
+            res.getStringArray(R.array.share_card_titles)
+                .zip(res.getStringArray(R.array.share_card_bodies))
+                .map { Card(CardKind.SHARE, it.first, it.second) }
+        debugIndex = (debugIndex + step).mod(cards.size)
+        return cards[debugIndex]
+    }
+
+    /** The user closed the card without acting, so wait longer next time. */
+    fun onCardDismissed(context: Context) {
+        sessionCard = null
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putInt(KEY_CARD_TIMES_DISMISSED, prefs.getInt(KEY_CARD_TIMES_DISMISSED, 0) + 1).apply()
+    }
+
+    fun onCardAction(context: Context, card: Card) {
+        sessionCard = null
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        // Acting is a yes, so undo the back off from earlier closes.
+        prefs.edit().putInt(KEY_CARD_TIMES_DISMISSED, 0).apply()
+        when (card.kind) {
+            CardKind.DONATE -> {
+                recordDonateClick(context)
+                openUrl(context, DONATE_URL)
+            }
+            CardKind.SHARE -> {
+                prefs.edit().putBoolean(KEY_OPTED_OUT, true).apply()
+                shareProject(context)
+            }
+        }
+    }
+
+    private fun openUrl(context: Context, url: String) {
         try {
-            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (e: Exception) {
             e.printStackTrace()
         }
     }
 
-    private fun shareProject(activity: AppCompatActivity) {
+    private fun shareProject(context: Context) {
         try {
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, activity.getString(R.string.share_curbox_message))
+                putExtra(Intent.EXTRA_TEXT, context.getString(R.string.share_curbox_message))
             }
-            activity.startActivity(Intent.createChooser(intent, null))
+            context.startActivity(Intent.createChooser(intent, null))
         } catch (e: Exception) {
             e.printStackTrace()
         }

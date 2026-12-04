@@ -62,6 +62,7 @@ import neth.iecal.curbox.ui.views.WeeklyBarGraphView
 import neth.iecal.curbox.utils.ColorUtils
 import neth.iecal.curbox.utils.BlurFadeAnimator
 import neth.iecal.curbox.utils.DataStoreManager
+import neth.iecal.curbox.utils.DonationPrompt
 import neth.iecal.curbox.utils.PermissionUtils
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.UsageStatsHelper
@@ -199,6 +200,7 @@ class AllAppsUsageFragment : Fragment() {
             binding.wellbeingImportCard.btnImportWellbeing.setOnClickListener { startWellbeingImport() }
             binding.missedUsageCard.btnMissedUsageYes.setOnClickListener { startMissedUsageImport() }
             binding.missedUsageCard.btnMissedUsageNo.setOnClickListener { viewModel.dismissMissedUsage() }
+            setupDonateCard()
 
             binding.langowageLink.setOnClickListener {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://langowage.site")))
@@ -409,6 +411,47 @@ class AllAppsUsageFragment : Fragment() {
             }
             binding.main.setOnScrollChangeListener { _: View, _: Int, scrollY: Int, _: Int, oldScrollY: Int ->
                 if (scrollY > oldScrollY) fab.shrink() else if (scrollY < oldScrollY) fab.extend()
+            }
+        }
+
+        private fun setupDonateCard() {
+            val card = DonationPrompt.pickCard(requireContext().applicationContext) ?: return
+            val donateCard = binding.donateCard
+            bindDonateCard(card)
+            donateCard.btnDonateCardClose.setOnClickListener {
+                DonationPrompt.onCardDismissed(requireContext())
+                hideDonateCard()
+            }
+            if (BuildConfig.DEBUG) {
+                donateCard.btnDonateCardDebugNext.visibility = View.VISIBLE
+                donateCard.btnDonateCardDebugNext.setOnClickListener {
+                    bindDonateCard(DonationPrompt.debugCard(requireContext(), 1))
+                }
+            }
+            donateCard.root.alpha = 0f
+            donateCard.root.visibility = View.VISIBLE
+            donateCard.root.animate().alpha(1f).setDuration(250)
+        }
+
+        private fun bindDonateCard(card: DonationPrompt.Card) {
+            val donateCard = binding.donateCard
+            donateCard.tvDonateCardTitle.text = card.title
+            donateCard.tvDonateCardBody.text = card.body
+            donateCard.btnDonateCardAction.setText(
+                if (card.kind == DonationPrompt.CardKind.DONATE) R.string.donate_card_donate
+                else R.string.donate_card_share
+            )
+            donateCard.btnDonateCardAction.setOnClickListener {
+                DonationPrompt.onCardAction(requireActivity(), card)
+                hideDonateCard()
+            }
+        }
+
+        private fun hideDonateCard() {
+            val root = _binding?.donateCard?.root ?: return
+            root.animate().cancel()
+            root.animate().alpha(0f).setDuration(200).withEndAction {
+                _binding?.donateCard?.root?.visibility = View.GONE
             }
         }
 
