@@ -144,7 +144,10 @@ class FocusAchievementDialog : DialogFragment() {
         binding.achievementChangePhoto.setOnClickListener { showPhotoChooser() }
 
         if (savedInstanceState == null) playEntrance() else binding.achievementCard.reveal = 1f
-        loadTimelapse(select = savedInstanceState == null || restoredTheme == FocusAchievementCardView.Theme.TIMELAPSE.name)
+        loadTimelapse(
+            isFresh = savedInstanceState == null,
+            select = savedInstanceState == null || restoredTheme == FocusAchievementCardView.Theme.TIMELAPSE.name
+        )
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -168,7 +171,7 @@ class FocusAchievementDialog : DialogFragment() {
         Thread { FocusTimelapse.clear(context) }.start()
     }
 
-    private fun loadTimelapse(select: Boolean) {
+    private fun loadTimelapse(isFresh: Boolean, select: Boolean) {
         val context = requireContext().applicationContext
         val initialTheme = themes[themeIndex]
         viewLifecycleOwner.lifecycleScope.launch {
@@ -177,6 +180,9 @@ class FocusAchievementDialog : DialogFragment() {
             timelapseTimeline = timeline
             timelapseFrames = frames
             binding.achievementCard.hasBreaks = timeline.includesBreaks
+            // The photo cards use the timelapse too. A photo picked later still replaces it,
+            // and after a rotation the user's last choice is kept.
+            if (isFresh) setPhotoUsesTimelapse(true)
             val current = themes[themeIndex]
             themes = FocusAchievementCardView.Theme.values().toList()
             themeIndex = themes.indexOf(current)
