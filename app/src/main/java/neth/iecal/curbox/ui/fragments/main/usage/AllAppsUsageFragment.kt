@@ -575,11 +575,14 @@ class AllAppsUsageFragment : Fragment() {
                 val root = card.root
                 val show = gaps.isNotEmpty()
                 root.animate().cancel()
-                if (show && root.visibility != View.VISIBLE) {
-                    root.alpha = 0f
-                    root.visibility = View.VISIBLE
+                if (show) {
+                    if (root.visibility != View.VISIBLE) {
+                        root.alpha = 0f
+                        root.visibility = View.VISIBLE
+                    }
+                    // A cancelled fade can leave the card half see through, so always finish at full.
                     root.animate().alpha(1f).setDuration(250)
-                } else if (!show && root.visibility == View.VISIBLE) {
+                } else if (root.visibility == View.VISIBLE) {
                     root.animate().alpha(0f).setDuration(200).withEndAction {
                         _binding?.missedUsageCard?.root?.visibility = View.GONE
                     }
@@ -600,11 +603,14 @@ class AllAppsUsageFragment : Fragment() {
             viewModel.showWellbeingImport.observe(viewLifecycleOwner) { show ->
                 val card = _binding?.wellbeingImportCard?.root ?: return@observe
                 card.animate().cancel()
-                if (show && card.visibility != View.VISIBLE) {
-                    card.alpha = 0f
-                    card.visibility = View.VISIBLE
+                if (show) {
+                    if (card.visibility != View.VISIBLE) {
+                        card.alpha = 0f
+                        card.visibility = View.VISIBLE
+                    }
+                    // A cancelled fade can leave the card half see through, so always finish at full.
                     card.animate().alpha(1f).setDuration(250)
-                } else if (!show && card.visibility == View.VISIBLE) {
+                } else if (card.visibility == View.VISIBLE) {
                     card.animate().alpha(0f).setDuration(200).withEndAction {
                         _binding?.wellbeingImportCard?.root?.visibility = View.GONE
                     }
