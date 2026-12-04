@@ -22,7 +22,12 @@ object FocusTimelapseExporter {
     private const val MAX_EMPTY_DRAINS_AT_END = 200
 
     /** [card] must not be on screen, because it is drawn from a background thread. */
-    suspend fun export(card: FocusAchievementCardView, frames: List<FocusTimelapse.Frame>, target: File) {
+    suspend fun export(
+        card: FocusAchievementCardView,
+        frames: List<FocusTimelapse.Frame>,
+        timeline: FocusTimelapse.Timeline,
+        target: File
+    ) {
         require(frames.isNotEmpty())
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, WIDTH, HEIGHT).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
@@ -34,7 +39,7 @@ object FocusTimelapseExporter {
         var surface: Surface? = null
         var muxer: MediaMuxer? = null
         val output = Output()
-        val player = FocusTimelapse.FramePlayer(frames)
+        val player = FocusTimelapse.FramePlayer(frames, timeline)
         try {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             surface = codec.createInputSurface()
@@ -44,8 +49,7 @@ object FocusTimelapseExporter {
             val scale = WIDTH / FocusAchievementCardView.W
             for (i in 0 until FocusTimelapse.OUTPUT_FRAMES) {
                 currentCoroutineContext().ensureActive()
-                val shot = player.shotAt(i)
-                card.setFrames(shot.current, shot.next, shot.blend)
+                card.showShot(player.shotAt(i))
                 val canvas = surface.lockHardwareCanvas()
                 try {
                     canvas.scale(scale, scale)
@@ -58,7 +62,7 @@ object FocusTimelapseExporter {
             codec.signalEndOfInputStream()
             drain(codec, muxer, output, endOfStream = true)
         } finally {
-            card.setFrames(null, null, 0f)
+            card.clearFrames()
             runCatching { codec.stop() }
             codec.release()
             surface?.release()

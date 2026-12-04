@@ -8,7 +8,10 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import neth.iecal.curbox.data.db.AppDatabase
+import neth.iecal.curbox.data.db.FocusStatsEntity
 import java.io.File
 import java.util.Locale
 
@@ -28,6 +31,7 @@ object FocusTimelapse {
     private const val MIN_FRAMES = 10
     private const val DIR = "focus_timelapse"
     private const val META = "session"
+    private const val SAMPLE = "sample"
 
     // Photos of a session nobody celebrated are useless after this.
     private const val STALE_MS = 12 * 60 * 60 * 1000L
@@ -38,9 +42,11 @@ object FocusTimelapse {
     private const val FINISH_WAIT_TRIES = 20
     private const val FINISH_WAIT_STEP_MS = 300L
 
-    data class Frame(val file: File, val index: Int, val rotation: Int)
+    /** [timeMs] is when the photo was taken. [isBreak] is what the recorder saw then, used when no focus stats match. */
+    data class Frame(val file: File, val index: Int, val rotation: Int, val isBreak: Boolean, val timeMs: Long)
 
-    private data class Meta(val startMs: Long, val endMs: Long)
+    // A debug sample is not tied to any real session, so it never reads focus stats.
+    private data class Meta(val startMs: Long, val endMs: Long, val isSample: Boolean = false)
 
     private fun dir(context: Context) = File(context.filesDir, DIR)
 
@@ -58,16 +64,17 @@ object FocusTimelapse {
     }
 
     /** [rotation] is how far the photo must turn clockwise to stand upright. */
-    fun frameFile(context: Context, index: Int, rotation: Int) =
-        File(dir(context), String.format(Locale.US, "%06d_%d.jpg", index, rotation))
+    fun frameFile(context: Context, index: Int, rotation: Int, isBreak: Boolean, timeMs: Long) =
+        File(dir(context), String.format(Locale.US, "%06d_%d_%s_%d.jpg", index, rotation, if (isBreak) "b" else "f", timeMs))
 
     fun frames(context: Context): List<Frame> =
         dir(context).listFiles().orEmpty().mapNotNull { file ->
             val parts = file.name.removeSuffix(".jpg").split('_')
-            if (!file.name.endsWith(".jpg") || parts.size != 2) return@mapNotNull null
+            if (!file.name.endsWith(".jpg") || parts.size != 4) return@mapNotNull null
             val index = parts[0].toIntOrNull() ?: return@mapNotNull null
             val rotation = parts[1].toIntOrNull() ?: return@mapNotNull null
-            Frame(file, index, rotation)
+            val time = parts[3].toLongOrNull() ?: return@mapNotNull null
+            Frame(file, index, rotation, isBreak = parts[2] == "b", timeMs = time)
         }.sortedBy { it.index }
 
     /** Deletes every second photo, keeping the first, and returns how many are left. */
@@ -109,40 +116,170 @@ object FocusTimelapse {
         null
     }
 
+    /**
+     * Debug builds only. Replaces the saved timelapse with a drawn one: a sky that turns from day to night
+     * while a sun crosses it. With [withBreaks], some parts are marked as breaks and drawn cooler.
+     */
+    fun writeDebugSample(context: Context, startMs: Long, endMs: Long, withBreaks: Boolean) {
+        begin(context, startMs)
+        // Focus, break, focus, break, focus, as counts of photos.
+        val runs = if (withBreaks) listOf(35 to false, 15 to true, 35 to false, 15 to true, 20 to false) else listOf(120 to false)
+        val total = runs.sumOf { it.first }
+        val bitmap = Bitmap.createBitmap(540, 960, Bitmap.Config.RGB_565)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        var index = 0
+        for ((count, isBreak) in runs) {
+            repeat(count) {
+                val t = index.toFloat() / (total - 1)
+                val top = blend(0xFFFFB88C.toInt(), 0xFF1B2A4E.toInt(), t)
+                val bottom = blend(0xFFDE6262.toInt(), 0xFF0B1220.toInt(), t)
+                paint.shader = android.graphics.LinearGradient(0f, 0f, 0f, 960f, top, bottom, android.graphics.Shader.TileMode.CLAMP)
+                canvas.drawRect(0f, 0f, 540f, 960f, paint)
+                paint.shader = null
+                paint.color = if (isBreak) 0xFFBFE8FF.toInt() else 0xFFFFF1C1.toInt()
+                val x = 60f + 420f * t
+                val y = 640f - 380f * kotlin.math.sin(Math.PI * t).toFloat()
+                canvas.drawCircle(x, y, 46f, paint)
+                paint.color = 0xFF151515.toInt()
+                canvas.drawRect(0f, 780f, 540f, 960f, paint)
+                val time = startMs + (endMs - startMs) * index / (total - 1)
+                frameFile(context, index, 0, isBreak, time).outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+                index++
+            }
+        }
+        bitmap.recycle()
+        writeMeta(dir(context), Meta(startMs, endMs, isSample = true))
+    }
+
+    private fun blend(from: Int, to: Int, t: Float): Int = androidx.core.graphics.ColorUtils.blendARGB(from, to, t)
+
     private fun readMeta(dir: File): Meta? {
         val parts = runCatching { File(dir, META).readText().trim().split(' ') }.getOrNull() ?: return null
         val start = parts.getOrNull(0)?.toLongOrNull() ?: return null
         val end = parts.getOrNull(1)?.toLongOrNull() ?: return null
-        return Meta(start, end)
+        return Meta(start, end, isSample = parts.getOrNull(2) == SAMPLE)
     }
 
     private fun writeMeta(dir: File, meta: Meta) {
-        File(dir, META).writeText("${meta.startMs} ${meta.endMs}")
+        File(dir, META).writeText("${meta.startMs} ${meta.endMs}" + if (meta.isSample) " $SAMPLE" else "")
     }
 
     /**
-     * Picks the photos for each of the [OUTPUT_FRAMES] video frames. When there are fewer photos than
-     * frames, each photo fades into the next instead of jumping, so short sessions still look smooth.
+     * The real times of a session: when each focus round ran, and whether the breaks between them
+     * were recorded. The video plays through this time, so the clock and the break caption match
+     * what really happened rather than how many photos were taken.
      */
-    class FramePlayer(private val frames: List<Frame>) {
+    class Timeline(rounds: List<Pair<Long, Long>>, val includesBreaks: Boolean) {
+        private val rounds = rounds.filter { it.second > it.first }.sortedBy { it.first }
+        private val totalFocus = this.rounds.sumOf { it.second - it.first }
+
+        // The real time the video plays through: from the first round to the last, or only the rounds
+        // themselves when breaks were not recorded, so the video does not sit still through them.
+        private val spans = if (includesBreaks && this.rounds.isNotEmpty()) {
+            listOf(this.rounds.first().first to this.rounds.last().second)
+        } else {
+            this.rounds
+        }
+        private val spanTotal = spans.sumOf { it.second - it.first }
+
+        val isUsable get() = spanTotal > 0
+
+        /** The real time at [progress] through the video, from 0 to 1. */
+        fun timeAt(progress: Float): Long {
+            var left = (spanTotal * progress).toLong()
+            for ((start, end) in spans) {
+                if (left <= end - start) return start + left
+                left -= end - start
+            }
+            return spans.last().second
+        }
+
+        /** How much of the focus time had passed by [time], from 0 to 1. */
+        fun focusShare(time: Long): Float {
+            if (totalFocus == 0L) return 1f
+            val done = rounds.sumOf { (start, end) -> (minOf(time, end) - start).coerceIn(0L, end - start) }
+            return done.toFloat() / totalFocus
+        }
+
+        fun isBreak(time: Long) = includesBreaks && rounds.none { time >= it.first && time <= it.second }
+    }
+
+    /**
+     * The timeline for these photos, from the focus stats rows they were taken during.
+     * Falls back to the photos' own focus and break marks when no rows match, as with the debug sample.
+     */
+    suspend fun timelineFor(context: Context, frames: List<Frame>): Timeline = withContext(Dispatchers.IO) {
+        val includesBreaks = frames.any { it.isBreak }
+        val first = frames.first().timeMs
+        val last = frames.last().timeMs
+        val isSample = readMeta(dir(context))?.isSample == true
+        val rounds = if (isSample) emptyList() else AppDatabase.getInstance(context).focusStatsDao().getAllSessionsFlow().first()
+            .filter {
+                it.status != FocusStatsEntity.STATUS_RUNNING &&
+                    it.startTimeInMillis <= last && it.actualEndTimeInMillis >= first
+            }
+            .map { it.startTimeInMillis to it.actualEndTimeInMillis }
+        if (rounds.isNotEmpty()) return@withContext Timeline(rounds, includesBreaks)
+
+        val fromPhotos = mutableListOf<Pair<Long, Long>>()
+        var roundStart: Long? = null
+        for (frame in frames) {
+            if (!frame.isBreak && roundStart == null) roundStart = frame.timeMs
+            if (frame.isBreak && roundStart != null) {
+                fromPhotos.add(roundStart to frame.timeMs)
+                roundStart = null
+            }
+        }
+        roundStart?.let { fromPhotos.add(it to last) }
+        Timeline(fromPhotos, includesBreaks)
+    }
+
+    /**
+     * Picks the photos for each of the [OUTPUT_FRAMES] video frames by following the session's real time.
+     * Between two photos, the earlier one fades into the later, so sparse photos still look smooth.
+     */
+    class FramePlayer(private val frames: List<Frame>, private val timeline: Timeline) {
         private val decoder = FrameDecoder()
         private var currentIndex = -1
         private var current: Bitmap? = null
         private var next: Bitmap? = null
 
-        class Shot(val current: Bitmap?, val next: Bitmap?, val blend: Float)
+        /** [clock] is how much of the focus time has passed at this frame, from 0 to 1. */
+        class Shot(val current: Bitmap?, val next: Bitmap?, val blend: Float, val isBreak: Boolean, val clock: Float)
 
         /** Played in order, this decodes at most one new photo per call. */
         fun shotAt(position: Int): Shot {
-            val exact = position.toFloat() * frames.size / OUTPUT_FRAMES
-            val index = exact.toInt().coerceAtMost(frames.size - 1)
-            if (index != currentIndex) {
-                current = if (index == currentIndex + 1 && next != null) next else decoder.decode(frames[index])
-                next = frames.getOrNull(index + 1)?.let { decoder.decode(it) }
-                currentIndex = index
+            // The photos and clock finish a little before the video does, so the full time stays on screen at the end.
+            val played = (position.toFloat() / ((OUTPUT_FRAMES - 1) * PLAY_SHARE)).coerceAtMost(1f)
+            if (!timeline.isUsable) {
+                val exact = played * (frames.size - 1)
+                val index = exact.toInt().coerceAtMost(frames.size - 1)
+                load(index)
+                val blend = if (next != null) exact - index else 0f
+                return Shot(current, next, blend, frames[index].isBreak, played)
             }
-            val blend = if (next != null) exact - index else 0f
-            return Shot(current, next, blend)
+            val time = timeline.timeAt(played)
+            val index = frames.indexOfLast { it.timeMs <= time }.coerceAtLeast(0)
+            load(index)
+            val after = frames.getOrNull(index + 1)
+            val blend = if (after != null && next != null && after.timeMs > frames[index].timeMs) {
+                ((time - frames[index].timeMs).toFloat() / (after.timeMs - frames[index].timeMs)).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+            return Shot(current, next, blend, timeline.isBreak(time), timeline.focusShare(time))
+        }
+
+        private fun load(index: Int) {
+            if (index == currentIndex) return
+            current = if (index == currentIndex + 1 && next != null) next else decoder.decode(frames[index])
+            next = frames.getOrNull(index + 1)?.let { decoder.decode(it) }
+            currentIndex = index
+        }
+
+        private companion object {
+            const val PLAY_SHARE = 0.9f
         }
     }
 

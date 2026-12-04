@@ -224,7 +224,7 @@ class FocusFragment : Fragment() {
                     )
                     b.btnTimelapseCamera.iconTint = ColorStateList.valueOf(color)
                     // Coming back to this screen turns the camera on again, so the user can see their aim.
-                    if (enabled) FocusTimelapseService.start(context.applicationContext, viewModel.isTimelapseFrontCamera)
+                    if (enabled) viewModel.startTimelapseCamera()
                 }
             }
         }

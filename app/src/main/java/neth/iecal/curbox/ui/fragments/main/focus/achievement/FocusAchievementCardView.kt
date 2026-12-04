@@ -81,10 +81,30 @@ class FocusAchievementCardView @JvmOverloads constructor(
     /** Whether this card plays the timelapse, and so is shared as a video. */
     val isAnimated get() = theme.usesTimelapse || (theme.usesPhoto && photoUsesTimelapse)
 
-    fun setFrames(current: Bitmap?, next: Bitmap?, blend: Float) {
-        frame = current
-        nextFrame = next
-        frameBlend = blend
+    /** The timelapse has break photos, so the card says which part is playing. */
+    var hasBreaks = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+    private var playingBreak = false
+
+    /** How much of the focus time the clock shows on a playing timelapse, from 0 to 1. */
+    private var clockProgress = 1f
+
+    fun showShot(shot: FocusTimelapse.FramePlayer.Shot) {
+        frame = shot.current
+        nextFrame = shot.next
+        frameBlend = shot.blend
+        playingBreak = shot.isBreak
+        clockProgress = shot.clock
+        invalidate()
+    }
+
+    fun clearFrames() {
+        frame = null
+        nextFrame = null
+        clockProgress = 1f
         invalidate()
     }
 
@@ -190,8 +210,14 @@ class FocusAchievementCardView @JvmOverloads constructor(
         text.setShadowLayer(18f, 0f, 2f, 0x66000000)
         line.setShadowLayer(18f, 0f, 2f, 0x66000000)
         drawText(canvas, date(d).upper(), 96f, 360f, 30f, sans, white, Paint.Align.LEFT, 0.25f)
-        drawText(canvas, durationNumber(d, reveal), 84f, 1440f, 300f, display, white, Paint.Align.LEFT, -0.04f, 900f)
-        drawText(canvas, unit(d).upper(), 96f, 1520f, 32f, sans, white, Paint.Align.LEFT, 0.3f)
+        drawPhase(canvas, 96f, 1180f)
+        if (isAnimated) {
+            drawClock(canvas, clock(d), 96f, 1440f, 300f, white, Paint.Align.LEFT, 888f)
+            drawText(canvas, unit(d).upper(), 96f, 1520f, 32f, sans, white, Paint.Align.LEFT, 0.3f)
+        } else {
+            drawText(canvas, durationNumber(d, reveal), 84f, 1440f, 300f, display, white, Paint.Align.LEFT, -0.04f, 900f)
+            drawText(canvas, unit(d).upper(), 96f, 1520f, 32f, sans, white, Paint.Align.LEFT, 0.3f)
+        }
         brand(canvas, 96f, 1615f, 40f, white, Paint.Align.LEFT)
         text.clearShadowLayer()
         line.clearShadowLayer()
@@ -208,8 +234,13 @@ class FocusAchievementCardView @JvmOverloads constructor(
         fill.color = 0xFFFFFFFF.toInt()
         canvas.drawRect(150f, 336f, 930f, 1456f, fill)
         drawPhotoCover(canvas, 192f, 378f, 888f, 1218f)
-        drawText(canvas, str(R.string.focus_card_caption, duration(d, reveal)),
-            CX, 1320f, 60f, display, ink, Paint.Align.CENTER, -0.01f, 680f)
+        withPhotoShadow { drawPhase(canvas, 230f, 1180f) }
+        if (isAnimated) {
+            drawClock(canvas, str(R.string.focus_card_caption, clockLabel(d)), CX, 1320f, 60f, ink, Paint.Align.CENTER, 680f)
+        } else {
+            drawText(canvas, str(R.string.focus_card_caption, duration(d, reveal)),
+                CX, 1320f, 60f, display, ink, Paint.Align.CENTER, -0.01f, 680f)
+        }
         drawText(canvas, date(d), CX, 1390f, 32f, sans, faint, Paint.Align.CENTER, 0f)
         canvas.restore()
         brand(canvas, CX, 1610f, 40f, ink, Paint.Align.CENTER)
@@ -218,13 +249,18 @@ class FocusAchievementCardView @JvmOverloads constructor(
     // Stamp: the picture full bleed, with a small white label like a timestamp.
     private fun drawStamp(canvas: Canvas, d: FocusAchievement) {
         drawPhotoCover(canvas, 0f, 0f, W, H)
+        withPhotoShadow { drawPhase(canvas, 100f, 1250f) }
         val ink = 0xFF111111.toInt()
         val faint = 0xFF77736C.toInt()
         rect.set(96f, 1290f, 640f, 1630f)
         fill.color = 0xF2FFFFFF.toInt()
         canvas.drawRoundRect(rect, 40f, 40f, fill)
         brand(canvas, rect.left + 48f, 1372f, 32f, ink, Paint.Align.LEFT)
-        drawText(canvas, duration(d, reveal), rect.left + 42f, 1510f, 120f, display, ink, Paint.Align.LEFT, -0.02f, rect.width() - 84f)
+        if (isAnimated) {
+            drawClock(canvas, clockLabel(d), rect.left + 48f, 1510f, 120f, ink, Paint.Align.LEFT, rect.width() - 96f)
+        } else {
+            drawText(canvas, duration(d, reveal), rect.left + 42f, 1510f, 120f, display, ink, Paint.Align.LEFT, -0.02f, rect.width() - 84f)
+        }
         drawText(canvas, str(R.string.focus_card_pair, str(R.string.focus_card_unit_focused), date(d)),
             rect.left + 48f, 1575f, 28f, sans, faint, Paint.Align.LEFT, 0f, rect.width() - 96f)
     }
@@ -242,6 +278,24 @@ class FocusAchievementCardView @JvmOverloads constructor(
             drawCover(canvas, left, top, right, bottom, next)
             bitmapPaint.alpha = 255
         }
+    }
+
+    private inline fun withPhotoShadow(block: () -> Unit) {
+        text.setShadowLayer(18f, 0f, 2f, 0x66000000)
+        line.setShadowLayer(18f, 0f, 2f, 0x66000000)
+        block()
+        text.clearShadowLayer()
+        line.clearShadowLayer()
+    }
+
+    /**
+     * A soft caption over a playing timelapse that says whether this part was focus or a break.
+     * The big focus number never changes, so this is the only thing that does.
+     */
+    private fun drawPhase(canvas: Canvas, x: Float, baseline: Float) {
+        if (!hasBreaks || !isAnimated) return
+        val label = str(if (playingBreak) R.string.focus_card_phase_break else R.string.focus_card_phase_focus)
+        drawText(canvas, label, x, baseline, 52f, serifItalic, 0xFFFFFFFF.toInt(), Paint.Align.LEFT, 0f)
     }
 
     private fun drawCover(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, bitmap: Bitmap?) {
@@ -403,6 +457,53 @@ class FocusAchievementCardView @JvmOverloads constructor(
         path.close()
         fill.color = color
         canvas.drawPath(path, fill)
+    }
+
+    /** The running clock on a playing timelapse: hours and minutes, or plain minutes under an hour. */
+    private fun clock(d: FocusAchievement): String {
+        val totalMinutes = (d.focusMs * clockProgress / 60_000).toLong()
+        return if (d.focusMs >= 3_600_000L) {
+            String.format(Locale.US, "%d:%02d", totalMinutes / 60, totalMinutes % 60)
+        } else {
+            totalMinutes.toString()
+        }
+    }
+
+    /** The clock with its unit, for cards that have no unit line under it. */
+    private fun clockLabel(d: FocusAchievement): String =
+        if (d.focusMs >= 3_600_000L) clock(d) else str(R.string.focus_card_minutes, clock(d).toInt())
+
+    /**
+     * Draws the clock with every digit in a cell of the same width, so the numbers stay still
+     * while they change, like a real stopwatch.
+     */
+    private fun drawClock(
+        canvas: Canvas, value: String, x: Float, y: Float, size: Float, color: Int, align: Paint.Align, maxWidth: Float
+    ) {
+        text.typeface = display
+        text.color = color
+        text.letterSpacing = 0f
+        text.textSize = size
+        val digit = (0..9).maxOf { text.measureText(it.toString()) }
+        fun cellOf(char: Char) = if (char.isDigit()) digit else text.measureText(char.toString())
+        var cells = value.map(::cellOf)
+        var total = cells.sum()
+        if (total > maxWidth) {
+            val scale = maxWidth / total
+            text.textSize = size * scale
+            cells = cells.map { it * scale }
+            total = maxWidth
+        }
+        var left = when (align) {
+            Paint.Align.LEFT -> x
+            Paint.Align.CENTER -> x - total / 2
+            Paint.Align.RIGHT -> x - total
+        }
+        text.textAlign = Paint.Align.CENTER
+        value.forEachIndexed { i, char ->
+            canvas.drawText(char.toString(), left + cells[i] / 2, y, text)
+            left += cells[i]
+        }
     }
 
     private fun minutesOf(d: FocusAchievement) = (d.focusMs / 60_000L).toInt()

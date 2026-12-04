@@ -78,6 +78,9 @@
     <string name="focus_card_theme_mono">Mono</string>
     <string name="focus_card_theme_timelapse">Timelapse</string>
     <string name="focus_card_making_video">Making video</string>
+    <string name="focus_card_phase_focus">focusing…</string>
+    <string name="focus_card_phase_break">on a break</string>
+    <string name="focus_timelapse_breaks">Record breaks too</string>
     <string name="focus_timelapse">Record timelapse</string>
     <string name="focus_timelapse_summary">Your camera takes a photo every few seconds. When you finish, you get a 10 second video to share.</string>
     <string name="focus_timelapse_camera_denied">Curbox needs the camera to record a timelapse.</string>

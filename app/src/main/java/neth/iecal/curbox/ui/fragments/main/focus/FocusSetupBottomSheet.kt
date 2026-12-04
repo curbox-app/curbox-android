@@ -692,7 +692,10 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             binding.switchPomodoro.toggle()
         }
         binding.switchPomodoro.setOnCheckedChangeListener { _, _ ->
-            animateSheetHeight { updateVisibility() }
+            animateSheetHeight {
+                updateVisibility()
+                updateTimelapseBreaksVisibility()
+            }
             updateSetupSubtitle()
         }
         updateVisibility()
@@ -711,9 +714,14 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
         binding.timelapseCameraGroup.addOnButtonCheckedListener { _, id, isChecked ->
             if (isChecked) viewModel.setTimelapseFrontCamera(id == R.id.btn_camera_front)
         }
+        binding.timelapseBreaks.isChecked = viewModel.isTimelapseRecordingBreaks
+        binding.timelapseBreaks.setOnCheckedChangeListener { _, isChecked ->
+            viewModel.setTimelapseRecordingBreaks(isChecked)
+        }
 
         fun updateVisibility() {
             binding.timelapseCameraGroup.visibility = if (binding.switchTimelapse.isChecked) View.VISIBLE else View.GONE
+            updateTimelapseBreaksVisibility()
         }
 
         binding.timelapseRow.setOnClickListener { binding.switchTimelapse.toggle() }
@@ -727,6 +735,12 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             animateSheetHeight { updateVisibility() }
         }
         updateVisibility()
+    }
+
+    // Breaks only exist in a Pomodoro, so the option only shows with both turned on.
+    private fun updateTimelapseBreaksVisibility() {
+        val show = binding.switchTimelapse.isChecked && binding.switchPomodoro.isChecked
+        binding.timelapseBreaks.visibility = if (show) View.VISIBLE else View.GONE
     }
 
     private fun observeViewModel() {

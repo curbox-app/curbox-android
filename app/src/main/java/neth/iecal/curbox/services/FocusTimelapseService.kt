@@ -59,6 +59,7 @@ class FocusTimelapseService : Service() {
         private const val NOTIFICATION_ID = 2003
         private const val ACTION_STOP = "neth.iecal.curbox.timelapse.STOP"
         private const val EXTRA_FRONT_CAMERA = "front_camera"
+        private const val EXTRA_RECORD_BREAKS = "record_breaks"
 
         // How long the camera waits unseen for focus to start before it turns off.
         // Also covers focus mode being saved a moment after this service starts.
@@ -79,11 +80,12 @@ class FocusTimelapseService : Service() {
                 ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
         /** Must be called while Curbox is on screen, or Android will not let the service use the camera. */
-        fun start(context: Context, useFrontCamera: Boolean) {
+        fun start(context: Context, useFrontCamera: Boolean, recordBreaks: Boolean) {
             if (!canRecord(context)) return
             try {
                 val intent = Intent(context, FocusTimelapseService::class.java)
                     .putExtra(EXTRA_FRONT_CAMERA, useFrontCamera)
+                    .putExtra(EXTRA_RECORD_BREAKS, recordBreaks)
                 ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {
                 CrashLogger(context).logNonFatalError(e)
@@ -100,6 +102,10 @@ class FocusTimelapseService : Service() {
     private var running: Job? = null
     private var camera: TimelapseCamera? = null
     private var latestStartId = 0
+
+    // Can change while recording, from the setup sheet.
+    @Volatile
+    private var recordBreaks = false
     private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -112,6 +118,7 @@ class FocusTimelapseService : Service() {
             return START_NOT_STICKY
         }
         latestStartId = startId
+        recordBreaks = intent?.getBooleanExtra(EXTRA_RECORD_BREAKS, false) ?: false
         val useFront = intent?.getBooleanExtra(EXTRA_FRONT_CAMERA, false) ?: false
         if (running?.isActive == true) {
             camera?.let { scope.launch { runCatching { it.setFacing(useFront) } } }
@@ -186,12 +193,13 @@ class FocusTimelapseService : Service() {
             }
             if (ended) return
             nextShotAt = maxOf(nextShotAt + interval, SystemClock.elapsedRealtime())
-            if (settings.first().isOnBreak()) {
+            val onBreak = settings.first().isOnBreak()
+            if (onBreak && !recordBreaks) {
                 camera.closeIfIdle()
                 continue
             }
             try {
-                camera.capture { rotation -> FocusTimelapse.frameFile(context, nextIndex++, rotation) }
+                camera.capture { rotation -> FocusTimelapse.frameFile(context, nextIndex++, rotation, onBreak, System.currentTimeMillis()) }
                 stored++
                 failures = 0
             } catch (e: CancellationException) {
@@ -227,7 +235,8 @@ class FocusTimelapseService : Service() {
     private fun firstInterval(settings: Settings): Long {
         val pomodoro = settings.activePomodoroState
         val plannedMs = if (pomodoro.isActive) {
-            pomodoro.focusMinutes * pomodoro.totalFocusIntervals * 60_000L
+            val breaks = if (recordBreaks) pomodoro.breakMinutes * (pomodoro.totalFocusIntervals - 1) else 0
+            (pomodoro.focusMinutes * pomodoro.totalFocusIntervals + breaks) * 60_000L
         } else {
             settings.activeManualFocusGroupId.second - System.currentTimeMillis()
         }

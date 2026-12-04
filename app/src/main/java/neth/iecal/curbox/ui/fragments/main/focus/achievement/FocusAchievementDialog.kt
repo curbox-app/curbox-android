@@ -68,6 +68,7 @@ class FocusAchievementDialog : DialogFragment() {
     private var themes = FocusAchievementCardView.Theme.values().filter { !it.usesTimelapse }
     private var revealAnimator: ValueAnimator? = null
     private var timelapseFrames: List<FocusTimelapse.Frame>? = null
+    private var timelapseTimeline: FocusTimelapse.Timeline? = null
 
     /** The user chose the timelapse as the picture for the photo themes. */
     private var photoUsesTimelapse = false
@@ -172,20 +173,23 @@ class FocusAchievementDialog : DialogFragment() {
         val initialTheme = themes[themeIndex]
         viewLifecycleOwner.lifecycleScope.launch {
             val frames = FocusTimelapse.awaitFor(context, achievement) ?: return@launch
+            val timeline = FocusTimelapse.timelineFor(context, frames)
+            timelapseTimeline = timeline
             timelapseFrames = frames
+            binding.achievementCard.hasBreaks = timeline.includesBreaks
             val current = themes[themeIndex]
             themes = FocusAchievementCardView.Theme.values().toList()
             themeIndex = themes.indexOf(current)
             buildSwatches()
-            playTimelapse(frames)
+            playTimelapse(frames, timeline)
             // The user asked for the timelapse before focusing, so it is shown first unless they already moved on.
             if (select && current == initialTheme) applyTheme(themes.indexOf(FocusAchievementCardView.Theme.TIMELAPSE))
         }
     }
 
     /** Loops the photos on the card at video speed, the same way the shared video plays them. */
-    private fun playTimelapse(frames: List<FocusTimelapse.Frame>) {
-        val player = FocusTimelapse.FramePlayer(frames)
+    private fun playTimelapse(frames: List<FocusTimelapse.Frame>, timeline: FocusTimelapse.Timeline) {
+        val player = FocusTimelapse.FramePlayer(frames, timeline)
         val frameMs = 1000L / FocusTimelapse.FPS
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -198,7 +202,7 @@ class FocusAchievementDialog : DialogFragment() {
                     }
                     val started = SystemClock.uptimeMillis()
                     val shot = withContext(Dispatchers.IO) { runCatching { player.shotAt(position) }.getOrNull() }
-                    if (shot != null) _binding?.achievementCard?.setFrames(shot.current, shot.next, shot.blend)
+                    if (shot != null) _binding?.achievementCard?.showShot(shot)
                     position = (position + 1) % FocusTimelapse.OUTPUT_FRAMES
                     delay(frameMs - (SystemClock.uptimeMillis() - started))
                 }
@@ -445,8 +449,9 @@ class FocusAchievementDialog : DialogFragment() {
 
     private fun share() {
         val frames = timelapseFrames
-        if (binding.achievementCard.isAnimated && frames != null) {
-            shareVideo(frames)
+        val timeline = timelapseTimeline
+        if (binding.achievementCard.isAnimated && frames != null && timeline != null) {
+            shareVideo(frames, timeline)
             return
         }
         val context = requireContext().applicationContext
@@ -468,20 +473,21 @@ class FocusAchievementDialog : DialogFragment() {
         }
     }
 
-    private fun shareVideo(frames: List<FocusTimelapse.Frame>) {
+    private fun shareVideo(frames: List<FocusTimelapse.Frame>, timeline: FocusTimelapse.Timeline) {
         val context = requireContext().applicationContext
         // A separate card off screen, so the preview keeps playing while the video is drawn.
         val exportCard = FocusAchievementCardView(requireContext()).apply {
             bind(achievement)
             theme = binding.achievementCard.theme
             photoUsesTimelapse = this@FocusAchievementDialog.photoUsesTimelapse
+            hasBreaks = timeline.includesBreaks
         }
         binding.achievementShare.isEnabled = false
         binding.achievementShare.setText(R.string.focus_card_making_video)
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val file = withContext(Dispatchers.Default) {
-                    newShareFile(context, "mp4").also { FocusTimelapseExporter.export(exportCard, frames, it) }
+                    newShareFile(context, "mp4").also { FocusTimelapseExporter.export(exportCard, frames, timeline, it) }
                 }
                 sendShare(context, file, "video/mp4")
             } catch (e: CancellationException) {

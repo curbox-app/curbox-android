@@ -43,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusAchievement
 import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusAchievementDialog
@@ -194,6 +195,8 @@ class FragmentActivity : AppCompatActivity() {
      * Debug builds only. Shows the focus card with sample numbers, without running a session:
      * adb shell am start -n neth.iecal.curbox.debug/neth.iecal.curbox.ui.activity.FragmentActivity
      *     --ez debug_focus_card true [--ei minutes 45] [--ez pomodoro true]
+     *     [--ez timelapse true] [--ez breaks true]
+     * The timelapse extras draw a sample timelapse first, so the video card can be tried without recording.
      */
     private fun maybeShowDebugFocusCard() {
         if (!neth.iecal.curbox.BuildConfig.DEBUG) return
@@ -210,7 +213,18 @@ class FragmentActivity : AppCompatActivity() {
             todayMs = (minutes + 35) * 60_000L,
             totalMs = 42 * 60 * 60_000L
         )
-        FocusAchievementDialog.newInstance(sample).show(supportFragmentManager, FocusAchievementDialog.TAG)
+        if (!intent.getBooleanExtra("timelapse", false)) {
+            FocusAchievementDialog.newInstance(sample).show(supportFragmentManager, FocusAchievementDialog.TAG)
+            return
+        }
+        val withBreaks = intent.getBooleanExtra("breaks", false)
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                FocusTimelapse.writeDebugSample(this@FragmentActivity, sample.endMs - sample.focusMs, sample.endMs, withBreaks)
+            }
+            if (supportFragmentManager.isStateSaved) return@launch
+            FocusAchievementDialog.newInstance(sample).show(supportFragmentManager, FocusAchievementDialog.TAG)
+        }
     }
 
     // Room and DataStore both notify across processes, so a session the service finishes

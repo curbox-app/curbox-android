@@ -275,6 +275,14 @@
                     android:text="@string/focus_timelapse_front_camera" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/timelapse_breaks"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/focus_timelapse_breaks"
+                android:visibility="gone" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnConfirmStart"
                 style="@style/Widget.Material3.Button"

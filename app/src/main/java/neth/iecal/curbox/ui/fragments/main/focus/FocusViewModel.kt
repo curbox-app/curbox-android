@@ -54,6 +54,8 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
     val timelapseEnabled: StateFlow<Boolean> = _timelapseEnabled
     var isTimelapseFrontCamera = prefs.getBoolean("lastTimelapseFrontCamera", false)
         private set
+    var isTimelapseRecordingBreaks = prefs.getBoolean("lastTimelapseBreaks", false)
+        private set
     var pomodoroBreakMins = prefs.getInt(
         "lastPomodoroBreakDuration",
         PomodoroState.DEFAULT_BREAK_MINUTES
@@ -199,7 +201,7 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
                 endTime
             )
             requestFocusBlockerRefresh()
-            if (_timelapseEnabled.value) FocusTimelapseService.start(application, isTimelapseFrontCamera)
+            if (_timelapseEnabled.value) startTimelapseCamera()
         }
     }
 
@@ -211,7 +213,7 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         _timelapseEnabled.value = enabled
         prefs.edit().putBoolean("lastTimelapseEnabled", enabled).apply()
         if (enabled) {
-            FocusTimelapseService.start(application, isTimelapseFrontCamera)
+            startTimelapseCamera()
         } else {
             FocusTimelapseService.stop(application)
         }
@@ -221,7 +223,19 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         if (front == isTimelapseFrontCamera) return
         isTimelapseFrontCamera = front
         prefs.edit().putBoolean("lastTimelapseFrontCamera", front).apply()
-        if (_timelapseEnabled.value) FocusTimelapseService.start(application, front)
+        if (_timelapseEnabled.value) startTimelapseCamera()
+    }
+
+    fun setTimelapseRecordingBreaks(enabled: Boolean) {
+        if (enabled == isTimelapseRecordingBreaks) return
+        isTimelapseRecordingBreaks = enabled
+        prefs.edit().putBoolean("lastTimelapseBreaks", enabled).apply()
+        if (_timelapseEnabled.value) startTimelapseCamera()
+    }
+
+    /** Starts the camera, or passes it the current choices when it is already on. */
+    fun startTimelapseCamera() {
+        FocusTimelapseService.start(application, isTimelapseFrontCamera, isTimelapseRecordingBreaks)
     }
 
     fun configurePomodoro(enabled: Boolean, breakMinutes: Int, focusIntervals: Int) {
