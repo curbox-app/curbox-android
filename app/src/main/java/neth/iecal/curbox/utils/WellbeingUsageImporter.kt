@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.first
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.db.AppUsageEntity
 import neth.iecal.curbox.data.models.MissedUsageGap
-import java.lang.reflect.Method
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -27,56 +26,9 @@ object WellbeingUsageImporter {
 
     private const val MAX_DAYS_BACK = 28L
 
-    // Same values as UsageEvents.Event constants, several of which need API 28 or 29.
-    private const val ACTIVITY_RESUMED = 1
-    private const val ACTIVITY_STOPPED = 23
-    private const val DEVICE_SHUTDOWN = 26
-
-    // Digital Wellbeing counts a new launch only when a visit starts after this gap.
-    private const val SAME_VISIT_GAP_MS = 250L
-
-    // Digital Wellbeing's guess for an activity it lost track of: one left open for hours,
-    // or one still open when the phone shut down, counts only this long.
-    private const val LOST_ACTIVITY_MS = 30_000L
-    private const val MAX_OPEN_MS = 3 * 60 * 60 * 1000L
-
     // A gap can start in the middle of a long visit, so look back far enough to see the start of
     // any activity that still counts in full.
-    private const val GAP_LOOKBACK_MS = MAX_OPEN_MS
-
-    private val IGNORED_PACKAGES = setOf("com.android.systemui")
-
-    // Hidden from the SDK but not blocked for apps as of Android 14. Digital Wellbeing uses the
-    // instance ID to tell two copies of one screen apart, and the task root to give a custom tab
-    // or an installed web app's time to the app that opened it instead of to the browser.
-    // Both are null when an Android version blocks them, and the import falls back to
-    // package and class.
-    private val getInstanceId: Method? by lazy { hiddenEventMethod("getInstanceId") }
-    private val getTaskRootPackageName: Method? by lazy { hiddenEventMethod("getTaskRootPackageName") }
-
-    private fun hiddenEventMethod(name: String): Method? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
-        return try {
-            UsageEvents.Event::class.java.getMethod(name)
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    private fun Method.callOn(event: UsageEvents.Event): Any? =
-        try {
-            invoke(event)
-        } catch (e: Exception) {
-            null
-        }
-
-    private fun taskRootPackage(event: UsageEvents.Event): String? =
-        getTaskRootPackageName?.callOn(event) as? String
-
-    private fun activityKey(event: UsageEvents.Event, packageName: String): Any {
-        val instanceId = getInstanceId?.callOn(event) as? Int
-        return if (instanceId != null && instanceId != 0) instanceId else packageName to event.className
-    }
+    private const val GAP_LOOKBACK_MS = ActivityTimeline.MAX_OPEN_MS
 
     fun hasUsageAccess(context: Context): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
@@ -157,12 +109,7 @@ object WellbeingUsageImporter {
     /**
      * Rebuilds per day usage from system events between [queryStart] and [rangeEnd]. Time and
      * launches before [countFrom] are only used to know which app was open and are not counted.
-     *
-     * This follows Digital Wellbeing: each activity counts from when it resumes until it stops.
-     * Pauses, the screen turning off, and other apps resuming are ignored, because a swipe home
-     * that is let go resumes the launcher without pausing the app, and an app that opens a new
-     * screen stops its old one while the user is still in it. The stop event covers the screen
-     * turning off. An app's time is the overlap free union of its activities.
+     * Activities are followed by [ActivityTimeline].
      */
     private fun readUsage(
         app: Context,
@@ -174,42 +121,18 @@ object WellbeingUsageImporter {
         val usageStatsManager = app.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val events = usageStatsManager.queryEvents(queryStart, rangeEnd) ?: return null
 
-        val ignoredPackages = IGNORED_PACKAGES + app.packageName +
-            listOfNotNull(getDefaultLauncherPackageName(app.packageManager))
-
-        // Open activities by their key from activityKey(), each with when it resumed and the app
-        // its time belongs to.
-        val openActivities = HashMap<Any, OpenActivity>()
+        val timeline = ActivityTimeline(ActivityTimeline.ignoredPackages(app))
         val periods = HashMap<String, MutableList<LongArray>>()
-
-        fun close(activity: OpenActivity, at: Long, lost: Boolean) {
-            val start = activity.start
-            val end = if (lost || at - start > MAX_OPEN_MS) minOf(at, start + LOST_ACTIVITY_MS) else at
-            if (end > start) periods.getOrPut(activity.packageName) { ArrayList() } += longArrayOf(start, end)
+        val onClosed = { span: ActivityTimeline.Span, end: Long ->
+            if (end > span.start) periods.getOrPut(span.packageName) { ArrayList() } += longArrayOf(span.start, end)
         }
 
         val event = UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            val packageName = event.packageName ?: continue
-            val timestamp = event.timeStamp
-            when (event.eventType) {
-                ACTIVITY_RESUMED -> {
-                    val owner = taskRootPackage(event) ?: packageName
-                    if (owner in ignoredPackages) continue
-                    openActivities.putIfAbsent(activityKey(event, packageName), OpenActivity(timestamp, owner))
-                }
-                ACTIVITY_STOPPED -> {
-                    val activity = openActivities.remove(activityKey(event, packageName)) ?: continue
-                    close(activity, timestamp, lost = false)
-                }
-                DEVICE_SHUTDOWN -> {
-                    for (activity in openActivities.values) close(activity, timestamp, lost = true)
-                    openActivities.clear()
-                }
-            }
+            timeline.process(event, onClosed)
         }
-        for (activity in openActivities.values) close(activity, rangeEnd, lost = false)
+        timeline.closeAll(rangeEnd, onClosed = onClosed)
 
         val usage = HashMap<Pair<String, String>, DayUsage>()
         fun dayUsage(date: String, packageName: String) =
@@ -227,7 +150,7 @@ object WellbeingUsageImporter {
                 }
             }
             for ((start, end) in list) {
-                if (visitStart >= 0 && start <= visitEnd + SAME_VISIT_GAP_MS) {
+                if (visitStart >= 0 && start <= visitEnd + ActivityTimeline.SAME_VISIT_GAP_MS) {
                     // Overlapping activities are one stretch of time, not double counted.
                     if (start > visitEnd) {
                         countVisit()
@@ -295,8 +218,6 @@ object WellbeingUsageImporter {
         }
         return result
     }
-
-    private class OpenActivity(val start: Long, val packageName: String)
 
     private class DayUsage {
         val hourly = LongArray(24)
