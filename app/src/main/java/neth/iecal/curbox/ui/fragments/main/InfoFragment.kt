@@ -3,6 +3,7 @@ package neth.iecal.curbox.ui.fragments.main
 import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -34,15 +35,29 @@ import neth.iecal.curbox.ui.fragments.BackupViewModel
 import neth.iecal.curbox.utils.CrashLogPreview
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.LanguageUtils
+import neth.iecal.curbox.utils.PermissionUtils
+import rikka.shizuku.Shizuku
 import neth.iecal.curbox.utils.TimeTools
 import java.time.LocalDate
 
 class InfoFragment : Fragment() {
 
+    companion object {
+        private const val LAUNCHER_SUSPENSION_SHIZUKU_REQUEST = 2001
+    }
+
     private var _binding: FragmentInfoBinding? = null
     private val binding get() = _binding!!
     private val dataStore by lazy { DataStoreManager(requireContext()) }
     private var renderingTrackingSettings = false
+    private var renderingLauncherSuspension = false
+
+    private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+        if (requestCode != LAUNCHER_SUSPENSION_SHIZUKU_REQUEST) return@OnRequestPermissionResultListener
+        if (grantResult == PackageManager.PERMISSION_GRANTED) {
+            lifecycleScope.launch { dataStore.updateLauncherSuspensionEnabled(true) }
+        }
+    }
 
     private val backupViewModel: BackupViewModel by viewModels()
     private val backupPicker = registerForActivityResult(
@@ -74,6 +89,7 @@ class InfoFragment : Fragment() {
         binding.textAppVersion.text = getString(R.string.app_version, BuildConfig.VERSION_NAME)
         setupAccountSection()
         setupUsageTrackingSettings()
+        setupLauncherSuspension()
         setupGhostApps()
         setupClickListeners()
         setupBackup()
@@ -126,6 +142,44 @@ class InfoFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun setupLauncherSuspension() {
+        Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
+        binding.checkboxLauncherSuspension.setOnCheckedChangeListener { _, checked ->
+            if (renderingLauncherSuspension) return@setOnCheckedChangeListener
+            when {
+                !checked -> viewLifecycleOwner.lifecycleScope.launch {
+                    dataStore.updateLauncherSuspensionEnabled(false)
+                }
+                !PermissionUtils.isShizukuAvailable() -> {
+                    renderLauncherSuspension(false)
+                    Toast.makeText(requireContext(), R.string.launcher_suspension_needs_shizuku, Toast.LENGTH_LONG).show()
+                }
+                !PermissionUtils.hasShizukuPermission() -> {
+                    // Checked again by the permission listener once the user allows it.
+                    renderLauncherSuspension(false)
+                    Shizuku.requestPermission(LAUNCHER_SUSPENSION_SHIZUKU_REQUEST)
+                }
+                else -> viewLifecycleOwner.lifecycleScope.launch {
+                    dataStore.updateLauncherSuspensionEnabled(true)
+                }
+            }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                dataStore.settings
+                    .map { it.isLauncherSuspensionEnabled }
+                    .distinctUntilChanged()
+                    .collect(::renderLauncherSuspension)
+            }
+        }
+    }
+
+    private fun renderLauncherSuspension(enabled: Boolean) {
+        renderingLauncherSuspension = true
+        binding.checkboxLauncherSuspension.isChecked = enabled
+        renderingLauncherSuspension = false
     }
 
     private fun setupGhostApps() {
@@ -334,6 +388,7 @@ class InfoFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
         _binding = null
     }
 }

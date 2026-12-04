@@ -12,12 +12,18 @@ import android.view.accessibility.AccessibilityEvent
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.google.gson.Gson
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import neth.iecal.curbox.Constants
+import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.AppGroupConfig
@@ -29,6 +35,7 @@ import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.AppSuspendHelper
 import neth.iecal.curbox.utils.GroupUsage
 import neth.iecal.curbox.utils.KeywordMatcher
+import neth.iecal.curbox.utils.LauncherSuspender
 import neth.iecal.curbox.utils.ShizukuRunner
 import neth.iecal.curbox.utils.TimerNotification
 import neth.iecal.curbox.utils.UsageStatsHelper
@@ -38,8 +45,9 @@ import neth.iecal.curbox.utils.isActivePackage
 import neth.iecal.curbox.utils.nextChangeAfter
 import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
-class AppBlocker : BaseBlocker() {
+class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : BaseBlocker() {
 
     companion object {
         private const val TIMER_NOTIFICATION_ID = 1001
@@ -103,6 +111,10 @@ class AppBlocker : BaseBlocker() {
     private lateinit var notificationManager: TimerNotification
 
     private val ignoredApps = mutableListOf("com.android.systemui")
+
+    private val suspensionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val suspensionMutex = Mutex()
+    private val suspensionRefresh = Runnable { refreshLauncherSuspension() }
 
     fun doAppBlockerCheck(event: AccessibilityEvent?) {
         if (event == null || (event.eventType and TARGET_EVENTS_MASK) == 0) return
@@ -245,6 +257,7 @@ class AppBlocker : BaseBlocker() {
         handler.removeCallbacksAndMessages(null)
         activeRunnables.clear()
         settingsJob?.cancel()
+        suspensionScope.cancel()
     }
 
     fun setupAppBlocker(service: BaseBlockingService) {
@@ -298,6 +311,7 @@ class AppBlocker : BaseBlocker() {
                 blockedAppsList.putAll(newBlockedAppsList)
 
                 Log.d("AppBlocker", "Loaded ${blockedAppsList.size} scheduled usage apps")
+                refreshLauncherSuspension()
                 
                 // Force a check for the currently open app after settings change
                 handler.post {
@@ -382,6 +396,83 @@ class AppBlocker : BaseBlocker() {
             remove("cooldown_$groupId")
             putStringSet("cooldown_keys", cooldownGroupsList.keys.toSet())
         }
+        refreshLauncherSuspension()
+    }
+
+    /**
+     * True when the group blocks its apps right now: its schedule is on, it is not in cooldown,
+     * and it either blocks on every open or its usage limit is used up.
+     */
+    private suspend fun isEntryBlocked(entry: AppGroupEntry, now: Long): Boolean {
+        if (isGroupInCooldown(entry.groupId, now)) return false
+        val activeWindow = entry.config.schedule.activeWindow(now) ?: return false
+        if (entry.warningConfig.isOnOpenConfig) return true
+        val usage = GroupUsage.between(
+            service,
+            usageStats,
+            entry.groupPackages.toSet(),
+            entry.websitePatterns,
+            activeWindow.startMs,
+            minOf(now, activeWindow.endMs)
+        )
+        return usage >= getUsageLimitForToday(entry.config.usage) * 60_000L
+    }
+
+    /**
+     * Called when the user taps an app that [LauncherSuspender] paused.
+     * Shows the warning screen and returns true when one of the app's groups still blocks it.
+     */
+    fun onSuspendedAppOpened(packageName: String): Boolean {
+        val now = System.currentTimeMillis()
+        val entry = blockedAppsList[packageName]?.firstOrNull { entry ->
+            runBlocking { isEntryBlocked(entry, now) }
+        } ?: return false
+        lastPackage = ""
+        showWarningScreen(packageName, entry.groupId, entry.warningConfig)
+        return true
+    }
+
+    /**
+     * Sends the apps of every group that blocks right now to [LauncherSuspender], and plans the
+     * next check for when a schedule starts or ends. [onApplied] runs once Android is updated.
+     */
+    fun refreshLauncherSuspension(onApplied: (() -> Unit)? = null) {
+        val suspender = launcherSuspender
+        if (suspender == null || !this::service.isInitialized) {
+            onApplied?.invoke()
+            return
+        }
+        suspensionScope.launch {
+            try {
+                suspensionMutex.withLock {
+                    val now = System.currentTimeMillis()
+                    val packages = mutableSetOf<String>()
+                    var nextCheck = Long.MAX_VALUE
+                    if (suspender.isEnabled) {
+                        val entries = blockedAppsList.values.flatten().distinctBy { it.groupId }
+                        for (entry in entries) {
+                            val schedule = entry.config.schedule
+                            val change = schedule.activeWindow(now)?.endMs ?: schedule.nextChangeAfter(now)
+                            if (change != null && change > now) nextCheck = minOf(nextCheck, change)
+                            if (isEntryBlocked(entry, now)) packages += entry.groupPackages
+                        }
+                    }
+                    handler.removeCallbacks(suspensionRefresh)
+                    if (nextCheck != Long.MAX_VALUE) {
+                        handler.postDelayed(suspensionRefresh, nextCheck - now)
+                    }
+                    suspender.setPackages(LauncherSuspender.Source.APP_BLOCKER, packages)
+                        .get(5, TimeUnit.SECONDS)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                Log.e("AppBlocker", "Launcher suspension refresh failed", t)
+                CrashLogger(service).logNonFatalError(Exception(t))
+            } finally {
+                onApplied?.invoke()
+            }
+        }
     }
 
     private fun isGroupInCooldown(groupId: String, now: Long = System.currentTimeMillis()): Boolean {
@@ -451,6 +542,8 @@ class AppBlocker : BaseBlocker() {
 
             // Remember the warning that was shown so the cooldown intent can read its default duration
             appBlockerWarningScrnConfgs[groupId] = warningConfig
+            // A usage limit may have just run out, so the group's apps now need pausing.
+            refreshLauncherSuspension()
 
             Log.d("AppBlocker", "Showing warning screen for $packageName")
             notificationManager.stopTimer()
@@ -491,7 +584,12 @@ class AppBlocker : BaseBlocker() {
             if (intent == null) return
             when (intent.action) {
                 INTENT_ACTION_REFRESH_APP_BLOCKER -> setupAppBlocker(service)
-                INTENT_ACTION_REFRESH_APP_BLOCKER_COOLDOWN -> handlePutCooldownIntentBroadcast(intent)
+                INTENT_ACTION_REFRESH_APP_BLOCKER_COOLDOWN -> {
+                    handlePutCooldownIntentBroadcast(intent)
+                    // The warning screen opens the app once this broadcast is done, so unpause it first.
+                    val pendingResult = goAsync()
+                    refreshLauncherSuspension { pendingResult.finish() }
+                }
                 INTENT_ACTION_WARNING_SCREEN_VISIBILITY -> {
                     isWarningScreenVisible = intent.getBooleanExtra(
                         EXTRA_WARNING_SCREEN_VISIBLE,

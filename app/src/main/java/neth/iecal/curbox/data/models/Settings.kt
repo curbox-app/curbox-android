@@ -26,6 +26,8 @@ data class Settings(
     /** Times the service was off. The user is asked before usage for them is imported. */
     val missedUsageGaps: List<MissedUsageGap> = emptyList(),
     val isWebsiteUsageTrackingEnabled: Boolean = true,
+    /** Blocked apps are also paused through Shizuku so the launcher greys them out. */
+    val isLauncherSuspensionEnabled: Boolean = false,
     val mindfulMessageConfig: MindfulMessageConfig = MindfulMessageConfig(),
     val sipStretchConfig: SipStretchConfig = SipStretchConfig(),
     /** System ms when the running Sip & Stretch break ends. 0 when no break is running. */

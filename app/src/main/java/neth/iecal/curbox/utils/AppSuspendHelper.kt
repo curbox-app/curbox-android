@@ -8,15 +8,6 @@ import android.util.Log
 
 object AppSuspendHelper {
 
-    // Todo: Sometimes user start focus mode, apps get suspended but in midst of that, they turn off shizuku. This creates a forever suspend bug
-    fun suspendApps(packages: List<String>) {
-//        executePmCommand(packages, "suspend")
-    }
-
-    fun unsuspendApps(packages: List<String>) {
-        executePmCommand(packages, "unsuspend")
-    }
-
     fun unsuspendAllApps(context: Context) {
         if (!isShizukuAvailable()) return
         Thread {

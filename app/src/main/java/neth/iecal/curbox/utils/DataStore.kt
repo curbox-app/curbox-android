@@ -517,6 +517,10 @@ class DataStoreManager(private val context: Context) {
         settingsDataStore.updateData { it.copy(usageBackgroundArt = artName) }
     }
 
+    suspend fun updateLauncherSuspensionEnabled(isEnabled: Boolean) {
+        settingsDataStore.updateData { it.copy(isLauncherSuspensionEnabled = isEnabled) }
+    }
+
     suspend fun updateWellbeingUsageImported(imported: Boolean) {
         settingsDataStore.updateData { it.copy(wellbeingUsageImported = imported) }
     }

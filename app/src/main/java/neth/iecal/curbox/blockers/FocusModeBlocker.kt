@@ -38,6 +38,7 @@ import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.AppSuspendHelper
 import neth.iecal.curbox.utils.FocusModeSoundPlayer
+import neth.iecal.curbox.utils.LauncherSuspender
 import neth.iecal.curbox.utils.TimerNotification
 import neth.iecal.curbox.utils.getCurrentKeyboardPackageName
 import neth.iecal.curbox.utils.getDefaultLauncherPackageName
@@ -72,8 +73,6 @@ class FocusModeBlocker : BaseBlocker() {
 
     @Volatile private var essentialPackages: Set<String> = emptySet()
 
-    @Volatile private var currentlySuspendedPackages = setOf<String>()
-
     @Volatile private var isDndRequested = false
 
     private var settingsJob: Job? = null
@@ -90,18 +89,8 @@ class FocusModeBlocker : BaseBlocker() {
             )
         }
 
-        val toSuspend = newSuspendedPackages - currentlySuspendedPackages
-        val toUnsuspend = currentlySuspendedPackages - newSuspendedPackages
+        service.launcherSuspender.setPackages(LauncherSuspender.Source.FOCUS_MODE, newSuspendedPackages)
 
-        if (toSuspend.isNotEmpty()) {
-            AppSuspendHelper.suspendApps(toSuspend.toList())
-        }
-        if (toUnsuspend.isNotEmpty()) {
-            AppSuspendHelper.unsuspendApps(toUnsuspend.toList())
-        }
-
-        currentlySuspendedPackages = newSuspendedPackages
-        
         if (isDndRequested != shouldDndBeOn) {
             isDndRequested = shouldDndBeOn
             service.syncDndState()
@@ -243,23 +232,11 @@ class FocusModeBlocker : BaseBlocker() {
 
         if (lastPackage != packageName) {
             lastPackage = packageName
-            when (currentFocusModeData.focusGroupData.blockMode) {
-                FocusBlockMode.BLOCK_SELECTED -> {
-                    if (currentFocusModeData.focusGroupData.packages.contains(packageName)) {
-                        service.pressHome()
-                        showBlockedScreen(isPressHome = true)
-                        Log.d("focus mode","home pressed $packageName")
-                        return
-                    }
-                }
-                FocusBlockMode.BLOCK_ALL_EXCEPT_SELECTED -> {
-                    if (!currentFocusModeData.focusGroupData.packages.contains(packageName)) {
-                        service.pressHome()
-                        showBlockedScreen(isPressHome = true)
-                        Log.d("focus mode","home pressed $packageName")
-                        return
-                    }
-                }
+            if (isAppBlocked(currentFocusModeData.focusGroupData, packageName)) {
+                service.pressHome()
+                showBlockedScreen(isPressHome = true)
+                Log.d("focus mode","home pressed $packageName")
+                return
             }
         }
 
@@ -280,6 +257,26 @@ class FocusModeBlocker : BaseBlocker() {
                 }
             }
         }
+    }
+
+    private fun isAppBlocked(group: ManualFocusGroup, packageName: String): Boolean =
+        when (group.blockMode) {
+            FocusBlockMode.BLOCK_SELECTED -> group.packages.contains(packageName)
+            FocusBlockMode.BLOCK_ALL_EXCEPT_SELECTED -> !group.packages.contains(packageName)
+        }
+
+    /**
+     * Called when the user taps an app that [LauncherSuspender] paused.
+     * Shows the focus screen and returns true when focus mode still blocks the app.
+     */
+    fun onSuspendedAppOpened(packageName: String): Boolean {
+        val currentFocusModeData = focusModeData ?: return false
+        if (currentFocusModeData.endTimeInMillis <= System.currentTimeMillis()) return false
+        if (!isAppBlocked(currentFocusModeData.focusGroupData, packageName)) return false
+        lastPackage = ""
+        service.pressHome()
+        showBlockedScreen(isPressHome = true)
+        return true
     }
 
     private fun showBlockedScreen(isPressHome: Boolean) {

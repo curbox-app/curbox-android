@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
@@ -38,11 +39,13 @@ import neth.iecal.curbox.trackers.ReelUsageTracker
 import neth.iecal.curbox.trackers.WebsiteObservation
 import neth.iecal.curbox.trackers.WebsiteUsageTracker
 import neth.iecal.curbox.ui.overlay.ReelsOverlayManager
+import neth.iecal.curbox.utils.LauncherSuspender
 
 @Suppress("DEPRECATION")
 class AppBlockerService : BaseBlockingService() {
 
-    private val appBlocker: AppBlocker = AppBlocker()
+    val launcherSuspender = LauncherSuspender()
+    private val appBlocker: AppBlocker = AppBlocker(launcherSuspender)
     private val focusModeBlocker = FocusModeBlocker()
     private val autoDnd = AutoDnd()
     private val reelBlocker = ReelBlocker()
@@ -114,6 +117,7 @@ class AppBlockerService : BaseBlockingService() {
                 antiUninstallBlocker.doAntiUninstallCheck(event)
             }
             ghostAppDetector.onEvent(event)
+            launcherSuspender.suspendedPackageFor(event)?.let(::onSuspendedAppOpened)
             appBlocker.doAppBlockerCheck(event)
             grayScaleFilter.doGrayscaleCheck(event)
             focusModeBlocker.doFocusModeCheck(event)
@@ -146,6 +150,24 @@ class AppBlockerService : BaseBlockingService() {
     }
 
     override fun onInterrupt() {
+    }
+
+    private var lastSuspendedAppOpen = Pair("", 0L)
+
+    /** The user tapped an app Curbox paused, and Android is showing its "App isn't available" dialog. */
+    private fun onSuspendedAppOpened(packageName: String) {
+        // Android sends the dialog's window event twice.
+        val now = SystemClock.uptimeMillis()
+        if (lastSuspendedAppOpen.first == packageName && now - lastSuspendedAppOpen.second < 1500) return
+        lastSuspendedAppOpen = Pair(packageName, now)
+
+        // Closes Android's dialog, which otherwise stays alive behind the warning screen.
+        // Not pressBack(), whose cooldown would stop the app blocker's warning screen.
+        performGlobalAction(GLOBAL_ACTION_BACK)
+        if (focusModeBlocker.onSuspendedAppOpened(packageName)) return
+        if (appBlocker.onSuspendedAppOpened(packageName)) return
+        // Nothing blocks the app anymore, so it was left paused by mistake.
+        launcherSuspender.releaseAndLaunch(packageName)
     }
 
     private fun scheduleReelSettleRecheck(event: AccessibilityEvent) {
@@ -207,6 +229,8 @@ class AppBlockerService : BaseBlockingService() {
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     override fun onServiceConnected() {
         super.onServiceConnected()
+        launcherSuspender.setup(this)
+        launcherSuspender.onEnabled = { appBlocker.refreshLauncherSuspension() }
         appBlocker.setupAppBlocker(this)
         focusModeBlocker.setupFocusMode(this)
         autoDnd.setup(this)
@@ -296,6 +320,7 @@ class AppBlockerService : BaseBlockingService() {
         cleanupFeature("website usage") { websiteUsageTracker.onDestroy() }
         cleanupFeature("app usage") { appUsageTracker.onDestroy() }
         cleanupFeature("ghost apps") { ghostAppDetector.onDestroy() }
+        cleanupFeature("launcher suspension") { launcherSuspender.onDestroy() }
     }
 
     private inline fun cleanupFeature(name: String, cleanup: () -> Unit) {

@@ -28,6 +28,24 @@ class ShizukuRunner {
     companion object {
 
         /**
+         * Runs a shell command through Shizuku and waits for it to finish.
+         * @return false when the command could not be started, for example when Shizuku stopped.
+         */
+        fun executeCommandBlocking(command: String): Boolean {
+            return try {
+                val process = IShizukuService.Stub.asInterface(Shizuku.getBinder())
+                    .newProcess(arrayOf("sh", "-c", command), null, null)
+                // Drain both streams so a full pipe cannot stall the command.
+                FileInputStream(process.inputStream.fileDescriptor).use { it.readBytes() }
+                FileInputStream(process.errorStream.fileDescriptor).use { it.readBytes() }
+                process.waitFor()
+                true
+            } catch (e: Exception) {
+                false
+            }
+        }
+
+        /**
          * Executes a shell command using Shizuku.
          * @param command The shell command to execute
          * @param listener Listener for command results and errors
