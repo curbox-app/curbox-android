@@ -19,12 +19,16 @@ object FocusTimelapseExporter {
     private const val DRAIN_TIMEOUT_US = 10_000L
     private const val MAX_EMPTY_DRAINS_AT_END = 200
 
-    /** [card] must not be on screen, because it is drawn from a background thread. */
+    /**
+     * [card] must not be on screen, because it is drawn from a background thread.
+     * [onProgress] gets how much is done, from 0 to 1, after each frame, on that same thread.
+     */
     suspend fun export(
         card: FocusAchievementCardView,
         frames: List<FocusTimelapse.Frame>,
         timeline: FocusTimelapse.Timeline,
-        target: File
+        target: File,
+        onProgress: (Float) -> Unit = {}
     ) {
         require(frames.isNotEmpty())
         // Each size is a multiple of 16 pixels, which every phone's video encoder accepts.
@@ -59,6 +63,7 @@ object FocusTimelapseExporter {
                     surface.unlockCanvasAndPost(canvas)
                 }
                 drain(codec, muxer, output, endOfStream = false)
+                onProgress((i + 1).toFloat() / FocusTimelapse.OUTPUT_FRAMES)
             }
             codec.signalEndOfInputStream()
             drain(codec, muxer, output, endOfStream = true)

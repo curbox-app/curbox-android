@@ -13,6 +13,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.InputStream
 import android.content.Context
@@ -60,6 +61,7 @@ import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.DialogFocusAchievementBinding
+import neth.iecal.curbox.databinding.DialogMakingVideoBinding
 import java.io.File
 
 /** Celebrates a finished focus session with a card the user can share to stories or chats. */
@@ -218,6 +220,7 @@ class FocusAchievementDialog : DialogFragment() {
 
     override fun onDestroyView() {
         revealAnimator?.cancel()
+        hideVideoDialog()
         super.onDestroyView()
         _binding = null
     }
@@ -671,13 +674,25 @@ class FocusAchievementDialog : DialogFragment() {
             imagePanX = card.imagePanX
             imagePanY = card.imagePanY
             imageZoom = card.imageZoom
+            timelapseRotation = card.timelapseRotation
             photoUsesTimelapse = this@FocusAchievementDialog.photoUsesTimelapse
             backgroundEnabled = this@FocusAchievementDialog.backgroundEnabled
             photo = card.photo
             hasBreaks = timeline.includesBreaks
         }
+        val root = binding.root
+        var shownPercent = -1
         val file = withContext(Dispatchers.Default) {
-            newShareFile(context, "mp4").also { FocusTimelapseExporter.export(exportCard, frames, timeline, it) }
+            newShareFile(context, "mp4").also {
+                FocusTimelapseExporter.export(exportCard, frames, timeline, it) { done ->
+                    // Only whole percents reach the screen, so the main thread is not flooded.
+                    val percent = (done * 100).toInt()
+                    if (percent != shownPercent) {
+                        shownPercent = percent
+                        root.post { showVideoProgress(percent) }
+                    }
+                }
+            }
         }
         return RenderedCard(file, isVideo = true, preview = preview)
     }
@@ -707,12 +722,42 @@ class FocusAchievementDialog : DialogFragment() {
 
     private fun setBusy(busy: Boolean) {
         isBusy = busy
+        if (!busy) hideVideoDialog()
         val b = _binding ?: return
         val makingVideo = busy && b.achievementCard.isAnimated
         listOf(b.achievementShare, b.achievementSave, b.achievementGallery, b.achievementPhoto).forEach { it.isEnabled = !busy }
         b.achievementSave.isEnabled = !busy && !savedToActivity
         b.achievementClose.isEnabled = !busy
         b.achievementShare.setText(if (makingVideo) R.string.focus_card_making_video else R.string.focus_card_share)
+        if (makingVideo) showVideoDialog() else hideVideoDialog()
+    }
+
+    private var videoDialog: AlertDialog? = null
+    private var videoDialogBinding: DialogMakingVideoBinding? = null
+
+    // Blocks the card while the video is made, so no change looks like it made it into a video that was already started.
+    private fun showVideoDialog() {
+        if (videoDialog != null) return
+        val dialogBinding = DialogMakingVideoBinding.inflate(layoutInflater)
+        videoDialogBinding = dialogBinding
+        dialogBinding.makingVideoPercent.text = getString(R.string.focus_card_percent, 0)
+        videoDialog = MaterialAlertDialogBuilder(requireContext())
+            .setView(dialogBinding.root)
+            .setCancelable(false)
+            .show()
+            .apply { setCanceledOnTouchOutside(false) }
+    }
+
+    private fun hideVideoDialog() {
+        videoDialog?.dismiss()
+        videoDialog = null
+        videoDialogBinding = null
+    }
+
+    private fun showVideoProgress(percent: Int) {
+        val dialogBinding = videoDialogBinding ?: return
+        dialogBinding.makingVideoProgress.setProgressCompat(percent, true)
+        dialogBinding.makingVideoPercent.text = getString(R.string.focus_card_percent, percent)
     }
 
     private fun share() {

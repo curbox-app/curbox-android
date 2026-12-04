@@ -82,6 +82,8 @@
     <string name="focus_card_format_post">Post 4:5</string>
     <string name="focus_card_format_square">Square 1:1</string>
     <string name="focus_card_making_video">Making video</string>
+    <string name="focus_card_making_video_hint">This takes a few seconds.</string>
+    <string name="focus_card_percent">%1$d%%</string>
     <string name="focus_card_save">Save card</string>
     <string name="focus_card_saved">Saved. Find it in Focus stats under Saved cards.</string>
     <string name="focus_card_save_gallery">Save to gallery</string>
