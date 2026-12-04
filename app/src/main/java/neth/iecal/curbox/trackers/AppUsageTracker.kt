@@ -9,6 +9,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.joinAll
@@ -16,12 +17,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.db.AppUsageDao
 import neth.iecal.curbox.data.db.AppUsageEntity
+import neth.iecal.curbox.data.models.MissedUsageGap
 import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.utils.TimeTools
+import neth.iecal.curbox.utils.WellbeingUsageImporter
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -30,6 +35,9 @@ class AppUsageTracker {
 
     companion object {
         private const val HEARTBEAT_MS = 20_000L
+        private const val MAX_GAP_MS = 28L * 24 * 60 * 60 * 1000
+        private const val MIN_GAP_MS = 60_000L
+        private const val MAX_STORED_GAPS = 20
         private val IGNORED_PACKAGES = setOf("com.android.systemui")
     }
 
@@ -58,6 +66,7 @@ class AppUsageTracker {
         val powerManager = service.getSystemService(Context.POWER_SERVICE) as PowerManager
         screenOn = powerManager.isInteractive
         registerScreenReceiver()
+        fillGapSinceLastRun(System.currentTimeMillis())
         settingsJob = scope.launch {
             service.dataStoreManager.settings.collect { settings ->
                 val enabled = settings.isAppUsageTrackingEnabled
@@ -70,6 +79,33 @@ class AppUsageTracker {
                         !wasEnabled -> resumeForegroundApp()
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Remembers the time between the last usage this tracker recorded and now, when the service
+     * was killed, crashed, or turned off, so the usage screen can offer to import it. [connectedAt]
+     * bounds the range so rows the new tracker writes are never picked as the start.
+     */
+    private fun fillGapSinceLastRun(connectedAt: Long) {
+        scope.launch {
+            try {
+                if (!service.dataStoreManager.settings.first().isAppUsageTrackingEnabled) return@launch
+                val lastRecorded = dao.latestTimestampBefore(connectedAt) ?: return@launch
+                val installedAt = service.packageManager
+                    .getPackageInfo(service.packageName, 0).firstInstallTime
+                val gap = MissedUsageGap(
+                    startMs = maxOf(lastRecorded, installedAt, connectedAt - MAX_GAP_MS),
+                    endMs = connectedAt
+                )
+                if (gap.endMs - gap.startMs < MIN_GAP_MS) return@launch
+                if (!WellbeingUsageImporter.hasUsageIn(service, gap)) return@launch
+                service.dataStoreManager.addMissedUsageGap(gap, MAX_STORED_GAPS)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                CrashLogger(service).logNonFatalError(e)
             }
         }
     }

@@ -1078,6 +1078,14 @@
     <string name="usage_import_wellbeing_open_settings">Open settings</string>
     <string name="usage_import_wellbeing_nothing">No past screen time was found to import.</string>
     <string name="usage_import_wellbeing_failed">Could not import past screen time. Please try again.</string>
+    <string name="usage_missed_import_title">Fill in missed screen time</string>
+    <string name="usage_missed_import_message">Curbox was turned off for about %1$s, so it could not count your screen time then. Your phone kept its own record of that time. Do you want to add it to your stats?</string>
+    <string name="usage_missed_import_yes">Yes</string>
+    <string name="usage_missed_import_no">No</string>
+    <string name="usage_missed_import_access_message">To read your missed screen time, Curbox needs usage access. On the next screen, find Curbox and turn it on. Then come back here and it will be added.</string>
+    <string name="usage_missed_import_done">Missed screen time was added to your stats.</string>
+    <string name="usage_missed_import_nothing">No screen time was found for the time Curbox was off.</string>
+    <string name="usage_missed_import_failed">Could not add missed screen time. Please try again.</string>
     <plurals name="usage_import_wellbeing_done">
         <item quantity="one">Imported %d day of past screen time</item>
         <item quantity="other">Imported %d days of past screen time</item>

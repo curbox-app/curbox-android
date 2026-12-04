@@ -23,6 +23,8 @@ data class Settings(
     val usageTrackerIgnoredApps: List<String> = listOf(),
     val isAppUsageTrackingEnabled: Boolean = true,
     val wellbeingUsageImported: Boolean = false,
+    /** Times the service was off. The user is asked before usage for them is imported. */
+    val missedUsageGaps: List<MissedUsageGap> = emptyList(),
     val isWebsiteUsageTrackingEnabled: Boolean = true,
     val mindfulMessageConfig: MindfulMessageConfig = MindfulMessageConfig(),
     val sipStretchConfig: SipStretchConfig = SipStretchConfig(),

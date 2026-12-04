@@ -197,6 +197,8 @@ class AllAppsUsageFragment : Fragment() {
             binding.appUsageRecyclerView.adapter = adapter
 
             binding.wellbeingImportCard.btnImportWellbeing.setOnClickListener { startWellbeingImport() }
+            binding.missedUsageCard.btnMissedUsageYes.setOnClickListener { startMissedUsageImport() }
+            binding.missedUsageCard.btnMissedUsageNo.setOnClickListener { viewModel.dismissMissedUsage() }
 
             binding.langowageLink.setOnClickListener {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://langowage.site")))
@@ -564,6 +566,37 @@ class AllAppsUsageFragment : Fragment() {
                 if (transitioning) beginChartTransition() else markChartDataReady()
             }
 
+            viewModel.missedUsageGaps.observe(viewLifecycleOwner) { gaps ->
+                val card = _binding?.missedUsageCard ?: return@observe
+                if (gaps.isNotEmpty()) {
+                    val offTime = TimeTools.formatDuration(gaps.sumOf { it.endMs - it.startMs })
+                    card.tvMissedUsageBody.text = getString(R.string.usage_missed_import_message, offTime)
+                }
+                val root = card.root
+                val show = gaps.isNotEmpty()
+                root.animate().cancel()
+                if (show && root.visibility != View.VISIBLE) {
+                    root.alpha = 0f
+                    root.visibility = View.VISIBLE
+                    root.animate().alpha(1f).setDuration(250)
+                } else if (!show && root.visibility == View.VISIBLE) {
+                    root.animate().alpha(0f).setDuration(200).withEndAction {
+                        _binding?.missedUsageCard?.root?.visibility = View.GONE
+                    }
+                }
+            }
+
+            viewModel.missedUsageImportResult.observe(viewLifecycleOwner) { result ->
+                result ?: return@observe
+                viewModel.consumeMissedUsageImportResult()
+                val message = when (result) {
+                    AllAppsUsageViewModel.MissedUsageImportResult.ADDED -> R.string.usage_missed_import_done
+                    AllAppsUsageViewModel.MissedUsageImportResult.NOTHING -> R.string.usage_missed_import_nothing
+                    AllAppsUsageViewModel.MissedUsageImportResult.FAILED -> R.string.usage_missed_import_failed
+                }
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+            }
+
             viewModel.showWellbeingImport.observe(viewLifecycleOwner) { show ->
                 val card = _binding?.wellbeingImportCard?.root ?: return@observe
                 card.animate().cancel()
@@ -622,10 +655,17 @@ class AllAppsUsageFragment : Fragment() {
                         viewModel.importFromWellbeing()
                     }
                 }
+                if (awaitingMissedUsageAccess) {
+                    awaitingMissedUsageAccess = false
+                    if (WellbeingUsageImporter.hasUsageAccess(requireContext())) {
+                        viewModel.importMissedUsage()
+                    }
+                }
             }
         }
 
         private var awaitingUsageAccess = false
+        private var awaitingMissedUsageAccess = false
         private var usageScreenReady = false
 
         private fun startWellbeingImport() {
@@ -654,8 +694,25 @@ class AllAppsUsageFragment : Fragment() {
                     startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                 } catch (_: ActivityNotFoundException) {
                     awaitingUsageAccess = false
+                    awaitingMissedUsageAccess = false
                 }
             }
+        }
+
+        private fun startMissedUsageImport() {
+            if (WellbeingUsageImporter.hasUsageAccess(requireContext())) {
+                viewModel.importMissedUsage()
+                return
+            }
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.usage_import_wellbeing_access_title)
+                .setMessage(R.string.usage_missed_import_access_message)
+                .setPositiveButton(R.string.usage_import_wellbeing_open_settings) { _, _ ->
+                    awaitingMissedUsageAccess = true
+                    openUsageAccessSettings()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
         }
 
         private fun showWellbeingImportResult(importedDays: Int) {

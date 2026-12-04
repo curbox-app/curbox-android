@@ -76,6 +76,7 @@ object SettingsBackupCodec {
         activeManualFocusGroupId = Pair(null, 0L),
         activePomodoroState = PomodoroState(),
         nextWebsiteRecheckTime = 0L,
+        missedUsageGaps = emptyList(),
         serviceProtectionConfig = settings.serviceProtectionConfig.copy(appBlockerLastAliveMs = 0L),
         // Device admin must be granted on this installation before protection can be enabled.
         antiUninstallConfig2 = settings.antiUninstallConfig2.copy(isEnabled = false, unlockRequestedAtMs = 0L),

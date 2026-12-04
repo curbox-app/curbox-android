@@ -10,6 +10,7 @@ import androidx.room.withTransaction
 import kotlinx.coroutines.flow.first
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.db.AppUsageEntity
+import neth.iecal.curbox.data.models.MissedUsageGap
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -37,6 +38,8 @@ object WellbeingUsageImporter {
     // Moving between two screens of one app pauses one activity and resumes the next.
     // Treat a return within this gap as the same visit instead of a new launch.
     private const val SAME_VISIT_GAP_MS = 2_000L
+
+    private const val GAP_LOOKBACK_MS = 60 * 60 * 1000L
 
     private val IGNORED_PACKAGES = setOf("com.android.systemui")
 
@@ -72,8 +75,63 @@ object WellbeingUsageImporter {
             installedAt > startOfToday
         val rangeEnd = if (includeToday) minOf(installedAt, System.currentTimeMillis()) else startOfToday
 
+        val usage = readUsage(app, rangeStart, rangeStart, rangeEnd, zone)
+            ?: return markImported(dataStore, 0)
+
+        val existingDates = dao.getDistinctDates().toSet()
+        val importedDates = HashSet<String>()
+        for ((key, day) in usage) {
+            val date = key.first
+            if (date in existingDates && date != todayKey) continue
+            if (mergeIntoDatabase(db, key, day)) importedDates += date
+        }
+        return markImported(dataStore, importedDates.size)
+    }
+
+    /**
+     * Fills stretches of time when the accessibility service was not running, such as after the
+     * system killed it or the user turned it off. Only usage inside each gap is added, on top of
+     * whatever Curbox already recorded for those days. Returns true when any usage was added.
+     */
+    suspend fun importGaps(context: Context, gaps: List<MissedUsageGap>): Boolean {
+        val app = context.applicationContext
+        val db = AppDatabase.getInstance(app)
+        var imported = false
+        for (gap in gaps) {
+            for ((key, day) in readGap(app, gap)) {
+                if (mergeIntoDatabase(db, key, day)) imported = true
+            }
+        }
+        return imported
+    }
+
+    /** True when the system saw app use during [gap], or when that cannot be checked yet. */
+    fun hasUsageIn(context: Context, gap: MissedUsageGap): Boolean {
+        val app = context.applicationContext
+        if (!hasUsageAccess(app)) return true
+        return readGap(app, gap).values.any { it.hourly.sum() > 0L || it.launches > 0 }
+    }
+
+    private fun readGap(app: Context, gap: MissedUsageGap): Map<Pair<String, String>, DayUsage> {
+        if (gap.endMs <= gap.startMs) return emptyMap()
+        // Look back a little so an app that was already open when the service stopped is found.
+        return readUsage(app, gap.startMs - GAP_LOOKBACK_MS, gap.startMs, gap.endMs, ZoneId.systemDefault())
+            ?: emptyMap()
+    }
+
+    /**
+     * Rebuilds per day usage from system events between [queryStart] and [rangeEnd]. Time and
+     * launches before [countFrom] are only used to know which app was open and are not counted.
+     */
+    private fun readUsage(
+        app: Context,
+        queryStart: Long,
+        countFrom: Long,
+        rangeEnd: Long,
+        zone: ZoneId
+    ): Map<Pair<String, String>, DayUsage>? {
         val usageStatsManager = app.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-        val events = usageStatsManager.queryEvents(rangeStart, rangeEnd) ?: return markImported(dataStore, 0)
+        val events = usageStatsManager.queryEvents(queryStart, rangeEnd) ?: return null
 
         val usage = HashMap<Pair<String, String>, DayUsage>()
         fun dayUsage(date: String, packageName: String) =
@@ -86,7 +144,7 @@ object WellbeingUsageImporter {
 
         fun closeSession(at: Long) {
             val packageName = currentPackage ?: return
-            splitIntoHours(sessionStart, at, zone) { date, hour, durationMs, endWall ->
+            splitIntoHours(maxOf(sessionStart, countFrom), at, zone) { date, hour, durationMs, endWall ->
                 val day = dayUsage(date, packageName)
                 day.hourly[hour] += durationMs
                 day.lastUsed = maxOf(day.lastUsed, endWall)
@@ -111,7 +169,7 @@ object WellbeingUsageImporter {
                     sessionStart = timestamp
                     val sameVisit = packageName == lastEndedPackage &&
                         timestamp - lastEndedAt < SAME_VISIT_GAP_MS
-                    if (!sameVisit) {
+                    if (!sameVisit && timestamp >= countFrom) {
                         val date = TimeTools.dayKey(Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate())
                         val day = dayUsage(date, packageName)
                         day.launches++
@@ -128,34 +186,37 @@ object WellbeingUsageImporter {
             }
         }
         closeSession(rangeEnd)
+        return usage
+    }
 
-        val existingDates = dao.getDistinctDates().toSet()
-        val importedDates = HashSet<String>()
-        for ((key, day) in usage) {
-            val (date, packageName) = key
-            if (date in existingDates && date != todayKey) continue
-            val totalTime = day.hourly.sum()
-            if (totalTime <= 0L && day.launches == 0) continue
-            // The tracker keeps writing today's rows from the service process, so read and
-            // write in one transaction to add on top of its latest value.
-            db.withTransaction {
-                val existing = dao.get(date, packageName)
-                val hourly = parseHourly(existing?.hourlyUsage)
-                for (hour in 0 until 24) hourly[hour] += day.hourly[hour]
-                dao.upsert(
-                    AppUsageEntity(
-                        date = date,
-                        packageName = packageName,
-                        totalTime = (existing?.totalTime ?: 0L) + totalTime,
-                        hourlyUsage = hourly.joinToString(","),
-                        launchCount = (existing?.launchCount ?: 0) + day.launches,
-                        lastUsed = maxOf(existing?.lastUsed ?: 0L, day.lastUsed)
-                    )
+    /** Adds [day] on top of the stored row. Returns false when there was nothing to add. */
+    private suspend fun mergeIntoDatabase(
+        db: AppDatabase,
+        key: Pair<String, String>,
+        day: DayUsage
+    ): Boolean {
+        val (date, packageName) = key
+        val dao = db.appUsageDao()
+        val totalTime = day.hourly.sum()
+        if (totalTime <= 0L && day.launches == 0) return false
+        // The tracker keeps writing today's rows from the service process, so read and
+        // write in one transaction to add on top of its latest value.
+        db.withTransaction {
+            val existing = dao.get(date, packageName)
+            val hourly = parseHourly(existing?.hourlyUsage)
+            for (hour in 0 until 24) hourly[hour] += day.hourly[hour]
+            dao.upsert(
+                AppUsageEntity(
+                    date = date,
+                    packageName = packageName,
+                    totalTime = (existing?.totalTime ?: 0L) + totalTime,
+                    hourlyUsage = hourly.joinToString(","),
+                    launchCount = (existing?.launchCount ?: 0) + day.launches,
+                    lastUsed = maxOf(existing?.lastUsed ?: 0L, day.lastUsed)
                 )
-            }
-            importedDates += date
+            )
         }
-        return markImported(dataStore, importedDates.size)
+        return true
     }
 
     private suspend fun markImported(dataStore: DataStoreManager, importedDays: Int): Int {

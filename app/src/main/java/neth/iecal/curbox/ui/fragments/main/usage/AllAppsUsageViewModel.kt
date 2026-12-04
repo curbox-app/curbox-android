@@ -28,6 +28,7 @@ import java.time.format.DateTimeFormatter
 import neth.iecal.curbox.data.db.WebsiteStatsEntity
 import neth.iecal.curbox.data.db.ReelUsageStatsEntity
 import neth.iecal.curbox.data.db.AppDatabase
+import neth.iecal.curbox.data.models.MissedUsageGap
 import neth.iecal.curbox.utils.DataStoreManager
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -115,6 +116,16 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
     // Number of imported days, or -1 when the import failed. Null once the fragment has shown it.
     private val _wellbeingImportResult = MutableLiveData<Int?>()
     val wellbeingImportResult: LiveData<Int?> = _wellbeingImportResult
+
+    // Times the service was off. The fragment asks the user before importing them.
+    private val _missedUsageGaps = MutableLiveData<List<MissedUsageGap>>(emptyList())
+    val missedUsageGaps: LiveData<List<MissedUsageGap>> = _missedUsageGaps
+
+    // Null once the fragment has shown it.
+    private val _missedUsageImportResult = MutableLiveData<MissedUsageImportResult?>()
+    val missedUsageImportResult: LiveData<MissedUsageImportResult?> = _missedUsageImportResult
+
+    enum class MissedUsageImportResult { ADDED, NOTHING, FAILED }
 
     private val dayLabelFormatter = DateTimeFormatter.ofPattern("MMM d")
 
@@ -229,6 +240,42 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    fun importMissedUsage() {
+        val gaps = _missedUsageGaps.value.orEmpty()
+        if (gaps.isEmpty()) return
+        _missedUsageGaps.value = emptyList()
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = try {
+                val added = WellbeingUsageImporter.importGaps(getApplication(), gaps)
+                DataStoreManager(getApplication()).removeMissedUsageGaps(gaps)
+                if (added) MissedUsageImportResult.ADDED else MissedUsageImportResult.NOTHING
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                CrashLogger(getApplication()).logNonFatalError(error)
+                MissedUsageImportResult.FAILED
+            }
+            withContext(Dispatchers.Main) {
+                _missedUsageImportResult.value = result
+                dayUsageCache.clear()
+                requestChartLoad()
+            }
+        }
+    }
+
+    fun dismissMissedUsage() {
+        val gaps = _missedUsageGaps.value.orEmpty()
+        if (gaps.isEmpty()) return
+        _missedUsageGaps.value = emptyList()
+        viewModelScope.launch(Dispatchers.IO) {
+            DataStoreManager(getApplication()).removeMissedUsageGaps(gaps)
+        }
+    }
+
+    fun consumeMissedUsageImportResult() {
+        _missedUsageImportResult.value = null
+    }
+
     fun consumeWellbeingImportResult() {
         _wellbeingImportResult.value = null
     }
@@ -285,11 +332,12 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
 
         // Any finished import hides the card, even one that found nothing.
         // A failed import keeps it so the user can try again.
-        val offerImport = !usageStatsHelper.hasUsageBeforeToday() &&
-            !DataStoreManager(getApplication()).settings.first().wellbeingUsageImported
+        val settings = DataStoreManager(getApplication()).settings.first()
+        val offerImport = !usageStatsHelper.hasUsageBeforeToday() && !settings.wellbeingUsageImported
 
         withContext(Dispatchers.Main) {
             _showWellbeingImport.value = offerImport
+            _missedUsageGaps.value = settings.missedUsageGaps
             if (_isLoading.value == true) _isLoading.value = false
             _isChartTransitioning.value = false
         }

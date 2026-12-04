@@ -21,6 +21,7 @@ import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.data.models.GhostAppsConfig
+import neth.iecal.curbox.data.models.MissedUsageGap
 import neth.iecal.curbox.data.models.KeywordBlocker
 import neth.iecal.curbox.data.models.ManualFocusGroup
 import neth.iecal.curbox.data.models.PendingSettingsChange
@@ -283,6 +284,7 @@ class DataStoreManager(private val context: Context) {
                 sipStretchBreakEndsAtMs = current.sipStretchBreakEndsAtMs,
                 // Imported usage lives in this device's database, so another device's flag means nothing here.
                 wellbeingUsageImported = current.wellbeingUsageImported,
+                missedUsageGaps = current.missedUsageGaps,
                 serviceProtectionConfig = remote.serviceProtectionConfig.copy(
                     appBlockerLastAliveMs = current.serviceProtectionConfig.appBlockerLastAliveMs
                 ),
@@ -517,6 +519,21 @@ class DataStoreManager(private val context: Context) {
 
     suspend fun updateWellbeingUsageImported(imported: Boolean) {
         settingsDataStore.updateData { it.copy(wellbeingUsageImported = imported) }
+    }
+
+    suspend fun addMissedUsageGap(gap: MissedUsageGap, maxGaps: Int) {
+        settingsDataStore.updateData { current ->
+            // A restart before anything new was tracked repeats the start of the last gap.
+            val start = maxOf(gap.startMs, current.missedUsageGaps.maxOfOrNull { it.endMs } ?: 0L)
+            if (start >= gap.endMs) return@updateData current
+            current.copy(
+                missedUsageGaps = (current.missedUsageGaps + gap.copy(startMs = start)).takeLast(maxGaps)
+            )
+        }
+    }
+
+    suspend fun removeMissedUsageGaps(gaps: List<MissedUsageGap>) {
+        settingsDataStore.updateData { it.copy(missedUsageGaps = it.missedUsageGaps - gaps.toSet()) }
     }
 
     suspend fun updateUsageTrackerIgnoredApps(newApps: List<String>) {
