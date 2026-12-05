@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import neth.iecal.curbox.services.ServiceWatchdogJob
+import neth.iecal.curbox.services.UsageRecapJob
 import neth.iecal.curbox.utils.ServiceProtectionManager
 
 /**
@@ -16,6 +17,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         try {
             ServiceWatchdogJob.schedule(context)
+            UsageRecapJob.schedule(context)
             ServiceProtectionManager.healNow(context)
         } catch (e: Exception) {
             Log.e("BootReceiver", "boot repair failed", e)

@@ -544,6 +544,10 @@ class DataStoreManager(private val context: Context) {
         settingsDataStore.updateData { it.copy(usageTrackerIgnoredApps = newApps) }
     }
 
+    suspend fun updateUsageRecapConfig(config: neth.iecal.curbox.data.models.UsageRecapConfig) {
+        settingsDataStore.updateData { it.copy(usageRecapConfig = config) }
+    }
+
     suspend fun updateAppUsageTrackingEnabled(isEnabled: Boolean) {
         updateGated(GatedSettingsField.APP_USAGE_TRACKING) { isEnabled }
     }

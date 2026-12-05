@@ -21,6 +21,7 @@ data class Settings(
     val isGhostAppsTipHidden: Boolean = false,
     val usageBackgroundArt: String = "",
     val usageTrackerIgnoredApps: List<String> = listOf(),
+    val usageRecapConfig: UsageRecapConfig = UsageRecapConfig(),
     val isAppUsageTrackingEnabled: Boolean = true,
     val wellbeingUsageImported: Boolean = false,
     /** Times the service was off. The user is asked before usage for them is imported. */

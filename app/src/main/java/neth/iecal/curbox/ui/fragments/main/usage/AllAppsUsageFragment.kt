@@ -61,6 +61,7 @@ import neth.iecal.curbox.ui.widgets.ScreentimeWidgetProvider
 import neth.iecal.curbox.ui.views.WeeklyBarGraphView
 import neth.iecal.curbox.utils.ColorUtils
 import neth.iecal.curbox.utils.BlurFadeAnimator
+import neth.iecal.curbox.data.models.UsageRecapConfig
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.DonationPrompt
 import neth.iecal.curbox.utils.PermissionUtils
@@ -321,6 +322,11 @@ class AllAppsUsageFragment : Fragment() {
 
                         R.id.refresh_usage_stats -> {
                             viewModel.refresh()
+                            true
+                        }
+
+                        R.id.usage_recaps -> {
+                            showUsageRecapDialog()
                             true
                         }
 
@@ -1162,7 +1168,34 @@ class AllAppsUsageFragment : Fragment() {
             _binding?.asciiArt?.setAsciiArt(art)
         }
 
-        private fun showBackgroundArtDialog() {
+        private fun showUsageRecapDialog() {
+        val dataStore = DataStoreManager(requireContext())
+        viewLifecycleOwner.lifecycleScope.launch {
+            val config = dataStore.settings.first().usageRecapConfig
+            val checked = booleanArrayOf(config.isDailyOn, config.isWeeklyOn, config.isMonthlyOn)
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.usage_recap_settings)
+                .setMultiChoiceItems(
+                    arrayOf(
+                        getString(R.string.usage_recap_daily_option),
+                        getString(R.string.usage_recap_weekly_option),
+                        getString(R.string.usage_recap_monthly_option)
+                    ),
+                    checked
+                ) { _, which, isChecked -> checked[which] = isChecked }
+                .setPositiveButton(R.string.save) { _, _ ->
+                    lifecycleScope.launch {
+                        dataStore.updateUsageRecapConfig(
+                            UsageRecapConfig(checked[0], checked[1], checked[2])
+                        )
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
+    private fun showBackgroundArtDialog() {
             viewLifecycleOwner.lifecycleScope.launch {
                 val dataStore = DataStoreManager(requireContext())
                 val selectedArt = dataStore.settings.first().usageBackgroundArt
