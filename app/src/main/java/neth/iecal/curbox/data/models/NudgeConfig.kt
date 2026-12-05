@@ -1,0 +1,17 @@
+package neth.iecal.curbox.data.models
+
+/** Friendly notifications sent when phone use starts to look like autopilot. */
+data class NudgeConfig(
+    val isEnabled: Boolean = true,
+    val intensity: Int = INTENSITY_BALANCED,
+    val isLateNightOn: Boolean = true,
+    /** Minutes after midnight when late night nudges may start. They stop at [WAKE_UP_MINUTES]. */
+    val bedtimeMinutes: Int = 23 * 60
+) {
+    companion object {
+        const val INTENSITY_CHILL = 0
+        const val INTENSITY_BALANCED = 1
+        const val INTENSITY_STRICT = 2
+        const val WAKE_UP_MINUTES = 5 * 60
+    }
+}

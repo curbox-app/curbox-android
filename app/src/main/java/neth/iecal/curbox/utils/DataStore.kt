@@ -544,6 +544,10 @@ class DataStoreManager(private val context: Context) {
         settingsDataStore.updateData { it.copy(usageTrackerIgnoredApps = newApps) }
     }
 
+    suspend fun updateNudgeConfig(config: neth.iecal.curbox.data.models.NudgeConfig) {
+        settingsDataStore.updateData { it.copy(nudgeConfig = config) }
+    }
+
     suspend fun updateUsageRecapConfig(config: neth.iecal.curbox.data.models.UsageRecapConfig) {
         settingsDataStore.updateData { it.copy(usageRecapConfig = config) }
     }

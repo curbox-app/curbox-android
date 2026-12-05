@@ -87,6 +87,14 @@ class ReducersFragment : Fragment() {
             startActivity(intent)
         }
 
+        val nudgesCard = view.findViewById<MaterialCardView>(R.id.card_nudges)
+        nudgesCard.setOnClickListener {
+            val intent = Intent(requireContext(), FragmentActivity::class.java).apply {
+                putExtra("fragment", neth.iecal.curbox.ui.fragments.main.reducers.anti_stimulants.nudges.NudgesFragment.FRAGMENT_ID)
+            }
+            startActivity(intent)
+        }
+
         val scheduledNotificationsCard = view.findViewById<MaterialCardView>(R.id.card_scheduled_notifications)
         scheduledNotificationsCard.setOnClickListener {
             val intent = Intent(requireContext(), FragmentActivity::class.java).apply {

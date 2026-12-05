@@ -22,6 +22,7 @@ data class Settings(
     val usageBackgroundArt: String = "",
     val usageTrackerIgnoredApps: List<String> = listOf(),
     val usageRecapConfig: UsageRecapConfig = UsageRecapConfig(),
+    val nudgeConfig: NudgeConfig = NudgeConfig(),
     val isAppUsageTrackingEnabled: Boolean = true,
     val wellbeingUsageImported: Boolean = false,
     /** Times the service was off. The user is asked before usage for them is imported. */

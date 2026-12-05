@@ -23,6 +23,7 @@ import neth.iecal.curbox.R
 import neth.iecal.curbox.anti_stimulants.AutoDnd
 import neth.iecal.curbox.anti_stimulants.GrayScaleFilter
 import neth.iecal.curbox.anti_stimulants.MindfulMessage
+import neth.iecal.curbox.anti_stimulants.Nudges
 import neth.iecal.curbox.anti_stimulants.SipStretch
 import neth.iecal.curbox.blockers.AntiUninstallBlocker
 import neth.iecal.curbox.blockers.AppBlocker
@@ -64,6 +65,7 @@ class AppBlockerService : BaseBlockingService() {
     private val reelUsageTracker = ReelUsageTracker()
     private val mindfulMessage = MindfulMessage()
     private val sipStretch = SipStretch()
+    private val nudges = Nudges()
     private val websiteUsageTracker = WebsiteUsageTracker()
     private val appUsageTracker = AppUsageTracker()
     private val ghostAppDetector = GhostAppDetector()
@@ -123,6 +125,7 @@ class AppBlockerService : BaseBlockingService() {
             grayScaleFilter.doGrayscaleCheck(event)
             focusModeBlocker.doFocusModeCheck(event)
             sipStretch.onEvent(event)
+            nudges.onEvent(event)
         } catch (t: Throwable) {
             Log.e("error", t.message ?: "Unknown error")
             crashLogger.logNonFatalError(Exception(t))
@@ -248,9 +251,13 @@ class AppBlockerService : BaseBlockingService() {
         }
 
         reelUsageTracker.setup(this)
-        reelsCountTracker.setup(this, reelsOverlayManager, reelUsageTracker::onReelCounted)
+        reelsCountTracker.setup(this, reelsOverlayManager) { packageName ->
+            reelUsageTracker.onReelCounted(packageName)
+            nudges.onReelCounted()
+        }
         mindfulMessage.setup(this)
         sipStretch.setup(this)
+        nudges.setup(this)
         websiteUsageTracker.setup(this) { observation ->
             websiteObservationChannel.trySend(observation)
         }
@@ -316,6 +323,7 @@ class AppBlockerService : BaseBlockingService() {
         }
         cleanupFeature("mindful messages") { mindfulMessage.onDestroy() }
         cleanupFeature("sip and stretch") { sipStretch.onDestroy() }
+        cleanupFeature("nudges") { nudges.onDestroy() }
         cleanupFeature("reel counter") { reelsCountTracker.onDestroy() }
         cleanupFeature("reel usage") { reelUsageTracker.onDestroy() }
         cleanupFeature("website usage") { websiteUsageTracker.onDestroy() }

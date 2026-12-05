@@ -1611,4 +1611,99 @@
     <string name="usage_recap_busiest_day">Busiest day: %1$s (%2$s)</string>
     <string name="usage_recap_top_apps">Most used: %1$s</string>
     <string name="usage_recap_app_and_time">%1$s %2$s</string>
+    <string name="nudges">Nudges</string>
+    <string name="nudges_card_desc">A heads up when you\'ve been on your phone too long</string>
+    <string name="nudges_intro">Curbox notices when you slip into autopilot, like a long scroll, lots of reels, or checking your phone again and again. Then it sends a quick, friendly ping so you can choose what to do next.</string>
+    <string name="nudges_enable">Send me nudges</string>
+    <string name="nudges_intensity">HOW OFTEN</string>
+    <string name="nudges_intensity_chill">Chill</string>
+    <string name="nudges_intensity_balanced">Balanced</string>
+    <string name="nudges_intensity_strict">Strict</string>
+    <string name="nudges_intensity_chill_desc">Only speaks up when things really pile up. About 30 minutes in one app or 40 reels in a row. At most 5 nudges a day.</string>
+    <string name="nudges_intensity_balanced_desc">A nudge after about 20 minutes in one app or 25 reels in a row. At most 8 nudges a day.</string>
+    <string name="nudges_intensity_strict_desc">Steps in early. About 12 minutes in one app or 15 reels in a row. At most 12 nudges a day.</string>
+    <string name="nudges_late_night">Bedtime nudges</string>
+    <string name="nudges_late_night_desc">A gentle reminder when you are still on your phone after bedtime.</string>
+    <string name="nudges_bedtime">Bedtime: %1$s</string>
+    <string name="nudges_pick_bedtime">When do you want to go to bed?</string>
+    <string name="nudges_preview">Show me an example</string>
+    <string name="nudges_preview_app">Instagram</string>
+    <string name="nudges_notifications_off">Notifications are off for Curbox. Turn them on to get nudges.</string>
+    <string name="nudges_how_it_works">Nudges watch social, video, game, and news apps, plus the apps in your block groups. Chat and email never count. If you ignore a few nudges, Curbox waits longer before the next one. Stop when nudged and the waiting time goes back to normal.</string>
+    <string name="nudge_channel_name">Nudges</string>
+    <string name="nudge_channel_desc">Friendly pings when you have been on your phone for a while</string>
+    <string name="nudge_action_done">I\'m done</string>
+    <string name="nudge_action_snooze">5 more min</string>
+    <string-array name="nudge_session_gentle">
+        <item>%2$d minutes on %1$s|Still doing what you opened it for?</item>
+        <item>You\'ve been on %1$s a while|%2$d minutes so far. Good time to stop?</item>
+        <item>%2$d minutes of %1$s|Quick check. Is this still fun?</item>
+        <item>Still on %1$s|It\'s been %2$d minutes.</item>
+    </string-array>
+    <string-array name="nudge_session_playful">
+        <item>%2$d minutes now|That\'s a long time on %1$s. Maybe wrap it up.</item>
+        <item>Still on %1$s|%2$d minutes. What else did you want to do today?</item>
+        <item>%2$d minutes and counting|You can stop here. You won\'t miss anything.</item>
+        <item>This is a long one|%2$d minutes on %1$s. Put it down for a bit?</item>
+    </string-array>
+    <string-array name="nudge_session_cheeky">
+        <item>%2$d minutes on %1$s|This isn\'t helping anymore. Close it.</item>
+        <item>That\'s enough %1$s|%2$d minutes. Go do something else.</item>
+        <item>%2$d minutes gone|The next few can be yours. Close %1$s?</item>
+        <item>Time to stop|%2$d minutes on %1$s is plenty for now.</item>
+    </string-array>
+    <string-array name="nudge_reels">
+        <item>%2$d reels in a row|Do you remember any of them?</item>
+        <item>That\'s %2$d reels|The feed won\'t end on its own. You have to stop it.</item>
+        <item>%2$d reels so far|Good place to stop.</item>
+        <item>You\'ve watched %2$d reels|Do you feel better or worse than when you started?</item>
+    </string-array>
+    <string-array name="nudge_pickups">
+        <item>%2$d unlocks this hour|What are you looking for?</item>
+        <item>Picked up your phone again|That\'s %2$d times this hour. Need anything?</item>
+        <item>%2$d checks in an hour|Try putting it out of reach for a while.</item>
+    </string-array>
+    <string-array name="nudge_bounce">
+        <item>Lots of app switching|%2$d opens in a few minutes. Bored?</item>
+        <item>Jumping between apps|Nothing in there is grabbing you. Maybe take a break.</item>
+        <item>%2$d app opens in 10 minutes|Put the phone down for a bit?</item>
+    </string-array>
+    <string-array name="nudge_over_usual">
+        <item>You\'re at your usual for today|%3$s of screen time. Anything more is extra.</item>
+        <item>%3$s today|That\'s a normal day already. Ease off for the rest of it?</item>
+        <item>Usual day reached|%3$s so far. Try to keep the rest light.</item>
+    </string-array>
+    <string-array name="nudge_way_over_usual">
+        <item>%3$s of screen time today|That\'s well past your usual.</item>
+        <item>Heavy phone day|%3$s so far. Maybe call it for today.</item>
+        <item>Way over your usual|%3$s today. What would you rather be doing?</item>
+    </string-array>
+    <string-array name="nudge_late_night">
+        <item>It\'s getting late|Put the phone down and get some sleep.</item>
+        <item>Past your bedtime|You\'ll feel this tomorrow.</item>
+        <item>Time to wind down|Phone on the charger, lights off?</item>
+    </string-array>
+    <string-array name="nudge_very_late_night">
+        <item>Still up?|It\'s really late. This can wait until morning.</item>
+        <item>Go to sleep|Seriously. Tomorrow will be easier.</item>
+        <item>It\'s late|Whatever this is, it\'ll still be here in the morning.</item>
+    </string-array>
+    <string-array name="nudge_snooze_over">
+        <item>That\'s 5 minutes|Time to close %1$s.</item>
+        <item>Your 5 minutes are up|You said you\'d stop. Close %1$s?</item>
+        <item>Time\'s up|Close %1$s and you\'re done.</item>
+    </string-array>
+    <string-array name="nudge_win_listened">
+        <item>Nice|Good call putting it down.</item>
+        <item>Good stop|It gets easier every time you do that.</item>
+        <item>Well done|Stopping isn\'t easy. You did it.</item>
+    </string-array>
+    <string-array name="nudge_win_kept_word">
+        <item>You kept your word|5 minutes and done.</item>
+        <item>Right on time|You said 5 minutes and stuck to it.</item>
+    </string-array>
+    <string-array name="nudge_win_goodnight">
+        <item>Goodnight|Sleep well.</item>
+        <item>Good call|Get some rest.</item>
+    </string-array>
 </resources>
