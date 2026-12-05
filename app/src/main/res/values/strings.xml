@@ -1386,6 +1386,7 @@
     </string-array>
     <string name="urge_surf_reflect_body">Take a moment to really think about it.</string>
     <string name="urge_surf_continue">Continue</string>
+    <string name="urge_surf_continue_in">Continue in %d</string>
     <string name="urge_surf_choose_title">Ride it out for 3 minutes</string>
     <string name="urge_surf_choose_body">Pick one. When the time is up, you will rate the craving again.</string>
     <string name="urge_surf_puzzle_title">Play a calm puzzle</string>

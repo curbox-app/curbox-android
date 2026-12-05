@@ -2,6 +2,7 @@ package neth.iecal.curbox.ui.activity
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -14,11 +15,16 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
 import androidx.lifecycle.lifecycleScope
 import androidx.transition.Fade
 import androidx.transition.TransitionManager
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.color.MaterialColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,6 +57,7 @@ class UrgeSurfActivity : AppCompatActivity() {
         private const val REFLECT_MS = 20_000L
         private const val ACTIVITY_MS = 3 * 60_000L
         private const val TICK_MS = 100L
+        private const val TAP_FEEDBACK_MS = 180L
 
         private const val KEY_STEP = "step"
         private const val KEY_RATING_BEFORE = "rating_before"
@@ -72,6 +79,7 @@ class UrgeSurfActivity : AppCompatActivity() {
     private var phaseEndsAt = 0L
     private var promptIndex = 0
     private var isSessionSaved = false
+    private val ratingButtons = mutableListOf<MaterialButton>()
 
     private val ticker = Handler(Looper.getMainLooper())
     private val tickRunnable = object : Runnable {
@@ -85,8 +93,14 @@ class UrgeSurfActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         binding = ActivityUrgeSurfBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
         // The move step is usually done with the phone set down.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -142,19 +156,20 @@ class UrgeSurfActivity : AppCompatActivity() {
 
     private fun setupRatingButtons() {
         for (rating in 0..10) {
-            val button = MaterialButton(
-                this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
-            ).apply {
+            val button = MaterialButton(this).apply {
                 text = String.format(Locale.getDefault(), "%d", rating)
                 contentDescription = getString(R.string.urge_surf_rating_description, rating)
+                textSize = 18f
                 minWidth = 0
                 minimumWidth = 0
                 insetTop = 0
                 insetBottom = 0
+                cornerRadius = (16 * resources.displayMetrics.density).roundToInt()
                 setPadding(0, 0, 0, 0)
-                setOnClickListener { onRated(rating) }
+                setOnClickListener { onRatingTapped(this, rating) }
             }
-            val size = (52 * resources.displayMetrics.density).roundToInt()
+            ratingButtons.add(button)
+            val size = (56 * resources.displayMetrics.density).roundToInt()
             val params = LinearLayout.LayoutParams(0, size, 1f).apply {
                 val margin = (4 * resources.displayMetrics.density).roundToInt()
                 setMargins(margin, 0, margin, 0)
@@ -166,6 +181,27 @@ class UrgeSurfActivity : AppCompatActivity() {
         // with buttons the same width as the top row.
         binding.rowRatingHigh.addView(View(this), 0, LinearLayout.LayoutParams(0, 0, 0.5f))
         binding.rowRatingHigh.addView(View(this), LinearLayout.LayoutParams(0, 0, 0.5f))
+        resetRatingButtons()
+    }
+
+    private fun resetRatingButtons() {
+        val background = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorSurfaceContainerHigh)
+        val text = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOnSurface)
+        ratingButtons.forEach {
+            it.backgroundTintList = ColorStateList.valueOf(background)
+            it.setTextColor(text)
+            it.isEnabled = true
+        }
+    }
+
+    /** Briefly fills the tapped number so the choice registers before the step changes. */
+    private fun onRatingTapped(button: MaterialButton, rating: Int) {
+        ratingButtons.forEach { it.isEnabled = false }
+        button.backgroundTintList = ColorStateList.valueOf(
+            MaterialColors.getColor(button, androidx.appcompat.R.attr.colorPrimary)
+        )
+        button.setTextColor(MaterialColors.getColor(button, com.google.android.material.R.attr.colorOnPrimary))
+        button.postDelayed({ onRated(rating) }, TAP_FEEDBACK_MS)
     }
 
     private fun onRated(rating: Int) {
@@ -199,7 +235,9 @@ class UrgeSurfActivity : AppCompatActivity() {
         binding.stepPuzzle.visibility = if (step == STEP_PUZZLE) View.VISIBLE else View.GONE
         binding.stepMove.visibility = if (step == STEP_MOVE) View.VISIBLE else View.GONE
         binding.stepResult.visibility = if (step == STEP_RESULT) View.VISIBLE else View.GONE
-        binding.btnClose.visibility = if (step == STEP_RESULT) View.GONE else View.VISIBLE
+        binding.btnClose.visibility = if (step == STEP_RESULT) View.INVISIBLE else View.VISIBLE
+        updateStepPills()
+        if (isRating) resetRatingButtons()
         binding.quietBlocks.isFrozen = step != STEP_PUZZLE
 
         if (step == STEP_RATE_BEFORE) {
@@ -214,6 +252,20 @@ class UrgeSurfActivity : AppCompatActivity() {
         restartTicker()
     }
 
+    private fun updateStepPills() {
+        val current = when (step) {
+            STEP_RATE_BEFORE -> 0
+            STEP_REFLECT -> 1
+            STEP_CHOOSE, STEP_PUZZLE, STEP_MOVE -> 2
+            else -> 3
+        }
+        val done = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorPrimary)
+        val todo = MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorSurfaceContainerHighest)
+        binding.stepPills.children.forEachIndexed { index, pill ->
+            pill.backgroundTintList = ColorStateList.valueOf(if (index <= current) done else todo)
+        }
+    }
+
     private fun restartTicker() {
         ticker.removeCallbacks(tickRunnable)
         ticker.post(tickRunnable)
@@ -223,9 +275,13 @@ class UrgeSurfActivity : AppCompatActivity() {
         val remaining = phaseEndsAt - SystemClock.elapsedRealtime()
         when (step) {
             STEP_REFLECT -> {
-                val progress = 1f - remaining.coerceAtLeast(0L) / REFLECT_MS.toFloat()
-                binding.reflectProgress.progress = (progress * binding.reflectProgress.max).roundToInt()
-                binding.btnReflectContinue.isEnabled = remaining <= 0L
+                val isDone = remaining <= 0L
+                binding.btnReflectContinue.isEnabled = isDone
+                binding.btnReflectContinue.text = if (isDone) {
+                    getString(R.string.urge_surf_continue)
+                } else {
+                    getString(R.string.urge_surf_continue_in, ((remaining + 999) / 1000).toInt())
+                }
             }
             STEP_PUZZLE, STEP_MOVE -> {
                 if (remaining <= 0L) {
@@ -237,8 +293,13 @@ class UrgeSurfActivity : AppCompatActivity() {
                 val text = String.format(
                     Locale.getDefault(), "%d:%02d", totalSeconds / 60, totalSeconds % 60
                 )
-                if (step == STEP_PUZZLE) binding.tvPuzzleCountdown.text = text
-                else binding.tvMoveCountdown.text = text
+                if (step == STEP_PUZZLE) {
+                    binding.tvPuzzleCountdown.text = text
+                } else {
+                    binding.tvMoveCountdown.text = text
+                    val progress = 1f - remaining / ACTIVITY_MS.toFloat()
+                    binding.moveProgress.progress = (progress * binding.moveProgress.max).roundToInt()
+                }
             }
         }
     }
