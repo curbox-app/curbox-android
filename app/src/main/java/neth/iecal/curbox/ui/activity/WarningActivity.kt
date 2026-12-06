@@ -1,6 +1,12 @@
 package neth.iecal.curbox.ui.activity
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.content.BroadcastReceiver
+import android.graphics.Color
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -13,13 +19,27 @@ import android.os.VibratorManager
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
+import android.view.animation.OvershootInterpolator
+import android.view.animation.PathInterpolator
+import android.widget.TextView
+import androidx.activity.SystemBarStyle
+import androidx.activity.addCallback
+import androidx.activity.enableEdgeToEdge
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.view.inputmethod.EditorInfo
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.transition.ChangeBounds
+import androidx.transition.Fade
+import androidx.transition.TransitionSet
 import androidx.transition.TransitionManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.gson.Gson
@@ -133,7 +153,12 @@ class WarningActivity : AppCompatActivity() {
     }
 
     private var proceedTimer: CountDownTimer? = null
-    private var dialog: AlertDialog? = null
+    private var countdownAnimator: ValueAnimator? = null
+    private var breathAnimator: ValueAnimator? = null
+    private var isCancelable = true
+    private var isProceedBlocked = false
+    private var lastImeBottom = -1
+    private var isTimeStepPending = false
 
     private var vibrator: Vibrator? = null
 
@@ -167,6 +192,7 @@ class WarningActivity : AppCompatActivity() {
             if (warningScreenConfig.qrKeys.containsKey(result.contents)) {
                 isQrScanned = true
                 scannedValidDuration = warningScreenConfig.qrKeys[result.contents] ?: -1L
+                animateLayoutChange()
                 
                 setPrimaryUnlockActionReady(true)
                 binding.btnProceed.setText(R.string.proceed)
@@ -184,6 +210,7 @@ class WarningActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        disableSystemTransitions()
         mathRetryEndsAtMs = savedInstanceState?.getLong(KEY_MATH_RETRY_ENDS_AT_MS) ?: 0L
         sendWarningScreenVisibility(true)
 
@@ -247,7 +274,7 @@ class WarningActivity : AppCompatActivity() {
         val isHomePressRequested = intent.getBooleanExtra("is_press_home", false)
         binding.minsPicker.setValue(3)
         binding.minsPicker.minValue = 2
-        val isDialogCancelable =
+        isCancelable =
             mode != Constants.WARNING_SCREEN_MODE_APP_BLOCKER || isHomePressRequested || isConfirmOnly
 
         if (isProceedDisabled || isProceedLimitExceeded) {
@@ -265,27 +292,38 @@ class WarningActivity : AppCompatActivity() {
                 binding.proceedsLeft.visibility = View.VISIBLE
                 binding.proceedsLeft.text = getString(R.string.warning_proceeds_left, proceedsLeft, warningScreenConfig.allowedProceeds)
             }
+            val proceedDelayMs = warningScreenConfig.proceedDelayInSecs * 1000L
+            if (proceedDelayMs > 0) startCountdown(proceedDelayMs)
             proceedTimer =
-                object : CountDownTimer(warningScreenConfig.proceedDelayInSecs * 1000L, 1000) {
+                object : CountDownTimer(proceedDelayMs, 1000) {
                     override fun onTick(millisUntilFinished: Long) {
-                        binding.proceedSeconds.text =
-                            getString(R.string.proceed_in, millisUntilFinished / 1000)
+                        showCountdownSeconds(((millisUntilFinished + 999L) / 1000L).toInt())
                     }
 
                     override fun onFinish() {
+                        animateLayoutChange()
+                        countdownAnimator?.cancel()
+                        binding.countdownContainer.visibility = View.GONE
+                        stopBreathing()
                         binding.btnProceed.let { button ->
-                            if (canPickUnlockTime(warningScreenConfig) &&
+                            val canChooseTime = canPickUnlockTime(warningScreenConfig) &&
                                 !warningScreenConfig.isQrUnlockRequirementEnabled &&
                                 !warningScreenConfig.isNfcUnlockRequirementEnabled &&
                                 warningScreenConfig.isDynamicIntervalSettingAllowed
-                            ) {
+                            // A challenge gets the user's full attention first. The time is picked on its own step after.
+                            isTimeStepPending = canChooseTime && (
+                                warningScreenConfig.isIntentRequirementEnabled ||
+                                    warningScreenConfig.isTypingRequirementEnabled ||
+                                    warningScreenConfig.isAdaptiveMathRequirementEnabled
+                                )
+                            if (canChooseTime && !isTimeStepPending) {
                                 binding.minsPicker.visibility = View.VISIBLE
                             }
 
                             if (warningScreenConfig.isIntentRequirementEnabled) {
                                 binding.intentInputLayout.visibility = View.VISIBLE
                                 setPrimaryUnlockActionReady(false)
-                                button.setText(R.string.proceed)
+                                button.setText(challengeDoneLabel())
 
                                 val minLength = warningScreenConfig.minIntentLength.coerceAtLeast(1)
                                 fun updateIntentInputState(length: Int) {
@@ -317,7 +355,7 @@ class WarningActivity : AppCompatActivity() {
                                     getString(R.string.warning_typing_quote, requiredSentence)
                                 binding.typingInputLayout.visibility = View.VISIBLE
                                 setPrimaryUnlockActionReady(false)
-                                button.setText(R.string.proceed)
+                                button.setText(challengeDoneLabel())
 
                                 val mismatchColor = MaterialColors.getColor(
                                     binding.typingInputEdit,
@@ -371,22 +409,36 @@ class WarningActivity : AppCompatActivity() {
                             }
                         }
                         binding.proceedSeconds.visibility = View.GONE
+                        if (!isProceedBlocked) binding.btnProceed.visibility = View.VISIBLE
                     }
                 }.start()
         }
 
-        dialog = MaterialAlertDialogBuilder(this)
-            .setView(binding.root)
-            .setCancelable(isDialogCancelable)
-            .setOnCancelListener {
-                resetUnlockStreak()
-                finishWarning()
-            }
-            .show()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+        )
+        setContentView(binding.root)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.warningScroll) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
+            )
+            val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            // Only the keyboard should move the card smoothly; the first bar insets apply instantly.
+            if (lastImeBottom >= 0 && lastImeBottom != imeBottom) animateLayoutChange()
+            lastImeBottom = imeBottom
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        binding.warningFrame.setOnClickListener { if (isCancelable) cancelWarning() }
+        onBackPressedDispatcher.addCallback(this) { if (isCancelable) cancelWarning() }
 
         val warningMessage = warningScreenConfig.message.randomOrNull()
         binding.warningMsg.text = warningMessage
         binding.warningMsg.isVisible = warningMessage != null
+        playEntranceAnimation()
 
         if (!isConfirmOnly) setupUrgeSurf(mode)
 
@@ -408,7 +460,6 @@ class WarningActivity : AppCompatActivity() {
                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 startActivity(intent)
             }
-            dialog?.dismiss()
             finishWarning()
         }
 
@@ -423,6 +474,11 @@ class WarningActivity : AppCompatActivity() {
                 !isAdaptiveMathComplete
             ) {
                 submitAdaptiveMathAnswer()
+                return@setOnClickListener
+            }
+
+            if (isTimeStepPending) {
+                showTimeStep(warningScreenConfig)
                 return@setOnClickListener
             }
 
@@ -614,7 +670,6 @@ class WarningActivity : AppCompatActivity() {
                 CrashLogger(applicationContext).logNonFatalError(e)
             }
             sendWarningScreenVisibility(false)
-            dialog?.dismiss()
             finish()
         }
 
@@ -624,7 +679,7 @@ class WarningActivity : AppCompatActivity() {
                 val isRepeated = config.isAutoOfferEnabled &&
                     unlockStreak() >= UrgeSurfConfig.AUTO_OFFER_UNLOCK_COUNT
                 if (!config.isButtonEnabled && !isRepeated) return@launch
-                TransitionManager.beginDelayedTransition(binding.root as ViewGroup)
+                animateLayoutChange()
                 binding.urgeSurfOffer.visibility = if (isRepeated) View.VISIBLE else View.GONE
                 binding.btnStruggling.visibility = View.VISIBLE
             } catch (e: CancellationException) {
@@ -677,11 +732,13 @@ class WarningActivity : AppCompatActivity() {
             ?.toBigDecimalOrNull()
         if (answer == null) {
             binding.mathInputLayout.error = getString(R.string.warning_math_answer_required)
+            shake(binding.mathInputLayout)
             return
         }
 
         val result = challenge.submit(answer)
         if (result.isComplete) {
+            animateLayoutChange()
             isAdaptiveMathComplete = true
             binding.mathProblem.visibility = View.GONE
             binding.mathInputLayout.visibility = View.GONE
@@ -690,17 +747,19 @@ class WarningActivity : AppCompatActivity() {
                 result.solvedCount,
                 challenge.requiredAnswers
             )
-            binding.btnProceed.setText(R.string.proceed)
+            binding.btnProceed.setText(challengeDoneLabel())
             return
         }
 
         binding.mathInputEdit.text?.clear()
         if (!result.wasCorrect) {
             binding.mathInputLayout.error = getString(R.string.warning_math_incorrect)
+            shake(binding.mathInputLayout)
             mathRetryEndsAtMs = SystemClock.elapsedRealtime() + MATH_RETRY_DELAY_MS
             startMathRetryCountdown()
         }
         showAdaptiveMathProblem(challenge)
+        slideIn(binding.mathProblem)
     }
 
     private fun isMathRetryWaiting(): Boolean = SystemClock.elapsedRealtime() < mathRetryEndsAtMs
@@ -744,7 +803,7 @@ class WarningActivity : AppCompatActivity() {
 
     private fun showLostUnlockMethodOption(config: AppBlockerWarningScreenConfig) {
         if (!isConfirmOnly) return
-        TransitionManager.beginDelayedTransition(binding.root as ViewGroup)
+        animateLayoutChange()
         binding.btnLostUnlockMethod.visibility = View.VISIBLE
         binding.btnLostUnlockMethod.setOnClickListener {
             MaterialAlertDialogBuilder(this)
@@ -784,7 +843,7 @@ class WarningActivity : AppCompatActivity() {
         isNfcScanned = true
         scannedValidDuration = -1L
         stopNfcUnlockScan()
-        TransitionManager.beginDelayedTransition(binding.root as ViewGroup)
+        animateLayoutChange()
         binding.btnLostUnlockMethod.visibility = View.GONE
         binding.btnProceed.setText(R.string.proceed)
         if (canPickUnlockTime(config) && config.isDynamicIntervalSettingAllowed) {
@@ -795,9 +854,174 @@ class WarningActivity : AppCompatActivity() {
 
     private fun setPrimaryUnlockActionReady(isReady: Boolean) {
         isPrimaryUnlockActionReady = isReady
+        val wasEnabled = binding.btnProceed.isEnabled
         binding.btnProceed.isEnabled = isReady &&
             !isMathRetryWaiting() &&
             (!isFocusGoalRequired || isFocusGoalVerified)
+        if (!wasEnabled && binding.btnProceed.isEnabled && binding.btnProceed.isVisible) {
+            pulse(binding.btnProceed)
+        }
+    }
+
+    private fun challengeDoneLabel(): Int =
+        if (isTimeStepPending) R.string.common_continue else R.string.proceed
+
+    private fun showTimeStep(config: AppBlockerWarningScreenConfig) {
+        isTimeStepPending = false
+        currentFocus?.let { focused ->
+            WindowInsetsControllerCompat(window, focused).hide(WindowInsetsCompat.Type.ime())
+            focused.clearFocus()
+        }
+        animateLayoutChange()
+        binding.intentInputLayout.visibility = View.GONE
+        binding.typingTargetSentence.visibility = View.GONE
+        binding.typingInputLayout.visibility = View.GONE
+        binding.mathProgress.visibility = View.GONE
+        if (config.isIntentRequirementEnabled) {
+            binding.intentEcho.text = getString(
+                R.string.warning_typing_quote,
+                binding.intentInputEdit.text.toString().trim()
+            )
+            binding.intentEcho.visibility = View.VISIBLE
+        }
+        binding.timeStepTitle.visibility = View.VISIBLE
+        binding.minsPicker.visibility = View.VISIBLE
+        binding.btnProceed.setText(R.string.proceed)
+    }
+
+    private fun animateLayoutChange() {
+        if (!binding.warningFrame.isLaidOut) return
+        TransitionManager.beginDelayedTransition(
+            binding.warningFrame,
+            TransitionSet()
+                .setOrdering(TransitionSet.ORDERING_TOGETHER)
+                .addTransition(ChangeBounds())
+                .addTransition(Fade())
+                .setDuration(LAYOUT_TRANSITION_MS)
+                .setInterpolator(EMPHASIZED_EASE)
+        )
+    }
+
+    // The card rises in first, then the message settles in a beat later so it is what the eye lands on.
+    private fun playEntranceAnimation() {
+        val density = resources.displayMetrics.density
+        binding.warningScrim.background?.mutate()?.let { scrim ->
+            ValueAnimator.ofInt(0, 255).apply {
+                duration = SCRIM_FADE_MS
+                addUpdateListener { scrim.alpha = it.animatedValue as Int }
+                start()
+            }
+        }
+        binding.warningCard.apply {
+            alpha = 0f
+            translationY = 24f * density
+            scaleX = 0.96f
+            scaleY = 0.96f
+            animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+                .setDuration(CARD_ENTER_MS)
+                .setInterpolator(EMPHASIZED_EASE)
+                .start()
+        }
+        binding.warningMsg.apply {
+            alpha = 0f
+            translationY = 8f * density
+            animate().alpha(1f).translationY(0f)
+                .setStartDelay(MESSAGE_ENTER_DELAY_MS)
+                .setDuration(MESSAGE_ENTER_MS)
+                .setInterpolator(EMPHASIZED_EASE)
+                .start()
+        }
+    }
+
+    private fun startCountdown(durationMs: Long) {
+        binding.countdownContainer.visibility = View.VISIBLE
+        showCountdownSeconds(((durationMs + 999L) / 1000L).toInt())
+        val bar = binding.countdownBar
+        countdownAnimator = ValueAnimator.ofInt(bar.max, 0).apply {
+            duration = durationMs
+            interpolator = LinearInterpolator()
+            addUpdateListener { bar.progress = it.animatedValue as Int }
+            start()
+        }
+        if (durationMs >= MIN_BREATHING_DELAY_MS) startBreathing()
+    }
+
+    private fun showCountdownSeconds(seconds: Int) {
+        binding.countdownValue.text = getString(R.string.warning_seconds_short, seconds)
+        binding.countdownValue.contentDescription = getString(R.string.proceed_in, seconds)
+    }
+
+    // A slow paced circle gives the wait a purpose: one calm breath in, one breath out.
+    private fun startBreathing() {
+        binding.breathCircle.visibility = View.VISIBLE
+        binding.breathCaption.visibility = View.VISIBLE
+        binding.breathCaption.setText(R.string.warning_breathe_in)
+        var isBreathingIn = true
+        breathAnimator = ValueAnimator.ofFloat(1f, BREATH_SCALE).apply {
+            duration = BREATH_HALF_CYCLE_MS
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener {
+                val scale = it.animatedValue as Float
+                binding.breathCircle.scaleX = scale
+                binding.breathCircle.scaleY = scale
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationRepeat(animation: Animator) {
+                    isBreathingIn = !isBreathingIn
+                    crossfadeText(
+                        binding.breathCaption,
+                        if (isBreathingIn) R.string.warning_breathe_in else R.string.warning_breathe_out
+                    )
+                }
+            })
+            start()
+        }
+    }
+
+    private fun stopBreathing() {
+        breathAnimator?.cancel()
+        breathAnimator = null
+        binding.breathCircle.visibility = View.GONE
+        binding.breathCaption.visibility = View.GONE
+    }
+
+    private fun crossfadeText(view: TextView, textRes: Int) {
+        view.animate().alpha(0f).setDuration(180L).withEndAction {
+            view.setText(textRes)
+            view.animate().alpha(1f).setDuration(320L).start()
+        }.start()
+    }
+
+    // Uses its own animator so it never cancels the entrance fade on the same view.
+    private fun pulse(view: View) {
+        ObjectAnimator.ofPropertyValuesHolder(
+            view,
+            PropertyValuesHolder.ofFloat(View.SCALE_X, 0.96f, 1f),
+            PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.96f, 1f)
+        ).apply {
+            duration = 350L
+            interpolator = OvershootInterpolator(3f)
+            start()
+        }
+    }
+
+    private fun shake(view: View) {
+        val distance = resources.displayMetrics.density * 8f
+        ObjectAnimator.ofFloat(
+            view, View.TRANSLATION_X,
+            0f, distance, -distance, distance * 0.6f, -distance * 0.6f, distance * 0.25f, 0f
+        ).setDuration(400L).start()
+    }
+
+    private fun slideIn(view: View) {
+        view.alpha = 0f
+        view.translationX = resources.displayMetrics.density * 24f
+        view.animate().alpha(1f).translationX(0f)
+            .setDuration(250L)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
     }
 
     private fun setupFocusGoalRequirement(config: AppBlockerWarningScreenConfig) {
@@ -848,6 +1072,7 @@ class WarningActivity : AppCompatActivity() {
                 )
                 val requiredDuration = config.focusGoalRequiredMinutes
                     .coerceIn(MIN_FOCUS_GOAL_MINUTES, MAX_FOCUS_GOAL_MINUTES) * 60_000L
+                animateLayoutChange()
                 if (focusedDuration >= requiredDuration) {
                     isFocusGoalVerified = true
                     binding.focusGoalStatus.text = getString(
@@ -875,6 +1100,8 @@ class WarningActivity : AppCompatActivity() {
     }
 
     private fun restrictFocusGoal(message: String) {
+        animateLayoutChange()
+        isProceedBlocked = true
         binding.focusGoalStatus.text = message
         binding.btnProceed.visibility = View.GONE
         binding.btnCancel.setText(R.string.okay)
@@ -893,6 +1120,7 @@ class WarningActivity : AppCompatActivity() {
             if (match != null) {
                 isNfcScanned = true
                 scannedValidDuration = warningScreenConfig.nfcKeys[match] ?: -1L
+                animateLayoutChange()
                 setPrimaryUnlockActionReady(true)
                 binding.btnProceed.setText(R.string.proceed)
                 binding.minsPicker.visibility =
@@ -947,10 +1175,11 @@ class WarningActivity : AppCompatActivity() {
         super.onDestroy()
         stopNfcUnlockScan()
         proceedTimer?.cancel()
+        countdownAnimator?.cancel()
         mathRetryTimer?.cancel()
         lostUnlockMethodTimer?.cancel()
         vibrator?.cancel()
-        dialog?.dismiss()
+        breathAnimator?.cancel()
     }
 
     private fun sendRefreshRequest(
@@ -984,13 +1213,32 @@ class WarningActivity : AppCompatActivity() {
 
     private fun closeWarningScreen() {
         sendWarningScreenVisibility(false)
-        dialog?.dismiss()
+        finishWarning()
+    }
+
+    private fun cancelWarning() {
+        resetUnlockStreak()
         finishWarning()
     }
 
     // Opened from inside Curbox to confirm turning a blocker off, so only this screen closes.
     private fun finishWarning() {
         if (isConfirmOnly) finish() else finishAffinity()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, R.anim.fade_out)
+        }
+    }
+
+    // The system task animation would zoom the whole window in on top of the card's own entrance.
+    private fun disableSystemTransitions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, R.anim.fade_out)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+        }
     }
 
     // Turning a blocker off has no unlock length to choose.
@@ -1061,5 +1309,14 @@ class WarningActivity : AppCompatActivity() {
         private const val MAX_ADAPTIVE_MATH_LEVEL = 10
         private const val MIN_FOCUS_GOAL_MINUTES = 15
         private const val MAX_FOCUS_GOAL_MINUTES = 24 * 60
+        private const val SCRIM_FADE_MS = 220L
+        private const val CARD_ENTER_MS = 420L
+        private const val MESSAGE_ENTER_DELAY_MS = 140L
+        private const val MESSAGE_ENTER_MS = 600L
+        private const val LAYOUT_TRANSITION_MS = 320L
+        private const val MIN_BREATHING_DELAY_MS = 4_000L
+        private const val BREATH_HALF_CYCLE_MS = 4_000L
+        private const val BREATH_SCALE = 1.5f
+        private val EMPHASIZED_EASE = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
     }
 }

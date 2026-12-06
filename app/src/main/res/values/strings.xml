@@ -17,6 +17,10 @@
     <string name="proceed">Proceed</string>
     <string name="cancel">Cancel</string>
     <string name="proceed_in">Please wait %1$d seconds before pressing proceed</string>
+    <string name="warning_breathe_in">Breathe in</string>
+    <string name="warning_breathe_out">Breathe out</string>
+    <string name="warning_seconds_short">%1$ds</string>
+    <string name="warning_time_step_title">How many minutes do you need?</string>
     <string name="select_all">Select all</string>
     <string name="clear_all"> Clear all</string>
     <string name="focus_start">Curb Me</string>

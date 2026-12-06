@@ -55,7 +55,8 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.Curbox.TransparentDialog" />
+            android:theme="@style/Theme.Curbox.WarningOverlay"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.activity.SipStretchBreakActivity"

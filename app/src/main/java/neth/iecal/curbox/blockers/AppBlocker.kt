@@ -572,7 +572,8 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
 
             handler.postDelayed({
                 val dialogIntent = Intent(service, WarningActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or
+                        Intent.FLAG_ACTIVITY_NO_ANIMATION
                     putExtra("mode", Constants.WARNING_SCREEN_MODE_APP_BLOCKER)
                     putExtra("result_id", groupId)
                     putExtra("launch_package", packageName)

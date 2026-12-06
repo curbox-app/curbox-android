@@ -284,7 +284,8 @@ class FocusModeBlocker : BaseBlocker() {
         warningHandler.postDelayed({
             try {
                 val intent = Intent(service, WarningActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or
+                        Intent.FLAG_ACTIVITY_NO_ANIMATION
                     putExtra("mode", Constants.WARNING_SCREEN_MODE_FOCUS_MODE)
                     putExtra("is_press_home", isPressHome)
                     putExtra("warning_config", Gson().toJson(FOCUS_WARNING_CONFIG))

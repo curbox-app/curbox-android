@@ -72,7 +72,8 @@ class ReelBlocker : BaseBlocker() {
                 if (reelBlockerConfig.warningScreenConfig.isWarningDialogHidden) return
                 val dialogIntent = Intent(service, WarningActivity::class.java)
                 dialogIntent.flags =
-                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or
+                        Intent.FLAG_ACTIVITY_NO_ANIMATION
                 dialogIntent.putExtra("mode", Constants.WARNING_SCREEN_MODE_VIEW_BLOCKER)
                 dialogIntent.putExtra("result_id", viewId)
                 dialogIntent.putExtra(

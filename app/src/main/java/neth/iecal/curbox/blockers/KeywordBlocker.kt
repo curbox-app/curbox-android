@@ -313,7 +313,8 @@ class KeywordBlocker : BaseBlocker() {
         Handler(Looper.getMainLooper()).postDelayed({
             if (destroyed) return@postDelayed
             val intent = Intent(service, WarningActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or
+                    Intent.FLAG_ACTIVITY_NO_ANIMATION
                 putExtra("mode", Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER)
                 putExtra("result_id", group.id)
                 putExtra("warning_config", Gson().toJson(group.warningScreenConfig))
