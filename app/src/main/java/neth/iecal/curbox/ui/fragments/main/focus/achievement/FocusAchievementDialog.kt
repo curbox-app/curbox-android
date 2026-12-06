@@ -247,6 +247,13 @@ class FocusAchievementDialog : DialogFragment() {
             if (isFresh) {
                 setPhotoUsesTimelapse(true)
                 setBackgroundEnabled(true)
+                // The card opened before the timelapse was ready, so a photo theme was not usable yet.
+                val wanted = savedThemeIndex()
+                if (wanted != themeIndex) {
+                    themeIndex = wanted
+                    binding.achievementCard.theme = themes[wanted]
+                    refreshSwatches(animate = false)
+                }
             }
             playTimelapse(frames, timeline)
         }
@@ -500,7 +507,7 @@ class FocusAchievementDialog : DialogFragment() {
 
     private fun savedThemeIndex(): Int {
         val saved = themes.find { it.name == prefs().getString(PREF_THEME, null) }
-            ?: FocusAchievementCardView.Theme.MONO
+            ?: FocusAchievementCardView.Theme.PHOTO
         val usable = if (saved.usesPhoto && !hasImage()) FocusAchievementCardView.Theme.MONO else saved
         return themes.indexOf(usable)
     }

@@ -265,8 +265,11 @@ class FocusAchievementCardView @JvmOverloads constructor(
         canvas.drawColor(theme.background)
         if (isPlain && backgroundEnabled) drawBackdrop(canvas)
         when (theme) {
-            Theme.MONO -> drawMono(canvas, d, 0xFF111111.toInt(), 0xFF8C8A85.toInt())
-            Theme.INK -> drawMono(canvas, d, 0xFFF4F2EE.toInt(), 0xFF8A8883.toInt())
+            // Over a picture the faint lines need more contrast to stay readable.
+            Theme.MONO -> drawMono(canvas, d, 0xFF111111.toInt(),
+                if (backgroundEnabled) 0xFF55534F.toInt() else 0xFF8C8A85.toInt())
+            Theme.INK -> drawMono(canvas, d, 0xFFF4F2EE.toInt(),
+                if (backgroundEnabled) 0xFFC2C0BB.toInt() else 0xFF8A8883.toInt())
             Theme.PHOTO -> drawPhoto(canvas, d)
             Theme.POLAROID -> drawPolaroid(canvas, d)
         }
@@ -279,15 +282,16 @@ class FocusAchievementCardView @JvmOverloads constructor(
         val top = if (isStory) 360f else 150f
         val brandY = if (isStory) 1600f else h - 110f
         val numberY = if (isStory) 1080f else (top + brandY) / 2 + 150f
-        drawText(canvas, date(d).upper(), CX, top, 28f, sans, faint, Paint.Align.CENTER, 0.3f)
+        drawText(canvas, date(d).upper(), CX, top, 26f, sans, faint, Paint.Align.CENTER, 0.35f)
         if (isAnimated) {
-            drawPhase(canvas, CX, numberY - 320f, Paint.Align.CENTER, ink)
-            drawClock(canvas, clock(d), CX, numberY, 400f, ink, Paint.Align.CENTER, 900f)
+            drawPhase(canvas, CX, numberY - 236f, Paint.Align.CENTER, ink)
+            drawTimer(canvas, d, CX, numberY, 280f, ink, faint, Paint.Align.CENTER, 760f)
         } else {
-            drawText(canvas, durationNumber(d, reveal), CX, numberY, 400f, display, ink, Paint.Align.CENTER, -0.04f, 900f)
+            drawText(canvas, durationNumber(d, reveal), CX, numberY, 280f, display, ink, Paint.Align.CENTER, -0.04f, 760f)
         }
-        drawText(canvas, unit(d).upper(), CX, numberY + 110f, 32f, sans, ink, Paint.Align.CENTER, 0.3f)
-        drawText(canvas, streak(d), CX, numberY + 170f, 30f, sans, faint, Paint.Align.CENTER, 0f)
+        drawRule(canvas, CX - RULE_WIDTH / 2, numberY + 52f, faint)
+        drawText(canvas, unit(d).upper(), CX, numberY + 116f, 26f, sans, ink, Paint.Align.CENTER, 0.4f)
+        drawText(canvas, streak(d), CX, numberY + 172f, 34f, serifItalic, faint, Paint.Align.CENTER, 0f)
         brand(canvas, CX, brandY, 40f, ink, Paint.Align.CENTER)
     }
 
@@ -296,8 +300,8 @@ class FocusAchievementCardView @JvmOverloads constructor(
     // The numbers stack up from the bottom edge, so they keep their spacing at every size.
     private fun drawPhoto(canvas: Canvas, d: FocusAchievement) {
         val brandY = if (isStory) 1615f else h - 100f
-        val unitY = brandY - 95f
-        val numberY = unitY - 80f
+        val unitY = brandY - 110f
+        val numberY = unitY - 100f
         val topShadeEnd = if (isStory) 560f else 380f
         val bottomShadeStart = numberY - 440f
         if (shadeFormat != format) {
@@ -318,16 +322,17 @@ class FocusAchievementCardView @JvmOverloads constructor(
         val left = PHOTO_MARGIN
         text.setShadowLayer(18f, 0f, 2f, 0x66000000)
         line.setShadowLayer(18f, 0f, 2f, 0x66000000)
-        drawText(canvas, date(d).upper(), left, if (isStory) 360f else 140f, 30f, sans, white, Paint.Align.LEFT, 0.25f,
+        drawText(canvas, date(d).upper(), left, if (isStory) 360f else 140f, 26f, sans, white, Paint.Align.LEFT, 0.35f,
             inkAligned = true)
-        drawPhase(canvas, left, numberY - 260f)
+        drawPhase(canvas, left, numberY - 196f)
         if (isAnimated) {
-            drawClock(canvas, clock(d), left, numberY, 300f, white, Paint.Align.LEFT, W - 2 * left)
+            drawTimer(canvas, d, left, numberY, 220f, white, PHOTO_FAINT, Paint.Align.LEFT, W - 2 * left)
         } else {
-            drawText(canvas, durationNumber(d, reveal), left, numberY, 300f, display, white, Paint.Align.LEFT, -0.04f,
+            drawText(canvas, durationNumber(d, reveal), left, numberY, 220f, display, white, Paint.Align.LEFT, -0.04f,
                 W - 2 * left, inkAligned = true)
         }
-        drawText(canvas, unit(d).upper(), left, unitY, 32f, sans, white, Paint.Align.LEFT, 0.3f, inkAligned = true)
+        drawRule(canvas, left, numberY + 40f, PHOTO_FAINT)
+        drawText(canvas, unit(d).upper(), left, unitY, 26f, sans, white, Paint.Align.LEFT, 0.4f, inkAligned = true)
         brand(canvas, left, brandY, 40f, white, Paint.Align.LEFT)
         text.clearShadowLayer()
         line.clearShadowLayer()
@@ -354,7 +359,7 @@ class FocusAchievementCardView @JvmOverloads constructor(
         drawPhotoCover(canvas, 192f, 378f, 888f, 1218f)
         withPhotoShadow { drawPhase(canvas, 230f, 1180f) }
         if (isAnimated) {
-            drawClock(canvas, str(R.string.focus_card_caption, clockLabel(d)), CX, 1320f, 60f, ink, Paint.Align.CENTER, 680f)
+            drawSteady(canvas, str(R.string.focus_card_caption, timerLabel(d)), CX, 1320f, 60f, ink, Paint.Align.CENTER, 680f)
         } else {
             drawText(canvas, str(R.string.focus_card_caption, duration(d, reveal)),
                 CX, 1320f, 60f, display, ink, Paint.Align.CENTER, -0.01f, 680f)
@@ -405,8 +410,8 @@ class FocusAchievementCardView @JvmOverloads constructor(
     private fun drawBackdrop(canvas: Canvas) {
         drawPhotoCover(canvas, 0f, 0f, W, h)
         val strength = when (theme) {
-            Theme.MONO -> 0xC7
-            else -> 0xA6
+            Theme.MONO -> 0x99
+            else -> 0x8C
         }
         fill.color = (theme.background and 0x00FFFFFF) or (strength shl 24)
         canvas.drawRect(0f, 0f, W, h, fill)
@@ -517,25 +522,87 @@ class FocusAchievementCardView @JvmOverloads constructor(
         drawText(canvas, label, left + logoWidth + gap, baseline, size, display, color, Paint.Align.LEFT, 0f)
     }
 
-    /** The running clock on a playing timelapse: hours and minutes, or plain minutes under an hour. */
-    private fun clock(d: FocusAchievement): String {
-        val totalMinutes = (d.focusMs * clockProgress / 60_000).toLong()
-        return if (d.focusMs >= 3_600_000L) {
-            String.format(Locale.US, "%d:%02d", totalMinutes / 60, totalMinutes % 60)
-        } else {
-            totalMinutes.toString()
-        }
+    /** How much focus time a playing timelapse has reached, in whole seconds. Never split into hours. */
+    private fun timerSeconds(d: FocusAchievement) = (d.focusMs * clockProgress / 1000).toLong()
+
+    /** The timer with its unit, for cards that have no unit line under it. */
+    private fun timerLabel(d: FocusAchievement): String {
+        val seconds = timerSeconds(d)
+        return str(R.string.focus_card_minutes_seconds, (seconds / 60).toInt(), (seconds % 60).toInt())
     }
 
-    /** The clock with its unit, for cards that have no unit line under it. */
-    private fun clockLabel(d: FocusAchievement): String =
-        if (d.focusMs >= 3_600_000L) clock(d) else str(R.string.focus_card_minutes, clock(d).toInt())
+    /**
+     * The running timer on a playing timelapse: large minutes, then smaller and softer seconds on the same baseline.
+     * Every digit sits in a cell of the same width, so the numbers stay still while they change.
+     */
+    private fun drawTimer(
+        canvas: Canvas, d: FocusAchievement, x: Float, y: Float, size: Float, color: Int, secondsColor: Int,
+        align: Paint.Align, maxWidth: Float
+    ) {
+        val seconds = timerSeconds(d)
+        val minutes = (seconds / 60).toString()
+        val rest = String.format(Locale.US, ":%02d", seconds % 60)
+        val secondsRatio = 0.34f
+        val gap = 0.03f
+        // Measured at the full size first, then shrunk together if the whole timer is too wide.
+        val natural = steadyWidth(minutes, size) * (1 + gap) + steadyWidth(rest, size * secondsRatio)
+        val scale = min(1f, maxWidth / natural)
+        val big = size * scale
+        val small = big * secondsRatio
+        val total = natural * scale
+        val left = when (align) {
+            Paint.Align.LEFT -> x - steadyInkOffset(big)
+            Paint.Align.CENTER -> x - total / 2
+            Paint.Align.RIGHT -> x - total
+        }
+        val minutesWidth = drawSteadyCells(canvas, minutes, left, y, big, color)
+        drawSteadyCells(canvas, rest, left + minutesWidth + big * gap, y, small, secondsColor)
+    }
+
+    /** A short hairline that separates the number from its label. */
+    private fun drawRule(canvas: Canvas, left: Float, y: Float, color: Int) {
+        fill.color = color
+        canvas.drawRect(left, y - 1f, left + RULE_WIDTH, y + 1f, fill)
+    }
+
+    private fun steadyDigit(size: Float): Float {
+        text.typeface = display
+        text.letterSpacing = 0f
+        text.textSize = size
+        return (0..9).maxOf { text.measureText(it.toString()) }
+    }
+
+    private fun steadyWidth(value: String, size: Float): Float {
+        val digit = steadyDigit(size)
+        return value.sumOf { (if (it.isDigit()) digit else text.measureText(it.toString())).toDouble() }.toFloat()
+    }
+
+    /** How far a 0 in the first cell starts its ink from the cell's left edge, so left aligned numbers line up. */
+    private fun steadyInkOffset(size: Float): Float {
+        val digit = steadyDigit(size)
+        text.getTextBounds("0", 0, 1, inkBounds)
+        return (digit - text.measureText("0")) / 2 + inkBounds.left
+    }
+
+    /** Draws [value] from [left] with each digit in a fixed cell, and returns the width it took. */
+    private fun drawSteadyCells(canvas: Canvas, value: String, left: Float, y: Float, size: Float, color: Int): Float {
+        val digit = steadyDigit(size)
+        text.color = color
+        text.textAlign = Paint.Align.CENTER
+        var x = left
+        value.forEach { char ->
+            val cell = if (char.isDigit()) digit else text.measureText(char.toString())
+            canvas.drawText(char.toString(), x + cell / 2, y, text)
+            x += cell
+        }
+        return x - left
+    }
 
     /**
-     * Draws the clock with every digit in a cell of the same width, so the numbers stay still
+     * Draws a line with every digit in a cell of the same width, so the numbers stay still
      * while they change, like a real stopwatch.
      */
-    private fun drawClock(
+    private fun drawSteady(
         canvas: Canvas, value: String, x: Float, y: Float, size: Float, color: Int, align: Paint.Align, maxWidth: Float
     ) {
         text.typeface = display
@@ -586,6 +653,10 @@ class FocusAchievementCardView @JvmOverloads constructor(
     }
 
     private fun unit(d: FocusAchievement): String {
+        // A playing timer always counts in minutes, however long the session was.
+        if (isAnimated) {
+            return resources.getQuantityString(R.plurals.focus_card_minutes_word, (timerSeconds(d) / 60).toInt())
+        }
         val total = minutesOf(d)
         return if (total < 60) {
             resources.getQuantityString(R.plurals.focus_card_minutes_word, total)
@@ -621,6 +692,9 @@ class FocusAchievementCardView @JvmOverloads constructor(
 
     companion object {
         private const val PHOTO_MARGIN = 96f
+        private const val RULE_WIDTH = 56f
+        // White at about 70 percent, for the softer parts of the Photo theme.
+        private const val PHOTO_FAINT = 0xB3FFFFFF.toInt()
         private const val MAX_ZOOM = 4f
         // About 15 percent black.
         private const val TIMELAPSE_DIM = 0x26000000

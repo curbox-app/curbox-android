@@ -133,6 +133,7 @@
     <string name="focus_card_photo_failed">Could not load that photo.</string>
     <string name="focus_card_camera_denied">Curbox needs the camera to take the photo.</string>
     <string name="focus_card_minutes">%1$d min</string>
+    <string name="focus_card_minutes_seconds">%1$d min %2$02d sec</string>
     <string name="focus_card_hours">%1$dh</string>
     <string name="focus_card_hours_minutes">%1$dh %2$dm</string>
     <string name="focus_card_unit_focused">focused</string>
