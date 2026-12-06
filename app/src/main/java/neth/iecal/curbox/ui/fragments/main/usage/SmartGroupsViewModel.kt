@@ -18,6 +18,7 @@ import neth.iecal.curbox.blockers.AppBlocker
 import neth.iecal.curbox.blockers.FocusModeBlocker
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.models.AppGroup
+import neth.iecal.curbox.data.models.ScheduledNotificationsConfig
 import neth.iecal.curbox.hardcoded.SMART_GROUP_APP_CATEGORIES
 import neth.iecal.curbox.hardcoded.SMART_GROUP_NEVER_SUGGEST
 import neth.iecal.curbox.hardcoded.URL_BAR_ID_LIST
@@ -125,7 +126,9 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
             groups = settings.blockedAppGroups,
             hasGrayscale = settings.grayscaleGroups.isNotEmpty(),
             hasAutoDnd = settings.autoDndGroups.isNotEmpty(),
-            hasScheduledNotifications = settings.scheduledNotificationsConfig.isActive,
+            // Changed from the defaults means the user set it up before, even if it is off now.
+            hasScheduledNotifications = settings.scheduledNotificationsConfig.isActive ||
+                settings.scheduledNotificationsConfig != ScheduledNotificationsConfig(),
             usageOf = { group -> groupDailyUsage(group, days, usageByDay, websiteDaily) },
             categoryOf = ::categoryOf
         )

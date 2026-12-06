@@ -1512,7 +1512,7 @@
     <string name="smart_group_name_batch_notifications">Notifications in batches</string>
     <string name="smart_group_rule_limit">%1$s a day</string>
     <string name="smart_group_rule_split">%1$s on weekdays, %2$s on weekends</string>
-    <string name="smart_group_rule_pause">Wait %1$d seconds and say why, every time you open</string>
+    <string name="smart_group_rule_pause">Wait %1$d seconds, say why, and pick how long you need</string>
     <string name="smart_group_rule_window">Blocked %1$s to %2$s</string>
     <string name="smart_group_rule_tighten">%1$s a day, down from %2$s</string>
     <string name="smart_group_rule_add_to_limit">Shares its %1$s a day limit</string>
@@ -1524,7 +1524,7 @@
     <string name="smart_group_rule_batch_notifications">Delivered at %1$s</string>
     <string name="smart_group_reason_limit">On a normal day you spend %1$s here. The limit is a small step below that. Small steps are easier to keep, and you can go lower later.</string>
     <string name="smart_group_reason_split">On a normal weekday you spend %1$s here, and %2$s on a weekend day. Each part of the week gets a limit a little below that, so it fits your real days.</string>
-    <string name="smart_group_reason_pause">You open these about %1$d times a day, and most visits last about %2$s. Quick opens like these are often a habit, not a choice. A short pause where you type why you came gives you a moment to decide.</string>
+    <string name="smart_group_reason_pause">You open these about %1$d times a day, and most visits last about %2$s. Quick opens like these are often a habit, not a choice. A short pause where you type why you came and pick how long you need gives you a moment to decide. When the time is up, Curbox asks again.</string>
     <string name="smart_group_reason_bedtime">You use these apps for about %1$s each night. Late scrolling pushes sleep back. A block from %2$s to %3$s fits your nights and leaves time to wind down.</string>
     <string name="smart_group_reason_morning">You spend about %1$s on these in the first hour after you wake up. Starting the day with your own plans, not a feed, makes the rest of the day feel calmer.</string>
     <string name="smart_group_reason_tighten">You stayed under this limit on %1$d of the last %2$d days. Nice work. You are ready for the next small step.</string>

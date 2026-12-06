@@ -8,6 +8,7 @@ import neth.iecal.curbox.data.models.AppUsageConfig
 import neth.iecal.curbox.data.models.AutoDndGroup
 import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.data.models.TimeInterval
+import neth.iecal.curbox.utils.KeywordMatcher
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.util.UUID
@@ -84,13 +85,14 @@ data class SmartGroupSuggestion(
         val usage = limit?.toUsageConfig()
             ?: AppUsageConfig(isDailyUniform = true, uniformLimit = 0L, dailyLimits = LongArray(7))
         val warning = if (kind == Kind.PAUSE) {
-            // Habit opens happen before any thought. A short wait and typing why you came
-            // turns the automatic tap into a choice, and the pass lasts until you leave.
+            // Habit opens happen before any thought. A short wait, typing why you came, and
+            // picking how long you need turn the automatic tap into a choice. The zero limit
+            // all day asks on every open once the chosen time is up, even mid session.
             AppBlockerWarningScreenConfig(
                 message = messages,
-                isOnOpenConfig = true,
                 isIntentRequirementEnabled = true,
                 minIntentLength = SmartGroupSuggester.PAUSE_MIN_INTENT_LENGTH,
+                isDynamicIntervalSettingAllowed = true,
                 proceedDelayInSecs = SmartGroupSuggester.PAUSE_DELAY_SECONDS
             )
         } else {
@@ -168,7 +170,8 @@ object SmartGroupSuggester {
      * What the user already has, so no suggestion repeats it. [limited] holds apps and
      * websites with a daily limit, [paused] holds apps that ask before each open, and
      * [blockedHours] holds the hours of the day already fully blocked by a time window.
-     * [editable] holds the groups that new apps can join.
+     * [limitedKeywords] are the website entries of limited groups as typed, since one
+     * entry like "reddit" covers many domains. [editable] holds the groups that new apps can join.
      */
     data class ExistingRules(
         val limited: Set<String>,
@@ -178,6 +181,7 @@ object SmartGroupSuggester {
         val hasAutoDnd: Boolean,
         val hasScheduledNotifications: Boolean,
         val editable: List<EditableGroup> = emptyList(),
+        val limitedKeywords: List<String> = emptyList(),
     )
 
     /**
@@ -206,19 +210,28 @@ object SmartGroupSuggester {
         val paused = mutableSetOf<String>()
         val blockedHours = mutableSetOf<Int>()
         val editable = mutableListOf<EditableGroup>()
+        val limitedKeywords = mutableListOf<String>()
         groups.forEach { group ->
             val config = group.config
             val packages = group.selectedPackages.map(String::trim)
             val targets = packages + group.selectedKeywords.map(String::lowercase)
+            // A zero limit all day shows the warning on every open, like a pause. Pause
+            // groups from smart groups look like this so the user can pick how long to stay.
+            val isAllDayBlock = config != null && isZeroLimit(config.usage) && isAllDay(config.schedule)
             val role = when {
-                group.warningScreenConfig.isOnOpenConfig -> EditableGroup.Role.PAUSE
+                group.warningScreenConfig.isOnOpenConfig || isAllDayBlock -> EditableGroup.Role.PAUSE
                 config != null && isTimeWindowBlock(config) -> EditableGroup.Role.WINDOW
                 else -> EditableGroup.Role.LIMIT
             }
             when (role) {
                 EditableGroup.Role.PAUSE -> paused += targets
                 EditableGroup.Role.WINDOW -> blockedHours += coveredHours(config!!.schedule)
-                EditableGroup.Role.LIMIT -> limited += targets
+                EditableGroup.Role.LIMIT -> Unit
+            }
+            // Apps that are stopped on every open need no daily limit on top.
+            if (role == EditableGroup.Role.LIMIT || isAllDayBlock) {
+                limited += targets
+                limitedKeywords += group.selectedKeywords
             }
             // Adding to a group that is off or paused for now would change nothing.
             if (config == null || !group.isActive || group.temporarilyDisabledUntilMs > 0L) return@forEach
@@ -226,12 +239,17 @@ object SmartGroupSuggester {
                 EditableGroup.Role.LIMIT -> if (isAllDay(config.schedule) && hasLimitEveryDay(config.usage)) {
                     editable += EditableGroup(group, role, usageOf(group), packages.mapNotNull(categoryOf).toSet())
                 }
-                EditableGroup.Role.PAUSE -> if (packages.isNotEmpty()) editable += EditableGroup(group, role)
+                // A group that never unlocks is a full block, far more than a pause.
+                EditableGroup.Role.PAUSE ->
+                    if (packages.isNotEmpty() && !group.warningScreenConfig.isProceedDisabled) {
+                        editable += EditableGroup(group, role)
+                    }
                 EditableGroup.Role.WINDOW -> editable += EditableGroup(group, role)
             }
         }
         return ExistingRules(
-            limited, paused, blockedHours, hasGrayscale, hasAutoDnd, hasScheduledNotifications, editable
+            limited, paused, blockedHours, hasGrayscale, hasAutoDnd, hasScheduledNotifications, editable,
+            limitedKeywords
         )
     }
 
@@ -249,11 +267,11 @@ object SmartGroupSuggester {
 
     // A zero limit on part of the day, like a bedtime or work hours block. It is not a
     // daily limit, so the apps in it can still get one.
-    private fun isTimeWindowBlock(config: AppGroupConfig): Boolean {
-        val usage = config.usage
-        val zeroLimit = if (usage.isDailyUniform) usage.uniformLimit == 0L else usage.dailyLimits.all { it == 0L }
-        return zeroLimit && coveredHours(config.schedule).size < 24
-    }
+    private fun isTimeWindowBlock(config: AppGroupConfig): Boolean =
+        isZeroLimit(config.usage) && coveredHours(config.schedule).size < 24
+
+    private fun isZeroLimit(usage: AppUsageConfig): Boolean =
+        if (usage.isDailyUniform) usage.uniformLimit == 0L else usage.dailyLimits.all { it == 0L }
 
     private fun coveredHours(schedule: AppTimeConfig): Set<Int> {
         val intervals = if (schedule.isEveryday) schedule.everydayIntervals
@@ -372,7 +390,10 @@ object SmartGroupSuggester {
             }
         }
 
-        val freeSites = freeWebsites(websiteDaily, days, existing.limited)
+        val limitedSites = KeywordMatcher.compileKeywords(existing.limitedKeywords)
+        val freeSites = freeWebsites(websiteDaily, days) { domain ->
+            domain in existing.limited || KeywordMatcher.matchesPatterns(limitedSites, domain)
+        }
         val siteTarget = limitGroups.filter { it.group.selectedKeywords.isNotEmpty() }
             .maxByOrNull { it.group.selectedKeywords.size }
         if (siteTarget == null || freeSites.isEmpty()) {
@@ -545,10 +566,10 @@ object SmartGroupSuggester {
     private fun freeWebsites(
         websiteDaily: Map<String, LongArray>,
         days: List<LocalDate>,
-        limited: Set<String>,
+        isLimited: (String) -> Boolean,
     ): List<Pair<String, LongArray>> = websiteDaily.entries
         .filter { (domain, perDay) ->
-            domain !in limited && perDay.sum() / days.size >= MIN_WEBSITE_DAILY_MS
+            !isLimited(domain) && perDay.sum() / days.size >= MIN_WEBSITE_DAILY_MS
         }
         .sortedByDescending { it.value.sum() }
         .take(MAX_WEBSITES)
