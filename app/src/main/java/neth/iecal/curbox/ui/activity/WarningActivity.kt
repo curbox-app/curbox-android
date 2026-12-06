@@ -1188,9 +1188,11 @@ class WarningActivity : AppCompatActivity() {
         time: Int,
         onDelivered: (() -> Unit)? = null
     ) {
+        val coveredGroups = intent.getStringArrayExtra(AppBlocker.EXTRA_COVERED_GROUPS)
         val intent = Intent(action).setPackage(packageName)
         intent.putExtra("result_id", id)
         intent.putExtra("selected_time", time * 60_000L)
+        coveredGroups?.let { intent.putExtra(AppBlocker.EXTRA_COVERED_GROUPS, it) }
         if (onDelivered == null) {
             sendBroadcast(intent)
             return
