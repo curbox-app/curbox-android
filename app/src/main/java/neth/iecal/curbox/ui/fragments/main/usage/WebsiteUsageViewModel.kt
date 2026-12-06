@@ -29,7 +29,9 @@ class WebsiteUsageViewModel(application: Application, private val packageName: S
                 .map { (domain, ms) -> WebsiteStatsEntity(dateString, packageName, domain, domain, ms, 0L) }
                 .sortedByDescending { it.totalTime }
         } else {
-            websiteStatsDao.getStatsForDate(dateString).filter { it.packageName == packageName && it.isWebsite() }
+            val rows = websiteStatsDao.getStatsForDate(dateString)
+            neth.iecal.curbox.utils.UsageArchive.withArchivedWebsites(getApplication<Application>(), listOf(date), rows)
+                .filter { it.packageName == packageName && it.isWebsite() }
         }
     }
 

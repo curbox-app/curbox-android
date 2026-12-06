@@ -20,6 +20,9 @@ interface ReelStatsDao {
     @Query("SELECT * FROM reel_stats ORDER BY date DESC")
     suspend fun getAll(): List<ReelStatsEntity>
 
+    @Query("SELECT * FROM reel_stats WHERE date IN (:dates)")
+    suspend fun getForDates(dates: List<String>): List<ReelStatsEntity>
+
     @Query("SELECT DISTINCT date FROM reel_stats")
     suspend fun getDistinctDates(): List<String>
 

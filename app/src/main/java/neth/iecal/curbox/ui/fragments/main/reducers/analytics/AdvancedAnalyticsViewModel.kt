@@ -16,6 +16,7 @@ import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.db.WebsiteStatsEntity
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.TimeTools
+import neth.iecal.curbox.utils.UsageArchive
 import neth.iecal.curbox.utils.UsageStatsHelper
 import neth.iecal.curbox.utils.getDefaultLauncherPackageName
 import java.time.LocalDate
@@ -78,9 +79,11 @@ class AdvancedAnalyticsViewModel(application: Application) : AndroidViewModel(ap
         val currentDates = allDates.filter { !it.isBefore(start) }
         val datesByKey = currentDates.associateBy { TimeTools.dayKey(it) }
         val websites = database.websiteStatsDao().getStatsForDates(datesByKey.keys.toList())
+            .let { UsageArchive.withArchivedWebsites(app, currentDates, it) }
             .filter { it.isWebsite() }
             .groupBy { datesByKey.getValue(it.date) }
         val reels = database.reelUsageStatsDao().getForDates(datesByKey.keys.toList())
+            .let { UsageArchive.withArchivedReelUsage(app, currentDates, it) }
 
         val zone = ZoneId.systemDefault()
         val startMs = start.atStartOfDay(zone).toInstant().toEpochMilli()

@@ -18,6 +18,7 @@ class BackupViewModel(application: Application) : AndroidViewModel(application) 
     val status = _status.asStateFlow()
 
     fun export(uri: Uri) = run { manager.export(uri) }
+    fun exportWithUsage(uri: Uri, includeSettings: Boolean) = run { manager.exportWithUsage(uri, includeSettings) }
     fun restore(uri: Uri) = run { manager.restore(uri) }
 
     fun dismissResult() {

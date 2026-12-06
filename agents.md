@@ -157,7 +157,7 @@ User facing blocking screens go through `ui/activity/WarningActivity` with the a
 - `SupabaseRest` uses OkHttp directly. There is no Supabase Android SDK.
 - Firebase is initialized manually from `FcmConfig`; there is no Google Services Gradle plugin or `google-services.json`.
 - Remote usage is merged through `remoteAppUsage()` and `remoteWebsiteUsage()`; synced websites use `SYNCED_WEB_PACKAGE`.
-- `utils/UsageStatsCleaner.kt` purges old local data.
+- `utils/UsageStatsCleaner.kt` moves usage older than 28 days from Room into monthly zips managed by `utils/UsageArchive.kt`. Screens read archived days on demand; nothing is deleted.
 - Backend cleanup SQL lives in `supabase/migrations/` and is applied separately, not by the Android build.
 
 ## UI and product copy

@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 import neth.iecal.curbox.R
 import neth.iecal.curbox.ui.views.WeeklyBarGraphView
 import neth.iecal.curbox.CrashLogger
+import neth.iecal.curbox.utils.UsageArchive
 import neth.iecal.curbox.utils.UsageStatsHelper
 import neth.iecal.curbox.utils.WellbeingUsageImporter
 import neth.iecal.curbox.utils.getDefaultLauncherPackageName
@@ -427,12 +428,14 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
 
         val appStats = async { usageStatsHelper.getForegroundStatsByDays(missingDates) }
         val websites = async {
-            websiteStatsDao.getStatsForDates(dateKeys.values.toList())
+            val rows = websiteStatsDao.getStatsForDates(dateKeys.values.toList())
+            UsageArchive.withArchivedWebsites(getApplication<Application>(), missingDates, rows)
                 .mapNotNull { stat -> datesByKey[stat.date]?.let { date -> date to stat } }
                 .groupBy({ it.first }, { it.second })
         }
         val reels = async {
-            reelUsageStatsDao.getForDates(dateKeys.values.toList())
+            val rows = reelUsageStatsDao.getForDates(dateKeys.values.toList())
+            UsageArchive.withArchivedReelUsage(getApplication<Application>(), missingDates, rows)
                 .mapNotNull { stat -> datesByKey[stat.date]?.let { date -> date to stat } }
                 .groupBy({ it.first }, { it.second })
         }

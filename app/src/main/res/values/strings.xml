@@ -1171,8 +1171,11 @@
     <string name="langowage_name">Langowage</string>
     <string name="langowage_description">Learn Japanese in 60 second matches against other players</string>
     <string name="backup_settings_title">Back up settings</string>
-    <string name="backup_settings_description">Save your settings and rules to a file. Usage history is not included. You can restore a backup only during setup.</string>
+    <string name="backup_settings_description">Save your settings, rules, and usage history to a file. You can restore settings only during setup. Usage history is saved as tables you can open in a spreadsheet app.</string>
     <string name="backup_save">Save backup</string>
+    <string name="backup_choices_title">What should we save?</string>
+    <string name="backup_choice_settings">Settings and rules</string>
+    <string name="backup_choice_usage_history">All usage history</string>
     <string name="backup_saved">Backup saved.</string>
     <string name="backup_save_failed">Could not save the backup. Please choose a file and try again.</string>
     <string name="backup_restore_title">Have a backup?</string>

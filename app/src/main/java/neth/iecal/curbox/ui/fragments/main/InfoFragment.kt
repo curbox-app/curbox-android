@@ -38,6 +38,7 @@ import neth.iecal.curbox.utils.LanguageUtils
 import neth.iecal.curbox.utils.PermissionUtils
 import rikka.shizuku.Shizuku
 import neth.iecal.curbox.utils.TimeTools
+import neth.iecal.curbox.utils.UsageArchive
 import java.time.LocalDate
 
 class InfoFragment : Fragment() {
@@ -64,6 +65,12 @@ class InfoFragment : Fragment() {
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null) backupViewModel.export(uri)
+    }
+    private var exportIncludesSettings = true
+    private val usageExportPicker = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) backupViewModel.exportWithUsage(uri, exportIncludesSettings)
     }
 
     private var ghostApps: List<String> = emptyList()
@@ -97,9 +104,7 @@ class InfoFragment : Fragment() {
     }
 
     private fun setupBackup() {
-        binding.btnBackup.setOnClickListener {
-            backupPicker.launch("curbox_settings_${java.time.LocalDate.now()}.json")
-        }
+        binding.btnBackup.setOnClickListener { showBackupChoicesDialog() }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 backupViewModel.status.collect { status ->
@@ -118,6 +123,30 @@ class InfoFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun showBackupChoicesDialog() {
+        val choices = arrayOf(
+            getString(R.string.backup_choice_settings),
+            getString(R.string.backup_choice_usage_history)
+        )
+        val selected = booleanArrayOf(true, true)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.backup_choices_title)
+            .setMultiChoiceItems(choices, selected) { _, which, checked -> selected[which] = checked }
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.backup_save) { _, _ ->
+                val today = LocalDate.now()
+                when {
+                    selected[1] -> {
+                        exportIncludesSettings = selected[0]
+                        val name = if (selected[0]) "curbox_backup_$today.zip" else "curbox_usage_history_$today.zip"
+                        usageExportPicker.launch(name)
+                    }
+                    selected[0] -> backupPicker.launch("curbox_settings_$today.json")
+                }
+            }
+            .show()
     }
 
     private fun setupUsageTrackingSettings() {
@@ -257,6 +286,7 @@ class InfoFragment : Fragment() {
                     val today = TimeTools.dayKey(LocalDate.now())
                     if (clearApps) db.appUsageDao().deleteAllExceptDate(today)
                     if (clearWebsites) db.websiteStatsDao().deleteAllExceptDate(today)
+                    UsageArchive.clear(context, apps = clearApps, websites = clearWebsites)
                 }.isSuccess
             }
             if (cleared) {
