@@ -165,6 +165,7 @@ class Nudges {
     private var config = NudgeConfig(isEnabled = false)
     private var profile = profiles.getValue(NudgeConfig.INTENSITY_BALANCED)
     private var ignoredApps = emptySet<String>()
+    private var nudgeIgnoredApps = emptySet<String>()
     private var groupApps = emptySet<String>()
     private var isUsageTrackingOn = true
     private var transientPackages = emptySet<String>()
@@ -317,6 +318,7 @@ class Nudges {
         config = settings.nudgeConfig
         profile = profiles[config.intensity] ?: profiles.getValue(NudgeConfig.INTENSITY_BALANCED)
         ignoredApps = settings.usageTrackerIgnoredApps.toSet()
+        nudgeIgnoredApps = config.ignoredApps.toSet()
         groupApps = settings.blockedAppGroups.flatMap { it.selectedPackages }.toSet()
         isUsageTrackingOn = settings.isAppUsageTrackingEnabled
         timeSinkCache.clear()
@@ -488,7 +490,9 @@ class Nudges {
 
         checkBedtimeSoon()
 
-        if (config.isLateNightOn && isLateNight() && screenOnSince != 0L && currentPkg != launcherPackage) {
+        if (config.isLateNightOn && isLateNight() && screenOnSince != 0L &&
+            currentPkg != launcherPackage && currentPkg !in nudgeIgnoredApps
+        ) {
             val minutes = ((now - screenOnSince) / MINUTE_MS).toInt()
             val due = profile.lateNightFirstMinutes + lateNightLevel * profile.lateNightRepeatMinutes
             if (minutes >= due &&
@@ -846,7 +850,7 @@ class Nudges {
 
     private fun isTimeSink(pkg: String): Boolean = timeSinkCache.getOrPut(pkg) {
         when {
-            pkg in ignoredApps || pkg in SMART_GROUP_NEVER_SUGGEST -> false
+            pkg in ignoredApps || pkg in nudgeIgnoredApps || pkg in SMART_GROUP_NEVER_SUGGEST -> false
             pkg == service.packageName || pkg == launcherPackage -> false
             pkg in groupApps || pkg in ReelAppConfig.reelData || pkg in SMART_GROUP_APP_CATEGORIES -> true
             else -> try {

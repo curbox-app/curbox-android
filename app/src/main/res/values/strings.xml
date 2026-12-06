@@ -1631,6 +1631,9 @@
     <string name="nudges_preview_app">Instagram</string>
     <string name="nudges_notifications_off">Notifications are off for Curbox. Turn them on to get nudges.</string>
     <string name="nudges_how_it_works">Nudges watch social, video, game, and news apps, plus the apps in your block groups. Chat and email never count. Nudges wait for a natural pause, like the end of a video, so they don\'t cut you off mid scene. Close the app after a nudge and Curbox cheers you on. If one kind of nudge never helps you, Curbox sends it less often.</string>
+    <string name="nudges_ignored_apps">Apps to skip (%1$d)</string>
+    <string name="nudges_ignored_apps_0">Apps to skip (0)</string>
+    <string name="nudges_ignored_apps_desc">Curbox never nudges you in these apps. Good for apps you use for work, study, or reading.</string>
     <string name="nudges_reason_title">Your why</string>
     <string name="nudges_reason_desc">Why do you want to use your phone less? When you keep scrolling, Curbox will remind you in your own words. Your words work better than ours.</string>
     <string name="nudges_reason_hint">Like: read more books</string>

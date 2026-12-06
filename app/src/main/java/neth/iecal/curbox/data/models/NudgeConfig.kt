@@ -8,7 +8,9 @@ data class NudgeConfig(
     /** Minutes after midnight when late night nudges may start. They stop at [WAKE_UP_MINUTES]. */
     val bedtimeMinutes: Int = 23 * 60,
     /** The user's own words on why they want to cut back. Bolder nudges quote it back to them. */
-    val reason: String = ""
+    val reason: String = "",
+    /** Apps that never get nudges, even when Curbox would count them as a time sink. */
+    val ignoredApps: List<String> = emptyList()
 ) {
     companion object {
         const val INTENSITY_CHILL = 0

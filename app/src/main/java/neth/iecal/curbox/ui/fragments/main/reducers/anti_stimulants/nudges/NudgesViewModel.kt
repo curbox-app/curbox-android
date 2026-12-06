@@ -34,6 +34,8 @@ class NudgesViewModel(application: Application) : AndroidViewModel(application) 
 
     fun updateBedtime(minutes: Int) = update { it.copy(bedtimeMinutes = minutes) }
 
+    fun updateIgnoredApps(apps: List<String>) = update { it.copy(ignoredApps = apps) }
+
     fun updateReason(reason: String) = update { it.copy(reason = reason.trim()) }
 
     private fun update(change: (NudgeConfig) -> NudgeConfig) {

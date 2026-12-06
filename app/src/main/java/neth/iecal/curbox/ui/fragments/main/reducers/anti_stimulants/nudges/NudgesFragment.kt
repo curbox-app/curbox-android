@@ -1,6 +1,7 @@
 package neth.iecal.curbox.ui.fragments.main.reducers.anti_stimulants.nudges
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -9,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -25,6 +27,7 @@ import neth.iecal.curbox.R
 import neth.iecal.curbox.anti_stimulants.NudgeNotifier
 import neth.iecal.curbox.data.models.NudgeConfig
 import neth.iecal.curbox.databinding.FragmentNudgesBinding
+import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import java.util.Calendar
 
 class NudgesFragment : Fragment() {
@@ -40,6 +43,18 @@ class NudgesFragment : Fragment() {
     private val viewModel: NudgesViewModel by viewModels()
     private var isUpdatingFromViewModel = false
     private var saveReasonJob: Job? = null
+    private var ignoredApps = arrayListOf<String>()
+
+    private val selectAppsLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == AppCompatActivity.RESULT_OK) {
+            val apps = result.data?.getStringArrayListExtra("SELECTED_APPS") ?: return@registerForActivityResult
+            ignoredApps = apps
+            updateIgnoredAppsText()
+            viewModel.updateIgnoredApps(apps.toList())
+        }
+    }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -86,6 +101,12 @@ class NudgesFragment : Fragment() {
 
         binding.btnBedtime.setOnClickListener { pickBedtime() }
 
+        binding.btnIgnoredApps.setOnClickListener {
+            val intent = Intent(requireContext(), SelectAppsActivity::class.java)
+            intent.putStringArrayListExtra("PRE_SELECTED_APPS", ignoredApps)
+            selectAppsLauncher.launch(intent)
+        }
+
         // Saves after a short pause in typing, so each key press does not rewrite settings.
         binding.etReason.doAfterTextChanged { text ->
             if (isUpdatingFromViewModel) return@doAfterTextChanged
@@ -129,6 +150,8 @@ class NudgesFragment : Fragment() {
                             else -> R.string.nudges_intensity_balanced_desc
                         }
                     )
+                    ignoredApps = ArrayList(config.ignoredApps)
+                    updateIgnoredAppsText()
                     binding.switchLateNight.isChecked = config.isLateNightOn
                     binding.btnBedtime.isVisible = config.isLateNightOn
                     binding.btnBedtime.text =
@@ -142,6 +165,10 @@ class NudgesFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun updateIgnoredAppsText() {
+        binding.btnIgnoredApps.text = getString(R.string.nudges_ignored_apps, ignoredApps.size)
     }
 
     private fun showPreview() {
