@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -17,6 +18,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
 import neth.iecal.curbox.anti_stimulants.NudgeNotifier
@@ -28,6 +31,7 @@ class NudgesFragment : Fragment() {
 
     companion object {
         const val FRAGMENT_ID = "NUDGES"
+        private const val REASON_SAVE_DELAY_MS = 600L
     }
 
     private var _binding: FragmentNudgesBinding? = null
@@ -35,6 +39,7 @@ class NudgesFragment : Fragment() {
 
     private val viewModel: NudgesViewModel by viewModels()
     private var isUpdatingFromViewModel = false
+    private var saveReasonJob: Job? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -81,6 +86,16 @@ class NudgesFragment : Fragment() {
 
         binding.btnBedtime.setOnClickListener { pickBedtime() }
 
+        // Saves after a short pause in typing, so each key press does not rewrite settings.
+        binding.etReason.doAfterTextChanged { text ->
+            if (isUpdatingFromViewModel) return@doAfterTextChanged
+            saveReasonJob?.cancel()
+            saveReasonJob = viewLifecycleOwner.lifecycleScope.launch {
+                delay(REASON_SAVE_DELAY_MS)
+                viewModel.updateReason(text?.toString().orEmpty())
+            }
+        }
+
         binding.btnPreview.setOnClickListener {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 !NudgeNotifier(requireContext()).canPost()
@@ -118,6 +133,10 @@ class NudgesFragment : Fragment() {
                     binding.btnBedtime.isVisible = config.isLateNightOn
                     binding.btnBedtime.text =
                         getString(R.string.nudges_bedtime, formatTime(config.bedtimeMinutes))
+                    // Only fills the box from storage while the user is not typing in it.
+                    if (!binding.etReason.hasFocus() && binding.etReason.text?.toString()?.trim() != config.reason) {
+                        binding.etReason.setText(config.reason)
+                    }
 
                     isUpdatingFromViewModel = false
                 }
@@ -156,6 +175,15 @@ class NudgesFragment : Fragment() {
             set(Calendar.MINUTE, minutes % 60)
         }.time
         return DateFormat.getTimeFormat(requireContext()).format(time)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // Saves right away when leaving, in case the delayed save has not run yet.
+        if (saveReasonJob?.isActive == true) {
+            saveReasonJob?.cancel()
+            viewModel.updateReason(binding.etReason.text?.toString().orEmpty())
+        }
     }
 
     override fun onDestroyView() {
