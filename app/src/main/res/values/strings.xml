@@ -1635,76 +1635,117 @@
     <string name="nudge_channel_desc">Friendly pings when you have been on your phone for a while</string>
     <string name="nudge_action_done">I\'m done</string>
     <string name="nudge_action_snooze">5 more min</string>
+    <plurals name="nudge_break_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="nudge_break_hours">
+        <item quantity="one">about an hour</item>
+        <item quantity="other">about %d hours</item>
+    </plurals>
     <string-array name="nudge_session_gentle">
-        <item>%2$d minutes on %1$s|Still doing what you opened it for?</item>
-        <item>You\'ve been on %1$s a while|%2$d minutes so far. Good time to stop?</item>
-        <item>%2$d minutes of %1$s|Quick check. Is this still fun?</item>
-        <item>Still on %1$s|It\'s been %2$d minutes.</item>
+        <item>%2$d minutes on %1$s|Still enjoying it, or just scrolling?</item>
+        <item>Hey, quick check|You opened %1$s %2$d minutes ago. Still worth it?</item>
+        <item>%2$d minutes in|What did you open %1$s for? Did you find it?</item>
+        <item>Just so you know|That\'s %2$d minutes on %1$s so far.</item>
+        <item>Little pause?|%2$d minutes of %1$s. Look up for a second.</item>
+        <item>Still with me?|%2$d minutes on %1$s. Blink, stretch, then decide.</item>
     </string-array>
     <string-array name="nudge_session_playful">
-        <item>%2$d minutes now|That\'s a long time on %1$s. Maybe wrap it up.</item>
-        <item>Still on %1$s|%2$d minutes. What else did you want to do today?</item>
-        <item>%2$d minutes and counting|You can stop here. You won\'t miss anything.</item>
-        <item>This is a long one|%2$d minutes on %1$s. Put it down for a bit?</item>
+        <item>%2$d minutes now|Your thumb has been busy. Give it a rest?</item>
+        <item>Still on %1$s|%2$d minutes. Was there something else you wanted to do today?</item>
+        <item>Okay, %2$d minutes|The feed will still be there later. Promise.</item>
+        <item>This one is running long|%2$d minutes on %1$s. Good spot to stop?</item>
+        <item>Remember that thing you meant to do?|It\'s still waiting. %2$d minutes on %1$s so far.</item>
     </string-array>
     <string-array name="nudge_session_cheeky">
-        <item>%2$d minutes on %1$s|This isn\'t helping anymore. Close it.</item>
-        <item>That\'s enough %1$s|%2$d minutes. Go do something else.</item>
-        <item>%2$d minutes gone|The next few can be yours. Close %1$s?</item>
-        <item>Time to stop|%2$d minutes on %1$s is plenty for now.</item>
+        <item>%2$d minutes on %1$s|Honestly? It stopped being fun a while ago.</item>
+        <item>Alright, that\'s a lot|%2$d minutes. Close %1$s and go do anything else.</item>
+        <item>%2$d minutes gone|You can\'t get those back. You can keep the next ones.</item>
+        <item>Me again|%2$d minutes on %1$s. I\'ll stop asking when you stop scrolling.</item>
+        <item>Real talk|%2$d minutes. Nothing new is coming. Close %1$s.</item>
     </string-array>
     <string-array name="nudge_reels">
-        <item>%2$d reels in a row|Do you remember any of them?</item>
-        <item>That\'s %2$d reels|The feed won\'t end on its own. You have to stop it.</item>
-        <item>%2$d reels so far|Good place to stop.</item>
-        <item>You\'ve watched %2$d reels|Do you feel better or worse than when you started?</item>
+        <item>%2$d reels in a row|Can you name three of them?</item>
+        <item>That\'s %2$d reels|The feed never ends. You have to end it.</item>
+        <item>%2$d reels|Funny how they all blur together, right?</item>
+        <item>You\'ve watched %2$d reels|Do you feel better than when you started?</item>
+        <item>%2$d reels and counting|One more always turns into ten. Stop on this one?</item>
     </string-array>
     <string-array name="nudge_pickups">
-        <item>%2$d unlocks this hour|What are you looking for?</item>
-        <item>Picked up your phone again|That\'s %2$d times this hour. Need anything?</item>
-        <item>%2$d checks in an hour|Try putting it out of reach for a while.</item>
+        <item>Back again?|%2$d unlocks this hour. What are you hoping to find?</item>
+        <item>%2$d unlocks in an hour|Nothing new is in there. Maybe flip it face down for a bit.</item>
+        <item>Phone check number %2$d|Bored, or waiting on something?</item>
+        <item>%2$d pickups this hour|Try leaving it in another room for a while.</item>
     </string-array>
     <string-array name="nudge_bounce">
-        <item>Lots of app switching|%2$d opens in a few minutes. Bored?</item>
-        <item>Jumping between apps|Nothing in there is grabbing you. Maybe take a break.</item>
-        <item>%2$d app opens in 10 minutes|Put the phone down for a bit?</item>
+        <item>Hopping around a lot|%2$d app opens in a few minutes. Looking for something?</item>
+        <item>Nothing hitting the spot?|You opened %2$d apps just now. That might be boredom talking.</item>
+        <item>%2$d apps in 10 minutes|Maybe the phone isn\'t what you need right now.</item>
     </string-array>
     <string-array name="nudge_over_usual">
-        <item>You\'re at your usual for today|%3$s of screen time. Anything more is extra.</item>
-        <item>%3$s today|That\'s a normal day already. Ease off for the rest of it?</item>
-        <item>Usual day reached|%3$s so far. Try to keep the rest light.</item>
+        <item>That\'s a normal day|%3$s so far, about your usual. The rest is extra.</item>
+        <item>%3$s today|That\'s your usual already. Keep the rest light?</item>
+        <item>Usual day, done|%3$s of screen time. Anything more is bonus.</item>
     </string-array>
     <string-array name="nudge_way_over_usual">
-        <item>%3$s of screen time today|That\'s well past your usual.</item>
-        <item>Heavy phone day|%3$s so far. Maybe call it for today.</item>
+        <item>%3$s today|That\'s way past your usual. Rough day?</item>
+        <item>Heavy phone day|%3$s so far. Might be time to call it.</item>
         <item>Way over your usual|%3$s today. What would you rather be doing?</item>
+        <item>Long day on the phone|%3$s already. Tomorrow can be lighter.</item>
     </string-array>
     <string-array name="nudge_late_night">
-        <item>It\'s getting late|Put the phone down and get some sleep.</item>
-        <item>Past your bedtime|You\'ll feel this tomorrow.</item>
-        <item>Time to wind down|Phone on the charger, lights off?</item>
+        <item>It\'s %4$s|Bed is calling. Phone on the charger?</item>
+        <item>Past your bedtime|Tomorrow you will be tired. Be nice to tomorrow you.</item>
+        <item>Time to wind down|Lights off, phone away. The rest can wait.</item>
+        <item>Hey, it\'s %4$s|Nothing on here is worth losing sleep over.</item>
     </string-array>
     <string-array name="nudge_very_late_night">
-        <item>Still up?|It\'s really late. This can wait until morning.</item>
-        <item>Go to sleep|Seriously. Tomorrow will be easier.</item>
-        <item>It\'s late|Whatever this is, it\'ll still be here in the morning.</item>
+        <item>It\'s %4$s|Still up? This can wait until morning.</item>
+        <item>Go to sleep|Seriously. You will thank yourself tomorrow.</item>
+        <item>%4$s already|Whatever this is, it will still be here when you wake up.</item>
+        <item>Okay, it\'s really late|Phone down. Eyes closed. You\'ve got this.</item>
     </string-array>
     <string-array name="nudge_snooze_over">
-        <item>That\'s 5 minutes|Time to close %1$s.</item>
-        <item>Your 5 minutes are up|You said you\'d stop. Close %1$s?</item>
-        <item>Time\'s up|Close %1$s and you\'re done.</item>
+        <item>That\'s 5 minutes|Time to close %1$s, like you said.</item>
+        <item>Time\'s up|You asked for 5 more. Ready to close %1$s?</item>
+        <item>5 minutes are up|Close %1$s and you\'re done. Easy.</item>
     </string-array>
+    <plurals name="nudge_break_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
     <string-array name="nudge_win_listened">
-        <item>Nice|Good call putting it down.</item>
-        <item>Good stop|It gets easier every time you do that.</item>
-        <item>Well done|Stopping isn\'t easy. You did it.</item>
+        <item>YESSS|You actually closed it. I\'m so proud of you right now.</item>
+        <item>Okay wow|You listened. Honestly did not see that coming.</item>
+        <item>That\'s my human|Go do something real. I\'ll be right here.</item>
+        <item>Look at you|See? The world kept spinning without the feed.</item>
+        <item>Freedom!|Go grab some water. Stretch. Look out a window.</item>
+        <item>Nice.|Quietly doing a little happy dance over here.</item>
+        <item>You did it|Closing it is the hard part. You just did the hard part.</item>
     </string-array>
     <string-array name="nudge_win_kept_word">
-        <item>You kept your word|5 minutes and done.</item>
-        <item>Right on time|You said 5 minutes and stuck to it.</item>
+        <item>A person of their word|You said 5 minutes and meant 5. Respect.</item>
+        <item>Right on time|Honestly? Impressive. Most people ask for 5 more.</item>
+        <item>Look who kept their promise|Me. I\'m looking at you. Proudly.</item>
     </string-array>
     <string-array name="nudge_win_goodnight">
-        <item>Goodnight|Sleep well.</item>
-        <item>Good call|Get some rest.</item>
+        <item>Goodnight!|Now the screen too, okay? Phone down, eyes closed.</item>
+        <item>Yes. Sleep.|Put it on the charger and don\'t look back.</item>
+        <item>Proud of you|Sleep well. I mean it.</item>
+    </string-array>
+    <string-array name="nudge_relapse">
+        <item>Noooooo|We were doing so well. %1$s? Really?</item>
+        <item>Wait. What.|You closed one feed and opened %1$s %3$s later.</item>
+        <item>I saw that|%1$s already? I believed in you.</item>
+        <item>Oh come on|That break lasted %3$s. I timed it.</item>
+        <item>Nooo, not %1$s|I\'m not mad. Just a little sad.</item>
+        <item>Hold on|We said we were done. Close %1$s with me?</item>
+        <item>Betrayal|We were so close. And now %1$s?</item>
+    </string-array>
+    <string-array name="nudge_relapse_late_night">
+        <item>Nooo, it\'s %4$s|Back on %1$s? Your bed is right there.</item>
+        <item>Hey. Hey.|I literally just said goodnight. Why are we on %1$s?</item>
+        <item>Caught you|%1$s at %4$s. Tomorrow you is going to be so tired.</item>
     </string-array>
 </resources>

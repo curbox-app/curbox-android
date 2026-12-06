@@ -50,7 +50,12 @@ import kotlin.random.Random
  *   so a tired user is not flooded. Stopping after a nudge resets it.
  * - The tone gets bolder only while the same habit keeps going.
  * - "5 more min" lets the user set their own limit, then holds them to it.
- * - Stopping after a nudge earns a short, silent cheer, sometimes, so it stays special.
+ * - Closing the app after a nudge gets an instant cheer, right when it happens. Opening another
+ *   feed within a couple of minutes gets a disappointed reaction instead, like a friend would.
+ *   Turning the screen off stays silent, since a ping would only pull the user back.
+ * - A stop counts for the backoff only once it proves real: the screen stays off for a while, or
+ *   the user stays out of time sink apps for a couple of minutes.
+ * - Nudges arrive a little off the clock, so they feel noticed rather than timed.
  *
  * Time sink apps are the apps in the user's block groups, short video apps, and apps Android
  * files as social, video, games, or news. Chat and email apps never count.
@@ -68,6 +73,11 @@ class Nudges {
         private const val USAGE_CHECK_MS = 5 * MINUTE_MS
         /** Leaving within this long after a nudge counts as listening to it. */
         private const val LISTEN_WINDOW_MS = 3 * MINUTE_MS
+        /** Staying out of time sinks this long confirms a stop. Coming back sooner is a relapse. */
+        private const val STAY_AWAY_MS = 2 * MINUTE_MS
+        /** A screen off shorter than this is a glance, not a break. */
+        private const val MIN_BREAK_MS = 2 * MINUTE_MS
+        private const val MAX_JITTER_MINUTES = 3
         /** A quick trip to another app does not end a sitting. */
         private const val SITTING_GRACE_MS = 2 * MINUTE_MS
         private const val REEL_SITTING_GAP_MS = 10 * MINUTE_MS
@@ -76,7 +86,6 @@ class Nudges {
         private const val SNOOZE_MS = 5 * MINUTE_MS
         private const val UNLOCK_SETTLE_MS = 1_000L
         private const val MAX_BACKOFF = 4
-        private const val WIN_CHANCE = 0.5
 
         private const val MIN_BASELINE_DAYS = 3
         private const val MIN_COUNTED_DAY_MS = 30 * MINUTE_MS
@@ -86,7 +95,6 @@ class Nudges {
         private const val PREFS = "NudgePrefs"
         private const val KEY_DAY = "day"
         private const val KEY_SENT_TODAY = "sent_today"
-        private const val KEY_LAST_WIN_DAY = "last_win_day"
     }
 
     private class Profile(
@@ -111,6 +119,9 @@ class Nudges {
 
     /** A nudge waiting to see whether the user stops. */
     private class Pending(val at: Long, val isLateNight: Boolean)
+
+    /** The user left after a nudge or a snooze. It counts as listening only if the break lasts. */
+    private class Stop(val win: Win, val leftAt: Long)
 
     private lateinit var service: BaseBlockingService
     private lateinit var crashLogger: CrashLogger
@@ -137,6 +148,7 @@ class Nudges {
     private var sittingSince = 0L
     private var sittingLeftAt = 0L
     private var sessionLevel = 0
+    private var sessionJitter = 0
 
     private var reelsInSitting = 0
     private var lastReelAt = 0L
@@ -154,6 +166,8 @@ class Nudges {
     private var ignoredStreak = 0
     private var pending: Pending? = null
     private var snoozeUntil = 0L
+    private var stop: Stop? = null
+    private var screenOffAt = 0L
 
     private val tick = object : Runnable {
         override fun run() {
@@ -163,6 +177,8 @@ class Nudges {
     }
 
     private val snoozeEnd = Runnable { runSafely { onSnoozeEnd() } }
+
+    private val stayedAway = Runnable { runSafely { onStayedAway() } }
 
     @Suppress("DEPRECATION")
     private val resumeForegroundApp = Runnable {
@@ -283,6 +299,8 @@ class Nudges {
         lateNightLevel = 0
         pending = null
         snoozeUntil = 0L
+        stop = null
+        screenOffAt = 0L
     }
 
     fun onEvent(event: AccessibilityEvent?) {
@@ -306,13 +324,19 @@ class Nudges {
         val wasSink = previous != null && isTimeSink(previous)
         currentPkg = pkg
 
+        // Opening another feed right after leaving is a relapse. At bedtime, any app but home is one.
+        stop?.let { if (isTimeSink(pkg) || (it.win == Win.GOODNIGHT && pkg != launcherPackage)) onRelapse(it, pkg, now) }
+
         if (isTimeSink(pkg)) {
             val sittingEnded = sittingLeftAt != 0L && now - sittingLeftAt > SITTING_GRACE_MS
             if (sittingSince == 0L || sittingEnded) {
                 sittingSince = now
                 sessionLevel = 0
+                sessionJitter = randomJitter()
             }
             sittingLeftAt = 0L
+            // Hopping straight from one feed to another right after a nudge is a relapse too.
+            if (wasSink && stop == null) stopWin(now)?.let { onRelapse(Stop(it, now), pkg, now) }
             recordSinkOpen(now)
         } else if (wasSink || pkg == launcherPackage) {
             if (wasSink) sittingLeftAt = now
@@ -351,7 +375,7 @@ class Nudges {
         val now = SystemClock.elapsedRealtime()
 
         pending?.let {
-            if (now - it.at > LISTEN_WINDOW_MS) {
+            if (now - it.at > LISTEN_WINDOW_MS && stop == null) {
                 pending = null
                 ignoredStreak = (ignoredStreak + 1).coerceAtMost(MAX_BACKOFF)
             }
@@ -365,9 +389,10 @@ class Nudges {
 
         if (sittingSince != 0L && sittingLeftAt == 0L) {
             val minutes = ((now - sittingSince) / MINUTE_MS).toInt()
-            val due = profile.sessionFirstMinutes + sessionLevel * profile.sessionRepeatMinutes
+            val due = profile.sessionFirstMinutes + sessionLevel * profile.sessionRepeatMinutes + sessionJitter
             if (minutes >= due && tryNudge(Kind.SESSION, sessionLevel + 1, count = minutes, inApp = true)) {
                 sessionLevel++
+                sessionJitter = randomJitter()
             }
         }
 
@@ -458,6 +483,10 @@ class Nudges {
         if (currentPkg?.let(::isTimeSink) == true) sittingLeftAt = now
         currentPkg = null
         onLeftTimeSink(now, screenTurnedOff = true)
+        if (stop != null) {
+            handler.removeCallbacks(stayedAway)
+            if (screenOffAt == 0L) screenOffAt = now
+        }
     }
 
     private fun onUnlock() {
@@ -466,6 +495,7 @@ class Nudges {
         handler.removeCallbacks(resumeForegroundApp)
         handler.postDelayed(resumeForegroundApp, UNLOCK_SETTLE_MS)
         val now = SystemClock.elapsedRealtime()
+        onBackFromBreak(now)
         pickups.addLast(now)
         while (pickups.isNotEmpty() && now - pickups.first() > PICKUP_WINDOW_MS) pickups.removeFirst()
         if (pickups.size >= profile.pickupsPerHour &&
@@ -476,47 +506,98 @@ class Nudges {
         }
     }
 
+    /**
+     * Cheers when the user closes the app soon after a nudge, or during a snooze, then watches
+     * whether the stop lasts. Turning the screen off stays silent.
+     */
     private fun onLeftTimeSink(now: Long, screenTurnedOff: Boolean) {
-        if (snoozeUntil != 0L) {
-            snoozeUntil = 0L
-            handler.removeCallbacks(snoozeEnd)
-            ignoredStreak = 0
-            if (!screenTurnedOff) notifier.postWin(Win.KEPT_WORD)
+        if (stop != null) return
+        val win = stopWin(now) ?: return
+        stop = Stop(win, now)
+        if (!screenTurnedOff) {
+            notifier.postWin(win)
+            scheduleStayedAway(STAY_AWAY_MS)
+        }
+    }
+
+    /** What a stop right now would answer: a recent nudge or a running snooze. */
+    private fun stopWin(now: Long): Win? {
+        val nudge = pending
+        return when {
+            nudge != null && now - nudge.at <= LISTEN_WINDOW_MS ->
+                if (nudge.isLateNight) Win.GOODNIGHT else Win.LISTENED
+            snoozeUntil != 0L -> Win.KEPT_WORD
+            else -> null
+        }
+    }
+
+    private fun scheduleStayedAway(delayMs: Long) {
+        handler.removeCallbacks(stayedAway)
+        handler.postDelayed(stayedAway, delayMs.coerceAtLeast(0L))
+    }
+
+    /** The user stayed away long enough. Listening resets the backoff. */
+    private fun onStayedAway() {
+        if (stop == null || !isScreenOn) return
+        stop = null
+        markListened()
+    }
+
+    /** The user came back to the phone after turning the screen off during a stop. */
+    private fun onBackFromBreak(now: Long) {
+        val current = stop ?: return
+        if (screenOffAt == 0L) return
+        val away = now - screenOffAt
+        screenOffAt = 0L
+        if (away < MIN_BREAK_MS) {
+            // Only a glance at the lock screen. Opening a feed now still counts as a relapse.
+            scheduleStayedAway(STAY_AWAY_MS - (now - current.leftAt))
             return
         }
+        stop = null
+        markListened()
+    }
 
-        val nudge = pending ?: return
+    /** Only one reaction per nudge, so leaving and coming back again cannot loop cheers and groans. */
+    private fun onRelapse(current: Stop, pkg: String, now: Long) {
+        dropStop()
         pending = null
-        if (now - nudge.at > LISTEN_WINDOW_MS) return
-        ignoredStreak = 0
-        notifier.cancelNudge()
-        // A cheer is only useful if the screen is on to see it.
-        if (!screenTurnedOff && shouldCheer()) {
-            notifier.postWin(if (nudge.isLateNight) Win.GOODNIGHT else Win.LISTENED)
-        }
+        snoozeUntil = 0L
+        handler.removeCallbacks(snoozeEnd)
+        ignoredStreak = (ignoredStreak + 1).coerceAtMost(MAX_BACKOFF)
+        if (!notifier.canPost()) return
+        notifier.postRelapse(current.win == Win.GOODNIGHT, appLabel(pkg), now - current.leftAt)
     }
 
-    /** The first win of each day always gets a cheer. After that it is a coin flip, which keeps it exciting. */
-    private fun shouldCheer(): Boolean {
-        val prefs = prefs()
-        val today = LocalDate.now().toString()
-        val isFirstToday = prefs.getString(KEY_LAST_WIN_DAY, null) != today
-        prefs.edit().putString(KEY_LAST_WIN_DAY, today).apply()
-        return isFirstToday || Random.nextDouble() < WIN_CHANCE
+    private fun markListened() {
+        pending = null
+        ignoredStreak = 0
+        snoozeUntil = 0L
+        handler.removeCallbacks(snoozeEnd)
+        notifier.cancelNudge()
     }
+
+    private fun dropStop() {
+        stop = null
+        screenOffAt = 0L
+        handler.removeCallbacks(stayedAway)
+    }
+
+    private fun randomJitter() = Random.nextInt(MAX_JITTER_MINUTES + 1)
 
     private fun onDoneTapped() {
         notifier.cancelNudge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
         }
-        // Going home switches the foreground app, which counts the nudge as listened.
+        // Going home counts as closing the app, which cheers and starts watching the stop.
         service.pressHome()
     }
 
     private fun onSnoozeTapped() {
         notifier.cancelNudge()
         pending = null
+        dropStop()
         snoozeUntil = SystemClock.elapsedRealtime() + SNOOZE_MS
         handler.removeCallbacks(snoozeEnd)
         handler.postDelayed(snoozeEnd, SNOOZE_MS)

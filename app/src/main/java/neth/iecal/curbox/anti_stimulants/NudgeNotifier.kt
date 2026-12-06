@@ -5,11 +5,13 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.text.format.DateFormat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import neth.iecal.curbox.R
 import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.ui.fragments.main.usage.AllAppsUsageFragment
+import java.util.Date
 
 /**
  * Picks the words for a nudge and posts it. Every message lives in a string array as
@@ -28,6 +30,14 @@ class NudgeNotifier(private val context: Context) {
         private const val WIN_NOTIFICATION_ID = 7731
         private const val NUDGE_TIMEOUT_MS = 10 * 60_000L
         private const val WIN_TIMEOUT_MS = 8_000L
+        private const val RELAPSE_TIMEOUT_MS = 30_000L
+        private const val MINUTE_MS = 60_000L
+        /**
+         * Each kind gets its own group so Android does not bundle it with Curbox's other
+         * notifications, where it would hide in the shade without peeking.
+         */
+        private const val NUDGE_GROUP = "neth.iecal.curbox.NUDGE"
+        private const val WIN_GROUP = "neth.iecal.curbox.NUDGE_WIN"
     }
 
     private val recentLines = mutableMapOf<Int, ArrayDeque<Int>>()
@@ -38,7 +48,7 @@ class NudgeNotifier(private val context: Context) {
 
     /**
      * [level] starts at 1 and makes the tone a little bolder each time the same habit continues.
-     * [appName], [count] and [timeText] fill %1$s, %2$d and %3$s in the chosen line.
+     * [appName], [count] and [timeText] fill %1$s, %2$d and %3$s in the chosen line. %4$s is the clock time.
      */
     fun postNudge(
         kind: Kind,
@@ -49,13 +59,16 @@ class NudgeNotifier(private val context: Context) {
         withActions: Boolean
     ) {
         val (title, body) = pickLine(arrayFor(kind, level), appName, count, timeText)
-        val builder = baseBuilder(title, body)
+        val builder = baseBuilder(title, body, NUDGE_GROUP)
             .setTimeoutAfter(NUDGE_TIMEOUT_MS)
             .setContentIntent(openUsageIntent())
         if (withActions) {
             builder.addAction(0, context.getString(R.string.nudge_action_done), actionIntent(Nudges.ACTION_DONE, 1))
             builder.addAction(0, context.getString(R.string.nudge_action_snooze), actionIntent(Nudges.ACTION_SNOOZE, 2))
         }
+        // Posting fresh instead of updating the old one makes it peek again and sit at the top.
+        notificationManager.cancel(WIN_NOTIFICATION_ID)
+        notificationManager.cancel(NUDGE_NOTIFICATION_ID)
         notificationManager.notify(NUDGE_NOTIFICATION_ID, builder.build())
     }
 
@@ -67,10 +80,26 @@ class NudgeNotifier(private val context: Context) {
         }
         val (title, body) = pickLine(array, "", 0, "")
         notificationManager.cancel(NUDGE_NOTIFICATION_ID)
+        notificationManager.cancel(WIN_NOTIFICATION_ID)
         notificationManager.notify(
             WIN_NOTIFICATION_ID,
-            baseBuilder(title, body).setTimeoutAfter(WIN_TIMEOUT_MS).build()
+            baseBuilder(title, body, WIN_GROUP).setTimeoutAfter(WIN_TIMEOUT_MS).build()
         )
+    }
+
+    /**
+     * The user closed the app after a nudge, then opened [appName] right away. [awayMs] is how
+     * long the break lasted, which some lines tease them about.
+     */
+    fun postRelapse(isLateNight: Boolean, appName: String, awayMs: Long) {
+        val array = if (isLateNight) R.array.nudge_relapse_late_night else R.array.nudge_relapse
+        val (title, body) = pickLine(array, appName, 0, formatBreak(awayMs))
+        val builder = baseBuilder(title, body, NUDGE_GROUP)
+            .setTimeoutAfter(RELAPSE_TIMEOUT_MS)
+            .setContentIntent(openUsageIntent())
+        notificationManager.cancel(WIN_NOTIFICATION_ID)
+        notificationManager.cancel(NUDGE_NOTIFICATION_ID)
+        notificationManager.notify(NUDGE_NOTIFICATION_ID, builder.build())
     }
 
     /** Shows what a nudge looks like from the settings screen. */
@@ -107,15 +136,32 @@ class NudgeNotifier(private val context: Context) {
         recent.addLast(index)
         while (recent.size > lines.size / 2) recent.removeFirst()
 
-        val line = lines[index].format(appName, count, timeText)
+        val clock = DateFormat.getTimeFormat(context).format(Date())
+        val line = lines[index].format(appName, count, timeText, clock)
         val split = line.indexOf('|')
         return if (split < 0) Pair(line, "") else Pair(line.substring(0, split), line.substring(split + 1))
     }
 
-    private fun baseBuilder(title: String, body: String): NotificationCompat.Builder {
+    private fun formatBreak(ms: Long): String {
+        val minutes = (ms / MINUTE_MS).toInt()
+        return if (minutes < 1) {
+            val seconds = (ms / 1000).toInt().coerceAtLeast(1)
+            context.resources.getQuantityString(R.plurals.nudge_break_seconds, seconds, seconds)
+        } else if (minutes < 60) {
+            context.resources.getQuantityString(R.plurals.nudge_break_minutes, minutes, minutes)
+        } else {
+            val hours = (minutes + 30) / 60
+            context.resources.getQuantityString(R.plurals.nudge_break_hours, hours, hours)
+        }
+    }
+
+    private fun baseBuilder(title: String, body: String, group: String): NotificationCompat.Builder {
         ensureChannel()
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.icon)
+            .setGroup(group)
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(true)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
