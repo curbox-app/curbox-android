@@ -91,7 +91,22 @@ internal object WarningUnlockSelectionMapper {
     const val NEVER_UNLOCK_INDEX = 0
     const val EFFORT_INDEX = 1
     const val NO_EFFORT_INDEX = 2
+    const val CHOOSE_TIME_INDEX = 0
     const val FIXED_TIME_INDEX = 1
+    const val QR_INDEX = 0
+    const val TYPING_INDEX = 1
+    const val INTENT_INDEX = 2
+    const val NFC_INDEX = 3
+    const val MATH_INDEX = 4
+    const val EXTERNAL_INDEX = 5
+
+    /** QR codes and NFC tags set their own unlock time per key, so only other tasks pick a time here. */
+    fun taskUsesTimeChoice(taskIndex: Int): Boolean =
+        taskIndex == TYPING_INDEX || taskIndex == INTENT_INDEX ||
+            taskIndex == MATH_INDEX || taskIndex == EXTERNAL_INDEX
+
+    fun timeIndexFromConfig(config: AppBlockerWarningScreenConfig): Int =
+        if (config.isDynamicIntervalSettingAllowed) CHOOSE_TIME_INDEX else FIXED_TIME_INDEX
 
     fun fromConfig(
         config: AppBlockerWarningScreenConfig,
@@ -99,14 +114,13 @@ internal object WarningUnlockSelectionMapper {
     ): WarningUnlockSelection {
         val selection = when {
             config.isProceedDisabled -> WarningUnlockSelection(NEVER_UNLOCK_INDEX, -1)
-            config.isQrUnlockRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, 0)
-            config.isTypingRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, 1)
-            config.isIntentRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, 2)
-            config.isNfcUnlockRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, 3)
-            config.externalUnlockCondition != null -> WarningUnlockSelection(EFFORT_INDEX, 5)
-            config.isAdaptiveMathRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, 4)
-            config.isDynamicIntervalSettingAllowed -> WarningUnlockSelection(NO_EFFORT_INDEX, 0)
-            else -> WarningUnlockSelection(NO_EFFORT_INDEX, FIXED_TIME_INDEX)
+            config.isQrUnlockRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, QR_INDEX)
+            config.isTypingRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, TYPING_INDEX)
+            config.isIntentRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, INTENT_INDEX)
+            config.isNfcUnlockRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, NFC_INDEX)
+            config.externalUnlockCondition != null -> WarningUnlockSelection(EFFORT_INDEX, EXTERNAL_INDEX)
+            config.isAdaptiveMathRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, MATH_INDEX)
+            else -> WarningUnlockSelection(NO_EFFORT_INDEX, timeIndexFromConfig(config))
         }
         return if (isOnEachOpenEnabled && selection.challengeIndex == NO_EFFORT_INDEX) {
             selection.copy(secondaryIndex = FIXED_TIME_INDEX)
@@ -115,19 +129,25 @@ internal object WarningUnlockSelectionMapper {
         }
     }
 
-    fun toFlags(challengeIndex: Int, secondaryIndex: Int): WarningUnlockFlags {
+    fun toFlags(challengeIndex: Int, secondaryIndex: Int, timeIndex: Int): WarningUnlockFlags {
         return when (challengeIndex) {
             NEVER_UNLOCK_INDEX -> WarningUnlockFlags(isProceedDisabled = true)
-            EFFORT_INDEX -> when (secondaryIndex) {
-                0 -> WarningUnlockFlags(isQrUnlockRequirementEnabled = true)
-                1 -> WarningUnlockFlags(isTypingRequirementEnabled = true)
-                2 -> WarningUnlockFlags(isIntentRequirementEnabled = true)
-                3 -> WarningUnlockFlags(isNfcUnlockRequirementEnabled = true)
-                4 -> WarningUnlockFlags(isAdaptiveMathRequirementEnabled = true)
-                else -> WarningUnlockFlags()
+            EFFORT_INDEX -> {
+                val flags = when (secondaryIndex) {
+                    QR_INDEX -> WarningUnlockFlags(isQrUnlockRequirementEnabled = true)
+                    TYPING_INDEX -> WarningUnlockFlags(isTypingRequirementEnabled = true)
+                    INTENT_INDEX -> WarningUnlockFlags(isIntentRequirementEnabled = true)
+                    NFC_INDEX -> WarningUnlockFlags(isNfcUnlockRequirementEnabled = true)
+                    MATH_INDEX -> WarningUnlockFlags(isAdaptiveMathRequirementEnabled = true)
+                    else -> WarningUnlockFlags()
+                }
+                flags.copy(
+                    isDynamicIntervalSettingAllowed = taskUsesTimeChoice(secondaryIndex) &&
+                        timeIndex == CHOOSE_TIME_INDEX
+                )
             }
             NO_EFFORT_INDEX -> WarningUnlockFlags(
-                isDynamicIntervalSettingAllowed = secondaryIndex == 0
+                isDynamicIntervalSettingAllowed = secondaryIndex == CHOOSE_TIME_INDEX
             )
             else -> WarningUnlockFlags()
         }

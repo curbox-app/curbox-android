@@ -102,29 +102,6 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- Time choice for no task -->
-            <LinearLayout
-                android:id="@+id/time_choice_section"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    style="@style/TextAppearance.Material3.TitleMedium"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:layout_marginBottom="12dp"
-                    android:text="@string/warning_section_time" />
-
-                <LinearLayout
-                    android:id="@+id/time_choices"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-            </LinearLayout>
-
             <!-- Task setup -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/external_condition_layout"
@@ -452,6 +429,29 @@
                         android:textColor="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+
+            <!-- Time choice -->
+            <LinearLayout
+                android:id="@+id/time_choice_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/TextAppearance.Material3.TitleMedium"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginBottom="12dp"
+                    android:text="@string/warning_section_time" />
+
+                <LinearLayout
+                    android:id="@+id/time_choices"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
 
             <!-- Unlock time and pause -->
             <com.google.android.material.card.MaterialCardView

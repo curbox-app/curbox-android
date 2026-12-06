@@ -97,8 +97,11 @@ internal class WarningConfigFormController(
                 WarningUnlockSelectionMapper.NO_EFFORT_INDEX ->
                     timeChoices.select(selection.secondaryIndex)
             }
-            if (selection.challengeIndex != WarningUnlockSelectionMapper.NO_EFFORT_INDEX) {
-                timeChoices.select(WarningUnlockSelectionMapper.FIXED_TIME_INDEX)
+            when (selection.challengeIndex) {
+                WarningUnlockSelectionMapper.EFFORT_INDEX ->
+                    timeChoices.select(WarningUnlockSelectionMapper.timeIndexFromConfig(config))
+                WarningUnlockSelectionMapper.NEVER_UNLOCK_INDEX ->
+                    timeChoices.select(WarningUnlockSelectionMapper.FIXED_TIME_INDEX)
             }
         }
         refreshUnlockConfiguration(animate = false)
@@ -227,7 +230,8 @@ internal class WarningConfigFormController(
     ): AppBlockerWarningScreenConfig {
         val flags = WarningUnlockSelectionMapper.toFlags(
             selectedChallengeIndex(),
-            selectedSecondaryIndex(selectedChallengeIndex())
+            selectedSecondaryIndex(selectedChallengeIndex()),
+            selectedTimeIndex()
         )
         return AppBlockerWarningScreenConfig(
             message = WarningMessageText.parse(binding.warningMsgEdit.text.toString()),
@@ -446,17 +450,12 @@ internal class WarningConfigFormController(
         val challengeIndex = selectedChallengeIndex()
         val secondaryIndex = selectedSecondaryIndex(challengeIndex)
         val isEffort = challengeIndex == WarningUnlockSelectionMapper.EFFORT_INDEX
-        val usesSharedTiming = when (challengeIndex) {
-            WarningUnlockSelectionMapper.NO_EFFORT_INDEX ->
-                secondaryIndex == WarningUnlockSelectionMapper.FIXED_TIME_INDEX
-            WarningUnlockSelectionMapper.EFFORT_INDEX ->
-                secondaryIndex == 1 || secondaryIndex == 2 || secondaryIndex == 4 || secondaryIndex == 5
-            else -> false
-        }
+        val usesTimeChoice = challengeIndex == WarningUnlockSelectionMapper.NO_EFFORT_INDEX ||
+            (isEffort && WarningUnlockSelectionMapper.taskUsesTimeChoice(secondaryIndex))
+        val usesSharedTiming = usesTimeChoice &&
+            selectedTimeIndex() == WarningUnlockSelectionMapper.FIXED_TIME_INDEX
         binding.taskSection.isVisible = isEffort
-        binding.timeChoiceSection.isVisible =
-            challengeIndex == WarningUnlockSelectionMapper.NO_EFFORT_INDEX &&
-                !isOnEachOpenEnabled()
+        binding.timeChoiceSection.isVisible = usesTimeChoice && !isOnEachOpenEnabled()
         binding.timingContainer.isVisible = !isOnEachOpenEnabled() && usesSharedTiming
         binding.proceedDelayContainer.isVisible =
             challengeIndex != WarningUnlockSelectionMapper.NEVER_UNLOCK_INDEX &&
@@ -480,13 +479,16 @@ internal class WarningConfigFormController(
     private fun selectedSecondaryIndex(challengeIndex: Int): Int {
         return when (challengeIndex) {
             WarningUnlockSelectionMapper.EFFORT_INDEX -> taskChoices.selectedIndex
-            WarningUnlockSelectionMapper.NO_EFFORT_INDEX ->
-                if (isOnEachOpenEnabled()) {
-                    WarningUnlockSelectionMapper.FIXED_TIME_INDEX
-                } else {
-                    timeChoices.selectedIndex
-                }
+            WarningUnlockSelectionMapper.NO_EFFORT_INDEX -> selectedTimeIndex()
             else -> -1
+        }
+    }
+
+    private fun selectedTimeIndex(): Int {
+        return if (isOnEachOpenEnabled()) {
+            WarningUnlockSelectionMapper.FIXED_TIME_INDEX
+        } else {
+            timeChoices.selectedIndex
         }
     }
 

@@ -71,7 +71,8 @@ class WarningUnlockSelectionMapperTest {
                 expected,
                 WarningUnlockSelectionMapper.toFlags(
                     selection.challengeIndex,
-                    selection.secondaryIndex
+                    selection.secondaryIndex,
+                    WarningUnlockSelectionMapper.FIXED_TIME_INDEX
                 )
             )
         }
