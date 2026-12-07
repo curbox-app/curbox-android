@@ -115,6 +115,79 @@ class ReelAppConfig {
             return "$REEL_POSITION_MARKER" + str(row) + "\n" + author + "\n" + text
         """.trimIndent()
 
+        private fun facebookScript() = """
+            ${isOnScreenFunction()}
+
+            # Facebook strips view IDs and translates labels, so a reel is known by its shape:
+            # following the first child of a page leads to a video frame that covers it.
+            # Posts in the news feed start with a small header instead.
+            # Facebook can leave a page pushed partly sideways, so the frame may be narrower.
+            fn isReelPage(page) {
+                if not isOnScreen(page) or page.w < screen.width * 0.9 { return false }
+                node = page
+                for depth in range(8) {
+                    node = node.child(0)
+                    if node == null or node.w < page.w * 0.5 or node.h < page.h * 0.5 { return false }
+                    if node.class == "android.widget.FrameLayout" { return true }
+                }
+                return false
+            }
+
+            fn findViewer() {
+                for list in findAll(class="androidx.recyclerview.widget.RecyclerView") {
+                    if isOnScreen(list) and list.w >= screen.width * 0.9 and list.h >= screen.height * 0.7 {
+                        for page in list.children() {
+                            if isReelPage(page) { return list }
+                        }
+                    }
+                }
+                return null
+            }
+
+            # The Reels tab shows a strip of the next reel, so the current page does not fill the list.
+            fn findCurrentPage(viewer) {
+                for page in viewer.children() {
+                    if isReelPage(page) and page.h >= viewer.h * 0.85 { return page }
+                }
+                return null
+            }
+
+            fn findAuthor(content) {
+                # Links and hashtags are buttons too, but only the author repeats its text as description.
+                for button in content.findAll(class="android.widget.Button") {
+                    if button.text != null and button.text == button.desc { return button.text }
+                }
+                # Group reels and ads use plain text instead, placed right beside the profile photo.
+                for node in content.findAll() {
+                    if node.text != null {
+                        # Right to left languages mirror the page, so measure from the nearest side.
+                        inset = min(node.left - content.left, content.right - node.right)
+                        if inset > content.w * 0.05 and inset < content.w * 0.2 { return node.text }
+                    }
+                }
+                return null
+            }
+
+            viewer = findViewer()
+            if viewer == null {
+                # Older Facebook versions label the reel screen instead.
+                if isOnScreen(find(desc="Reels tab details")) { return "" }
+                return null
+            }
+
+            # A blank result keeps the reel screen active while a swipe is in progress.
+            page = findCurrentPage(viewer)
+            if page == null { return "" }
+
+            # The first line must stay the author because the counter dedupes by it.
+            content = page.child(0)
+            if content == null { return "" }
+            author = findAuthor(content)
+            if author == null { return "" }
+            if content.desc == null { return author }
+            return author + "\n" + content.desc
+        """.trimIndent()
+
         val reelData: Map<String, ReelAppData> = mapOf(
             INSTAGRAM_PACKAGE to instagramData(INSTAGRAM_PACKAGE),
             "com.myinsta.android" to instagramData("com.myinsta.android"),
@@ -158,16 +231,10 @@ class ReelAppConfig {
             ),
 
             "com.facebook.katana" to ReelAppData(
-                scriptSource = """
-                    ${isOnScreenFunction()}
-
-                    reel = find(desc="Reels tab details")
-                    if not isOnScreen(reel) { return null }
-
-                    comparator = reel.parent()
-                    if comparator == null { return "" }
-                    return comparator.subtreeText(16, 4000)
-                """.trimIndent()
+                scriptSource = facebookScript(),
+                eventType = AccessibilityEvent.TYPE_VIEW_SCROLLED or
+                    AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
+                pagerClassName = "androidx.recyclerview.widget.RecyclerView"
             ),
 
             "com.snapchat.android" to ReelAppData(
