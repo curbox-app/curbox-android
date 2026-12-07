@@ -3,6 +3,8 @@ package neth.iecal.curbox.ui.fragments.main.usage
 import android.app.Application
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.provider.Telephony
+import android.telecom.TelecomManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -75,12 +77,13 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
         val dayIndex = days.withIndex().associate { (index, date) -> date to index }
 
         val settings = dataStoreManager.settingsForEditing.first()
+        val contactApps = SMART_GROUP_NEVER_SUGGEST + defaultPhoneAndSmsApps()
         val excluded = buildSet {
             add(getApplication<Application>().packageName)
             getDefaultLauncherPackageName(getApplication<Application>().packageManager)?.let(::add)
             addAll(settings.usageTrackerIgnoredApps)
             addAll(URL_BAR_ID_LIST.keys)
-            addAll(SMART_GROUP_NEVER_SUGGEST)
+            addAll(contactApps)
         }
         val activeGroups = settings.blockedAppGroups.filter { it.isActive }
 
@@ -138,7 +141,7 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
         val allDailyOpens = usageByDay.values.flatten()
             .filter { it.packageName != launcher && it.packageName != getApplication<Application>().packageName }
             .sumOf { it.sessions } / days.size
-        val instantApps = SMART_GROUP_NEVER_SUGGEST
+        val instantApps = contactApps
             .filter { packageManager.getLaunchIntentForPackage(it) != null }
             .sorted()
 
@@ -153,6 +156,15 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
         )
         return if (suggestions.isEmpty() && tighten.isEmpty()) State.NothingToSuggest
         else State.Ready(suggestions + tighten)
+    }
+
+    /** Phone makers ship their own call and text apps, so the fixed list cannot name them all. */
+    private fun defaultPhoneAndSmsApps(): Set<String> {
+        val app = getApplication<Application>()
+        return setOfNotNull(
+            runCatching { app.getSystemService(TelecomManager::class.java)?.defaultDialerPackage }.getOrNull(),
+            runCatching { Telephony.Sms.getDefaultSmsPackage(app) }.getOrNull()
+        )
     }
 
     /** A group's apps and matching websites on each day, from the usage already loaded. */

@@ -84,19 +84,24 @@ data class SmartGroupSuggestion(
         }
         val usage = limit?.toUsageConfig()
             ?: AppUsageConfig(isDailyUniform = true, uniformLimit = 0L, dailyLimits = LongArray(7))
-        val warning = if (kind == Kind.PAUSE) {
+        val warning = when (kind) {
             // Habit opens happen before any thought. A short wait, typing why you came, and
             // picking how long you need turn the automatic tap into a choice. The zero limit
             // all day asks on every open once the chosen time is up, even mid session.
-            AppBlockerWarningScreenConfig(
+            Kind.PAUSE -> AppBlockerWarningScreenConfig(
                 message = messages,
                 isIntentRequirementEnabled = true,
                 minIntentLength = SmartGroupSuggester.PAUSE_MIN_INTENT_LENGTH,
                 isDynamicIntervalSettingAllowed = true,
                 proceedDelayInSecs = SmartGroupSuggester.PAUSE_DELAY_SECONDS
             )
-        } else {
-            AppBlockerWarningScreenConfig(message = messages)
+            // Willpower is lowest when tired or just awake, and a quick unlock would turn into
+            // the scrolling these blocks are meant to stop. The group can still be turned off.
+            Kind.BEDTIME, Kind.MORNING -> AppBlockerWarningScreenConfig(
+                message = messages,
+                isProceedDisabled = true
+            )
+            else -> AppBlockerWarningScreenConfig(message = messages)
         }
         return AppGroup(
             id = UUID.randomUUID().toString(),
@@ -141,6 +146,7 @@ data class SmartGroupSuggestion(
  *   day does not set the goal. Weekends get their own limit when they look different.
  * - Protect the edges of the day. The bedtime block follows the user's own sleep time and
  *   starts an hour early to wind down. Mornings get a block when the feed comes first.
+ *   Both stay closed until they end, with no way to unlock for a few minutes.
  * - Build on success. A limit the user kept almost every day gets a slightly lower next step.
  * - Grow what works. A new habit that looks like one the user already limits joins that
  *   group, so one rule covers it instead of a second one next to it.
@@ -411,20 +417,20 @@ object SmartGroupSuggester {
         }
 
         val checked = apps.filter { isCheckingHabit(it, dayCount) }
-        distracting += checked
         val pauseTarget = existing.editable.filter { it.role == EditableGroup.Role.PAUSE }
             .maxByOrNull { it.group.selectedPackages.size }
         pauseSuggestion(checked.filter { it.packageName !in existing.paused }, dayCount, pauseTarget?.group)
             ?.let(suggestions::add)
 
         val (bedHour, wakeHour) = sleepWindow(allHourlyUsage)
-        val nightApps = distracting.distinctBy { it.packageName }
+        // Only known distracting kinds. Other apps may be tools, like a bank or a taxi app, and
+        // these blocks cannot be unlocked when one is needed.
         // Wider blocks go first, and each app joins only one of them.
         val claimed = mutableSetOf<String>()
         existing.editable.filter { it.role == EditableGroup.Role.WINDOW }
             .sortedByDescending { coveredHours(it.group.config!!.schedule).size }
             .forEach { target ->
-                addToBlockSuggestion(target.group, nightApps.filter { it.packageName !in claimed }, dayCount)
+                addToBlockSuggestion(target.group, distracting.filter { it.packageName !in claimed }, dayCount)
                     ?.let {
                         claimed += it.packages
                         suggestions += it
@@ -433,11 +439,11 @@ object SmartGroupSuggester {
         // Any block already in these hours counts, even if its times differ a little. A
         // working bedtime block also moves the quiet hours, so exact matches would miss it.
         if (hoursBetween(bedHour, wakeHour).none { it in existing.blockedHours }) {
-            windowSuggestion(SmartGroupSuggestion.Kind.BEDTIME, nightApps, dayCount, bedHour, wakeHour)
+            windowSuggestion(SmartGroupSuggestion.Kind.BEDTIME, distracting, dayCount, bedHour, wakeHour)
                 ?.let(suggestions::add)
         }
         if (wakeHour !in existing.blockedHours) {
-            windowSuggestion(SmartGroupSuggestion.Kind.MORNING, nightApps, dayCount, wakeHour, wakeHour + 1)
+            windowSuggestion(SmartGroupSuggestion.Kind.MORNING, distracting, dayCount, wakeHour, wakeHour + 1)
                 ?.let(suggestions::add)
         }
 

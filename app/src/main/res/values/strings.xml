@@ -1517,7 +1517,7 @@
     <string name="smart_group_rule_limit">%1$s a day</string>
     <string name="smart_group_rule_split">%1$s on weekdays, %2$s on weekends</string>
     <string name="smart_group_rule_pause">Wait %1$d seconds, say why, and pick how long you need</string>
-    <string name="smart_group_rule_window">Blocked %1$s to %2$s</string>
+    <string name="smart_group_rule_window">Fully blocked from %1$s to %2$s</string>
     <string name="smart_group_rule_tighten">%1$s a day, down from %2$s</string>
     <string name="smart_group_rule_add_to_limit">Shares its %1$s a day limit</string>
     <string name="smart_group_rule_add_to_limit_split">Shares its daily limits</string>
@@ -1529,8 +1529,8 @@
     <string name="smart_group_reason_limit">On a normal day you spend %1$s here. The limit is a small step below that. Small steps are easier to keep, and you can go lower later.</string>
     <string name="smart_group_reason_split">On a normal weekday you spend %1$s here, and %2$s on a weekend day. Each part of the week gets a limit a little below that, so it fits your real days.</string>
     <string name="smart_group_reason_pause">You open these about %1$d times a day, and most visits last about %2$s. Quick opens like these are often a habit, not a choice. A short pause where you type why you came and pick how long you need gives you a moment to decide. When the time is up, Curbox asks again.</string>
-    <string name="smart_group_reason_bedtime">You use these apps for about %1$s each night. Late scrolling pushes sleep back. A block from %2$s to %3$s fits your nights and leaves time to wind down.</string>
-    <string name="smart_group_reason_morning">You spend about %1$s on these in the first hour after you wake up. Starting the day with your own plans, not a feed, makes the rest of the day feel calmer.</string>
+    <string name="smart_group_reason_bedtime">You use these apps for about %1$s each night. Late scrolling pushes sleep back. A block from %2$s to %3$s fits your nights and leaves time to wind down. These apps stay closed the whole time, because it is hard to stop at a few minutes when you are tired.</string>
+    <string name="smart_group_reason_morning">You spend about %1$s on these in the first hour after you wake up. Starting the day with your own plans, not a feed, makes the rest of the day feel calmer. These apps stay closed until the hour is over.</string>
     <string name="smart_group_reason_tighten">You stayed under this limit on %1$d of the last %2$d days. Nice work. You are ready for the next small step.</string>
     <string name="smart_group_reason_add_to_limit">You spend about %1$s a day on these, and they have no limit yet. They are like the apps already in %2$s, so they can share its limit instead of starting a new group.</string>
     <string name="smart_group_reason_add_to_block">%2$s blocks other apps at these times, but you still use these for about %1$s a day then. Adding them closes the gap.</string>
