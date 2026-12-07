@@ -21,6 +21,11 @@
     <string name="warning_breathe_out">Breathe out</string>
     <string name="warning_seconds_short">%1$ds</string>
     <string name="warning_time_step_title">How many minutes do you need?</string>
+    <string name="warning_picker_minus" translatable="false">−</string>
+    <string name="warning_picker_add_minute">Add one minute</string>
+    <string name="warning_picker_remove_minute">Remove one minute</string>
+    <string name="warning_picker_hint">Hold + to add time. Each minute is heavier than the last.</string>
+    <string name="warning_picker_hint_heavy">You unlocked %1$d times in a row, so + is heavier now. Hold it to add time.</string>
     <string name="select_all">Select all</string>
     <string name="clear_all"> Clear all</string>
     <string name="focus_start">Curb Me</string>

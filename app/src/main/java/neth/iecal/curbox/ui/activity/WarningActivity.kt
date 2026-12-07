@@ -198,7 +198,7 @@ class WarningActivity : AppCompatActivity() {
                 binding.btnProceed.setText(R.string.proceed)
                 
                 if (scannedValidDuration == -1L && canPickUnlockTime(warningScreenConfig)) {
-                    binding.minsPicker.visibility = View.VISIBLE
+                    showMinsPicker()
                 } else {
                     binding.minsPicker.visibility = View.GONE
                 }
@@ -272,8 +272,12 @@ class WarningActivity : AppCompatActivity() {
             setupFocusGoalRequirement(warningScreenConfig)
         }
         val isHomePressRequested = intent.getBooleanExtra("is_press_home", false)
-        binding.minsPicker.setValue(3)
-        binding.minsPicker.minValue = 2
+        // Holds the fixed unlock length. Without a wait, the timer below shows the picker right away.
+        binding.minsPicker.setValue(
+            (warningScreenConfig.timeInterval / 60_000L)
+                .coerceAtMost(Int.MAX_VALUE.toLong())
+                .toInt()
+        )
         isCancelable =
             mode != Constants.WARNING_SCREEN_MODE_APP_BLOCKER || isHomePressRequested || isConfirmOnly
 
@@ -317,7 +321,7 @@ class WarningActivity : AppCompatActivity() {
                                     warningScreenConfig.isAdaptiveMathRequirementEnabled
                                 )
                             if (canChooseTime && !isTimeStepPending) {
-                                binding.minsPicker.visibility = View.VISIBLE
+                                showMinsPicker()
                             }
 
                             if (warningScreenConfig.isIntentRequirementEnabled) {
@@ -442,16 +446,6 @@ class WarningActivity : AppCompatActivity() {
 
         if (!isConfirmOnly) setupUrgeSurf(mode)
 
-        if (!canPickUnlockTime(warningScreenConfig)) {
-            binding.minsPicker.visibility = View.GONE
-        } else {
-            binding.minsPicker.setValue(
-                (warningScreenConfig.timeInterval / 60_000L)
-                    .coerceAtMost(Int.MAX_VALUE.toLong())
-                    .toInt()
-            )
-        }
-
         binding.btnCancel.setOnClickListener {
             resetUnlockStreak()
             if (!isConfirmOnly && (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER || mode == Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER || isHomePressRequested)) {
@@ -557,6 +551,15 @@ class WarningActivity : AppCompatActivity() {
             }
 
             recordUnlock()
+            if (!isConfirmOnly) {
+                recordRecentUnlock(
+                    when {
+                        warningScreenConfig.isOnOpenConfig -> 0L
+                        scannedValidDuration != -1L -> scannedValidDuration
+                        else -> binding.minsPicker.getValue() * 60_000L
+                    }
+                )
+            }
 
             if (isConfirmOnly) {
                 setResult(RESULT_OK)
@@ -660,7 +663,30 @@ class WarningActivity : AppCompatActivity() {
     private fun resetUnlockStreak() {
         getSharedPreferences(URGE_SURF_PREFS, Context.MODE_PRIVATE).edit {
             putInt(KEY_UNLOCK_STREAK, 0)
+            putInt(KEY_RECENT_UNLOCKS, 0)
         }
+    }
+
+    /** Like the streak, but time away from blocked apps also clears it. */
+    private fun recentUnlocks(): Int {
+        val prefs = getSharedPreferences(URGE_SURF_PREFS, Context.MODE_PRIVATE)
+        val timeAway = System.currentTimeMillis() - prefs.getLong(KEY_LAST_UNLOCK_ENDS_AT, 0L)
+        return if (timeAway >= RECENT_UNLOCKS_RESET_MS) 0 else prefs.getInt(KEY_RECENT_UNLOCKS, 0)
+    }
+
+    private fun recordRecentUnlock(unlockMs: Long) {
+        val count = recentUnlocks() + 1
+        getSharedPreferences(URGE_SURF_PREFS, Context.MODE_PRIVATE).edit {
+            putInt(KEY_RECENT_UNLOCKS, count)
+            putLong(KEY_LAST_UNLOCK_ENDS_AT, System.currentTimeMillis() + unlockMs)
+        }
+    }
+
+    // Always starts at the minimum, so every extra minute is one the user worked for.
+    private fun showMinsPicker() {
+        binding.minsPicker.setValue(binding.minsPicker.minValue)
+        binding.minsPicker.setRecentUnlocks(recentUnlocks())
+        binding.minsPicker.visibility = View.VISIBLE
     }
 
     private fun setupUrgeSurf(mode: Int) {
@@ -864,7 +890,7 @@ class WarningActivity : AppCompatActivity() {
         binding.btnLostUnlockMethod.visibility = View.GONE
         binding.btnProceed.setText(R.string.proceed)
         if (canPickUnlockTime(config) && config.isDynamicIntervalSettingAllowed) {
-            binding.minsPicker.visibility = View.VISIBLE
+            showMinsPicker()
         }
         setPrimaryUnlockActionReady(true)
     }
@@ -902,7 +928,7 @@ class WarningActivity : AppCompatActivity() {
             binding.intentEcho.visibility = View.VISIBLE
         }
         binding.timeStepTitle.visibility = View.VISIBLE
-        binding.minsPicker.visibility = View.VISIBLE
+        showMinsPicker()
         binding.btnProceed.setText(R.string.proceed)
     }
 
@@ -1140,14 +1166,11 @@ class WarningActivity : AppCompatActivity() {
                 animateLayoutChange()
                 setPrimaryUnlockActionReady(true)
                 binding.btnProceed.setText(R.string.proceed)
-                binding.minsPicker.visibility =
-                    if (scannedValidDuration == -1L &&
-                        canPickUnlockTime(warningScreenConfig)
-                    ) {
-                        View.VISIBLE
-                    } else {
-                        View.GONE
-                    }
+                if (scannedValidDuration == -1L && canPickUnlockTime(warningScreenConfig)) {
+                    showMinsPicker()
+                } else {
+                    binding.minsPicker.visibility = View.GONE
+                }
                 stopNfcUnlockScan()
             } else {
                 Toast.makeText(this, R.string.warning_invalid_nfc, Toast.LENGTH_LONG).show()
@@ -1321,6 +1344,9 @@ class WarningActivity : AppCompatActivity() {
         private const val KEY_MATH_RETRY_ENDS_AT_MS = "math_retry_ends_at_ms"
         private const val URGE_SURF_PREFS = "urge_surf"
         private const val KEY_UNLOCK_STREAK = "unlock_streak"
+        private const val KEY_RECENT_UNLOCKS = "recent_unlocks"
+        private const val KEY_LAST_UNLOCK_ENDS_AT = "last_unlock_ends_at"
+        private const val RECENT_UNLOCKS_RESET_MS = 2 * 60 * 60_000L
         private const val MATH_RETRY_DELAY_MS = 15_000L
         private const val MIN_ADAPTIVE_MATH_QUESTIONS = 1
         private const val MAX_ADAPTIVE_MATH_QUESTIONS = 10
