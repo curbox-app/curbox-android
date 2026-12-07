@@ -1,31 +1,33 @@
 # Curbox agent guide
 
-Curbox is an Android screen time manager. One accessibility service blocks apps, short videos, keywords, and selected UI elements.
+Curbox is an offline Android screen time manager. One accessibility service blocks apps, short videos, keywords, and selected UI elements, and tracks usage.
 
-This file applies to the whole repository. Preserve more specific instructions if a nested `AGENTS.md` is added later.
+This file applies to the whole repository and is the single source of agent instructions. `CLAUDE.md` only imports it, so edit this file. If code and this guide disagree, trust the code and say so in the handoff.
 
 ## Start here
 
-- Modules: `:app` and `:apitester`. The latter is a sample client for the Curbox API.
-- Language and UI: Kotlin, classic Views, Fragments, and ViewBinding.
+- Modules: `:app` and `:apitester`, a sample client for the Curbox API.
+- Kotlin, classic Views, Fragments, and ViewBinding. JVM target 1.8, min SDK 26.
 - Do not add Jetpack Compose or the Navigation component.
-- JVM target: 1.8.
-- Package root: `app/src/main/java/neth/iecal/curbox`.
-- Prefer the smallest change that follows the nearest existing implementation.
-- Readability is more important than cleverness. Follow the style of each file you touch.
-- Ask before making an architectural change. Explain the user impact before changing the Room schema because migrations are destructive.
-- Preserve unrelated work in the repository. Do not rewrite nearby code unless the task requires it.
+- Paths below are relative to `app/src/main/java/neth/iecal/curbox` unless they start with a top level folder.
+- Make the smallest complete change that follows the nearest existing implementation. Readability beats cleverness.
+- Preserve unrelated work. Do not rewrite nearby code unless the task requires it.
 - Add comments only when they explain behavior the code itself cannot express.
+
+Ask before you:
+
+- make an architectural change
+- change the Room schema
+- add anything that uses the internet
 
 ## Working sequence
 
 1. Read the affected class and the closest similar feature before editing.
-2. Trace all relevant process, flavor, persistence, and lifecycle boundaries.
-3. Make the narrowest complete change. Reuse current patterns and dependencies.
-4. Check every entry point, refresh path, cleanup path, and optional feature gate.
-5. Run the most focused useful verification, then broader flavor builds when the change can affect them.
-6. Report what changed, which checks ran, and any checks that could not run.
-7. Only write for english translations until explicitly asked to write for others
+2. Trace the process, flavor, persistence, and lifecycle boundaries the change crosses.
+3. Make the change, then check every entry point, refresh path, cleanup path, and flavor gate.
+4. Run the most focused useful check from [Build and verification](#build-and-verification).
+5. Report what changed, which checks ran, and which could not run.
+
 ## Nonnegotiable invariants
 
 ### Accessibility service safety
@@ -33,7 +35,8 @@ This file applies to the whole repository. Preserve more specific instructions i
 `services/AppBlockerService.kt` must never crash because an individual feature fails.
 
 - Keep feature calls inside the service's existing error containment boundaries.
-- Log nonfatal failures through `CrashLogger.logNonFatalError` and swallow them.
+- Log nonfatal failures through `CrashLogger(context).logNonFatalError(e)` and swallow them.
+- Wrap each cleanup step in `onDestroy()` with `cleanupFeature(name) { ... }` so one failure does not skip the rest.
 - In coroutine workers, rethrow `CancellationException`; do not report it as a crash.
 - Wire every new feature through its complete lifecycle: setup, receivers, event handling, and cleanup.
 
@@ -50,8 +53,8 @@ The app runs in three processes:
 
 | Process | Main component |
 | --- | --- |
-| Main | UI and `Curbox` application initialization guarded by `isMainProcess()` |
-| `:app_blocker_service` | `AppBlockerService` |
+| Main | UI, jobs, the Curbox API, and `Curbox` initialization guarded by `isMainProcess()` |
+| `:app_blocker_service` | `AppBlockerService` and `ScheduledNotificationsService` |
 | `:crash_handler` | `CrashLogActivity` |
 
 This has concrete consequences:
@@ -60,8 +63,8 @@ This has concrete consequences:
 - Access settings only through `DataStoreManager` in `utils/DataStore.kt`.
 - Never create a second DataStore for the same file. `DataStoreManager` owns the `MultiProcessDataStoreFactory` singleton.
 - Do not assume initialization guarded by `Curbox.isMainProcess()` also ran in the service process.
-- Sync initializes only in the main process.
-- UI to service configuration updates use broadcasts unless that feature already collects the settings flow. Follow the feature's existing pattern.
+- Singletons and in-memory state are not shared between processes.
+- Most features collect `dataStoreManager.settings`; some also need a refresh broadcast. Follow the feature's existing pattern.
 
 ### Settings compatibility and delay
 
@@ -79,42 +82,40 @@ For every new gated field, update all of these:
 1. `GatedSettingsField`
 2. The `withFieldValue` branch
 3. `utils/RestrictionComparator.kt`
-4. The label in `ui/fragments/main/reducers/advanced/SettingsChangeDelayFragment.kt`
+4. The label in `SettingsChangeDelayUtils.fieldLabel`
+5. The `syncedFieldValueJson` branch in `DataStoreManager`
 
-Due pending changes are applied by the service heartbeat, app startup, and the delay screen. Preserve all three paths.
+Write gated fields through `updateGated`, never directly. Do not rename a `GatedSettingsField` entry, since its name is stored.
+
+Due pending changes are applied by `PendingSettingsChangeJob`, the service heartbeat, app startup, and the delay screen. Preserve all four paths.
 
 ### Room data
 
-Room uses `fallbackToDestructiveMigration()`.
+User history must survive upgrades. `AppDatabase` has explicit migrations, but also calls `fallbackToDestructiveMigration()`, so a version bump without a matching migration silently wipes local data.
 
-- Any entity change requires a database version bump in `data/db/AppDatabase.kt`.
-- A version bump wipes local user data on upgrade.
-- Tell the user about that tradeoff and get direction before implementing a schema change.
-- Store large or growing records in Room. Store configuration in DataStore.
+For any entity change, once the user agrees to it:
+
+1. Update the entity and DAO, and register new ones in `data/db/AppDatabase.kt`.
+2. Bump the version, write a `Migration`, and add it to `addMigrations(...)`.
+3. Make the SQL match the entity exactly, including nullability and defaults. Schemas are not exported, so nothing checks this at build time. Test an upgrade over an older install.
+4. If the table holds daily usage, check `utils/UsageArchive.kt` and `data/models/UsageArchiveMonth.kt` too.
+
+Store large or growing records in Room. Store configuration in DataStore.
 
 ### Build variants
 
-Gate optional behavior at every entry point, including UI, service setup and cleanup, manifests, and API responses.
+Gate optional behavior at every entry point: UI, shortcuts and intents, service setup and cleanup, manifests, and API responses.
 
-| Flavor | Sync | UI hider | Anti uninstall | Internet |
-| --- | --- | --- | --- | --- |
-| `full` | Yes | Yes | Yes | Yes |
-| `playstore` | Yes | No | No | Yes |
-| `fdroid` | No | Yes | Yes | No |
+| Flavor | `SUPPORTS_UI_HIDER` | `SUPPORTS_ANTI_UNINSTALL` | `SUPPORTS_WRITE_SECURE_SETTINGS` |
+| --- | --- | --- | --- |
+| `full` | Yes | Yes | Yes |
+| `fdroid` | Yes | Yes | Yes |
+| `playstore` | No | No | No |
 
-Relevant flags in `app/build.gradle.kts`:
-
-- `SUPPORTS_UI_HIDER`
-- `SUPPORTS_ANTI_UNINSTALL`
-- `SUPPORTS_WRITE_SECURE_SETTINGS`
-- `FDROID_VARIANT`
-- `SYNC_USE_FCM`
-
-The Play Store manifest removes `AdminReceiver` and `NodePickerService`. Do not expose those features through another route.
-
-Real sync code lives in `app/src/sync/java`, which is compiled only by `full` and `playstore`. Interfaces and `SyncGateway` live in main. The F-Droid stub in `app/src/fdroid/java` returns `NoopSyncProvider`. Any sync change must leave `fdroid` compilable without sync only classes, Firebase, Supabase, or the INTERNET permission.
-
-Sync is currently free in both sync flavors. `SyncEntitlement` is a free stub, and no flavor compiles Play Billing. Preserve that behavior unless the task explicitly restores billing. `SUPPORTS_WRITE_SECURE_SETTINGS` is false in `playstore`; keep grayscale and related UI consistent with that capability. `SYNC_USE_FCM` controls the FCM push migration in sync flavors.
+- The flags live in `app/build.gradle.kts`. `FDROID_VARIANT` is true in every flavor, so do not use it to detect F-Droid.
+- The Play Store manifest removes `AdminReceiver`, `NodePickerService`, and two sensitive permissions. Do not expose those features through another route.
+- Every flavor is offline. Never add the INTERNET permission or a networking dependency without approval.
+- Sync was removed from this app. `data/sync` keeps only leftover interfaces and a no-op provider. Do not build on it. Companion apps such as Curbox Sync connect through the API and are kept alive by `api/CompanionHost.kt`.
 
 ## Architecture map
 
@@ -126,7 +127,7 @@ A typical feature is a plain class with this lifecycle:
 
 1. Instantiate it as a service field.
 2. Call its setup method in `onServiceConnected()`.
-3. Register its receivers after setup.
+3. Register its receivers after setup, if it has any.
 4. Call its cheap event check inline or its node walking check in the background worker.
 5. Remove receivers and release resources in `onDestroy()`.
 
@@ -137,12 +138,15 @@ Feature broadcasts use companion constants such as `AppBlocker.INTENT_ACTION_REF
 - `blockers/AppBlocker.kt`: schedules and usage limits. A package can belong to several groups and blocks when any group requires it.
 - `blockers/ReelBlocker.kt`: Instagram reels, YouTube shorts, and Facebook reels. Runs in the background worker.
 - `blockers/KeywordBlocker.kt`: reacts to website observations written by `WebsiteUsageTracker`; it does not scan visible screen text. Its unsupported browser check runs in the background worker.
-- `blockers/FocusModeBlocker.kt`: temporary app and keyword blocking.
+- `blockers/FocusModeBlocker.kt`: temporary app and keyword blocking, including Pomodoro.
+- `utils/LauncherSuspender.kt`: pauses blocked apps through Shizuku. It must release them when blocking ends.
 - `blockers/BrowserBlocker.kt` and `blockers/AntiUninstallBlocker.kt`: browser and device admin protection.
 - `blockers/uihider/`: overlay based UI hiding and its scripting language. Node picking uses `services/NodePickerService`.
-- `trackers/`: app usage, website usage, and short video counts. `WebsiteUsageTracker` has a 15 second heartbeat for browsers that omit URL change events.
-- `anti_stimulants/`: `AutoDnd`, `GrayScaleFilter`, and `MindfulMessage`. Combine DND requests through `AppBlockerService.syncDndState()`.
+- `trackers/`: app usage, website usage, short video counts and time, and ghost apps. `WebsiteUsageTracker` has a 15 second heartbeat for browsers that omit URL change events.
+- `anti_stimulants/`: `AutoDnd`, `GrayScaleFilter`, `MindfulMessage`, `Nudges`, and `SipStretch`. Combine DND requests through `AppBlockerService.syncDndState()`.
 - `hardcoded/`: all per app view IDs and configuration. Do not inline these values in feature code.
+- `services/FocusTimelapseService.kt`: focus session timelapses from the camera or screen.
+- `ui/fragments/main/`: the app's screens. `usage/` holds stats and smart group suggestions, `focus/` holds focus mode, and `reducers/` holds feature settings.
 - `api/`: the exported AIDL service, user approval flow, and auth store. Keep responses consistent with flavor flags. See `CURBOX_API.md` and the `:apitester` client.
 
 User facing blocking screens go through `ui/activity/WarningActivity` with the appropriate `Constants.WARNING_SCREEN_MODE_*` value.
@@ -151,14 +155,9 @@ User facing blocking screens go through `ui/activity/WarningActivity` with the a
 
 `ServiceWatchdogJob`, `utils/ServiceProtectionManager`, `receivers/BootReceiver`, and the `BaseBlockingService` heartbeat keep the accessibility service alive and detect stops. Anti uninstall UI lives under `ui/fragments/main/reducers/advanced/`.
 
-### Sync and cleanup
+### Usage history
 
-- End to end encryption uses `CryptoBox` and is covered by unit tests.
-- `SupabaseRest` uses OkHttp directly. There is no Supabase Android SDK.
-- Firebase is initialized manually from `FcmConfig`; there is no Google Services Gradle plugin or `google-services.json`.
-- Remote usage is merged through `remoteAppUsage()` and `remoteWebsiteUsage()`; synced websites use `SYNCED_WEB_PACKAGE`.
-- `utils/UsageStatsCleaner.kt` moves usage older than 28 days from Room into monthly zips managed by `utils/UsageArchive.kt`. Screens read archived days on demand; nothing is deleted.
-- Backend cleanup SQL lives in `supabase/migrations/` and is applied separately, not by the Android build.
+`utils/UsageStatsCleaner.kt` moves usage older than 28 days from Room into monthly zips managed by `utils/UsageArchive.kt`. Screens read archived days on demand. Nothing is deleted.
 
 ## UI and product copy
 
@@ -166,11 +165,18 @@ User facing blocking screens go through `ui/activity/WarningActivity` with the a
 - Use Material defaults and dynamic colors. Keep the visual style calm, minimal, and easy to scan.
 - Prefer smooth transitions when views appear, disappear, or resize.
 - Coolvetica is for strong onboarding typography. Inter is the normal app font.
-- Put all user facing text in `app/src/main/res/values/strings.xml`. Follow the existing localization pattern for translations.
+- Put all user facing text in `app/src/main/res/values/strings.xml`.
+- Edit English strings only, unless explicitly asked for other languages. Leave `values-xx` files alone, even to remove unused strings.
 - Write for a nontechnical reader at about a sixth grade level.
 - Keep sentences short and concrete. Use a real world example when an idea is difficult.
 - Do not use hyphens, en dashes, or em dashes in user facing copy. This restriction applies to displayed text, not code, resource names, or developer documentation.
-- Only write strings for English until explicitly asked for all languages
+- Keep visuals flat. No glowing gradients, orbs, or motivational taglines.
+
+Settled product decisions:
+
+- The warning screen is a floating card over the blocked app, not a full screen page. The user's message is the focus, not the countdown. Earning an unlock and picking its length are separate steps.
+- Suggestions never repeat a rule the user already has, even one that is turned off. Compare what the rule does, not its exact values.
+
 ## Common change recipes
 
 ### Add a blocker or tracker
@@ -188,28 +194,29 @@ User facing blocking screens go through `ui/activity/WarningActivity` with the a
 
 Edit `hardcoded/BrowserUrlBarIds.kt` or `hardcoded/ReelAppConfig.kt`. Copy the closest entry and change only the package specific values. See `CONTRIBUTING.md`.
 
-### Change the database
+### Prepare a release
 
-Update the entity and DAO, register them in `AppDatabase`, and bump the database version only after the destructive migration tradeoff is accepted.
+Bump `versionCode` and `versionName` in `app/build.gradle.kts`, and write `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. The release workflow fails without that file, and the in-app "what's new" dialog reads it.
 
 ## Build and verification
 
 Use the check that matches the change. Documentation only changes do not need a Gradle build.
 
 ```bash
-./gradlew testFullDebugUnitTest
-./gradlew assembleFullDebug
-./gradlew assemblePlaystoreDebug
-./gradlew assembleFdroidDebug
-./gradlew installAndGrantAccessibilityFullDebug
+./gradlew compileFullDebugKotlin                    # fastest check for Kotlin changes
+./gradlew testFullDebugUnitTest                     # all unit tests
+./gradlew testFullDebugUnitTest --tests "*ScriptLanguageTest"
+./gradlew assembleFullDebug assemblePlaystoreDebug assembleFdroidDebug
+./gradlew :apitester:assembleDebug                  # after API contract changes
+./gradlew installAndGrantAccessibilityFdroidDebug   # needs a device
 ```
 
-- `testFullDebugUnitTest` includes `CryptoBoxTest` and UI hider `ScriptLanguageTest`.
-- Build all three flavors after changing shared source, source sets, manifests, BuildConfig gates, or optional feature wiring.
-- Use the install task only when an emulator or device is available. It installs, grants accessibility through adb, and launches Debug Curbox.
+- Run the matching unit tests when you change `RestrictionComparator`, settings models or migrations, keyword matching, schedules, or the script language.
+- Build all three flavors after changing source sets, manifests, BuildConfig gates, or optional feature wiring. Pull request CI builds only `fdroid`.
+- Compiling does not exercise R8. Check a release build when you change Gson models, reflection, or `app/proguard-rules.pro`.
+- Use the install task only when an emulator or device is available. It installs, grants accessibility through adb, and launches Debug Curbox. It also replaces the list of enabled accessibility services, which turns off any others on that device.
 - Lint does not abort builds, so inspect relevant warnings rather than treating a successful build as proof that lint is clean.
 - Debug builds use the `.debug` application ID suffix and the name `Debug Curbox`.
-- If a relevant check cannot run, say why in the handoff.
 
 ## Tuning detection on a real device
 
@@ -251,7 +258,6 @@ Detection rules (reel detectors, UI hider rules, browser URL bar IDs) depend on 
 - `CURBOX_API.md`: API contract and integration guide
 - `Readme.md`: product overview
 - `tools/reel-counter-test/`: on-device reel counter accuracy test
-
 
 ## License
 This project is strictly licensed under GPLV3. Any attempt to make a ripoff or steal parts of code is illegal,
