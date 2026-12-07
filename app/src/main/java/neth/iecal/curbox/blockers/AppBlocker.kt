@@ -67,6 +67,9 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
         const val INTENT_ACTION_WARNING_SCREEN_VISIBILITY =
             "neth.iecal.curbox.appblocker.warning_screen_visibility"
         const val EXTRA_WARNING_SCREEN_VISIBLE = "warning_screen_visible"
+        private const val ACTION_REQUEST_PERMISSIONS = "android.content.pm.action.REQUEST_PERMISSIONS"
+        private const val BLOCK_COOLDOWN_MS = 1000
+        private const val BLOCK_RECHECK_MS = 1200L
         private const val TARGET_EVENTS_MASK = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
     }
 
@@ -102,6 +105,19 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
     private var settingsJob: kotlinx.coroutines.Job? = null
     private var isWarningScreenVisible = false
 
+    private data class ShownWarning(
+        val packageName: String,
+        val groupId: String,
+        val config: AppBlockerWarningScreenConfig,
+        val coveredGroupIds: List<String>
+    )
+
+    // The warning the user has not left yet. A blocked app can reopen itself on top of it, such as
+    // Discord asking for a permission while it starts, and that must not restart the wait.
+    private var shownWarning: ShownWarning? = null
+    private var hasWarningAppeared = false
+    private var permissionDialogPackage: String? = null
+
 
     // responsible to trigger a recheck for what app user is currently using even when no event is received. Used in putting the usage recheck logic into
     // cooldown for an app and later when the cooldown duration is over, trigger a recheck
@@ -126,8 +142,10 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
             (isWarningScreenVisible || event.className?.toString() == WarningActivity::class.java.name)
         ) {
             isWarningScreenVisible = true
+            if (event.className?.toString() == WarningActivity::class.java.name) hasWarningAppeared = true
             return
         }
+        forgetWarningIfUserLeft(packageName)
 
         if (lastPackage == packageName || ignoredApps.contains(packageName)) {
             return
@@ -230,6 +248,16 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
         lastPackage = packageName
     }
 
+    /** The home screen also shows briefly before the warning appears, which is not leaving it. */
+    private fun forgetWarningIfUserLeft(packageName: String) {
+        val warning = shownWarning ?: return
+        if (!hasWarningAppeared || packageName == warning.packageName ||
+            packageName == permissionDialogPackage ||
+            packageName in ignoredApps || packageName in ghostApps
+        ) return
+        if (service.activeAppPackage() == packageName) shownWarning = null
+    }
+
     /**
      * An on-each-open unlock lasts only while the user stays within that group's selected apps.
      */
@@ -280,6 +308,8 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
 
         ignoredApps.add(getCurrentKeyboardPackageName(service)?:"com.google.android.inputmethod.latin")
         ignoredApps.add("com.google.android.apps.wellbeing")
+        permissionDialogPackage = Intent(ACTION_REQUEST_PERMISSIONS)
+            .resolveActivity(service.packageManager)?.packageName
 
         settingsJob?.cancel()
         settingsJob = CoroutineScope(Dispatchers.IO).launch {
@@ -604,7 +634,9 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
         warningConfig: AppBlockerWarningScreenConfig,
         coveredGroupIds: List<String>
     ) {
-        if (service.isDelayOver(1000)) {
+        // The app may come back during the cooldown and then send no more events.
+        setUpForcedRefreshChecker("blocked:$packageName", System.currentTimeMillis() + BLOCK_RECHECK_MS)
+        if (service.isDelayOver(BLOCK_COOLDOWN_MS)) {
 
             // Remember the warning that was shown so the cooldown intent can read its default duration
             appBlockerWarningScrnConfgs[groupId] = warningConfig
@@ -629,9 +661,18 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
             if (warningConfig.isWarningDialogHidden) return
             isWarningScreenVisible = true
 
+            val warning = ShownWarning(packageName, groupId, warningConfig, coveredGroupIds)
+            val launchFlags = if (shownWarning == warning) {
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            } else {
+                Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            shownWarning = warning
+            hasWarningAppeared = false
+
             handler.postDelayed({
                 val dialogIntent = Intent(service, WarningActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or launchFlags or
                         Intent.FLAG_ACTIVITY_NO_ANIMATION
                     putExtra("mode", Constants.WARNING_SCREEN_MODE_APP_BLOCKER)
                     putExtra("result_id", groupId)

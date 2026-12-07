@@ -630,6 +630,23 @@ class WarningActivity : AppCompatActivity() {
         }
     }
 
+    /** The same app was blocked again while this warning was open, so its progress is kept. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val isSameWarning = !isConfirmOnly &&
+            getIntent().getIntExtra("mode", 0) == intent.getIntExtra("mode", 0) &&
+            listOf("result_id", "launch_package", "warning_config").all {
+                getIntent().getStringExtra(it) == intent.getStringExtra(it)
+            }
+        if (isSameWarning) return
+        startActivity(
+            Intent(intent).setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or
+                    Intent.FLAG_ACTIVITY_NO_ANIMATION
+            )
+        )
+    }
+
     /** Unlocks in a row without the user backing out. Strong cravings show up as long streaks. */
     private fun unlockStreak(): Int =
         getSharedPreferences(URGE_SURF_PREFS, Context.MODE_PRIVATE).getInt(KEY_UNLOCK_STREAK, 0)

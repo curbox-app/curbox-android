@@ -230,14 +230,16 @@ class FocusModeBlocker : BaseBlocker() {
             return
         }
 
-        if (lastPackage != packageName) {
-            lastPackage = packageName
-            if (isAppBlocked(currentFocusModeData.focusGroupData, packageName)) {
-                service.pressHome()
-                showBlockedScreen(isPressHome = true)
-                Log.d("focus mode","home pressed $packageName")
-                return
-            }
+        val isNewApp = lastPackage != packageName
+        lastPackage = packageName
+        // A blocked app can reopen itself on top of the warning without another app in between.
+        if (isAppBlocked(currentFocusModeData.focusGroupData, packageName) &&
+            (isNewApp || service.activeAppPackage() == packageName)
+        ) {
+            service.pressHome()
+            showBlockedScreen(isPressHome = true)
+            Log.d("focus mode","home pressed $packageName")
+            return
         }
 
         if (currentFocusModeData.focusGroupData.keywords.isNotEmpty() &&
