@@ -48,6 +48,7 @@ import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusAchievement
 import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusAchievementDialog
 import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusTimelapse
+import neth.iecal.curbox.utils.CommunityPrompt
 import neth.iecal.curbox.utils.DataStoreManager
 import java.time.ZoneId
 
@@ -81,7 +82,7 @@ class FragmentActivity : AppCompatActivity() {
 
         maybeShowTermsConsent()
         // One dialog per launch. The extension announcement follows the changelog
-        // when both are due, and the donation prompt waits for a quieter launch.
+        // when both are due, and the community and donation prompts wait for a quieter launch.
         val showedAnnouncement = maybeShowWhatsNew() || ExtensionPromo.maybeShow(this)
 
         val bottomNav = findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottom_nav)
@@ -174,7 +175,11 @@ class FragmentActivity : AppCompatActivity() {
                     }
                 }
 
-                if (!showedAnnouncement) neth.iecal.curbox.utils.DonationPrompt.maybeShow(this)
+                if (!showedAnnouncement) {
+                    // A rotation recreates the activity but is not a new launch.
+                    val showedCommunity = savedInstanceState == null && CommunityPrompt.maybeShow(this)
+                    if (!showedCommunity) neth.iecal.curbox.utils.DonationPrompt.maybeShow(this)
+                }
                 watchFocusAchievements()
                 if (savedInstanceState == null) maybeShowDebugFocusCard()
 

@@ -265,6 +265,14 @@
     <string name="extension_promo_share">Share link</string>
     <string name="extension_promo_later">Maybe later</string>
     <string name="extension_promo_share_message">Curbox browser extension for Chrome and Firefox: %1$s</string>
+    <string name="community_prompt_label">Stay in touch</string>
+    <string name="community_prompt_title">We can\'t send you alerts</string>
+    <string name="community_prompt_body">Curbox never connects to the internet. That keeps your data private, but it also means we can\'t warn you when something urgent happens, like a phone update that breaks blocking.</string>
+    <string name="community_prompt_footer">Our community pages are the only way we can get urgent news to you. Join one you already use.</string>
+    <string name="community_prompt_discord">Join on Discord</string>
+    <string name="community_prompt_telegram">Join on Telegram</string>
+    <string name="community_prompt_reddit">Join on Reddit</string>
+    <string name="community_prompt_dismiss">No thanks</string>
     <string name="onboarding_extension_title">Scroll on your computer too?</string>
     <string name="onboarding_extension_desc">Curbox also has a free browser extension for Chrome and Firefox. Tap to learn more.</string>
     <string name="system_diagnostics">System Diagnostics</string>

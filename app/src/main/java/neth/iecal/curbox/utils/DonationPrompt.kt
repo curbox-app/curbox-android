@@ -47,6 +47,7 @@ object DonationPrompt {
     private const val ONE_DAY_MS = 24L * 60 * 60 * 1000
     private const val BASE_COOLDOWN_DAYS = 4L
     private const val MAX_COOLDOWN_DAYS = 60L
+    private const val COMMUNITY_GAP_DAYS = 2L
 
     /**
      * Records this app open and, when the timing is right, shows the prompt.
@@ -68,6 +69,8 @@ object DonationPrompt {
 
         if (now - lastShown < cooldownMs(timesShown)) return
         if (now - prefs.getLong(KEY_CARD_LAST_SHOWN, 0L) < CARD_GAP_DAYS * ONE_DAY_MS) return
+        // Both prompts become due around the same launch, so do not ask twice in a row.
+        if (now - CommunityPrompt.shownAt(activity) < COMMUNITY_GAP_DAYS * ONE_DAY_MS) return
 
         show(activity, prefs, timesShown, now)
     }
