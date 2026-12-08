@@ -20,8 +20,10 @@ import neth.iecal.curbox.databinding.FragmentUiHiderBinding
 import neth.iecal.curbox.hardcoded.allScripts
 import neth.iecal.curbox.services.AppBlockerService
 import neth.iecal.curbox.services.NodePickerService
+import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.utils.PermissionUtils
+import neth.iecal.curbox.utils.SystemPermission
 
 class UiHiderFragment : Fragment() {
 
@@ -80,11 +82,11 @@ class UiHiderFragment : Fragment() {
     private fun startNodePicker() {
         val context = requireContext()
         if (!PermissionUtils.isAccessibilityServiceEnabled(context, AppBlockerService::class.java)) {
-            Toast.makeText(context, R.string.node_picker_need_accessibility, Toast.LENGTH_LONG).show()
+            PermissionDisclosure.ACCESSIBILITY.show(context) { SystemPermission.ACCESSIBILITY.open(context) }
             return
         }
         if (!PermissionUtils.hasOverlayPermission(context)) {
-            Toast.makeText(context, R.string.node_picker_need_overlay, Toast.LENGTH_LONG).show()
+            PermissionDisclosure.OVERLAY.show(context) { SystemPermission.OVERLAY.open(context) }
             return
         }
         NodePickerService.start(context)

@@ -23,6 +23,7 @@ import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 import neth.iecal.curbox.hardcoded.OemAutostartIntents
 import neth.iecal.curbox.services.ServiceWatchdogJob
+import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.utils.AntiUninstallManager
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.PermissionUtils
@@ -209,10 +210,11 @@ class ServiceProtectionFragment : Fragment() {
     }
 
     private fun openBatterySettings() {
-        try {
-            startActivity(ServiceProtectionManager.ignoreBatteryOptimizationsIntent(requireContext()))
-        } catch (e: Exception) {
-            Toast.makeText(requireContext(), R.string.service_protection_no_screen, Toast.LENGTH_SHORT).show()
+        val context = requireContext()
+        PermissionDisclosure.BATTERY.show(context) {
+            if (!SystemPermission.BATTERY.open(context)) {
+                Toast.makeText(context, R.string.service_protection_no_screen, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -258,7 +260,7 @@ class ServiceProtectionFragment : Fragment() {
             Toast.makeText(context, R.string.service_protection_repair_started, Toast.LENGTH_SHORT).show()
         } else {
             if (!ServiceProtectionManager.isAppBlockerEnabled(context)) {
-                SystemPermission.ACCESSIBILITY.open(context)
+                PermissionDisclosure.ACCESSIBILITY.show(context) { SystemPermission.ACCESSIBILITY.open(context) }
             } else {
                 Toast.makeText(context, R.string.service_protection_services_on, Toast.LENGTH_SHORT).show()
             }

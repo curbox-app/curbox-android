@@ -19,7 +19,6 @@ import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityOptionsCompat
@@ -36,11 +35,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
-import neth.iecal.curbox.databinding.DialogPermissionGuideBinding
 import neth.iecal.curbox.databinding.FragmentOnboardingPermissionsBinding
-import neth.iecal.curbox.hardcoded.GuideStep
 import neth.iecal.curbox.hardcoded.PermissionGuides
 import neth.iecal.curbox.services.AppBlockerService
+import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.ui.fragments.BackupViewModel
 import neth.iecal.curbox.ui.fragments.installation.onboarding.OnboardingPage
@@ -137,12 +135,7 @@ class OnboardingPermissionsFragment : OnboardingPage() {
 
         binding.overlayPermRoot.setOnClickListener {
             if (Settings.canDrawOverlays(requireContext())) return@setOnClickListener
-            showExplanationDialog(
-                title = getString(R.string.onboarding_perm_overlay_title),
-                rationale = getString(R.string.onboarding_perm_overlay_rationale),
-                openSourceExplanation = getString(R.string.onboarding_perm_overlay_opensource),
-                steps = PermissionGuides.overlay(requireContext())
-            ) {
+            PermissionDisclosure.OVERLAY.show(requireContext()) {
                 SystemPermission.OVERLAY.open(requireContext())
             }
         }
@@ -150,13 +143,7 @@ class OnboardingPermissionsFragment : OnboardingPage() {
         binding.notifPermRoot.setOnClickListener {
             if (neth.iecal.curbox.utils.PermissionUtils.isNotificationPermissionGiven(requireContext())) return@setOnClickListener
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                showExplanationDialog(
-                    title = getString(R.string.onboarding_perm_notif_title),
-                    rationale = getString(R.string.onboarding_perm_notif_rationale),
-                    openSourceExplanation = getString(R.string.onboarding_perm_notif_opensource),
-                    steps = PermissionGuides.notifications(requireContext()),
-                    opensSettings = false
-                ) {
+                PermissionDisclosure.NOTIFICATIONS.show(requireContext()) {
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
@@ -164,12 +151,7 @@ class OnboardingPermissionsFragment : OnboardingPage() {
 
         binding.blockerAccPermRoot.setOnClickListener {
             if (neth.iecal.curbox.utils.PermissionUtils.isAccessibilityServiceEnabled(requireContext(), AppBlockerService::class.java)) return@setOnClickListener
-            showExplanationDialog(
-                title = getString(R.string.onboarding_perm_accessibility_title),
-                rationale = getString(R.string.onboarding_perm_accessibility_rationale),
-                openSourceExplanation = getString(R.string.onboarding_perm_accessibility_opensource),
-                steps = PermissionGuides.accessibility(requireContext())
-            ) {
+            PermissionDisclosure.ACCESSIBILITY.show(requireContext()) {
                 SystemPermission.ACCESSIBILITY.open(requireContext())
             }
         }
@@ -305,33 +287,12 @@ class OnboardingPermissionsFragment : OnboardingPage() {
         }
     }
 
-    private fun showExplanationDialog(
-        title: String,
-        rationale: String,
-        openSourceExplanation: String,
-        steps: List<GuideStep>,
-        opensSettings: Boolean = true,
-        onProceed: () -> Unit
-    ) {
-        val finePrint = listOfNotNull(
-            getString(R.string.guide_comes_back).takeIf { opensSettings },
-            getString(R.string.onboarding_privacy_note).trim(),
-            openSourceExplanation
-        ).joinToString("\n\n")
-
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(title)
-            .setView(createGuide(rationale, steps, finePrint))
-            .setPositiveButton(R.string.proceed) { _, _ -> onProceed() }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
     private fun showRestrictedSettingsGuide() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.onboarding_non_session_title)
             .setView(
-                createGuide(
+                PermissionDisclosure.createGuide(
+                    requireContext(),
                     getString(R.string.guide_restricted_why),
                     PermissionGuides.restrictedSettings(requireContext()),
                     getString(R.string.guide_restricted_try_first)
@@ -352,26 +313,6 @@ class OnboardingPermissionsFragment : OnboardingPage() {
                 )
             }
             .show()
-    }
-
-    /** The steps are also written out, and the one being acted out stands out from the rest. */
-    private fun createGuide(rationale: String, steps: List<GuideStep>, finePrint: String): View {
-        val guide = DialogPermissionGuideBinding.inflate(layoutInflater)
-        guide.rationale.text = rationale
-        guide.finePrint.text = finePrint
-        val rows = steps.mapIndexed { index, step ->
-            val row = layoutInflater.inflate(R.layout.item_permission_guide_step, guide.steps, false) as TextView
-            row.text = if (steps.size == 1) step.caption else getString(R.string.guide_step, index + 1, step.caption)
-            guide.steps.addView(row)
-            row
-        }
-        val active = MaterialColors.getColor(guide.root, androidx.appcompat.R.attr.colorPrimary)
-        val idle = MaterialColors.getColor(guide.root, com.google.android.material.R.attr.colorOnSurfaceVariant)
-        guide.guide.onStepShown = { shown ->
-            rows.forEachIndexed { index, row -> row.setTextColor(if (index == shown) active else idle) }
-        }
-        guide.guide.setSteps(steps)
-        return guide.root
     }
 
     private fun runShizukuGrantAllCommand() {

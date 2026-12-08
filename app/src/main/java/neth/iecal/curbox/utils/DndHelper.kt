@@ -2,8 +2,7 @@ package neth.iecal.curbox.utils
 
 import android.app.NotificationManager
 import android.content.Context
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import neth.iecal.curbox.R
+import neth.iecal.curbox.ui.PermissionDisclosure
 
 object DndHelper {
     private const val PREFS_NAME = "DndPrefs"
@@ -23,14 +22,7 @@ object DndHelper {
     fun ensureDndAccess(context: Context): Boolean {
         if (hasDndAccess(context)) return true
 
-        MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.dnd_access_dialog_title)
-            .setMessage(R.string.dnd_access_dialog_message)
-            .setPositiveButton(R.string.proceed) { _, _ ->
-                SystemPermission.DO_NOT_DISTURB.open(context)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        PermissionDisclosure.DO_NOT_DISTURB.show(context) { SystemPermission.DO_NOT_DISTURB.open(context) }
         return false
     }
 

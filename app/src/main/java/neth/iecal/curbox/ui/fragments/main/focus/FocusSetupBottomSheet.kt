@@ -39,6 +39,7 @@ import neth.iecal.curbox.data.models.PomodoroState
 import neth.iecal.curbox.databinding.DialogFocusSessionConfigBinding
 import neth.iecal.curbox.hardcoded.URL_BAR_ID_LIST
 import neth.iecal.curbox.services.FocusTimelapseService
+import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 
 class FocusSetupBottomSheet : BottomSheetDialogFragment() {
@@ -70,18 +71,29 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
     private var pendingFrontCamera: Boolean? = null
 
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        val front = pendingFrontCamera
-        pendingFrontCamera = null
         if (granted) {
+            val front = pendingFrontCamera
+            pendingFrontCamera = null
             front?.let { viewModel.setTimelapseFrontCamera(it) }
             viewModel.setTimelapseEnabled(true)
         } else {
-            if (viewModel.isTimelapseScreen) {
-                _binding?.timelapseCameraGroup?.check(R.id.btn_camera_screen)
-            } else {
-                _binding?.switchTimelapse?.isChecked = false
-            }
+            undoCameraChoice()
             Toast.makeText(requireContext(), R.string.focus_timelapse_camera_denied, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun askForCamera() {
+        PermissionDisclosure.CAMERA_TIMELAPSE.show(requireContext(), onCancel = ::undoCameraChoice) {
+            cameraPermission.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun undoCameraChoice() {
+        pendingFrontCamera = null
+        if (viewModel.isTimelapseScreen) {
+            _binding?.timelapseCameraGroup?.check(R.id.btn_camera_screen)
+        } else {
+            _binding?.switchTimelapse?.isChecked = false
         }
     }
 
@@ -165,7 +177,9 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             )
             if (viewModel.timelapseEnabled.value && viewModel.isTimelapseScreen) {
                 // Android asks before every screen recording. Focus starts once the user agrees.
-                screenConsent.launch(FocusTimelapseService.screenConsentIntent(requireContext()))
+                PermissionDisclosure.SCREEN_RECORDING.showOnce(requireContext()) {
+                    screenConsent.launch(FocusTimelapseService.screenConsentIntent(requireContext()))
+                }
                 return@setOnClickListener
             }
             viewModel.startFocusing()
@@ -749,7 +763,7 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
                 FocusTimelapseService.canRecord(context) -> viewModel.setTimelapseFrontCamera(front)
                 else -> {
                     pendingFrontCamera = front
-                    cameraPermission.launch(Manifest.permission.CAMERA)
+                    askForCamera()
                 }
             }
         }
@@ -770,7 +784,7 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
                 !isChecked -> viewModel.setTimelapseEnabled(false)
                 viewModel.isTimelapseScreen || !hasCamera -> viewModel.setTimelapseScreen()
                 FocusTimelapseService.canRecord(context) -> viewModel.setTimelapseEnabled(true)
-                else -> cameraPermission.launch(Manifest.permission.CAMERA)
+                else -> askForCamera()
             }
             animateSheetHeight { updateVisibility() }
         }

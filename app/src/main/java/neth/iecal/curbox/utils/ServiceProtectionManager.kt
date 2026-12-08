@@ -61,7 +61,7 @@ object ServiceProtectionManager {
         }
 
     /** True only when the permission is declared in the merged manifest (install time grant). */
-    private fun canRequestIgnoreBatteryOptimizations(context: Context): Boolean =
+    fun canRequestIgnoreBatteryOptimizations(context: Context): Boolean =
         context.checkSelfPermission(android.Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) ==
             PackageManager.PERMISSION_GRANTED
 

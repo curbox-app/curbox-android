@@ -15,7 +15,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.chip.Chip
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import kotlinx.coroutines.launch
@@ -23,6 +22,7 @@ import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.data.models.ScheduledNotificationsConfig
 import neth.iecal.curbox.databinding.FragmentScheduledNotificationsBinding
+import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.utils.SystemPermission
 import java.util.Calendar
@@ -87,7 +87,7 @@ class ScheduledNotificationsFragment : Fragment() {
             viewModel.updateIsActive(isChecked)
         }
 
-        binding.btnAllowAccess.setOnClickListener { openNotificationAccessSettings() }
+        binding.btnAllowAccess.setOnClickListener { askForNotificationAccess() }
         binding.btnAddTime.setOnClickListener { pickDeliveryTime() }
 
         binding.btnSelectApps.setOnClickListener {
@@ -164,16 +164,8 @@ class ScheduledNotificationsFragment : Fragment() {
     private fun hasNotificationAccess(): Boolean = SystemPermission.NOTIFICATION_ACCESS.isGranted(requireContext())
 
     private fun askForNotificationAccess() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.scheduled_notifications_access_title)
-            .setMessage(R.string.scheduled_notifications_access_message)
-            .setPositiveButton(R.string.proceed) { _, _ -> openNotificationAccessSettings() }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    private fun openNotificationAccessSettings() {
-        SystemPermission.NOTIFICATION_ACCESS.open(requireContext())
+        val context = requireContext()
+        PermissionDisclosure.NOTIFICATION_ACCESS.show(context) { SystemPermission.NOTIFICATION_ACCESS.open(context) }
     }
 
     /** Shown when the feature is on but access was taken away, so nothing is being held. */

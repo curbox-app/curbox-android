@@ -27,6 +27,7 @@ import neth.iecal.curbox.R
 import neth.iecal.curbox.anti_stimulants.NudgeNotifier
 import neth.iecal.curbox.data.models.NudgeConfig
 import neth.iecal.curbox.databinding.FragmentNudgesBinding
+import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import java.util.Calendar
 
@@ -121,7 +122,9 @@ class NudgesFragment : Fragment() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 !NudgeNotifier(requireContext()).canPost()
             ) {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                PermissionDisclosure.NOTIFICATIONS.show(requireContext()) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             } else {
                 showPreview()
             }

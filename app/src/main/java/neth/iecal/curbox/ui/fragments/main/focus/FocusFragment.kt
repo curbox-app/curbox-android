@@ -38,6 +38,7 @@ import neth.iecal.curbox.utils.ViewUtils
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.PomodoroPhase
 import neth.iecal.curbox.databinding.FragmentFocusBinding
+import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.openScreen
 import androidx.core.view.isNotEmpty
 import kotlin.math.abs
@@ -310,7 +311,9 @@ class FocusFragment : Fragment() {
                 if (choice == TIMELAPSE_SCREEN) {
                     // Android asks before every screen recording, so it is only asked now when focus already runs.
                     if (viewModel.currentRunningFocus.value.first != null) {
-                        screenConsent.launch(FocusTimelapseService.screenConsentIntent(context))
+                        PermissionDisclosure.SCREEN_RECORDING.showOnce(context) {
+                            screenConsent.launch(FocusTimelapseService.screenConsentIntent(context))
+                        }
                     } else {
                         viewModel.setTimelapseScreen()
                     }
@@ -324,7 +327,9 @@ class FocusFragment : Fragment() {
                 } else {
                     // Nothing changes until the camera is allowed, so a screen recording keeps going if it is not.
                     pendingFrontCamera = front
-                    cameraPermission.launch(Manifest.permission.CAMERA)
+                    PermissionDisclosure.CAMERA_TIMELAPSE.show(context) {
+                        cameraPermission.launch(Manifest.permission.CAMERA)
+                    }
                 }
             }
             .show()

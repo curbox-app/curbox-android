@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.DialogSavedFocusCardBinding
+import neth.iecal.curbox.ui.PermissionDisclosure
 
 /** Shows one saved focus card full screen. A video card loops. */
 class SavedFocusCardDialog : DialogFragment() {
@@ -113,7 +114,9 @@ class SavedFocusCardDialog : DialogFragment() {
     private fun saveToGallery() {
         val saved = card ?: return
         if (FocusCardGallery.needsPermission(requireContext())) {
-            storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            PermissionDisclosure.SAVE_TO_GALLERY.show(requireContext()) {
+                storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            }
             return
         }
         val context = requireContext().applicationContext

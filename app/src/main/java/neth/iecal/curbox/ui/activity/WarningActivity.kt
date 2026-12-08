@@ -79,6 +79,7 @@ import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.color.MaterialColors
 import neth.iecal.curbox.anti_stimulants.MindfulMessage
 import neth.iecal.curbox.data.models.UrgeSurfConfig
+import neth.iecal.curbox.ui.PermissionDisclosure
 
 class WarningActivity : AppCompatActivity() {
 
@@ -494,7 +495,7 @@ class WarningActivity : AppCompatActivity() {
                 options.setBeepEnabled(false)
                 options.setBarcodeImageEnabled(true)
                 options.setCaptureActivity(neth.iecal.curbox.ui.activity.PortraitCaptureActivity::class.java)
-                barcodeLauncher.launch(options)
+                PermissionDisclosure.CAMERA_SCAN.showIfNeeded(this) { barcodeLauncher.launch(options) }
                 return@setOnClickListener
             }
 

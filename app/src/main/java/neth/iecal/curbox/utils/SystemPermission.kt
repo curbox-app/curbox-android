@@ -28,7 +28,8 @@ enum class SystemPermission {
     ACCESSIBILITY,
     DO_NOT_DISTURB,
     NOTIFICATION_ACCESS,
-    USAGE_ACCESS;
+    USAGE_ACCESS,
+    BATTERY;
 
     fun isGranted(context: Context): Boolean = when (this) {
         OVERLAY -> PermissionUtils.hasOverlayPermission(context)
@@ -37,6 +38,7 @@ enum class SystemPermission {
         NOTIFICATION_ACCESS ->
             context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
         USAGE_ACCESS -> WellbeingUsageImporter.hasUsageAccess(context)
+        BATTERY -> ServiceProtectionManager.isIgnoringBatteryOptimizations(context)
     }
 
     /** Returns false when the phone has no screen for this. Needs an activity context to come back. */
@@ -51,7 +53,9 @@ enum class SystemPermission {
                 false
             }
         }
-        if (opened && context is ComponentActivity && !isGranted(context)) returnWhenGranted(context)
+        if (opened && context is ComponentActivity && !isGranted(context)) {
+            context.returnWhen { isReadyToReturn(context) }
+        }
         return opened
     }
 
@@ -92,6 +96,10 @@ enum class SystemPermission {
                 Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, packageUri),
                 Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).highlight(packageName)
             )
+            BATTERY -> listOf(
+                ServiceProtectionManager.ignoreBatteryOptimizationsIntent(context),
+                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            )
         } + Intent(Settings.ACTION_SETTINGS)
     }
 
@@ -99,31 +107,6 @@ enum class SystemPermission {
     private fun Intent.highlight(key: String): Intent =
         putExtra(EXTRA_HIGHLIGHT_KEY, key)
             .putExtra(EXTRA_FRAGMENT_ARGS, Bundle().apply { putString(EXTRA_HIGHLIGHT_KEY, key) })
-
-    private fun returnWhenGranted(activity: ComponentActivity) {
-        activity.lifecycleScope.launch {
-            withTimeoutOrNull(WAIT_LIMIT_MS) {
-                var hasLeft = false
-                while (true) {
-                    delay(CHECK_EVERY_MS)
-                    val isInFront = activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-                    if (hasLeft && isInFront) break
-                    if (!isInFront) hasLeft = true
-                    if (!isReadyToReturn(activity)) continue
-                    // Long enough to see the switch move.
-                    delay(SHOW_SWITCH_MS)
-                    if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                        // Closes the settings screens above the activity and keeps its state.
-                        activity.startActivity(
-                            Intent(activity, activity.javaClass)
-                                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                        )
-                    }
-                    break
-                }
-            }
-        }
-    }
 
     // AppBlockerService asks for the overlay permission itself when it starts without it.
     private fun isReadyToReturn(context: Context): Boolean =
@@ -133,8 +116,36 @@ enum class SystemPermission {
         const val ACTION_DND_ACCESS_DETAIL = "android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS"
         const val EXTRA_HIGHLIGHT_KEY = ":settings:fragment_args_key"
         const val EXTRA_FRAGMENT_ARGS = ":settings:show_fragment_args"
-        const val WAIT_LIMIT_MS = 5 * 60_000L
-        const val CHECK_EVERY_MS = 300L
-        const val SHOW_SWITCH_MS = 450L
+    }
+}
+
+private const val WAIT_LIMIT_MS = 5 * 60_000L
+private const val CHECK_EVERY_MS = 300L
+private const val SHOW_SWITCH_MS = 450L
+
+/** Call after opening a system screen. Brings this activity back once [isReady], unless the user already came back. */
+fun ComponentActivity.returnWhen(isReady: () -> Boolean) {
+    lifecycleScope.launch {
+        withTimeoutOrNull(WAIT_LIMIT_MS) {
+            var hasLeft = false
+            while (true) {
+                delay(CHECK_EVERY_MS)
+                val isInFront = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                if (hasLeft && isInFront) break
+                if (!isInFront) hasLeft = true
+                if (!isReady()) continue
+                // Long enough to see the switch move.
+                delay(SHOW_SWITCH_MS)
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    // Closes the settings screens above this activity and keeps its state. Uses the intent it
+                    // was opened with, because WarningActivity starts over when it gets a different one.
+                    startActivity(
+                        Intent(intent).setClass(this@returnWhen, this@returnWhen.javaClass)
+                            .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    )
+                }
+                break
+            }
+        }
     }
 }

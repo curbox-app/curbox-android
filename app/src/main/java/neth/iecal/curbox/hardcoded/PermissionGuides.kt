@@ -1,9 +1,11 @@
 package neth.iecal.curbox.hardcoded
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import neth.iecal.curbox.R
+import neth.iecal.curbox.utils.ServiceProtectionManager
 
 /** One tap in system settings, as shown by PermissionGuideView. */
 data class GuideStep(
@@ -21,7 +23,20 @@ data class GuideStep(
     /** True when the row is usually out of sight at first. */
     val needsScroll: Boolean = false
 ) {
-    enum class Action { ROW, SWITCH, CONFIRM, MENU, MENU_ITEM }
+    enum class Action {
+        /** A row in a list. */
+        ROW,
+        SWITCH,
+        /** A button in a prompt, next to the one that says no. */
+        CONFIRM,
+        /** A button in a prompt, above the ones that say no. */
+        CHOICE,
+        /** A button at the end of a full page. */
+        PAGE_BUTTON,
+        /** The three dots in the corner. */
+        MENU,
+        MENU_ITEM
+    }
 }
 
 /**
@@ -103,35 +118,136 @@ object PermissionGuides {
         }
     }
 
-    fun overlay(context: Context): List<GuideStep> {
-        val settings = context.getString(R.string.display_over_other_apps)
+    // Older versions open Curbox's own page.
+    fun overlay(context: Context) = curboxPage(
+        context, context.getString(R.string.display_over_other_apps), context.getString(R.string.guide_allow_overlay),
+        opensList = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+    )
+
+    fun notifications(context: Context) = prompt(context, context.getString(R.string.guide_allow))
+
+    fun camera(context: Context) = prompt(
+        context,
+        context.getString(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) R.string.guide_while_using else R.string.guide_allow
+        )
+    )
+
+    fun storage(context: Context) = prompt(context, context.getString(R.string.guide_allow))
+
+    private fun prompt(context: Context, allow: String) = listOf(
+        GuideStep(GuideStep.Action.CHOICE, appName(context), allow, context.getString(R.string.guide_tap, allow))
+    )
+
+    /** Where to turn on a permission that Android no longer asks about. */
+    fun blocked(context: Context, permission: String): List<GuideStep> {
         val app = appName(context)
-        return buildList {
-            // Older versions open Curbox's own page.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                add(
-                    GuideStep(
-                        GuideStep.Action.ROW, settings, app,
-                        context.getString(R.string.guide_find_in_list, app),
-                        isCurbox = true,
-                        needsScroll = true
-                    )
-                )
-            }
-            add(
-                GuideStep(
-                    GuideStep.Action.SWITCH, settings, context.getString(R.string.guide_allow_overlay),
-                    context.getString(R.string.guide_turn_on_switch)
-                )
-            )
+        if (permission != Manifest.permission.CAMERA && permission != Manifest.permission.WRITE_EXTERNAL_STORAGE) {
+            return listOf(switch(context, app, context.getString(R.string.guide_all_notifications, app)))
         }
+        val permissions = context.getString(R.string.guide_permissions)
+        val name = context.getString(
+            if (permission == Manifest.permission.CAMERA) R.string.disclosure_camera_title
+            else R.string.disclosure_storage_title
+        )
+        val open = row(context, context.getString(R.string.guide_screen_app_info), permissions)
+        // Older versions have a switch for each permission instead of a page.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return listOf(open, switch(context, permissions, name))
+        val allow = context.getString(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) R.string.guide_only_while_using else R.string.guide_allow
+        )
+        return listOf(open, row(context, permissions, name), row(context, name, allow))
     }
 
-    fun notifications(context: Context): List<GuideStep> {
-        val allow = context.getString(R.string.guide_allow)
-        return listOf(
-            GuideStep(GuideStep.Action.CONFIRM, appName(context), allow, context.getString(R.string.guide_tap, allow))
+    fun doNotDisturb(context: Context): List<GuideStep> {
+        val screen = context.getString(R.string.dnd_access_dialog_title)
+        return curboxPage(
+            context, screen, context.getString(R.string.guide_allow_dnd),
+            opensList = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+        ) + confirmAllow(context, screen)
+    }
+
+    fun notificationAccess(context: Context): List<GuideStep> {
+        val screen = context.getString(R.string.guide_screen_notification_access)
+        return curboxPage(
+            context, screen, context.getString(R.string.guide_allow_notification_access),
+            opensList = Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+        ) + confirmAllow(context, screen)
+    }
+
+    fun usageAccess(context: Context) = curboxPage(
+        context, context.getString(R.string.guide_screen_usage), context.getString(R.string.guide_allow_usage),
+        opensList = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+    )
+
+    fun battery(context: Context): List<GuideStep> {
+        val app = appName(context)
+        if (ServiceProtectionManager.canRequestIgnoreBatteryOptimizations(context)) {
+            return listOf(confirmAllow(context, app))
+        }
+        // Without that permission Android only offers the full list.
+        val background = context.getString(R.string.guide_background_usage)
+        return listOfNotNull(
+            findCurbox(context, context.getString(R.string.guide_screen_battery)),
+            row(context, app, background).takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE },
+            row(
+                context, background,
+                context.getString(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) R.string.guide_unrestricted
+                    else R.string.guide_do_not_optimize
+                )
+            )
         )
+    }
+
+    fun deviceAdmin(context: Context): List<GuideStep> {
+        val activate = context.getString(R.string.guide_activate_admin)
+        return listOf(
+            GuideStep(
+                GuideStep.Action.PAGE_BUTTON, context.getString(R.string.disclosure_admin_title), activate,
+                context.getString(R.string.guide_tap, activate)
+            )
+        )
+    }
+
+    fun screenRecording(context: Context): List<GuideStep> {
+        val app = appName(context)
+        // Android 14 added a choice between one app and the whole screen, and offers one app first.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val start = context.getString(R.string.guide_start_now)
+            return listOf(GuideStep(GuideStep.Action.CONFIRM, app, start, context.getString(R.string.guide_tap, start)))
+        }
+        val isAndroid14 = Build.VERSION.SDK_INT == Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        val oneApp = context.getString(if (isAndroid14) R.string.guide_single_app else R.string.guide_share_one_app)
+        val entire = context.getString(if (isAndroid14) R.string.guide_entire_screen else R.string.guide_share_entire_screen)
+        val share = context.getString(if (isAndroid14) R.string.guide_start else R.string.guide_share_screen)
+        return listOf(
+            GuideStep(GuideStep.Action.CHOICE, app, oneApp, context.getString(R.string.guide_open_choices, oneApp)),
+            GuideStep(GuideStep.Action.CHOICE, app, entire, context.getString(R.string.guide_pick, entire)),
+            GuideStep(GuideStep.Action.CONFIRM, app, share, context.getString(R.string.guide_tap, share))
+        )
+    }
+
+    private fun curboxPage(context: Context, screen: String, switch: String, opensList: Boolean) =
+        listOfNotNull(findCurbox(context, screen).takeIf { opensList }, switch(context, screen, switch))
+
+    private fun findCurbox(context: Context, screen: String): GuideStep {
+        val app = appName(context)
+        return GuideStep(
+            GuideStep.Action.ROW, screen, app, context.getString(R.string.guide_find_in_list, app),
+            isCurbox = true, needsScroll = true
+        )
+    }
+
+    private fun row(context: Context, screen: String, target: String) =
+        GuideStep(GuideStep.Action.ROW, screen, target, context.getString(R.string.guide_tap, target))
+
+    private fun switch(context: Context, screen: String, target: String) =
+        GuideStep(GuideStep.Action.SWITCH, screen, target, context.getString(R.string.guide_turn_on_switch))
+
+    private fun confirmAllow(context: Context, screen: String): GuideStep {
+        val allow = context.getString(R.string.guide_allow)
+        return GuideStep(GuideStep.Action.CONFIRM, screen, allow, context.getString(R.string.guide_tap, allow))
     }
 
     /** Android hides accessibility from apps installed outside a store until this is allowed. */

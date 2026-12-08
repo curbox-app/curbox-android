@@ -62,6 +62,7 @@ import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.DialogFocusAchievementBinding
 import neth.iecal.curbox.databinding.DialogMakingVideoBinding
+import neth.iecal.curbox.ui.PermissionDisclosure
 import java.io.File
 
 /** Celebrates a finished focus session with a card the user can share to stories or chats. */
@@ -589,7 +590,9 @@ class FocusAchievementDialog : DialogFragment() {
         if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             launchCamera()
         } else {
-            cameraPermission.launch(Manifest.permission.CAMERA)
+            PermissionDisclosure.CAMERA_PHOTO.show(requireContext(), onCancel = ::clearPendingImageChoice) {
+                cameraPermission.launch(Manifest.permission.CAMERA)
+            }
         }
     }
 
@@ -788,7 +791,9 @@ class FocusAchievementDialog : DialogFragment() {
 
     private fun saveToGallery() {
         if (FocusCardGallery.needsPermission(requireContext())) {
-            storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            PermissionDisclosure.SAVE_TO_GALLERY.show(requireContext()) {
+                storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            }
             return
         }
         val context = requireContext().applicationContext

@@ -18,12 +18,12 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.BottomSheetSmartGroupsBinding
 import neth.iecal.curbox.databinding.ItemSmartGroupPickBinding
+import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.views.dots.DotIdeaView
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.DndHelper
@@ -479,12 +479,10 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
         when (suggestion.kind) {
             SmartGroupSuggestion.Kind.QUIET_NIGHTS -> DndHelper.ensureDndAccess(requireContext())
             SmartGroupSuggestion.Kind.BATCH_NOTIFICATIONS ->
-                MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.scheduled_notifications_access_title)
-                    .setMessage(R.string.scheduled_notifications_access_message)
-                    .setPositiveButton(R.string.proceed) { _, _ -> openNotificationAccessSettings() }
-                    .setNegativeButton(R.string.cancel) { _, _ -> awaitingAccessKey = null }
-                    .show()
+                PermissionDisclosure.NOTIFICATION_ACCESS.show(
+                    requireContext(),
+                    onCancel = { awaitingAccessKey = null }
+                ) { openNotificationAccessSettings() }
             else -> awaitingAccessKey = null
         }
     }

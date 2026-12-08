@@ -134,9 +134,11 @@ class PermissionGuideView @JvmOverloads constructor(
         canvas.clipPath(phoneClip)
         canvas.drawColor(screenColor)
         if (step.action.isOnTopOfScreen || previous == null) {
-            // Nothing slides. A dialog or menu appears over the screen that is already there.
-            if (step.action.isOnTopOfScreen && previous != null) drawScreen(canvas, previous, 1f)
-            drawScreen(canvas, step, time, appear = enter, overPrevious = previous != null)
+            // Nothing slides. A prompt or menu appears over the screen that is already there.
+            // A prompt that follows another one replaces it.
+            val hasPage = previous != null && !previous.action.isOnTopOfScreen
+            if (hasPage) previous?.let { drawScreen(canvas, it, 1f) }
+            drawScreen(canvas, step, time, appear = enter, overPrevious = hasPage)
         } else {
             canvas.save()
             canvas.translate(-phone.width() * enter, 0f)
@@ -152,7 +154,7 @@ class PermissionGuideView @JvmOverloads constructor(
         canvas.drawRoundRect(phone, dp(24f), dp(24f), stroke)
     }
 
-    private val Action.isOnTopOfScreen get() = this == Action.CONFIRM || this == Action.MENU_ITEM
+    private val Action.isOnTopOfScreen get() = this == Action.CONFIRM || this == Action.CHOICE || this == Action.MENU_ITEM
 
     private fun drawScreen(
         canvas: Canvas,
@@ -167,10 +169,11 @@ class PermissionGuideView @JvmOverloads constructor(
                 drawSwitchPage(canvas, step, time)
                 drawTitle(canvas, step.screen)
             }
-            Action.CONFIRM -> {
+            Action.CONFIRM, Action.CHOICE -> {
                 if (!overPrevious) drawPlainPage(canvas, step.screen)
                 drawDialog(canvas, step, time, appear)
             }
+            Action.PAGE_BUTTON -> drawButtonPage(canvas, step, time)
             Action.MENU -> {
                 drawPlainPage(canvas, step.screen)
                 drawThreeDots(canvas)
@@ -294,21 +297,47 @@ class PermissionGuideView @JvmOverloads constructor(
         canvas.translate(0f, dp(14f) * (1f - appear))
         fill.color = screenColor
         canvas.drawRoundRect(rect, dp(18f), dp(18f), fill)
-        drawParagraph(canvas, rect.left + dp(18f), rect.top + dp(24f), rect.width() - dp(36f))
+        // Stacked buttons leave room for one line only.
+        if (step.action == Action.CHOICE) {
+            drawLine(canvas, rect.left + dp(18f), rect.top + dp(24f), rect.width() - dp(80f))
+        } else {
+            drawParagraph(canvas, rect.left + dp(18f), rect.top + dp(24f), rect.width() - dp(36f))
+        }
 
-        val buttonWidth = (rect.width() - dp(36f) - dp(8f)) / 2f
-        val buttonY = rect.bottom - dp(30f)
         val left = rect.left + dp(18f)
         val right = rect.right - dp(18f)
-        fill.color = rowColor
-        canvas.drawRoundRect(left, buttonY - dp(15f), left + buttonWidth, buttonY + dp(15f), dp(15f), dp(15f), fill)
-        drawLine(canvas, left + buttonWidth / 2f - dp(16f), buttonY, dp(32f))
-        fill.color = primary
-        canvas.drawRoundRect(right - buttonWidth, buttonY - dp(15f), right, buttonY + dp(15f), dp(15f), dp(15f), fill)
-        val buttonX = right - buttonWidth / 2f
-        drawCenteredText(canvas, step.target, buttonX, buttonY, buttonWidth - dp(12f), 13f, onPrimary)
-        drawFinger(canvas, buttonX + dp(14f), buttonY + dp(6f), time)
+        if (step.action == Action.CHOICE) {
+            drawFillerButton(canvas, left, right, rect.bottom - dp(24f))
+            drawTargetButton(canvas, step, left, right, rect.bottom - dp(58f), time)
+        } else {
+            val middle = rect.centerX()
+            drawFillerButton(canvas, left, middle - dp(4f), rect.bottom - dp(30f))
+            drawTargetButton(canvas, step, middle + dp(4f), right, rect.bottom - dp(30f), time)
+        }
         canvas.restoreToCount(saved)
+    }
+
+    private fun drawFillerButton(canvas: Canvas, left: Float, right: Float, centerY: Float) {
+        fill.color = rowColor
+        canvas.drawRoundRect(left, centerY - dp(15f), right, centerY + dp(15f), dp(15f), dp(15f), fill)
+        drawLine(canvas, (left + right) / 2f - dp(16f), centerY, dp(32f))
+    }
+
+    private fun drawTargetButton(
+        canvas: Canvas, step: GuideStep, left: Float, right: Float, centerY: Float, time: Float
+    ) {
+        fill.color = primary
+        canvas.drawRoundRect(left, centerY - dp(15f), right, centerY + dp(15f), dp(15f), dp(15f), fill)
+        drawCenteredText(canvas, step.target, (left + right) / 2f, centerY, right - left - dp(12f), 13f, onPrimary)
+        drawFinger(canvas, right - dp(26f), centerY + dp(6f), time)
+    }
+
+    private fun drawButtonPage(canvas: Canvas, step: GuideStep, time: Float) {
+        drawTitle(canvas, step.screen)
+        val left = phone.left + dp(20f)
+        val right = phone.right - dp(20f)
+        drawParagraph(canvas, left, phone.top + dp(66f), right - left)
+        drawTargetButton(canvas, step, left, right, phone.top + dp(140f), time)
     }
 
     private fun drawThreeDots(canvas: Canvas) {

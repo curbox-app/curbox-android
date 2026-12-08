@@ -67,6 +67,7 @@ import neth.iecal.curbox.ui.views.dots.DotStageView
 import neth.iecal.curbox.utils.ColorUtils
 import neth.iecal.curbox.utils.BlurFadeAnimator
 import neth.iecal.curbox.data.models.UsageRecapConfig
+import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.DonationPrompt
 import neth.iecal.curbox.utils.PermissionUtils
@@ -868,15 +869,10 @@ class AllAppsUsageFragment : Fragment() {
                 viewModel.importFromWellbeing()
                 return
             }
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.usage_import_wellbeing_access_title)
-                .setMessage(R.string.usage_import_wellbeing_access_message)
-                .setPositiveButton(R.string.usage_import_wellbeing_open_settings) { _, _ ->
-                    awaitingUsageAccess = true
-                    openUsageAccessSettings()
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            PermissionDisclosure.USAGE_IMPORT.show(requireContext()) {
+                awaitingUsageAccess = true
+                openUsageAccessSettings()
+            }
         }
 
         private fun openUsageAccessSettings() {
@@ -890,15 +886,10 @@ class AllAppsUsageFragment : Fragment() {
                 viewModel.importMissedUsage()
                 return
             }
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.usage_import_wellbeing_access_title)
-                .setMessage(R.string.usage_missed_import_access_message)
-                .setPositiveButton(R.string.usage_import_wellbeing_open_settings) { _, _ ->
-                    awaitingMissedUsageAccess = true
-                    openUsageAccessSettings()
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            PermissionDisclosure.USAGE_MISSED.show(requireContext()) {
+                awaitingMissedUsageAccess = true
+                openUsageAccessSettings()
+            }
         }
 
         private fun showWellbeingImportResult(importedDays: Int) {

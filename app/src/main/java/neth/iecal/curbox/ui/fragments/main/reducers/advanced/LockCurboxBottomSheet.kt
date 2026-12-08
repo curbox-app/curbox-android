@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AntiUninstallMode
 import neth.iecal.curbox.databinding.BottomSheetLockCurboxBinding
+import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.utils.AntiUninstallManager
 import neth.iecal.curbox.utils.DataStoreManager
 
@@ -140,10 +141,12 @@ class LockCurboxBottomSheet : BottomSheetDialogFragment() {
             lock()
             return
         }
-        adminLauncher.launch(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
-            putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, AntiUninstallManager.adminComponent(requireContext()))
-            putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.anti_uninstall_admin_explanation))
-        })
+        PermissionDisclosure.DEVICE_ADMIN.show(requireContext()) {
+            adminLauncher.launch(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+                putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, AntiUninstallManager.adminComponent(requireContext()))
+                putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.anti_uninstall_admin_explanation))
+            })
+        }
     }
 
     private fun isFormValid(): Boolean {
