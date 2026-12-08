@@ -13,13 +13,10 @@ import android.graphics.Canvas
 import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.provider.Settings
 import android.text.TextUtils
 import android.util.Log
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -46,8 +43,11 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import neth.iecal.curbox.BuildConfig
@@ -64,6 +64,7 @@ import neth.iecal.curbox.ui.fragments.installation.onboarding.OnboardingFragment
 import neth.iecal.curbox.ui.widgets.ReelsWidgetProvider
 import neth.iecal.curbox.ui.widgets.ScreentimeWidgetProvider
 import neth.iecal.curbox.ui.views.WeeklyBarGraphView
+import neth.iecal.curbox.ui.views.dots.DotArt
 import neth.iecal.curbox.ui.views.dots.DotStageView
 import neth.iecal.curbox.utils.ColorUtils
 import neth.iecal.curbox.utils.BlurFadeAnimator
@@ -79,8 +80,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
-import neth.iecal.curbox.utils.AsciiArt
-import neth.iecal.curbox.utils.setAsciiArt
 
 class AllAppsUsageFragment : Fragment() {
 
@@ -176,10 +175,10 @@ class AllAppsUsageFragment : Fragment() {
             prepareWelcomeState()
             val appContext = requireContext().applicationContext
             viewLifecycleOwner.lifecycleScope.launch {
-                val hasHistory = withContext(Dispatchers.IO) {
-                    usageStatsHelper.hasUsageBeforeToday() ||
-                        DataStoreManager(appContext).settings.first().wellbeingUsageImported
-                }
+                val settings = DataStoreManager(appContext).settings.first()
+                welcomeStage?.setMotion(settings.artAnimationsChoice)
+                val hasHistory = settings.wellbeingUsageImported ||
+                    withContext(Dispatchers.IO) { usageStatsHelper.hasUsageBeforeToday() }
                 if (_binding == null) return@launch
                 if (hasHistory) {
                     welcomeDismissed = true
@@ -195,10 +194,17 @@ class AllAppsUsageFragment : Fragment() {
         private fun setupUsageScreen() {
             usageScreenReady = true
             viewLifecycleOwner.lifecycleScope.launch {
-                val selectedArt = DataStoreManager(requireContext()).settings.first().usageBackgroundArt
-                applyBackgroundArt(selectedArt)
+                val settings = DataStoreManager(requireContext()).settings.first()
+                _binding?.backgroundArt?.setMotion(settings.artAnimationsChoice)
+                applyBackgroundArt(settings.usageBackgroundArt)
             }
-            binding.asciiArt.foreground = createAsciiFade()
+            // This screen stays alive while the user changes the setting on the info screen.
+            viewLifecycleOwner.lifecycleScope.launch {
+                DataStoreManager(requireContext()).settings
+                    .map { it.artAnimationsChoice }
+                    .distinctUntilChanged()
+                    .collect { _binding?.backgroundArt?.setMotion(it) }
+            }
 
             if (!PermissionUtils.hasAllRequiredPermissions(requireContext())) {
                 val intent = Intent(requireContext(), FragmentActivity::class.java).apply {
@@ -232,6 +238,7 @@ class AllAppsUsageFragment : Fragment() {
                 viewModel.goToNextPeriod()
             }
 
+            binding.backgroundArt.alsoFollowTouchesOn(binding.weeklyBarGraph)
             binding.weeklyBarGraph.setOnBarSelectedListener { barData ->
                 val index =
                     viewModel.chartData.value?.indexOf(barData) ?: return@setOnBarSelectedListener
@@ -993,35 +1000,6 @@ class AllAppsUsageFragment : Fragment() {
             }
         }
 
-        // Softens the top and bottom edges of the background ascii art so tall
-        // pieces (like ascii_god) melt into the surface instead of looking cut off.
-        // The overlay fades to the surface color, which is the same color drawn
-        // behind the art, so it stays clean even through the view's 0.5 alpha.
-        private fun createAsciiFade(): Drawable {
-            val surface = MaterialColors.getColor(
-                binding.root,
-                com.google.android.material.R.attr.colorSurface
-            )
-            val transparent = surface and 0x00FFFFFF
-            val fadeHeight = (48 * resources.displayMetrics.density).toInt()
-
-            val top = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(surface, transparent)
-            )
-            val bottom = GradientDrawable(
-                GradientDrawable.Orientation.BOTTOM_TOP,
-                intArrayOf(surface, transparent)
-            )
-
-            return LayerDrawable(arrayOf(top, bottom)).apply {
-                setLayerGravity(0, Gravity.TOP)
-                setLayerHeight(0, fadeHeight)
-                setLayerGravity(1, Gravity.BOTTOM)
-                setLayerHeight(1, fadeHeight)
-            }
-        }
-
         private fun resizeIcon(icon: Drawable, width: Int, height: Int): Drawable {
             val bitmap = if (icon is BitmapDrawable) {
                 icon.bitmap
@@ -1255,14 +1233,26 @@ class AllAppsUsageFragment : Fragment() {
         }
 
 
-        private val backgroundArts by lazy { AsciiArt.names(requireContext()) }
         private var backgroundArtDialog: androidx.appcompat.app.AlertDialog? = null
+        private var backgroundArtJob: Job? = null
 
-        private fun applyBackgroundArt(artName: String) {
-            val art = artName.takeIf { it in backgroundArts }
-                ?: backgroundArts.randomOrNull()
-                ?: return
-            _binding?.asciiArt?.setAsciiArt(art)
+        /** Shows the art with this id, or a random one if there is none. */
+        private fun applyBackgroundArt(artId: String) {
+            val view = _binding?.backgroundArt ?: return
+            val art = DotArt.find(artId) ?: DotArt.values().random()
+            backgroundArtJob?.cancel()
+            backgroundArtJob = viewLifecycleOwner.lifecycleScope.launch {
+                val loaded = withContext(Dispatchers.Default) {
+                    try {
+                        view.load(art)
+                    } catch (e: OutOfMemoryError) {
+                        // The stats matter more than what is behind them.
+                        Log.w("BackgroundArt", "Not enough memory for ${art.id}", e)
+                        null
+                    }
+                }
+                loaded?.let(view::show)
+            }
         }
 
         private fun showUsageRecapDialog() {
@@ -1297,10 +1287,7 @@ class AllAppsUsageFragment : Fragment() {
                 val dataStore = DataStoreManager(requireContext())
                 val selectedArt = dataStore.settings.first().usageBackgroundArt
                 val choices = listOf("" to getString(R.string.usage_background_art_random)) +
-                    backgroundArts.map { name ->
-                        name to name.removePrefix("ascii_").replace('_', ' ')
-                            .replaceFirstChar { it.titlecase(Locale.getDefault()) }
-                    }
+                    DotArt.values().map { it.id to getString(it.title) }
                 var selectedIndex = choices.indexOfFirst { it.first == selectedArt }.coerceAtLeast(0)
                 backgroundArtDialog?.dismiss()
                 backgroundArtDialog = MaterialAlertDialogBuilder(requireContext())

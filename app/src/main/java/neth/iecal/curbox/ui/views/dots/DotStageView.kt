@@ -1,16 +1,9 @@
 package neth.iecal.curbox.ui.views.dots
 
-import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapShader
 import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Shader
-import android.os.Build
 import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -36,7 +29,7 @@ import kotlin.random.Random
  *
  * One set of dots acts out every scene. Each dot is pulled to its place in the current
  * scene by a spring, so scenes flow into each other, can be interrupted at any point, and
- * give way to a finger. With system animations turned off it shows still pictures instead.
+ * give way to a finger. When [DotMotion] is off it shows still pictures instead.
  */
 class DotStageView @JvmOverloads constructor(
     context: Context,
@@ -144,41 +137,20 @@ class DotStageView @JvmOverloads constructor(
     private val accent = MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary)
     private val shades = IntArray(SHADES) { ColorUtils.blendARGB(ink, accent, it / (SHADES - 1f)) and 0xFFFFFF }
 
-    // Every dot is a small square with a picture of a circle on it. Thousands of real circles
-    // would be too slow, but the squares can all be drawn in one go.
-    private val circle = createCircle()
-    private val corners = FloatArray(count * 8)
-    private val circleCorners = FloatArray(count * 8)
-    private val cornerColors = IntArray(count * 4)
-    private val triangles = ShortArray(count * 6)
-    private val meshPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
-        shader = BitmapShader(circle, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-    }
+    private val mesh = DotMesh(count, MAX_CELL_DP * density)
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        val size = circle.width.toFloat()
-        for (i in 0 until count) {
-            circleCorners[i * 8 + 2] = size
-            circleCorners[i * 8 + 5] = size
-            circleCorners[i * 8 + 6] = size
-            circleCorners[i * 8 + 7] = size
-            for (corner in 0 until 6) triangles[i * 6 + corner] = (i * 4 + SQUARE[corner]).toShort()
-        }
     }
 
-    private val oldPaint = Paint().apply { strokeCap = Paint.Cap.SQUARE }
+    private val motion = DotMotion(context)
+    private val canMove get() = motion.isOn
 
-    private fun createCircle(): Bitmap {
-        // A little larger than the largest dot, so it is never scaled up.
-        val size = (MAX_CELL_DP * density * 1.2f).toInt().coerceAtLeast(6)
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-        Canvas(bitmap).drawCircle(size / 2f, size / 2f, size / 2f - 1f, paint)
-        return bitmap
+    /** Sets if the picture moves. Null leaves it to how fast the phone is. */
+    fun setMotion(choice: Boolean?) {
+        motion.choice = choice
+        refresh()
     }
-
-    private val canMove get() = ValueAnimator.areAnimatorsEnabled()
 
     /** How far the feed has come to rest, from 0 to 1. At 1 the stage moves on to [Scene.CALM]. */
     var calm = 0f
@@ -409,6 +381,7 @@ class DotStageView @JvmOverloads constructor(
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
         lastFrameNanos = 0L
+        motion.restartWatch()
         if (isVisible) refresh()
     }
 
@@ -645,7 +618,7 @@ class DotStageView @JvmOverloads constructor(
         }
     }
 
-    /** Puts every dot straight in its place. Used when system animations are off. */
+    /** Puts every dot straight in its place. Used when the dots may not move. */
     private fun settle() {
         val current = scene ?: return
         lostWeeksShown = lostWeeks.toFloat()
@@ -673,6 +646,7 @@ class DotStageView @JvmOverloads constructor(
         if (canMove) {
             val now = System.nanoTime()
             val elapsed = if (lastFrameNanos == 0L) 1f / 60f else (now - lastFrameNanos) / 1e9f
+            if (lastFrameNanos != 0L) motion.onFrame(elapsed)
             lastFrameNanos = now
             // After a hiccup the motion slows down instead of jumping.
             step(min(elapsed, MAX_FRAME_SECONDS))
@@ -684,9 +658,7 @@ class DotStageView @JvmOverloads constructor(
     }
 
     private fun drawDots(canvas: Canvas) {
-        // The circle leaves a pixel of space on each side of its picture.
-        val half = dotSize / 2f * circle.width / (circle.width - 2f)
-        var visible = 0
+        mesh.start(dotSize)
         for (i in 0 until count) {
             val opacity = (alpha[i] * 255f).toInt().coerceIn(0, 255)
             if (opacity == 0) continue
@@ -694,37 +666,9 @@ class DotStageView @JvmOverloads constructor(
             val warmth = min(1f, heat[i])
             val shade = tone[i] + (1f - 2f * tone[i]) * warmth * (1f - 0.35f * tone[i])
             val color = shades[(shade * (SHADES - 1)).toInt().coerceIn(0, SHADES - 1)] or (opacity shl 24)
-
-            val at = visible * 8
-            corners[at] = x[i] - half
-            corners[at + 1] = y[i] - half
-            corners[at + 2] = x[i] + half
-            corners[at + 3] = y[i] - half
-            corners[at + 4] = x[i] - half
-            corners[at + 5] = y[i] + half
-            corners[at + 6] = x[i] + half
-            corners[at + 7] = y[i] + half
-            cornerColors.fill(color, visible * 4, visible * 4 + 4)
-            visible++
+            mesh.add(x[i], y[i], color)
         }
-        if (visible == 0) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            canvas.drawVertices(
-                Canvas.VertexMode.TRIANGLES, visible * 8, corners, 0, circleCorners, 0,
-                cornerColors, 0, triangles, 0, visible * 6, meshPaint
-            )
-        } else {
-            drawSeparateDots(canvas, visible, half)
-        }
-    }
-
-    /** Older versions of Android cannot draw the squares in one go on the graphics chip. */
-    private fun drawSeparateDots(canvas: Canvas, visible: Int, half: Float) {
-        oldPaint.strokeWidth = dotSize
-        for (i in 0 until visible) {
-            oldPaint.color = cornerColors[i * 4]
-            canvas.drawPoint(corners[i * 8] + half, corners[i * 8 + 1] + half, oldPaint)
-        }
+        mesh.draw(canvas)
     }
 
     private companion object {
@@ -737,9 +681,6 @@ class DotStageView @JvmOverloads constructor(
         val BOUQUET = Scene.BOUQUET.ordinal
 
         const val SHADES = 32
-
-        /** The two triangles that make up a square. */
-        val SQUARE = intArrayOf(0, 1, 2, 1, 3, 2)
 
         /** How much of its cell a dot fills. */
         const val DOT_FILL = 0.74f

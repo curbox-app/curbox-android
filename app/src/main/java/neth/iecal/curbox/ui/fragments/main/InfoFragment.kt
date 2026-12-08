@@ -33,6 +33,7 @@ import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.databinding.FragmentInfoBinding
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.fragments.BackupViewModel
+import neth.iecal.curbox.ui.views.dots.DotMotion
 import neth.iecal.curbox.utils.CrashLogPreview
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.LanguageUtils
@@ -53,6 +54,7 @@ class InfoFragment : Fragment() {
     private val dataStore by lazy { DataStoreManager(requireContext()) }
     private var renderingTrackingSettings = false
     private var renderingLauncherSuspension = false
+    private var artAnimationsChoice: Boolean? = null
 
     private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
         if (requestCode != LAUNCHER_SUSPENSION_SHIZUKU_REQUEST) return@OnRequestPermissionResultListener
@@ -98,6 +100,7 @@ class InfoFragment : Fragment() {
         setupAccountSection()
         setupUsageTrackingSettings()
         setupLauncherSuspension()
+        setupArtAnimations()
         setupGhostApps()
         setupClickListeners()
         setupBackup()
@@ -213,6 +216,38 @@ class InfoFragment : Fragment() {
         renderingLauncherSuspension = true
         binding.checkboxLauncherSuspension.isChecked = enabled
         renderingLauncherSuspension = false
+    }
+
+    private fun setupArtAnimations() {
+        // A click listener, so filling in the box does not count as a choice.
+        binding.checkboxArtAnimationsOff.setOnClickListener {
+            val isOn = !binding.checkboxArtAnimationsOff.isChecked
+            viewLifecycleOwner.lifecycleScope.launch { dataStore.updateArtAnimationsChoice(isOn) }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                dataStore.settings
+                    .map { it.artAnimationsChoice }
+                    .distinctUntilChanged()
+                    .collect { choice ->
+                        artAnimationsChoice = choice
+                        renderArtAnimations()
+                    }
+            }
+        }
+    }
+
+    private fun renderArtAnimations() {
+        val choice = artAnimationsChoice
+        val isTooSlow = DotMotion.isTooSlow(requireContext())
+        binding.checkboxArtAnimationsOff.isChecked = !(choice ?: !isTooSlow)
+        binding.textArtAnimationsSlow.isVisible = choice == null && isTooSlow
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        // The art may have turned out too slow since this tab was last open.
+        if (!hidden && _binding != null) renderArtAnimations()
     }
 
     private fun setupGhostApps() {

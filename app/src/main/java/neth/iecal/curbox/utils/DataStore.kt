@@ -572,6 +572,10 @@ class DataStoreManager(private val context: Context) {
         settingsDataStore.updateData { it.copy(usageBackgroundArt = artName) }
     }
 
+    suspend fun updateArtAnimationsChoice(isOn: Boolean) {
+        settingsDataStore.updateData { it.copy(artAnimationsChoice = isOn) }
+    }
+
     suspend fun updateLauncherSuspensionEnabled(isEnabled: Boolean) {
         settingsDataStore.updateData { it.copy(isLauncherSuspensionEnabled = isEnabled) }
     }

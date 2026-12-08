@@ -20,6 +20,8 @@ data class Settings(
     val ghostAppsConfig: GhostAppsConfig = GhostAppsConfig(),
     val isGhostAppsTipHidden: Boolean = false,
     val usageBackgroundArt: String = "",
+    /** If the dot art may move. Null until the user picks, which leaves it to how fast the phone is. */
+    val artAnimationsChoice: Boolean? = null,
     val usageTrackerIgnoredApps: List<String> = listOf(),
     val usageRecapConfig: UsageRecapConfig = UsageRecapConfig(),
     val nudgeConfig: NudgeConfig = NudgeConfig(),

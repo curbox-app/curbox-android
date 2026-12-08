@@ -8,6 +8,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.commit
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.FragmentOnboardingBinding
 import neth.iecal.curbox.ui.fragments.installation.onboarding.screens.EmpathyFragment
@@ -15,6 +18,7 @@ import neth.iecal.curbox.ui.fragments.installation.onboarding.screens.Onboarding
 import neth.iecal.curbox.ui.fragments.installation.onboarding.screens.PauseFragment
 import neth.iecal.curbox.ui.fragments.installation.onboarding.screens.ScreenTimeEstimateFragment
 import neth.iecal.curbox.ui.views.dots.DotStageView
+import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.OnboardingState
 
 /**
@@ -53,6 +57,10 @@ class OnboardingFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         letDotsLeaveTheScreen()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val settings = DataStoreManager(requireContext()).settings.first()
+            _binding?.stage?.setMotion(settings.artAnimationsChoice)
+        }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backToPreviousPage)
         if (childFragmentManager.findFragmentById(R.id.page_holder) == null) {
             showPage(if (onlyPermissions) LAST_PAGE else viewModel.page)

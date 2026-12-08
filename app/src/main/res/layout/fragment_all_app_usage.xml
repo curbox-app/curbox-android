@@ -15,25 +15,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <HorizontalScrollView
+            <neth.iecal.curbox.ui.views.dots.DotArtView
+                android:id="@+id/background_art"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:overScrollMode="never"
-                android:scrollbars="none">
-
-                <TextView
-                    android:id="@+id/ascii_art"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:alpha="0.5"
-                    android:breakStrategy="simple"
-                    android:ellipsize="none"
-                    android:fontFamily="monospace"
-                    android:inputType="textMultiLine"
-                    android:lineSpacingMultiplier="0.85"
-                    android:singleLine="false"
-                    android:textSize="7sp" />
-            </HorizontalScrollView>
+                android:layout_height="430dp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
