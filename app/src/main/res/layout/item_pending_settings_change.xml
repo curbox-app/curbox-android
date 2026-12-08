@@ -38,6 +38,15 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/text_pending_details"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginVertical="4dp"
+                android:lineSpacingExtra="2dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="14sp" />
+
+            <TextView
                 android:id="@+id/text_pending_countdown"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

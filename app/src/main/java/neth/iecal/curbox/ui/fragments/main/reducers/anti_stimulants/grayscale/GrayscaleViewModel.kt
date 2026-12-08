@@ -11,12 +11,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.anti_stimulants.GrayScaleFilter
 import neth.iecal.curbox.data.models.AppTimeConfig
-import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.data.models.TimeInterval
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.ListedGroup
-import neth.iecal.curbox.utils.LiveAndRequested
 
 class GrayscaleViewModel(application: Application) : AndroidViewModel(application) {
     private val dataStoreManager = DataStoreManager(application)
@@ -34,7 +32,7 @@ class GrayscaleViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             dataStoreManager.liveAndRequested.collectLatest { settings ->
                 _groups.value = settings.requested.grayscaleGroups
-                _listedGroups.value = settings.listGrayscaleGroups()
+                _listedGroups.value = settings.grayscaleGroups()
             }
         }
     }
@@ -82,12 +80,8 @@ class GrayscaleViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     suspend fun hasWaitingChange(groupId: String): Boolean =
-        dataStoreManager.liveAndRequested.first().listGrayscaleGroups()
+        dataStoreManager.liveAndRequested.first().grayscaleGroups()
             .any { it.group.groupId == groupId && it.waiting != null }
-
-    private fun LiveAndRequested.listGrayscaleGroups() = listGroups(
-        GatedSettingsField.GRAYSCALE_GROUPS, { it.grayscaleGroups }, GrayscaleGroup::groupId, GrayscaleGroup::isActive
-    )
 
     private suspend fun updateGroups(newGroups: List<GrayscaleGroup>) {
         dataStoreManager.updateGrayscaleGroups(newGroups)

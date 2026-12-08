@@ -30,6 +30,7 @@ import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.DisableWarningGate
 import neth.iecal.curbox.ui.fragments.main.usage.SmartGroupsBottomSheet
+import neth.iecal.curbox.ui.views.WaitingChangeText
 import neth.iecal.curbox.ui.views.WaitingChangeView
 import neth.iecal.curbox.utils.ListedGroup
 import neth.iecal.curbox.utils.TimeTools
@@ -176,7 +177,10 @@ class AppBlockerGroupsFragment : Fragment() {
                 }
             }
 
-            holder.waitingChange.show(item.waiting) { viewModel.undoWaitingChange(group.id) }
+            val changes = WaitingChangeText(requireContext())
+            holder.waitingChange.show(item.waiting, changes.groupDetails(item, changes::appGroup)) {
+                viewModel.undoWaitingChange(group.id)
+            }
 
             holder.switchActive.setOnCheckedChangeListener(null)
             holder.switchActive.isChecked = group.isActive

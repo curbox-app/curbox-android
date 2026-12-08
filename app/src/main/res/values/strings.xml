@@ -835,6 +835,40 @@
     <string name="waiting_keep_on">Keep on</string>
     <string name="waiting_keep">Keep it</string>
     <string name="waiting_undo">Undo</string>
+
+    <!-- What a waiting change will do, like "Usage limit: 30m → 1h" -->
+    <string name="waiting_value_change">%1$s: %2$s → %3$s</string>
+    <string name="waiting_label_on_days">%1$s on %2$s</string>
+    <string name="waiting_script_line">%1$s: %2$s</string>
+    <string name="waiting_effect_turn_off">Turns off</string>
+    <string name="waiting_effect_turn_on">Turns on</string>
+    <string name="waiting_effect_delete">Gets deleted</string>
+    <string name="waiting_small_details">Some small details change</string>
+    <string name="waiting_apps_removed">Apps removed: %1$s</string>
+    <string name="waiting_apps_added">Apps added: %1$s</string>
+    <string name="waiting_websites_removed">Websites removed: %1$s</string>
+    <string name="waiting_websites_added">Websites added: %1$s</string>
+    <string name="waiting_exceptions_removed">Exceptions removed: %1$s</string>
+    <string name="waiting_exceptions_added">Exceptions added: %1$s</string>
+    <string name="waiting_times_removed">Delivery times removed: %1$s</string>
+    <string name="waiting_times_added">Delivery times added: %1$s</string>
+    <string name="waiting_scripts_added">Scripts added: %1$s</string>
+    <string name="waiting_script_edited">Script edited</string>
+    <string name="waiting_and_more">%1$s and %2$d more</string>
+    <string name="waiting_auto_add">Add newly installed apps</string>
+    <string name="waiting_way_in">Getting back in</string>
+    <string name="waiting_warning_screen">Warning screen edited</string>
+    <string name="waiting_unlock_limit">%1$d every %2$s</string>
+    <string name="waiting_looser_rules">Looser rules start</string>
+    <string name="waiting_after_time">After %1$s</string>
+    <string name="waiting_seconds">%1$d sec</string>
+    <string name="waiting_time_range">%1$s to %2$s</string>
+    <string name="waiting_blocked">Blocked</string>
+    <string name="waiting_no_limit">No limit</string>
+    <string name="waiting_no_hours">No hours</string>
+    <string name="waiting_on">On</string>
+    <string name="waiting_off">Off</string>
+
     <string name="temporary_disable_title">Temporarily disable %1$s</string>
     <string name="temporary_disable_5m">5 minutes</string>
     <string name="temporary_disable_15m">15 minutes</string>

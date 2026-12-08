@@ -21,6 +21,7 @@ import neth.iecal.curbox.utils.WaitingChange
 import neth.iecal.curbox.data.models.AutoDndGroup
 import neth.iecal.curbox.databinding.FragmentAutodndBinding
 import neth.iecal.curbox.databinding.ItemAutodndGroupBinding
+import neth.iecal.curbox.ui.views.WaitingChangeText
 
 class AutoDndFragment : Fragment() {
 
@@ -93,7 +94,10 @@ class AutoDndFragment : Fragment() {
             
             holder.itemBinding.tvGroupDetails.text = getString(R.string.autodnd_scheduled)
             
-            holder.itemBinding.waitingChange.show(item.waiting) { viewModel.undoWaitingChange(group.groupId) }
+            val changes = WaitingChangeText(requireContext())
+            holder.itemBinding.waitingChange.show(item.waiting, changes.groupDetails(item, changes::autoDndGroup)) {
+                viewModel.undoWaitingChange(group.groupId)
+            }
 
             holder.itemView.setOnClickListener {
                 // A group that is about to be deleted has nothing left to edit.

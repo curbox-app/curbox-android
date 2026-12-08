@@ -9,14 +9,31 @@
         android:paddingStart="16dp"
         android:paddingEnd="4dp">
 
-        <TextView
-            android:id="@+id/text_waiting"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:paddingVertical="8dp"
-            android:textColor="?attr/colorOnSecondaryContainer"
-            android:textSize="14sp" />
+            android:orientation="vertical"
+            android:paddingVertical="10dp">
+
+            <TextView
+                android:id="@+id/text_waiting"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="?attr/colorOnSecondaryContainer"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/text_waiting_details"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="2dp"
+                android:textColor="?attr/colorOnSecondaryContainer"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_undo_waiting"

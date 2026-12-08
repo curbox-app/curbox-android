@@ -26,6 +26,7 @@ import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.databinding.FragmentGrayscaleBinding
 import neth.iecal.curbox.databinding.ItemGrayscaleGroupBinding
 import neth.iecal.curbox.ui.activity.FragmentActivity
+import neth.iecal.curbox.ui.views.WaitingChangeText
 import neth.iecal.curbox.utils.PermissionUtils
 import android.net.Uri
 
@@ -143,7 +144,10 @@ class GrayscaleFragment : Fragment() {
                 if (isChecked) GhostAppsTip.showIfNeeded(this@GrayscaleFragment)
             }
             
-            holder.itemBinding.waitingChange.show(item.waiting) { viewModel.undoWaitingChange(group.groupId) }
+            val changes = WaitingChangeText(requireContext())
+            holder.itemBinding.waitingChange.show(item.waiting, changes.groupDetails(item, changes::grayscaleGroup)) {
+                viewModel.undoWaitingChange(group.groupId)
+            }
 
             holder.itemView.setOnClickListener {
                 // A group that is about to be deleted has nothing left to edit.

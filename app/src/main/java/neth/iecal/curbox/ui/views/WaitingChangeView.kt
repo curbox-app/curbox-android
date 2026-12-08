@@ -12,7 +12,9 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.card.MaterialCardView
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
@@ -24,7 +26,7 @@ import neth.iecal.curbox.utils.WaitingChange
 
 /**
  * Sits next to a rule whose weaker change is still waiting. It says that the rule keeps working,
- * when the change starts, and lets the user take the change back.
+ * what will change and when, and lets the user take the change back.
  */
 class WaitingChangeView @JvmOverloads constructor(
     context: Context,
@@ -42,17 +44,22 @@ class WaitingChangeView @JvmOverloads constructor(
     /** Follows the waiting change of a whole settings field for as long as [owner] lives. */
     fun bindTo(owner: LifecycleOwner, field: GatedSettingsField) {
         val dataStore = DataStoreManager(context)
+        val text = WaitingChangeText(context)
         owner.lifecycleScope.launch {
             owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 dataStore.liveAndRequested
-                    .map { it.waitingChange(field) }
+                    .map { settings ->
+                        val waiting = settings.waitingChange(field)
+                        waiting to if (waiting == null) emptyList() else text.details(field, settings)
+                    }
+                    .flowOn(Dispatchers.Default)
                     .distinctUntilChanged()
-                    .collect { waiting ->
+                    .collect { (waiting, details) ->
                         val container = parent as? ViewGroup
                         if (container?.isLaidOut == true && isVisible != (waiting != null)) {
                             TransitionManager.beginDelayedTransition(container, AutoTransition().setDuration(200))
                         }
-                        show(waiting) {
+                        show(waiting, details) {
                             owner.lifecycleScope.launch { dataStore.cancelPendingSettingsChange(field.name) }
                         }
                     }
@@ -60,13 +67,15 @@ class WaitingChangeView @JvmOverloads constructor(
         }
     }
 
-    fun show(waiting: WaitingChange?, onUndo: () -> Unit) {
+    fun show(waiting: WaitingChange?, details: List<String>, onUndo: () -> Unit) {
         change = waiting
         isVisible = waiting != null
         if (waiting == null) {
             removeCallbacks(tick)
             return
         }
+        binding.textWaitingDetails.isVisible = details.isNotEmpty()
+        binding.textWaitingDetails.text = details.joinToString("\n")
         binding.btnUndoWaiting.setText(
             when (waiting.effect) {
                 WaitingChange.Effect.TURN_OFF -> R.string.waiting_keep_on

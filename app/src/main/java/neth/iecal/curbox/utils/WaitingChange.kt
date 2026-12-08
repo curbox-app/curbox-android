@@ -1,6 +1,9 @@
 package neth.iecal.curbox.utils
 
+import neth.iecal.curbox.data.models.AppGroup
+import neth.iecal.curbox.data.models.AutoDndGroup
 import neth.iecal.curbox.data.models.GatedSettingsField
+import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.data.models.Settings
 
 /** What a weaker change will do to a rule that keeps working until the wait is over. */
@@ -8,8 +11,11 @@ data class WaitingChange(val effect: Effect, val appliesAtMs: Long, val heldByLo
     enum class Effect { TURN_OFF, DELETE, EDIT }
 }
 
-/** A group as it works right now, with the change that is waiting for it, if any. */
-data class ListedGroup<T>(val group: T, val waiting: WaitingChange?)
+/**
+ * A group as it works right now, with the change that is waiting for it, if any. [next] is the
+ * group once that change is live, or null when it will be deleted.
+ */
+data class ListedGroup<T>(val group: T, val next: T?, val waiting: WaitingChange?)
 
 /**
  * The settings that are enforced right now next to the ones the user asked for. Switches and lists
@@ -23,7 +29,18 @@ class LiveAndRequested(val live: Settings, val requested: Settings) {
         else WaitingChange.Effect.EDIT
     )
 
-    fun <T> listGroups(
+    fun appGroups() =
+        listGroups(GatedSettingsField.APP_GROUPS, { it.blockedAppGroups }, AppGroup::id, AppGroup::isActive)
+
+    fun grayscaleGroups() = listGroups(
+        GatedSettingsField.GRAYSCALE_GROUPS, { it.grayscaleGroups }, GrayscaleGroup::groupId, GrayscaleGroup::isActive
+    )
+
+    fun autoDndGroups() = listGroups(
+        GatedSettingsField.AUTO_DND_GROUPS, { it.autoDndGroups }, AutoDndGroup::groupId, AutoDndGroup::autoTurnOnDnd
+    )
+
+    private fun <T> listGroups(
         field: GatedSettingsField,
         groupsOf: (Settings) -> List<T>,
         idOf: (T) -> String,
@@ -40,11 +57,11 @@ class LiveAndRequested(val live: Settings, val requested: Settings) {
                 isOn(group) && !isOn(next) -> WaitingChange.Effect.TURN_OFF
                 else -> WaitingChange.Effect.EDIT
             }
-            ListedGroup(group, effect?.let { waitingChange(field, it) })
+            ListedGroup(group, next, effect?.let { waitingChange(field, it) })
         } + groupsOf(requested)
             // Only changes saved by older versions can hold back a whole new group.
             .filter { idOf(it) !in liveIds }
-            .map { ListedGroup(it, waitingChange(field, WaitingChange.Effect.EDIT)) }
+            .map { ListedGroup(it, it, waitingChange(field, WaitingChange.Effect.EDIT)) }
     }
 
     private fun waitingChange(field: GatedSettingsField, effect: WaitingChange.Effect): WaitingChange? {

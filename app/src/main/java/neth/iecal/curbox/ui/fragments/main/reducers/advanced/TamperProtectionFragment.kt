@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.transition.AutoTransition
 import android.transition.TransitionManager
+import android.text.SpannableStringBuilder
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -22,17 +23,22 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AntiUninstallConfig
 import neth.iecal.curbox.data.models.AntiUninstallMode
+import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.data.models.PendingSettingsChange
 import neth.iecal.curbox.data.models.SettingsChangeDelayConfig
 import neth.iecal.curbox.databinding.DialogAntiUninstallPasswordBinding
 import neth.iecal.curbox.databinding.FragmentTamperProtectionBinding
 import neth.iecal.curbox.databinding.ItemPendingSettingsChangeBinding
+import neth.iecal.curbox.ui.views.WaitingChangeText
 import neth.iecal.curbox.utils.AntiUninstallManager
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.ServiceProtectionManager
@@ -62,6 +68,8 @@ class TamperProtectionFragment : Fragment() {
     /** The delay as the user last asked for it, including changes that are still waiting. */
     private var requestedDelay: SettingsChangeDelayConfig? = null
     private var pendingChanges: List<PendingSettingsChange> = emptyList()
+    /** What each waiting change will do, by the name of its field. */
+    private var pendingDetails: Map<String, CharSequence> = emptyMap()
     /** The choice the user tapped but has not saved, or [View.NO_ID]. */
     private var unsavedChip = View.NO_ID
 
@@ -135,9 +143,14 @@ class TamperProtectionFragment : Fragment() {
                         render()
                     }
                 }
-                dataStore.settingsForEditing.collect { settings ->
-                    val delay = settings.settingsChangeDelayConfig2
+                val text = WaitingChangeText(requireContext())
+                dataStore.liveAndRequested.map { settings ->
+                    settings.requested.settingsChangeDelayConfig2 to GatedSettingsField.values().associate {
+                        it.name to text.summary(it, settings).joinTo(SpannableStringBuilder(), "\n")
+                    }
+                }.flowOn(Dispatchers.Default).collect { (delay, details) ->
                     requestedDelay = delay
+                    pendingDetails = details
                     pendingChanges = delay.pendingChanges.sortedBy { it.appliesAtMs }
                     render()
                 }
@@ -241,7 +254,7 @@ class TamperProtectionFragment : Fragment() {
     private fun renderPending() {
         // Rows are only rebuilt when the set of waiting changes moves; other renders
         // just refresh the countdown text in place
-        val key = pendingChanges.joinToString { "${it.field}@${it.appliesAtMs}" }
+        val key = pendingChanges.joinToString { "${it.field}@${it.appliesAtMs}:${pendingDetails[it.field]}" }
         if (key != renderedPendingKey) {
             renderedPendingKey = key
             binding.containerPending.removeAllViews()
@@ -249,6 +262,8 @@ class TamperProtectionFragment : Fragment() {
             pendingChanges.forEach { change ->
                 val row = ItemPendingSettingsChangeBinding.inflate(layoutInflater, binding.containerPending, true)
                 row.textPendingName.text = SettingsChangeDelayUtils.fieldLabel(requireContext(), change.field)
+                row.textPendingDetails.text = pendingDetails[change.field]
+                row.textPendingDetails.isVisible = !pendingDetails[change.field].isNullOrEmpty()
                 row.btnCancelPending.setOnClickListener { cancelPending(change) }
                 countdownViews[change.field] = row.textPendingCountdown
             }
