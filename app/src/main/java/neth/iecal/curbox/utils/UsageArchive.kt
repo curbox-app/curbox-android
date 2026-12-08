@@ -112,8 +112,9 @@ object UsageArchive {
         val missing = missingDates(dates, rows.mapTo(HashSet()) { it.date })
         if (missing.isEmpty()) return rows
         return rows + archivedFor(context, missing) { month, wanted ->
-            month.apps.filter { it.date in wanted }.map {
-                AppUsageEntity(dayKeyOf(it.date), it.packageName, it.totalTime, it.hourlyUsage, it.launchCount, it.lastUsed)
+            month.apps.mapNotNull {
+                val key = wanted[it.date] ?: return@mapNotNull null
+                AppUsageEntity(key, it.packageName, it.totalTime, it.hourlyUsage, it.launchCount, it.lastUsed)
             }
         }
     }
@@ -127,9 +128,10 @@ object UsageArchive {
         val missing = missingDates(dates, rows.mapTo(HashSet()) { it.date })
         if (missing.isEmpty()) return rows
         return rows + archivedFor(context, missing) { month, wanted ->
-            month.websites.filter { it.date in wanted }.map {
+            month.websites.mapNotNull {
+                val key = wanted[it.date] ?: return@mapNotNull null
                 WebsiteStatsEntity(
-                    dayKeyOf(it.date), it.packageName, it.urlIdentifier, it.domain, it.totalTime,
+                    key, it.packageName, it.urlIdentifier, it.domain, it.totalTime,
                     it.lastVisited, WebsiteHourlyUsageCodec.encode(it.hourlyUsage.toIntArray())
                 )
             }
@@ -145,8 +147,9 @@ object UsageArchive {
         val missing = missingDates(dates, rows.mapTo(HashSet()) { it.date })
         if (missing.isEmpty()) return rows
         return rows + archivedFor(context, missing) { month, wanted ->
-            month.reelUsage.filter { it.date in wanted }.map {
-                ReelUsageStatsEntity(dayKeyOf(it.date), it.packageName, it.totalTime, it.reelCount, it.lastUpdated)
+            month.reelUsage.mapNotNull {
+                val key = wanted[it.date] ?: return@mapNotNull null
+                ReelUsageStatsEntity(key, it.packageName, it.totalTime, it.reelCount, it.lastUpdated)
             }
         }
     }
@@ -257,14 +260,15 @@ object UsageArchive {
         }
     }
 
+    /** [select] gets the wanted days of a month as ISO dates with their Room keys. */
     private suspend fun <T> archivedFor(
         context: Context,
         dates: List<LocalDate>,
-        select: (UsageArchiveMonth, Set<String>) -> List<T>
+        select: (UsageArchiveMonth, Map<String, String>) -> List<T>
     ): List<T> = withContext(Dispatchers.IO) {
         dates.groupBy { YearMonth.from(it) }.flatMap { (month, days) ->
             val data = cachedMonth(context, month) ?: return@flatMap emptyList<T>()
-            select(data, days.mapTo(HashSet()) { it.toString() })
+            select(data, days.associate { it.toString() to TimeTools.dayKey(it) })
         }
     }
 
@@ -273,12 +277,12 @@ object UsageArchive {
         if (!file.exists()) return null
         val modified = file.lastModified()
         val length = file.length()
-        synchronized(cache) {
-            cache[month]?.takeIf { it.modified == modified && it.length == length }?.let { return it.data }
+        // Screens ask for apps, websites and short videos at the same time. Reading inside the lock
+        // makes the others wait for the first one instead of unpacking the same month again.
+        return synchronized(cache) {
+            cache[month]?.takeIf { it.modified == modified && it.length == length }?.data
+                ?: readMonth(file).also { cache[month] = CachedMonth(modified, length, it) }
         }
-        val data = readMonth(file)
-        synchronized(cache) { cache[month] = CachedMonth(modified, length, data) }
-        return data
     }
 
     private fun missingDates(dates: Collection<LocalDate>, presentKeys: Set<String>): List<LocalDate> =
@@ -362,8 +366,6 @@ object UsageArchive {
             ?: runCatching { LocalDate.parse(key, englishDayKey) }.getOrNull()
 
     private fun isoDay(key: String): String? = parseDayKey(key)?.toString()
-
-    private fun dayKeyOf(isoDate: String): String = TimeTools.dayKey(LocalDate.parse(isoDate))
 
     private fun AppUsageEntity.toArchived() = isoDay(date)?.let {
         ArchivedAppUsage(it, packageName, totalTime, hourlyUsage, launchCount, lastUsed)

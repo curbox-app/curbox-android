@@ -27,6 +27,17 @@ interface WebsiteStatsDao {
     @Query("SELECT * FROM website_stats WHERE date IN (:dates)")
     suspend fun getStatsForDates(dates: List<String>): List<WebsiteStatsEntity>
 
+    /**
+     * One row per website instead of one per page, without the hourly data. Lists that only show
+     * websites read far less this way.
+     */
+    @Query(
+        "SELECT date, packageName, domain AS urlIdentifier, domain, SUM(totalTime) AS totalTime, " +
+            "MAX(lastVisited) AS lastVisited, X'' AS hourlyUsage FROM website_stats " +
+            "WHERE date IN (:dates) GROUP BY date, packageName, domain"
+    )
+    suspend fun getDomainTotalsForDates(dates: List<String>): List<WebsiteStatsEntity>
+
     @Upsert
     suspend fun upsert(entity: WebsiteStatsEntity)
 

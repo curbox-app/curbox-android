@@ -9,11 +9,11 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
-import neth.iecal.curbox.data.db.WebsiteStatsEntity
 import neth.iecal.curbox.databinding.FragmentWebsiteUsageBinding
+import neth.iecal.curbox.databinding.ViewWebsiteUsageHeaderBinding
 import neth.iecal.curbox.databinding.WebsiteUsageDomainItemBinding
 import neth.iecal.curbox.utils.TimeTools
 
@@ -29,10 +29,13 @@ class WebsiteUsageFragment : Fragment() {
     private val targetPackageName by lazy { arguments?.getString(ARG_PACKAGE_NAME) ?: "" }
     private var _binding: FragmentWebsiteUsageBinding? = null
     private val binding get() = _binding!!
+    private var _header: ViewWebsiteUsageHeaderBinding? = null
+    private val header get() = _header!!
     private lateinit var viewModel: WebsiteUsageViewModel
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentWebsiteUsageBinding.inflate(inflater, container, false)
+        _header = ViewWebsiteUsageHeaderBinding.inflate(inflater, binding.main, false)
         return binding.root
     }
 
@@ -47,14 +50,15 @@ class WebsiteUsageFragment : Fragment() {
         viewModel = ViewModelProvider(this, factory)[WebsiteUsageViewModel::class.java]
 
         val adapter = WebsiteDomainAdapter()
-        binding.websiteUsageRecyclerView.layoutManager = LinearLayoutManager(requireContext())
-        binding.websiteUsageRecyclerView.adapter = adapter
+        binding.main.setHasFixedSize(true)
+        binding.main.itemAnimator = null
+        binding.main.adapter = ConcatAdapter(FixedViewAdapter(header.root), adapter)
 
         observeViewModel(adapter)
 
-        binding.btnPrevWeek.setOnClickListener { viewModel.goToPreviousWeek() }
-        binding.btnNextWeek.setOnClickListener { viewModel.goToNextWeek() }
-        binding.weeklyBarGraph.setOnBarSelectedListener { dayData ->
+        header.btnPrevWeek.setOnClickListener { viewModel.goToPreviousWeek() }
+        header.btnNextWeek.setOnClickListener { viewModel.goToNextWeek() }
+        header.weeklyBarGraph.setOnBarSelectedListener { dayData ->
             val index = viewModel.weeklyData.value?.indexOf(dayData) ?: return@setOnBarSelectedListener
             viewModel.selectDay(index)
         }
@@ -65,26 +69,26 @@ class WebsiteUsageFragment : Fragment() {
     private fun observeViewModel(adapter: WebsiteDomainAdapter) {
         viewModel.weeklyData.observe(viewLifecycleOwner) { data ->
             val selectedIdx = viewModel.selectedDayIndex.value ?: 6
-            binding.weeklyBarGraph.setData(data, selectedIdx)
+            header.weeklyBarGraph.setData(data, selectedIdx)
         }
         viewModel.selectedDayIndex.observe(viewLifecycleOwner) { index ->
-            binding.weeklyBarGraph.setSelectedIndex(index)
+            header.weeklyBarGraph.setSelectedIndex(index)
         }
         viewModel.selectedDayWebsiteStats.observe(viewLifecycleOwner) { stats ->
             adapter.updateData(stats)
         }
         viewModel.totalTime.observe(viewLifecycleOwner) { totalMs ->
-            binding.totalUsage.text = TimeTools.formatDuration(totalMs)
+            header.totalUsage.text = TimeTools.formatDuration(totalMs)
         }
         viewModel.weekRangeLabel.observe(viewLifecycleOwner) { label ->
-            binding.tvWeekRange.text = label
+            header.tvWeekRange.text = label
         }
         viewModel.canGoNext.observe(viewLifecycleOwner) { canGo ->
-            binding.btnNextWeek.alpha = if (canGo) 1f else 0.3f
-            binding.btnNextWeek.isEnabled = canGo
+            header.btnNextWeek.alpha = if (canGo) 1f else 0.3f
+            header.btnNextWeek.isEnabled = canGo
         }
         viewModel.dateSublabel.observe(viewLifecycleOwner) { label ->
-            binding.dateSublabel.text = label
+            header.dateSublabel.text = label
         }
         viewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
             binding.loadingOverlay.visibility = if (isLoading) View.VISIBLE else View.GONE
@@ -92,7 +96,7 @@ class WebsiteUsageFragment : Fragment() {
     }
 
     inner class WebsiteDomainAdapter : RecyclerView.Adapter<WebsiteDomainViewHolder>() {
-        private var groupedStats: List<Pair<String, List<WebsiteStatsEntity>>> = emptyList()
+        private var groupedStats: List<WebsiteDomainStats> = emptyList()
         private val expandedDomains = mutableSetOf<String>()
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): WebsiteDomainViewHolder {
@@ -101,8 +105,9 @@ class WebsiteUsageFragment : Fragment() {
         }
 
         override fun onBindViewHolder(holder: WebsiteDomainViewHolder, position: Int) {
-            val (domain, stats) = groupedStats[position]
-            holder.bind(domain, stats, expandedDomains.contains(domain)) {
+            val item = groupedStats[position]
+            val domain = item.domain
+            holder.bind(item, expandedDomains.contains(domain)) {
                 if (expandedDomains.contains(domain)) expandedDomains.remove(domain)
                 else expandedDomains.add(domain)
                 notifyItemChanged(position)
@@ -111,18 +116,18 @@ class WebsiteUsageFragment : Fragment() {
 
         override fun getItemCount() = groupedStats.size
 
-        fun updateData(newStats: List<WebsiteStatsEntity>) {
-            groupedStats = newStats.groupBy { it.domain }
-                .map { it.key to it.value.sortedBy { s -> s.lastVisited } }
-                .sortedByDescending { it.second.sumOf { s -> s.totalTime } }
+        fun updateData(newStats: List<WebsiteDomainStats>) {
+            groupedStats = newStats
             notifyDataSetChanged()
         }
     }
 
     inner class WebsiteDomainViewHolder(private val binding: WebsiteUsageDomainItemBinding) : RecyclerView.ViewHolder(binding.root) {
-        fun bind(domain: String, stats: List<WebsiteStatsEntity>, isExpanded: Boolean, onToggle: () -> Unit) {
+        fun bind(item: WebsiteDomainStats, isExpanded: Boolean, onToggle: () -> Unit) {
+            val domain = item.domain
+            val stats = item.pages
             binding.domainName.text = domain
-            binding.totalTime.text = TimeTools.formatDuration(stats.sumOf { it.totalTime })
+            binding.totalTime.text = TimeTools.formatDuration(item.totalTime)
             
             binding.pathContainer.removeAllViews()
             val displayStats = if (isExpanded) stats else stats.take(1)
@@ -164,6 +169,7 @@ class WebsiteUsageFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        _header = null
         _binding = null
     }
 }

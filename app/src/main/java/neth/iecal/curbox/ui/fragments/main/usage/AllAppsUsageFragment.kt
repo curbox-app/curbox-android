@@ -1,6 +1,5 @@
 package neth.iecal.curbox.ui.fragments.main.usage
 
-import android.annotation.SuppressLint
 import android.animation.ValueAnimator
 import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
@@ -28,7 +27,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity.RESULT_OK
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.app.ActivityOptionsCompat
-import androidx.core.content.ContextCompat
 import androidx.core.util.Pair
 import androidx.core.view.children
 import androidx.core.view.doOnPreDraw
@@ -36,7 +34,9 @@ import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ConcatAdapter
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 
 import com.google.android.material.color.MaterialColors
@@ -53,11 +53,11 @@ import kotlinx.coroutines.withContext
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.utils.ViewUtils
 import neth.iecal.curbox.R
-import neth.iecal.curbox.data.db.WebsiteStatsEntity
-import neth.iecal.curbox.data.db.ReelUsageStatsEntity
 import neth.iecal.curbox.databinding.AppUsageItemBinding
 
 import neth.iecal.curbox.databinding.FragmentAllAppUsageBinding
+import neth.iecal.curbox.databinding.ViewUsageFooterBinding
+import neth.iecal.curbox.databinding.ViewUsageHeaderBinding
 import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.fragments.installation.onboarding.OnboardingFragment
@@ -96,6 +96,10 @@ class AllAppsUsageFragment : Fragment() {
 
         private var _binding: FragmentAllAppUsageBinding? = null
         private val binding get() = _binding!!
+
+        // Everything above the list of apps. It scrolls along as the first item of the list.
+        private var _header: ViewUsageHeaderBinding? = null
+        private val header get() = _header!!
 
         private lateinit var viewModel: AllAppsUsageViewModel
         private lateinit var usageStatsHelper: UsageStatsHelper
@@ -154,6 +158,7 @@ class AllAppsUsageFragment : Fragment() {
             inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
         ): View {
             _binding = FragmentAllAppUsageBinding.inflate(inflater, container, false)
+            _header = ViewUsageHeaderBinding.inflate(inflater, binding.main, false)
             return binding.root
         }
 
@@ -195,7 +200,7 @@ class AllAppsUsageFragment : Fragment() {
             usageScreenReady = true
             viewLifecycleOwner.lifecycleScope.launch {
                 val settings = DataStoreManager(requireContext()).settings.first()
-                _binding?.backgroundArt?.setMotion(settings.artAnimationsChoice)
+                _header?.backgroundArt?.setMotion(settings.artAnimationsChoice)
                 applyBackgroundArt(settings.usageBackgroundArt)
             }
             // This screen stays alive while the user changes the setting on the info screen.
@@ -203,7 +208,7 @@ class AllAppsUsageFragment : Fragment() {
                 DataStoreManager(requireContext()).settings
                     .map { it.artAnimationsChoice }
                     .distinctUntilChanged()
-                    .collect { _binding?.backgroundArt?.setMotion(it) }
+                    .collect { _header?.backgroundArt?.setMotion(it) }
             }
 
             if (!PermissionUtils.hasAllRequiredPermissions(requireContext())) {
@@ -214,16 +219,23 @@ class AllAppsUsageFragment : Fragment() {
 
             }
 
-            val adapter = AppUsageAdapter(emptyList())
-            binding.appUsageRecyclerView.layoutManager = LinearLayoutManager(requireContext())
-            binding.appUsageRecyclerView.adapter = adapter
+            val adapter = AppUsageAdapter()
+            val footer = ViewUsageFooterBinding.inflate(layoutInflater, binding.main, false)
+            binding.main.setHasFixedSize(true)
+            // Another day changes most rows, and moving them all around would only slow it down.
+            binding.main.itemAnimator = null
+            binding.main.adapter = ConcatAdapter(
+                FixedViewAdapter(header.root),
+                adapter,
+                FixedViewAdapter(footer.root)
+            )
 
-            binding.wellbeingImportCard.btnImportWellbeing.setOnClickListener { startWellbeingImport() }
-            binding.missedUsageCard.btnMissedUsageYes.setOnClickListener { startMissedUsageImport() }
-            binding.missedUsageCard.btnMissedUsageNo.setOnClickListener { viewModel.dismissMissedUsage() }
+            header.wellbeingImportCard.btnImportWellbeing.setOnClickListener { startWellbeingImport() }
+            header.missedUsageCard.btnMissedUsageYes.setOnClickListener { startMissedUsageImport() }
+            header.missedUsageCard.btnMissedUsageNo.setOnClickListener { viewModel.dismissMissedUsage() }
             setupDonateCard()
 
-            binding.langowageLink.setOnClickListener {
+            footer.langowageLink.setOnClickListener {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://langowage.site")))
             }
 
@@ -231,21 +243,21 @@ class AllAppsUsageFragment : Fragment() {
             observeViewModel(adapter)
             setupSmartGroupsButton()
 
-            binding.btnPrevWeek.setOnClickListener {
+            header.btnPrevWeek.setOnClickListener {
                 viewModel.goToPreviousPeriod()
             }
-            binding.btnNextWeek.setOnClickListener {
+            header.btnNextWeek.setOnClickListener {
                 viewModel.goToNextPeriod()
             }
 
-            binding.backgroundArt.alsoFollowTouchesOn(binding.weeklyBarGraph)
-            binding.weeklyBarGraph.canSelect = viewModel::canSelect
-            binding.weeklyBarGraph.setOnBarSelectedListener { barData ->
+            header.backgroundArt.alsoFollowTouchesOn(header.weeklyBarGraph)
+            header.weeklyBarGraph.canSelect = viewModel::canSelect
+            header.weeklyBarGraph.setOnBarSelectedListener { barData ->
                 val index =
                     viewModel.chartData.value?.indexOf(barData) ?: return@setOnBarSelectedListener
                 viewModel.selectPeriod(index)
             }
-            binding.weeklyBarGraph.enableZoom { zoomLevel ->
+            header.weeklyBarGraph.enableZoom { zoomLevel ->
                 val scale = when (zoomLevel) {
                     WeeklyBarGraphView.ZoomLevel.DAYS -> AppUsageChartScale.DAYS
                     WeeklyBarGraphView.ZoomLevel.WEEKS -> AppUsageChartScale.WEEKS
@@ -253,8 +265,8 @@ class AllAppsUsageFragment : Fragment() {
                 viewModel.setChartScale(scale)
             }
 
-            binding.openMenu.setOnClickListener {
-                val popupMenu = PopupMenu(requireContext(), binding.openMenu)
+            header.openMenu.setOnClickListener {
+                val popupMenu = PopupMenu(requireContext(), header.openMenu)
                 popupMenu.menuInflater.inflate(R.menu.usage_tracker_options, popupMenu.menu)
                 popupMenu.menu.findItem(R.id.show_weekly_usage).isChecked =
                     viewModel.chartScale.value == AppUsageChartScale.WEEKS
@@ -387,7 +399,7 @@ class AllAppsUsageFragment : Fragment() {
 
                         R.id.action_help -> {
                             ViewUtils.showHelpPopup(
-                                binding.openMenu,
+                                header.openMenu,
                                 getString(R.string.help_usage),
                                 "https://curbox.app/docs/usage/usage-stats/"
                             )
@@ -448,14 +460,16 @@ class AllAppsUsageFragment : Fragment() {
                     SmartGroupsBottomSheet().show(childFragmentManager, SmartGroupsBottomSheet.TAG)
                 }
             }
-            binding.main.setOnScrollChangeListener { _: View, _: Int, scrollY: Int, _: Int, oldScrollY: Int ->
-                if (scrollY > oldScrollY) fab.shrink() else if (scrollY < oldScrollY) fab.extend()
-            }
+            binding.main.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    if (dy > 0) fab.shrink() else if (dy < 0) fab.extend()
+                }
+            })
         }
 
         private fun setupDonateCard() {
             val card = DonationPrompt.pickCard(requireContext().applicationContext) ?: return
-            val donateCard = binding.donateCard
+            val donateCard = header.donateCard
             bindDonateCard(card)
             donateCard.btnDonateCardClose.setOnClickListener {
                 DonationPrompt.onCardDismissed(requireContext())
@@ -473,7 +487,7 @@ class AllAppsUsageFragment : Fragment() {
         }
 
         private fun bindDonateCard(card: DonationPrompt.Card) {
-            val donateCard = binding.donateCard
+            val donateCard = header.donateCard
             donateCard.tvDonateCardTitle.text = card.title
             donateCard.tvDonateCardBody.text = card.body
             donateCard.btnDonateCardAction.setText(
@@ -487,10 +501,10 @@ class AllAppsUsageFragment : Fragment() {
         }
 
         private fun hideDonateCard() {
-            val root = _binding?.donateCard?.root ?: return
+            val root = _header?.donateCard?.root ?: return
             root.animate().cancel()
             root.animate().alpha(0f).setDuration(200).withEndAction {
-                _binding?.donateCard?.root?.visibility = View.GONE
+                _header?.donateCard?.root?.visibility = View.GONE
             }
         }
 
@@ -616,8 +630,8 @@ class AllAppsUsageFragment : Fragment() {
         private fun observeWellbeingImport() {
             viewModel.isImportingWellbeing.observe(viewLifecycleOwner) { importing ->
                 val b = _binding ?: return@observe
-                b.wellbeingImportCard.btnImportWellbeing.isEnabled = !importing
-                b.wellbeingImportCard.btnImportWellbeing.setText(
+                header.wellbeingImportCard.btnImportWellbeing.isEnabled = !importing
+                header.wellbeingImportCard.btnImportWellbeing.setText(
                     if (importing) R.string.usage_import_wellbeing_importing
                     else R.string.usage_import_wellbeing_button
                 )
@@ -667,30 +681,30 @@ class AllAppsUsageFragment : Fragment() {
 
         private fun observeViewModel(adapter: AppUsageAdapter) {
             viewModel.chartData.observe(viewLifecycleOwner) { data ->
-                val b = _binding ?: return@observe
+                val b = _header ?: return@observe
                 val selectedIdx = viewModel.selectedPeriodIndex.value ?: data.lastIndex
                 b.weeklyBarGraph.setData(data, selectedIdx)
             }
 
             viewModel.selectedPeriodIndex.observe(viewLifecycleOwner) { index ->
-                val b = _binding ?: return@observe
+                val b = _header ?: return@observe
                 b.weeklyBarGraph.setSelectedIndex(index)
             }
 
             viewModel.selectedPeriodAnalytics.observe(viewLifecycleOwner) { analytics ->
-                val b = _binding ?: return@observe
-                adapter.updateData(analytics.apps, analytics.websites, analytics.reels)
+                val b = _header ?: return@observe
+                adapter.submitList(analytics.rows)
                 b.totalUsage.text = TimeTools.formatTimeForWidget(analytics.totalTime)
                 b.dateSublabel.text = analytics.totalLabel
             }
 
             viewModel.chartRangeLabel.observe(viewLifecycleOwner) { label ->
-                val b = _binding ?: return@observe
+                val b = _header ?: return@observe
                 b.tvWeekRange.text = label
             }
 
             viewModel.chartScale.observe(viewLifecycleOwner) { scale ->
-                val b = _binding ?: return@observe
+                val b = _header ?: return@observe
                 val isWeekly = scale == AppUsageChartScale.WEEKS
                 b.weeklyBarGraph.setZoomLevel(
                     if (isWeekly) WeeklyBarGraphView.ZoomLevel.WEEKS
@@ -721,7 +735,7 @@ class AllAppsUsageFragment : Fragment() {
             }
 
             viewModel.missedUsageGaps.observe(viewLifecycleOwner) { gaps ->
-                val card = _binding?.missedUsageCard ?: return@observe
+                val card = _header?.missedUsageCard ?: return@observe
                 if (gaps.isNotEmpty()) {
                     val offTime = TimeTools.formatDuration(gaps.sumOf { it.endMs - it.startMs })
                     card.tvMissedUsageBody.text = getString(R.string.usage_missed_import_message, offTime)
@@ -738,7 +752,7 @@ class AllAppsUsageFragment : Fragment() {
                     root.animate().alpha(1f).setDuration(250)
                 } else if (root.visibility == View.VISIBLE) {
                     root.animate().alpha(0f).setDuration(200).withEndAction {
-                        _binding?.missedUsageCard?.root?.visibility = View.GONE
+                        _header?.missedUsageCard?.root?.visibility = View.GONE
                     }
                 }
             }
@@ -755,7 +769,7 @@ class AllAppsUsageFragment : Fragment() {
             }
 
             viewModel.showWellbeingImport.observe(viewLifecycleOwner) { show ->
-                val card = _binding?.wellbeingImportCard?.root ?: return@observe
+                val card = _header?.wellbeingImportCard?.root ?: return@observe
                 card.animate().cancel()
                 if (show) {
                     if (card.visibility != View.VISIBLE) {
@@ -766,13 +780,13 @@ class AllAppsUsageFragment : Fragment() {
                     card.animate().alpha(1f).setDuration(250)
                 } else if (card.visibility == View.VISIBLE) {
                     card.animate().alpha(0f).setDuration(200).withEndAction {
-                        _binding?.wellbeingImportCard?.root?.visibility = View.GONE
+                        _header?.wellbeingImportCard?.root?.visibility = View.GONE
                     }
                 }
             }
 
             viewModel.canGoNext.observe(viewLifecycleOwner) { canGo ->
-                val b = _binding ?: return@observe
+                val b = _header ?: return@observe
                 b.btnNextWeek.alpha = if (canGo) 1f else 0.3f
                 b.btnNextWeek.isEnabled = canGo
             }
@@ -1030,183 +1044,164 @@ class AllAppsUsageFragment : Fragment() {
             return BitmapDrawable(Resources.getSystem(), scaledBitmap)
         }
 
-        inner class AppUsageViewHolder(private val binding: AppUsageItemBinding) :
-            RecyclerView.ViewHolder(binding.root) {
-
-            fun bind(
-                stats: AppUsageStat,
-                websiteStats: List<WebsiteStatsEntity>,
-                reelUsageStats: List<ReelUsageStatsEntity>
-            ) {
-                val metadata = viewModel.getAppMetadata(stats.packageName)
-                binding.appIcon.setImageDrawable(
-                    metadata.icon ?: ContextCompat.getDrawable(
-                        binding.root.context,
-                        R.drawable.baseline_warning_24
-                    )
+        private fun openAppUsage(packageName: String) {
+            val analytics = viewModel.selectedPeriodAnalytics.value ?: return
+            val stat = analytics.apps.find { it.packageName == packageName } ?: return
+            if (packageName == neth.iecal.curbox.data.sync.SYNCED_WEB_PACKAGE) {
+                // There's no single app behind synced browsing, so per app
+                // stats don't apply here. Go straight to the website list.
+                openFragment(WebsiteUsageFragment.newInstance(packageName))
+                return
+            }
+            openFragment(
+                AppUsageBreakdown.newInstance(
+                    stat = stat,
+                    websites = analytics.websites.filter { it.packageName == packageName },
+                    reelUsage = analytics.reels.find { it.packageName == packageName },
+                    periodLabel = analytics.totalLabel,
+                    periodEnd = viewModel.selectedPeriod()?.endInclusive
                 )
-                binding.root.setOnClickListener {
-                    val destination = if (stats.packageName == neth.iecal.curbox.data.sync.SYNCED_WEB_PACKAGE) {
-                        // There's no single app behind synced browsing, so per app
-                        // stats don't apply here. Go straight to the website list.
-                        WebsiteUsageFragment.newInstance(stats.packageName)
-                    } else {
-                        AppUsageBreakdown.newInstance(
-                            stat = stats,
-                            websites = websiteStats.filter { it.packageName == stats.packageName },
-                            reelUsage = reelUsageStats.find { it.packageName == stats.packageName },
-                            periodLabel = viewModel.selectedPeriodAnalytics.value?.totalLabel,
-                            periodEnd = viewModel.selectedPeriod()?.endInclusive
-                        )
-                    }
-                    activity?.supportFragmentManager?.beginTransaction()
-                        ?.setCustomAnimations(R.anim.fade_in, R.anim.fade_out)
-                        ?.replace(R.id.fragment_holder, destination)
-                        ?.addToBackStack(null)
-                        ?.commit()
-                }
-                binding.root.setOnLongClickListener {
+            )
+        }
 
-                    MaterialAlertDialogBuilder(binding.root.context)
-                        .setTitle(R.string.usage_ignore_title)
-                        .setMessage(R.string.usage_ignore_message)
-                        .setCancelable(true)
-                        .setPositiveButton(R.string.okay) { _, _ ->
-                            lifecycleScope.launch(Dispatchers.IO) {
-                                val dataStore = DataStoreManager(binding.root.context)
-                                val ignoredAppsSP =
-                                    dataStore.settings.first().usageTrackerIgnoredApps.toMutableList()
-                                if (!ignoredAppsSP.contains(stats.packageName)) {
-                                    ignoredAppsSP.add(stats.packageName)
-                                    dataStore.updateUsageTrackerIgnoredApps(ignoredAppsSP)
-                                    withContext(Dispatchers.Main) {
-                                        if (_binding != null) {
-                                            viewModel.ignoredPackages.addAll(ignoredAppsSP)
-                                            viewModel.reload()
-                                        }
-                                    }
+        private fun openFragment(destination: Fragment) {
+            activity?.supportFragmentManager?.beginTransaction()
+                ?.setCustomAnimations(R.anim.fade_in, R.anim.fade_out)
+                ?.replace(R.id.fragment_holder, destination)
+                ?.addToBackStack(null)
+                ?.commit()
+        }
+
+        private fun askToIgnoreApp(packageName: String) {
+            val context = requireContext()
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.usage_ignore_title)
+                .setMessage(R.string.usage_ignore_message)
+                .setCancelable(true)
+                .setPositiveButton(R.string.okay) { _, _ ->
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        val dataStore = DataStoreManager(context)
+                        val ignoredAppsSP =
+                            dataStore.settings.first().usageTrackerIgnoredApps.toMutableList()
+                        if (!ignoredAppsSP.contains(packageName)) {
+                            ignoredAppsSP.add(packageName)
+                            dataStore.updateUsageTrackerIgnoredApps(ignoredAppsSP)
+                            withContext(Dispatchers.Main) {
+                                if (_binding != null) {
+                                    viewModel.ignoredPackages.addAll(ignoredAppsSP)
+                                    viewModel.reload()
                                 }
                             }
                         }
-                        .setNegativeButton(R.string.cancel, null)
-                        .show()
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+
+        inner class AppUsageViewHolder(private val binding: AppUsageItemBinding) :
+            RecyclerView.ViewHolder(binding.root) {
+
+            private var packageName = ""
+            private var metadataJob: Job? = null
+            private val threadTextColor = MaterialColors.getColor(
+                binding.root, com.google.android.material.R.attr.colorOnSurfaceVariant
+            )
+            private val threadLinkColor = MaterialColors.getColor(
+                binding.root, com.google.android.material.R.attr.colorPrimary
+            )
+
+            init {
+                binding.root.setOnClickListener { openAppUsage(packageName) }
+                binding.root.setOnLongClickListener {
+                    askToIgnoreApp(packageName)
                     true
                 }
+            }
 
-                binding.appName.text = metadata.label
-                binding.appUsage.text = TimeTools.formatTimeForWidget(stats.totalTime)
-                binding.appCategory.text = metadata.category
+            fun bind(row: AppUsageRow) {
+                packageName = row.packageName
+                binding.appUsage.text = row.usage
+                bindMetadata()
+                bindThread(row)
+            }
 
-                binding.threadContainer.removeAllViews()
-                val browserWebsites = websiteStats.filter { it.packageName == stats.packageName }
-                    .groupBy { it.domain }
-                    .map { (domain, stats) ->
-                        domain to stats.sumOf { it.totalTime }
-                    }
-                    .sortedByDescending { it.second }
-                val reelUsage = reelUsageStats.find {
-                    it.packageName == stats.packageName && (it.totalTime > 0L || it.reelCount > 0)
+            fun recycle() {
+                metadataJob?.cancel()
+            }
+
+            private fun bindMetadata() {
+                metadataJob?.cancel()
+                val ready = viewModel.cachedAppMetadata(packageName)
+                showMetadata(ready)
+                if (ready != null) return
+                val wanted = packageName
+                metadataJob = viewLifecycleOwner.lifecycleScope.launch {
+                    showMetadata(withContext(Dispatchers.IO) { viewModel.getAppMetadata(wanted) })
                 }
+            }
 
-                if (BuildConfig.DEBUG) Log.d("website stats", browserWebsites.toString())
-                if (browserWebsites.isNotEmpty()) {
-                    binding.threadContainer.visibility = View.VISIBLE
-                    val top5 = browserWebsites.take(5)
-                    for (i in top5.indices) {
-                        val (domain, time) = top5[i]
-                        val prefix =
-                            if (i == top5.size - 1 && browserWebsites.size <= 5 && reelUsage == null) "└" else "├"
-                        val tv = TextView(binding.root.context).apply {
-                            text = "$prefix  $domain • ${TimeTools.formatDuration(time)}"
-                            textSize = 12f
-                            setTextColor(
-                                MaterialColors.getColor(
-                                    binding.root,
-                                    com.google.android.material.R.attr.colorOnSurfaceVariant
-                                )
-                            )
-                            setPadding(0, 4, 0, 4)
-                            maxLines = 1
-                            ellipsize = TextUtils.TruncateAt.END
-                        }
-                        binding.threadContainer.addView(tv)
-                    }
-
-                    if (browserWebsites.size > 5) {
-                        val seeMoreTv = TextView(binding.root.context).apply {
-                            text = if (reelUsage == null) {
-                                "└  See more websites..."
-                            } else {
-                                "├  See more websites..."
-                            }
-                            textSize = 12f
-                            setTextColor(
-                                MaterialColors.getColor(
-                                    binding.root,
-                                    com.google.android.material.R.attr.colorPrimary
-                                )
-                            )
-                            setPadding(0, 4, 0, 12)
-                            setOnClickListener {
-                                activity?.supportFragmentManager?.beginTransaction()
-                                    ?.setCustomAnimations(R.anim.fade_in, R.anim.fade_out)
-                                    ?.replace(
-                                        R.id.fragment_holder,
-                                        WebsiteUsageFragment.newInstance(stats.packageName)
-                                    )
-                                    ?.addToBackStack(null)
-                                    ?.commit()
-                            }
-                        }
-                        binding.threadContainer.addView(seeMoreTv)
-                    }
-                } else if (reelUsage == null) {
-                    binding.threadContainer.visibility = View.GONE
+            /** Null leaves the place of the name and icon empty until they are loaded. */
+            private fun showMetadata(metadata: AllAppsUsageViewModel.AppMetadata?) {
+                binding.appName.text = metadata?.label
+                binding.appCategory.text = metadata?.category
+                when {
+                    metadata == null -> binding.appIcon.setImageDrawable(null)
+                    metadata.icon == null -> binding.appIcon.setImageResource(R.drawable.baseline_warning_24)
+                    else -> binding.appIcon.setImageDrawable(metadata.icon)
                 }
+            }
 
-                if (reelUsage != null) {
-                    binding.threadContainer.visibility = View.VISIBLE
-                    val averageAttentionSpan = reelUsage.totalTime / maxOf(reelUsage.reelCount, 1)
-                    val shortFormVideoRows = listOf(
-                        binding.root.context.getString(
-                            R.string.usage_short_form_videos_scrolled,
-                            reelUsage.reelCount
-                        ),
-                        binding.root.context.getString(
-                            R.string.usage_short_form_video_duration,
-                            TimeTools.formatDuration(reelUsage.totalTime)
-                        ),
-                        binding.root.context.getString(
-                            R.string.usage_short_form_video_average_attention,
-                            TimeTools.formatTimeInHHMM(averageAttentionSpan)
-                        )
+            private fun bindThread(row: AppUsageRow) {
+                val lines = ArrayList<String>(row.websites)
+                val seeMoreIndex = if (row.hasMoreWebsites) lines.size else -1
+                if (row.hasMoreWebsites) lines += getString(R.string.usage_see_more_websites)
+                if (row.reelCount > 0 || row.reelTime > 0L) {
+                    lines += getString(R.string.usage_short_form_videos_scrolled, row.reelCount)
+                    lines += getString(
+                        R.string.usage_short_form_video_duration,
+                        TimeTools.formatDuration(row.reelTime)
                     )
-                    shortFormVideoRows.forEachIndexed { index, row ->
-                        val prefix = if (index == shortFormVideoRows.lastIndex) "└" else "├"
-                        val reelText = TextView(binding.root.context).apply {
-                            text = "$prefix  $row"
-                            textSize = 12f
-                            setTextColor(
-                                MaterialColors.getColor(
-                                    binding.root,
-                                    com.google.android.material.R.attr.colorOnSurfaceVariant
-                                )
-                            )
-                            setPadding(0, 4, 0, 4)
-                            maxLines = 1
-                            ellipsize = TextUtils.TruncateAt.END
-                        }
-                        binding.threadContainer.addView(reelText)
+                    lines += getString(
+                        R.string.usage_short_form_video_average_attention,
+                        TimeTools.formatTimeInHHMM(row.reelTime / maxOf(row.reelCount, 1))
+                    )
+                }
+
+                val container = binding.threadContainer
+                container.visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
+                while (container.childCount < lines.size) container.addView(createThreadLine())
+                container.children.forEachIndexed { index, view ->
+                    val line = lines.getOrNull(index)
+                    view.visibility = if (line == null) View.GONE else View.VISIBLE
+                    if (line == null) return@forEachIndexed
+                    val isSeeMore = index == seeMoreIndex
+                    (view as TextView).text = "${if (index == lines.lastIndex) "└" else "├"}  $line"
+                    view.setTextColor(if (isSeeMore) threadLinkColor else threadTextColor)
+                    view.setPadding(0, 4, 0, if (isSeeMore) 12 else 4)
+                    if (isSeeMore) {
+                        view.setOnClickListener { openFragment(WebsiteUsageFragment.newInstance(packageName)) }
+                    } else {
+                        // A reused line would otherwise keep taps away from the row.
+                        view.setOnClickListener(null)
+                        view.isClickable = false
                     }
                 }
             }
+
+            private fun createThreadLine() = TextView(binding.root.context).apply {
+                textSize = 12f
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }
         }
 
-        inner class AppUsageAdapter(
-            private var appUsageStats: List<AppUsageStat>,
-            private var websiteStats: List<WebsiteStatsEntity> = emptyList(),
-            private var reelUsageStats: List<ReelUsageStatsEntity> = emptyList()
-        ) : RecyclerView.Adapter<AppUsageViewHolder>() {
+        inner class AppUsageAdapter : ListAdapter<AppUsageRow, AppUsageViewHolder>(AppUsageRowDiff) {
+
+            init {
+                // Waits for the stats before going back to where the user had scrolled to.
+                stateRestorationPolicy = StateRestorationPolicy.PREVENT_WHEN_EMPTY
+            }
 
             override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AppUsageViewHolder {
                 val binding =
@@ -1215,31 +1210,25 @@ class AllAppsUsageFragment : Fragment() {
             }
 
             override fun onBindViewHolder(holder: AppUsageViewHolder, position: Int) {
-                holder.bind(appUsageStats[position], websiteStats, reelUsageStats)
+                holder.bind(getItem(position))
             }
 
-            @SuppressLint("NotifyDataSetChanged")
-            fun updateData(
-                newAppUsageStats: List<AppUsageStat>,
-                newWebsiteStats: List<WebsiteStatsEntity> = emptyList(),
-                newReelUsageStats: List<ReelUsageStatsEntity> = emptyList()
-            ) {
-                appUsageStats = newAppUsageStats
-                websiteStats = newWebsiteStats
-                reelUsageStats = newReelUsageStats
-                notifyDataSetChanged()
-            }
-
-            override fun getItemCount(): Int = appUsageStats.size
+            override fun onViewRecycled(holder: AppUsageViewHolder) = holder.recycle()
         }
 
+        private object AppUsageRowDiff : DiffUtil.ItemCallback<AppUsageRow>() {
+            override fun areItemsTheSame(oldItem: AppUsageRow, newItem: AppUsageRow) =
+                oldItem.packageName == newItem.packageName
+
+            override fun areContentsTheSame(oldItem: AppUsageRow, newItem: AppUsageRow) = oldItem == newItem
+        }
 
         private var backgroundArtDialog: androidx.appcompat.app.AlertDialog? = null
         private var backgroundArtJob: Job? = null
 
         /** Shows the art with this id, or a random one if there is none. */
         private fun applyBackgroundArt(artId: String) {
-            val view = _binding?.backgroundArt ?: return
+            val view = _header?.backgroundArt ?: return
             val art = DotArt.find(artId) ?: DotArt.values().random()
             backgroundArtJob?.cancel()
             backgroundArtJob = viewLifecycleOwner.lifecycleScope.launch {
@@ -1318,6 +1307,7 @@ class AllAppsUsageFragment : Fragment() {
             chartTransitionActive = false
             super.onDestroyView()
             welcomeStage = null
+            _header = null
             _binding = null
         }
     }

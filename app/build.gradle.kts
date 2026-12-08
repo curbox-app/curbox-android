@@ -187,6 +187,7 @@ dependencies {
     implementation (libs.provider)
 
     implementation(libs.gson)
+    implementation(libs.androidx.recyclerview)
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)

@@ -131,10 +131,23 @@ class UsageStatsHelper(context: Context) {
     private fun parseHourly(serialized: String?): LongArray {
         val result = LongArray(24)
         if (serialized.isNullOrEmpty()) return result
-        val parts = serialized.split(',')
-        for (i in 0 until minOf(24, parts.size)) {
-            result[i] = parts[i].toLongOrNull() ?: 0L
+        // Runs for every app on every day shown, so it reads the numbers without splitting the text.
+        var hour = 0
+        var value = 0L
+        var valid = true
+        for (char in serialized) {
+            if (char == ',') {
+                if (valid) result[hour] = value
+                if (++hour == 24) return result
+                value = 0L
+                valid = true
+            } else if (char in '0'..'9') {
+                value = value * 10 + (char - '0')
+            } else {
+                valid = false
+            }
         }
+        if (valid) result[hour] = value
         return result
     }
 }

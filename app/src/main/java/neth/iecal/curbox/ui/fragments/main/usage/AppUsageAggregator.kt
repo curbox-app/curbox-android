@@ -2,6 +2,7 @@ package neth.iecal.curbox.ui.fragments.main.usage
 
 import neth.iecal.curbox.data.db.ReelUsageStatsEntity
 import neth.iecal.curbox.data.db.WebsiteStatsEntity
+import neth.iecal.curbox.utils.TimeTools
 
 object AppUsageAggregator {
 
@@ -46,6 +47,35 @@ object AppUsageAggregator {
                 lastUpdated = stats.maxOf { it.lastUpdated }
             )
         }
+
+    /** The text of every row, ready before the list needs it. */
+    fun rows(
+        apps: List<AppUsageStat>,
+        websites: List<WebsiteStatsEntity>,
+        reels: List<ReelUsageStatsEntity>
+    ): List<AppUsageRow> {
+        val websitesByApp = websites.groupBy { it.packageName }
+        val reelsByApp = reels.associateBy { it.packageName }
+        return apps.map { app ->
+            val domains = websitesByApp[app.packageName].orEmpty()
+                .groupingBy { it.domain }
+                .fold(0L) { total, stat -> total + stat.totalTime }
+                .entries
+                .sortedByDescending { it.value }
+            val reel = reelsByApp[app.packageName]
+            AppUsageRow(
+                packageName = app.packageName,
+                usage = TimeTools.formatTimeForWidget(app.totalTime),
+                websites = domains.take(MAX_ROW_WEBSITES)
+                    .map { (domain, time) -> "$domain • ${TimeTools.formatDuration(time)}" },
+                hasMoreWebsites = domains.size > MAX_ROW_WEBSITES,
+                reelCount = reel?.reelCount ?: 0,
+                reelTime = reel?.totalTime ?: 0L
+            )
+        }
+    }
+
+    private const val MAX_ROW_WEBSITES = 5
 
     private data class WebsiteKey(
         val packageName: String,

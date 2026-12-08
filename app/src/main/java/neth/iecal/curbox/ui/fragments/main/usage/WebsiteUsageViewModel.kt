@@ -6,33 +6,42 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.db.WebsiteStatsEntity
 import neth.iecal.curbox.ui.views.WeeklyBarGraphView
+import neth.iecal.curbox.utils.TimeTools
+import neth.iecal.curbox.utils.UsageArchive
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
-import java.util.*
 
 class WebsiteUsageViewModel(application: Application, private val packageName: String) : AndroidViewModel(application) {
 
     private val websiteStatsDao = AppDatabase.getInstance(application).websiteStatsDao()
     private val isSynced = packageName == neth.iecal.curbox.data.sync.SYNCED_WEB_PACKAGE
 
-    private suspend fun websitesForDate(date: LocalDate, dateString: String): List<WebsiteStatsEntity> {
-        return if (isSynced) {
-            neth.iecal.curbox.data.sync.SyncGateway.provider.remoteWebsiteUsage(date.toString())
-                .map { (domain, ms) -> WebsiteStatsEntity(dateString, packageName, domain, domain, ms, 0L) }
-                .sortedByDescending { it.totalTime }
-        } else {
-            val rows = websiteStatsDao.getStatsForDate(dateString)
-            neth.iecal.curbox.utils.UsageArchive.withArchivedWebsites(getApplication<Application>(), listOf(date), rows)
-                .filter { it.packageName == packageName && it.isWebsite() }
+    // The days of the week on screen, so picking a day shows it right away.
+    private var week: Map<LocalDate, List<WebsiteStatsEntity>> = emptyMap()
+    private var loadJob: Job? = null
+    private var selectionJob: Job? = null
+
+    private suspend fun websitesForDates(dates: List<LocalDate>): Map<LocalDate, List<WebsiteStatsEntity>> {
+        if (isSynced) {
+            return dates.associateWith { date ->
+                neth.iecal.curbox.data.sync.SyncGateway.provider.remoteWebsiteUsage(date.toString())
+                    .map { (domain, ms) -> WebsiteStatsEntity(TimeTools.dayKey(date), packageName, domain, domain, ms, 0L) }
+            }
         }
+        val datesByKey = dates.associateBy { TimeTools.dayKey(it) }
+        val rows = websiteStatsDao.getStatsForDates(datesByKey.keys.toList())
+        return UsageArchive.withArchivedWebsites(getApplication<Application>(), dates, rows)
+            .filter { it.packageName == packageName && it.isWebsite() }
+            .groupBy { datesByKey.getValue(it.date) }
     }
 
     private val _isLoading = MutableLiveData(false)
@@ -50,8 +59,8 @@ class WebsiteUsageViewModel(application: Application, private val packageName: S
     private val _selectedDayIndex = MutableLiveData(6)
     val selectedDayIndex: LiveData<Int> = _selectedDayIndex
 
-    private val _selectedDayWebsiteStats = MutableLiveData<List<WebsiteStatsEntity>>()
-    val selectedDayWebsiteStats: LiveData<List<WebsiteStatsEntity>> = _selectedDayWebsiteStats
+    private val _selectedDayWebsiteStats = MutableLiveData<List<WebsiteDomainStats>>()
+    val selectedDayWebsiteStats: LiveData<List<WebsiteDomainStats>> = _selectedDayWebsiteStats
 
     private val _totalTime = MutableLiveData<Long>(0L)
     val totalTime: LiveData<Long> = _totalTime
@@ -80,10 +89,10 @@ class WebsiteUsageViewModel(application: Application, private val packageName: S
     // from other devices only arrives when we ask. Pull once when the screen
     // opens, then reload with whatever came in.
     private fun refreshSyncedUsage() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch {
             val provider = neth.iecal.curbox.data.sync.SyncGateway.provider
             if (!provider.isAvailable) return@launch
-            runCatching { provider.refresh() }
+            withContext(Dispatchers.IO) { runCatching { provider.refresh() } }
             loadWeekData()
         }
     }
@@ -103,80 +112,65 @@ class WebsiteUsageViewModel(application: Application, private val packageName: S
 
     fun selectDay(index: Int) {
         _selectedDayIndex.value = index
-        viewModelScope.launch(Dispatchers.IO) {
-            withContext(Dispatchers.Main) { _isLoading.value = true }
-            val weekStart = getWeekStart(_weekOffset.value ?: 0)
-            val selectedDate = weekStart.plusDays(index.toLong())
-            loadDayStats(selectedDate)
-            withContext(Dispatchers.Main) { _isLoading.value = false }
+        selectionJob?.cancel()
+        // The week being loaded picks its own day.
+        if (loadJob?.isActive == true) return
+        val date = getWeekStart(_weekOffset.value ?: 0).plusDays(index.toLong())
+        val stats = week[date].orEmpty()
+        selectionJob = viewModelScope.launch {
+            showDay(date, withContext(Dispatchers.Default) { groupByDomain(stats) })
         }
     }
 
     private fun loadWeekData() {
-        viewModelScope.launch(Dispatchers.IO) {
-            withContext(Dispatchers.Main) { _isLoading.value = true }
-
-            val offset = withContext(Dispatchers.Main) { _weekOffset.value ?: 0 }
-            val weekStart = getWeekStart(offset)
-            val weekEnd = weekStart.plusDays(6)
-
+        loadJob?.cancel()
+        selectionJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val offset = _weekOffset.value ?: 0
             val today = LocalDate.now()
-            val isCurrentWeek = offset == 0
+            val weekStart = getWeekStart(offset)
+            val days = (0L..6L).map { weekStart.plusDays(it) }
+            val todayIndex = days.indexOf(today)
+            val defaultSelected = if (todayIndex >= 0) todayIndex else 6
 
-            withContext(Dispatchers.Main) {
-                _canGoNext.value = offset < 0
-                val startLabel = weekStart.format(dayLabelFormatter)
-                val endLabel = weekEnd.format(dayLabelFormatter)
-                _weekRangeLabel.value = "$startLabel – $endLabel"
+            // Only cover the screen when there is nothing on it yet.
+            if (_weeklyData.value == null) _isLoading.value = true
+
+            val (stats, bars, domains) = withContext(Dispatchers.IO) {
+                val stats = websitesForDates(days.filterNot { it.isAfter(today) })
+                val dayLabels = listOf("M", "T", "W", "T", "F", "S", "S")
+                val bars = days.mapIndexed { index, date ->
+                    WeeklyBarGraphView.BarData(
+                        label = dayLabels[index],
+                        value = stats[date].orEmpty().sumOf { it.totalTime } / (1000f * 60f * 60f),
+                        dateMillis = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                    )
+                }
+                Triple(stats, bars, groupByDomain(stats[days[defaultSelected]].orEmpty()))
             }
 
-            val dayDataList = mutableListOf<WeeklyBarGraphView.BarData>()
-            val dayLabels = listOf("M", "T", "W", "T", "F", "S", "S")
-
-            var todayIndex = -1
-
-            for (i in 0..6) {
-                val date = weekStart.plusDays(i.toLong())
-                val isFuture = date.isAfter(today)
-
-                val dateString = date.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.getDefault()))
-                val totalTimeMs = if (isFuture) 0L else websitesForDate(date, dateString).sumOf { it.totalTime }
-
-                val hours = totalTimeMs / (1000f * 60f * 60f)
-                val dateMillis = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-
-                dayDataList.add(WeeklyBarGraphView.BarData(dayLabels[i], hours, dateMillis))
-                if (date == today) todayIndex = i
-            }
-
-            val defaultSelected = if (isCurrentWeek && todayIndex >= 0) todayIndex else 6
-
-            withContext(Dispatchers.Main) {
-                _weeklyData.value = dayDataList
-                _selectedDayIndex.value = defaultSelected
-            }
-
-            val selectedDate = weekStart.plusDays(defaultSelected.toLong())
-            loadDayStats(selectedDate)
-
-            withContext(Dispatchers.Main) { _isLoading.value = false }
+            week = stats
+            _canGoNext.value = offset < 0
+            _weekRangeLabel.value = "${days.first().format(dayLabelFormatter)} – ${days.last().format(dayLabelFormatter)}"
+            _selectedDayIndex.value = defaultSelected
+            _weeklyData.value = bars
+            showDay(days[defaultSelected], domains)
+            _isLoading.value = false
         }
     }
 
-    private suspend fun loadDayStats(date: LocalDate) {
-        val today = LocalDate.now()
-        val isToday = date == today
-        val sublabel = if (isToday) "TOTAL TODAY" else "TOTAL · ${date.format(dayLabelFormatter)}"
-
-        val dateString = date.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.getDefault()))
-        val websiteStats = websitesForDate(date, dateString)
-        val total = websiteStats.sumOf { it.totalTime }
-
-        withContext(Dispatchers.Main) {
-            _selectedDayWebsiteStats.value = websiteStats
-            _totalTime.value = total
-            _dateSublabel.value = sublabel
+    private fun groupByDomain(stats: List<WebsiteStatsEntity>): List<WebsiteDomainStats> = stats
+        .groupBy { it.domain }
+        .map { (domain, pages) ->
+            WebsiteDomainStats(domain, pages.sumOf { it.totalTime }, pages.sortedBy { it.lastVisited })
         }
+        .sortedByDescending { it.totalTime }
+
+    private fun showDay(date: LocalDate, domains: List<WebsiteDomainStats>) {
+        _selectedDayWebsiteStats.value = domains
+        _totalTime.value = domains.sumOf { it.totalTime }
+        _dateSublabel.value =
+            if (date == LocalDate.now()) "TOTAL TODAY" else "TOTAL · ${date.format(dayLabelFormatter)}"
     }
 
     private fun getWeekStart(offset: Int): LocalDate {

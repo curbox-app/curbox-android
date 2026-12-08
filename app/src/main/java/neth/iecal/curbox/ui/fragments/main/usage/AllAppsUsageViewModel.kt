@@ -2,7 +2,9 @@ package neth.iecal.curbox.ui.fragments.main.usage
 
 import android.app.Application
 import android.content.pm.ApplicationInfo
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -11,11 +13,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import neth.iecal.curbox.R
 import neth.iecal.curbox.ui.views.WeeklyBarGraphView
 import neth.iecal.curbox.CrashLogger
@@ -52,19 +56,18 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
 
     val ignoredPackages: MutableSet<String> = mutableSetOf()
 
-    private val dayUsageCache = ConcurrentHashMap<LocalDate, DayUsageSource>()
+    // The chart needs the apps of every day it shows, but only the picked days need the rest.
+    private val dayAppsCache = ConcurrentHashMap<LocalDate, DayApps>()
+    private val dayDetailsCache = ConcurrentHashMap<LocalDate, DayDetails>()
     private val appMetadataCache = ConcurrentHashMap<String, AppMetadata>()
 
-    private data class DayUsageSource(
+    private class DayApps(
         val localApps: List<AppUsageStat>,
         val remoteApps: Map<String, Long>,
-        val websites: List<WebsiteStatsEntity>,
-        val remoteWebsites: Map<String, Long>,
-        val reels: List<ReelUsageStatsEntity>
+        val remoteWebsites: Map<String, Long>
     )
 
-    private data class DayUsage(
-        val apps: List<AppUsageStat>,
+    private class DayDetails(
         val websites: List<WebsiteStatsEntity>,
         val reels: List<ReelUsageStatsEntity>
     )
@@ -84,6 +87,7 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
     private var anchorWeekOffset = 0
     private var currentScale = AppUsageChartScale.DAYS
     private var displayedPeriods: List<AppUsagePeriod> = emptyList()
+    private var displayedDefaultIndex = -1
     private var chartLoadJob: Job? = null
     private var selectionLoadJob: Job? = null
 
@@ -158,7 +162,7 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
         val provider = neth.iecal.curbox.data.sync.SyncGateway.provider
         if (!provider.isAvailable) return
         refreshProvider(provider)
-        dayUsageCache.clear()
+        clearDayCaches()
         loadChartData()
     }
 
@@ -199,18 +203,23 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
         _selectedPeriodIndex.value = index
         selectionLoadJob?.cancel()
         selectionLoadJob = viewModelScope.launch(Dispatchers.IO) {
-            // Usually ready right away. Hiding the screen for that would also hide the art
-            // while it reacts to the tap.
-            val overlay = launch(Dispatchers.Main) {
-                delay(SLOW_SELECTION_MS)
-                _isLoading.value = true
-            }
-            loadPeriodStats(period)
+            val analytics = withOverlayIfSlow { periodStats(period) }
             withContext(Dispatchers.Main) {
-                overlay.cancel()
+                _selectedPeriodAnalytics.value = analytics
                 if (_isLoading.value == true) _isLoading.value = false
             }
+            preloadAppMetadata(analytics.apps)
         }
+    }
+
+    // Stats are usually ready right away. Hiding the screen for that would also hide the art
+    // while it reacts to the tap. The caller takes the overlay away once it shows the result.
+    private suspend fun <T> withOverlayIfSlow(load: suspend () -> T): T = coroutineScope {
+        val overlay = launch(Dispatchers.Main) {
+            delay(SLOW_LOAD_MS)
+            _isLoading.value = true
+        }
+        load().also { overlay.cancel() }
     }
 
     fun selectedPeriod(): AppUsagePeriod? =
@@ -218,7 +227,9 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
 
     fun reload() {
         if (_chartData.value == null && chartLoadJob?.isActive == true) return
-        dayUsageCache.remove(LocalDate.now())
+        val today = LocalDate.now()
+        dayAppsCache.remove(today)
+        dayDetailsCache.remove(today)
         requestChartLoad()
     }
 
@@ -230,11 +241,10 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
         selectionLoadJob?.cancel()
         chartLoadJob = viewModelScope.launch(Dispatchers.IO) {
             withContext(Dispatchers.Main) { _isLoading.value = true }
-            dayUsageCache.clear()
+            clearDayCaches()
             val provider = neth.iecal.curbox.data.sync.SyncGateway.provider
             if (provider.isAvailable) refreshProvider(provider)
             loadChartData()
-            withContext(Dispatchers.Main) { _isLoading.value = false }
         }
     }
 
@@ -253,7 +263,7 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
             withContext(Dispatchers.Main) {
                 _isImportingWellbeing.value = false
                 _wellbeingImportResult.value = importedDays
-                dayUsageCache.clear()
+                clearDayCaches()
                 // From the welcome screen, initialize() runs the first load once the usage screen opens.
                 if (hasLoadedOnce) requestChartLoad()
             }
@@ -277,7 +287,7 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
             }
             withContext(Dispatchers.Main) {
                 _missedUsageImportResult.value = result
-                dayUsageCache.clear()
+                clearDayCaches()
                 requestChartLoad()
             }
         }
@@ -307,174 +317,181 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
         chartLoadJob = viewModelScope.launch(Dispatchers.IO) { loadChartData() }
     }
 
-    private suspend fun loadChartData() {
-        // Only show the full-screen loading overlay when there's nothing on
-        // screen yet. Reloads triggered by revisiting this screen (returning
-        // from AppUsageBreakdown, resuming the app) already have data to show
-        // while they refresh in the background, so flashing the overlay for
-        // those is just an annoying flicker rather than useful feedback.
-        val silent = _selectedPeriodAnalytics.value != null
-        if (!silent) withContext(Dispatchers.Main) { _isLoading.value = true }
+    private fun clearDayCaches() {
+        dayAppsCache.clear()
+        dayDetailsCache.clear()
+    }
 
+    private suspend fun loadChartData() = coroutineScope {
         val today = LocalDate.now()
-        val request = withContext(Dispatchers.Main) {
-            currentScale to anchorWeekOffset
-        }
-        val periods = AppUsageChartTimeline.periods(
-            scale = request.first,
-            anchorWeekStart = AppUsageChartTimeline.weekStart(today, request.second)
-        )
-        val defaultSelected = AppUsageChartTimeline.defaultSelectedIndex(periods, today)
-        primeDayUsageCache(periods.flatMap { datesIn(it, today) })
+        val (scale, weekOffset) = withContext(Dispatchers.Main) { currentScale to anchorWeekOffset }
+        val periods = periodsFor(scale, weekOffset, today)
+        val defaultIndex = AppUsageChartTimeline.defaultSelectedIndex(periods, today)
 
-        withContext(Dispatchers.Main) {
-            _canGoNext.value = request.second < 0
-            _chartRangeLabel.value = formatRange(periods.first().start, periods.last().endInclusive)
+        // Coming back to this screen refreshes it. That should not undo what the user picked.
+        val (indexBefore, selectedIndex) = withContext(Dispatchers.Main) {
+            val current = _selectedPeriodIndex.value ?: defaultIndex
+            val wasPicked = periods == displayedPeriods && current != displayedDefaultIndex
+            current to if (wasPicked) current else defaultIndex
         }
 
-        val chartEntries = periods.map { period ->
-            val totalTime = if (period.start.isAfter(today)) 0L else totalTimeForPeriod(period, today)
-            WeeklyBarGraphView.BarData(
-                label = period.label,
-                value = totalTime / MILLIS_PER_HOUR,
-                dateMillis = period.start.atStartOfDay(ZoneId.systemDefault())
-                    .toInstant().toEpochMilli()
-            )
+        val settings = async { DataStoreManager(getApplication()).settings.first() }
+        val hasHistory = async { usageStatsHelper.hasUsageBeforeToday() }
+
+        suspend fun load(): Pair<List<WeeklyBarGraphView.BarData>, AppUsageAnalytics> {
+            primeApps(periods.flatMap { datesIn(it, today) })
+            val bars = periods.map { period ->
+                WeeklyBarGraphView.BarData(
+                    label = period.label,
+                    value = totalTimeForPeriod(period, today) / MILLIS_PER_HOUR,
+                    dateMillis = period.start.atStartOfDay(ZoneId.systemDefault())
+                        .toInstant().toEpochMilli()
+                )
+            }
+            return bars to periodStats(periods[selectedIndex])
         }
 
-        withContext(Dispatchers.Main) {
-            displayedPeriods = periods
-            _chartData.value = chartEntries
-            _selectedPeriodIndex.value = defaultSelected
-        }
-
-        loadPeriodStats(periods[defaultSelected])
+        // Only cover the screen when there is nothing on it yet. Otherwise what is there can stay
+        // until the new stats are ready.
+        val (bars, analytics) = if (_selectedPeriodAnalytics.value == null) withOverlayIfSlow { load() } else load()
 
         // Any finished import hides the card, even one that found nothing.
         // A failed import keeps it so the user can try again.
-        val settings = DataStoreManager(getApplication()).settings.first()
-        val offerImport = !usageStatsHelper.hasUsageBeforeToday() && !settings.wellbeingUsageImported
+        val offerImport = !hasHistory.await() && !settings.await().wellbeingUsageImported
+        val missedGaps = settings.await().missedUsageGaps
 
+        // Everything goes out together, so the screen is laid out once.
         withContext(Dispatchers.Main) {
+            // A bar tapped during this load has its own load, which shows the right stats.
+            val wasTapped = periods == displayedPeriods && _selectedPeriodIndex.value != indexBefore
+            if (!wasTapped) {
+                selectionLoadJob?.cancel()
+                _selectedPeriodIndex.value = selectedIndex
+                _selectedPeriodAnalytics.value = analytics
+            }
+            displayedPeriods = periods
+            displayedDefaultIndex = defaultIndex
+            _canGoNext.value = weekOffset < 0
+            _chartRangeLabel.value = formatRange(periods.first().start, periods.last().endInclusive)
+            _chartData.value = bars
             _showWellbeingImport.value = offerImport
-            _missedUsageGaps.value = settings.missedUsageGaps
+            _missedUsageGaps.value = missedGaps
             if (_isLoading.value == true) _isLoading.value = false
             _isChartTransitioning.value = false
         }
+
+        // The page before this one is the likely next tap, so have it ready.
+        val previousPage = periodsFor(scale, weekOffset - AppUsageChartTimeline.navigationStep(scale), today)
+        primeApps(previousPage.flatMap { datesIn(it, today) })
+        preloadAppMetadata(analytics.apps)
     }
 
-    private suspend fun loadPeriodStats(period: AppUsagePeriod) {
+    private fun periodsFor(scale: AppUsageChartScale, weekOffset: Int, today: LocalDate) =
+        AppUsageChartTimeline.periods(scale, AppUsageChartTimeline.weekStart(today, weekOffset))
+
+    private suspend fun periodStats(period: AppUsagePeriod): AppUsageAnalytics {
         val today = LocalDate.now()
-        val days = datesIn(period, today).map { usageForDay(it) }
-        val appStats = AppUsageAggregator.appStats(days.map { it.apps })
-        val websiteStats = AppUsageAggregator.websiteStats(days.map { it.websites })
-        val reelStats = AppUsageAggregator.reelStats(days.map { it.reels })
-        preloadAppMetadata(appStats.map { it.packageName })
+        val dates = datesIn(period, today)
+        primeApps(dates)
+        primeDetails(dates)
+        val appStats = AppUsageAggregator.appStats(dates.map { appsForDay(it) })
+        val websiteStats = AppUsageAggregator.websiteStats(dates.map { websitesForDay(it) })
+        val reelStats = AppUsageAggregator.reelStats(dates.map { dayDetailsCache[it]?.reels.orEmpty() })
+        loadFirstRowsMetadata(appStats)
 
         val sublabel = when {
             period.start == today && period.endInclusive == today ->
                 getApplication<Application>().getString(R.string.total_today)
-            currentScale == AppUsageChartScale.WEEKS && today in period.start..period.endInclusive ->
+            period.start != period.endInclusive && today in period.start..period.endInclusive ->
                 getApplication<Application>().getString(R.string.total_this_week)
             else -> getApplication<Application>().getString(
                 R.string.total_for_period,
                 formatRange(period.start, period.endInclusive)
             )
         }
-
-        withContext(Dispatchers.Main) {
-            _selectedPeriodAnalytics.value = AppUsageAnalytics(
-                apps = appStats,
-                websites = websiteStats,
-                reels = reelStats,
-                totalTime = appStats.sumOf { it.totalTime },
-                totalLabel = sublabel
-            )
-        }
+        return AppUsageAnalytics(
+            apps = appStats,
+            rows = AppUsageAggregator.rows(appStats, websiteStats, reelStats),
+            websites = websiteStats,
+            reels = reelStats,
+            totalTime = appStats.sumOf { it.totalTime },
+            totalLabel = sublabel
+        )
     }
 
-    private suspend fun totalTimeForPeriod(period: AppUsagePeriod, today: LocalDate): Long {
-        return datesIn(period, today).sumOf { date ->
-            usageForDay(date).apps.sumOf { it.totalTime }
-        }
-    }
+    private fun totalTimeForPeriod(period: AppUsagePeriod, today: LocalDate): Long =
+        datesIn(period, today).sumOf { date -> appsForDay(date).sumOf { it.totalTime } }
 
-    private suspend fun usageForDay(date: LocalDate): DayUsage {
-        val source = sourceForDay(date)
+    private fun appsForDay(date: LocalDate): List<AppUsageStat> {
+        val source = dayAppsCache[date] ?: return emptyList()
         val localApps = source.localApps.filter {
             it.totalTime >= 1_000 && it.packageName !in ignoredPackages
         }
-        var apps = mergeRemoteApps(localApps, source.remoteApps)
-        var websites = source.websites.filter { it.isWebsite() }
+        val apps = mergeRemoteApps(localApps, source.remoteApps)
+        if (source.remoteWebsites.isEmpty()) return apps
+        return apps + AppUsageStat(
+            neth.iecal.curbox.data.sync.SYNCED_WEB_PACKAGE,
+            source.remoteWebsites.values.sum()
+        )
+    }
 
-        if (source.remoteWebsites.isNotEmpty()) {
-            val dateString = neth.iecal.curbox.utils.TimeTools.dayKey(date)
-            websites = websites + source.remoteWebsites.map { (domain, duration) ->
-                WebsiteStatsEntity(
-                    date = dateString,
-                    packageName = neth.iecal.curbox.data.sync.SYNCED_WEB_PACKAGE,
-                    urlIdentifier = domain,
-                    domain = domain,
-                    totalTime = duration
-                )
-            }
-            apps = apps + AppUsageStat(
-                neth.iecal.curbox.data.sync.SYNCED_WEB_PACKAGE,
-                source.remoteWebsites.values.sum()
+    private fun websitesForDay(date: LocalDate): List<WebsiteStatsEntity> {
+        val websites = dayDetailsCache[date]?.websites.orEmpty()
+        val remote = dayAppsCache[date]?.remoteWebsites.orEmpty()
+        if (remote.isEmpty()) return websites
+        val dateString = neth.iecal.curbox.utils.TimeTools.dayKey(date)
+        return websites + remote.map { (domain, duration) ->
+            WebsiteStatsEntity(
+                date = dateString,
+                packageName = neth.iecal.curbox.data.sync.SYNCED_WEB_PACKAGE,
+                urlIdentifier = domain,
+                domain = domain,
+                totalTime = duration
             )
         }
-        return DayUsage(apps, websites, source.reels)
     }
 
-    private suspend fun sourceForDay(date: LocalDate): DayUsageSource {
-        dayUsageCache[date]?.let { return it }
-        primeDayUsageCache(listOf(date))
-        return dayUsageCache.getValue(date)
-    }
-
-    private suspend fun primeDayUsageCache(dates: Collection<LocalDate>) = coroutineScope {
-        val missingDates = dates.distinct().filterNot(dayUsageCache::containsKey)
+    private suspend fun primeApps(dates: Collection<LocalDate>) = coroutineScope {
+        val missingDates = dates.distinct().filterNot(dayAppsCache::containsKey)
         if (missingDates.isEmpty()) return@coroutineScope
 
-        val dateKeys = missingDates.associateWith { date ->
-            neth.iecal.curbox.utils.TimeTools.dayKey(date)
-        }
-        val datesByKey = dateKeys.entries.associate { (date, key) -> key to date }
         val isoDates = missingDates.mapTo(linkedSetOf()) { it.toString() }
-
-        val appStats = async { usageStatsHelper.getForegroundStatsByDays(missingDates) }
-        val websites = async {
-            val rows = websiteStatsDao.getStatsForDates(dateKeys.values.toList())
-            UsageArchive.withArchivedWebsites(getApplication<Application>(), missingDates, rows)
-                .mapNotNull { stat -> datesByKey[stat.date]?.let { date -> date to stat } }
-                .groupBy({ it.first }, { it.second })
-        }
-        val reels = async {
-            val rows = reelUsageStatsDao.getForDates(dateKeys.values.toList())
-            UsageArchive.withArchivedReelUsage(getApplication<Application>(), missingDates, rows)
-                .mapNotNull { stat -> datesByKey[stat.date]?.let { date -> date to stat } }
-                .groupBy({ it.first }, { it.second })
-        }
         val remoteUsage = async {
             remoteUsageForDates(neth.iecal.curbox.data.sync.SyncGateway.provider, isoDates)
         }
-
-        val appStatsByDate = appStats.await()
-        val websitesByDate = websites.await()
-        val reelsByDate = reels.await()
+        val appStatsByDate = usageStatsHelper.getForegroundStatsByDays(missingDates)
         val remoteUsageByDate = remoteUsage.await()
         missingDates.forEach { date ->
             val remote = remoteUsageByDate[date.toString()]
-            dayUsageCache.putIfAbsent(
-                date,
-                DayUsageSource(
-                    localApps = appStatsByDate[date].orEmpty(),
-                    remoteApps = remote?.apps.orEmpty(),
-                    websites = websitesByDate[date].orEmpty(),
-                    remoteWebsites = remote?.websites.orEmpty(),
-                    reels = reelsByDate[date].orEmpty()
-                )
+            dayAppsCache[date] = DayApps(
+                localApps = appStatsByDate[date].orEmpty(),
+                remoteApps = remote?.apps.orEmpty(),
+                remoteWebsites = remote?.websites.orEmpty()
             )
+        }
+    }
+
+    private suspend fun primeDetails(dates: Collection<LocalDate>) = coroutineScope {
+        val missingDates = dates.distinct().filterNot(dayDetailsCache::containsKey)
+        if (missingDates.isEmpty()) return@coroutineScope
+
+        val datesByKey = missingDates.associateBy { neth.iecal.curbox.utils.TimeTools.dayKey(it) }
+        val keys = datesByKey.keys.toList()
+        val websites = async {
+            val rows = websiteStatsDao.getDomainTotalsForDates(keys)
+            UsageArchive.withArchivedWebsites(getApplication<Application>(), missingDates, rows)
+                .filter { it.isWebsite() }
+                .groupBy { datesByKey[it.date] }
+        }
+        val reels = async {
+            val rows = reelUsageStatsDao.getForDates(keys)
+            UsageArchive.withArchivedReelUsage(getApplication<Application>(), missingDates, rows)
+                .groupBy { datesByKey[it.date] }
+        }
+        val websitesByDate = websites.await()
+        val reelsByDate = reels.await()
+        missingDates.forEach { date ->
+            dayDetailsCache[date] = DayDetails(websitesByDate[date].orEmpty(), reelsByDate[date].orEmpty())
         }
     }
 
@@ -547,15 +564,29 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
         )
     }
 
-    private suspend fun preloadAppMetadata(packageNames: Collection<String>) {
-        withContext(Dispatchers.IO) {
-            packageNames.distinct().forEach { packageName ->
-                getAppMetadata(packageName)
-            }
+    // Names and icons of the rows on screen are loaded first, so they never pop in. The rest
+    // follows once the stats are showing.
+    private suspend fun loadFirstRowsMetadata(apps: List<AppUsageStat>) = coroutineScope {
+        apps.take(FIRST_ROWS)
+            .filter { cachedAppMetadata(it.packageName) == null }
+            .map { async(Dispatchers.IO) { getAppMetadata(it.packageName) } }
+            .awaitAll()
+    }
+
+    private suspend fun preloadAppMetadata(apps: List<AppUsageStat>) {
+        apps.forEach {
+            yield()
+            getAppMetadata(it.packageName)
         }
     }
 
-    fun getAppMetadata(packageName: String): AppMetadata {
+    fun cachedAppMetadata(packageName: String): AppMetadata? = appMetadataCache[packageName]
+
+    /** Reads the app's name and icon, which is slow the first time. Call this off the main thread. */
+    fun getAppMetadata(packageName: String): AppMetadata =
+        appMetadataCache[packageName] ?: loadAppMetadata(packageName).also { appMetadataCache[packageName] = it }
+
+    private fun loadAppMetadata(packageName: String): AppMetadata {
         if (packageName == neth.iecal.curbox.data.sync.SYNCED_WEB_PACKAGE) {
             return AppMetadata(
                 label = getApplication<android.app.Application>().getString(neth.iecal.curbox.R.string.synced_browsing),
@@ -566,43 +597,48 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
                 icon = androidx.core.content.ContextCompat.getDrawable(getApplication(), neth.iecal.curbox.R.drawable.ic_synced_web),
             )
         }
-        return appMetadataCache.computeIfAbsent(packageName) {
-            try {
-                val appInfo = packageManager.getApplicationInfo(it, 0)
-                val packageInfo = packageManager.getPackageInfo(it, 0)
-                val category = when (appInfo.category) {
-                    ApplicationInfo.CATEGORY_GAME -> "GAME"
-                    ApplicationInfo.CATEGORY_SOCIAL -> "SOCIAL NETWORKING"
-                    ApplicationInfo.CATEGORY_PRODUCTIVITY -> "PRODUCTIVITY"
-                    ApplicationInfo.CATEGORY_VIDEO -> "VIDEO"
-                    ApplicationInfo.CATEGORY_AUDIO -> "AUDIO"
-                    ApplicationInfo.CATEGORY_NEWS -> "NEWS"
-                    ApplicationInfo.CATEGORY_IMAGE -> "IMAGE"
-                    ApplicationInfo.CATEGORY_MAPS -> "MAPS"
-                    else -> "APP"
-                }
-
-                AppMetadata(
-                    label = appInfo.loadLabel(packageManager),
-                    category = category,
-                    isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
-                    installDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                        .format(Date(packageInfo.firstInstallTime)),
-                    lastUpdate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                        .format(Date(packageInfo.lastUpdateTime)),
-                    icon = appInfo.loadIcon(packageManager)
-                )
-            } catch (e: Exception) {
-                AppMetadata(
-                    label = packageName,
-                    category = "APP",
-                    isSystemApp = false,
-                    installDate = "N/A",
-                    lastUpdate = "N/A",
-                    icon = null
-                )
+        return try {
+            val packageInfo = packageManager.getPackageInfo(packageName, 0)
+            val appInfo = packageInfo.applicationInfo ?: packageManager.getApplicationInfo(packageName, 0)
+            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+            val category = when (appInfo.category) {
+                ApplicationInfo.CATEGORY_GAME -> "GAME"
+                ApplicationInfo.CATEGORY_SOCIAL -> "SOCIAL NETWORKING"
+                ApplicationInfo.CATEGORY_PRODUCTIVITY -> "PRODUCTIVITY"
+                ApplicationInfo.CATEGORY_VIDEO -> "VIDEO"
+                ApplicationInfo.CATEGORY_AUDIO -> "AUDIO"
+                ApplicationInfo.CATEGORY_NEWS -> "NEWS"
+                ApplicationInfo.CATEGORY_IMAGE -> "IMAGE"
+                ApplicationInfo.CATEGORY_MAPS -> "MAPS"
+                else -> "APP"
             }
+
+            AppMetadata(
+                label = appInfo.loadLabel(packageManager),
+                category = category,
+                isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
+                installDate = dateFormat.format(Date(packageInfo.firstInstallTime)),
+                lastUpdate = dateFormat.format(Date(packageInfo.lastUpdateTime)),
+                icon = drawOnce(appInfo.loadIcon(packageManager))
+            )
+        } catch (e: Exception) {
+            AppMetadata(
+                label = packageName,
+                category = "APP",
+                isSystemApp = false,
+                installDate = "N/A",
+                lastUpdate = "N/A",
+                icon = null
+            )
         }
+    }
+
+    // Icons come in layers and large sizes. Drawing them at the size of the list here keeps that
+    // work off the main thread while scrolling.
+    private fun drawOnce(icon: Drawable): Drawable {
+        val resources = getApplication<Application>().resources
+        val size = (ICON_SIZE_DP * resources.displayMetrics.density).toInt()
+        return BitmapDrawable(resources, icon.toBitmap(size, size))
     }
 
     fun getAppCategory(packageName: String): String {
@@ -610,7 +646,11 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
     }
 
     private companion object {
-        const val SLOW_SELECTION_MS = 500L
+        const val SLOW_LOAD_MS = 500L
+        const val ICON_SIZE_DP = 40
+
+        /** About as many rows as fit on a tall phone. */
+        const val FIRST_ROWS = 10
         const val MILLIS_PER_HOUR = 1000f * 60f * 60f
     }
 }
