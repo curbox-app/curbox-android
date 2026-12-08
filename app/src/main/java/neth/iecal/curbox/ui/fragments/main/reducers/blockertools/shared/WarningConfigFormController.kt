@@ -77,7 +77,19 @@ internal class WarningConfigFormController(
             ),
             onSelected = ::onChallengeSelected
         )
-        taskChoices = WarningChoiceList(binding.taskChoices, warningEffortOptions) {
+        taskChoices = WarningChoiceList(
+            binding.taskChoices,
+            warningEffortOptions,
+            displayOrder = listOf(
+                WarningUnlockSelectionMapper.QR_INDEX,
+                WarningUnlockSelectionMapper.TYPING_INDEX,
+                WarningUnlockSelectionMapper.INTENT_INDEX,
+                WarningUnlockSelectionMapper.NFC_INDEX,
+                WarningUnlockSelectionMapper.MATH_INDEX,
+                WarningUnlockSelectionMapper.FRIEND_INDEX,
+                WarningUnlockSelectionMapper.EXTERNAL_INDEX
+            )
+        ) {
             binding.taskError.isVisible = false
             refreshUnlockConfiguration(animate = true)
         }
