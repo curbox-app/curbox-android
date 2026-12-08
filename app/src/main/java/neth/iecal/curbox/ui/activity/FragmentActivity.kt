@@ -356,6 +356,10 @@ class FragmentActivity : AppCompatActivity() {
         val tag = tabTags[itemId] ?: return
         val fm = supportFragmentManager
 
+        // A tab from a tap moments ago may still be waiting to be added. Until it is, it can't
+        // be found by tag, so it would stay on screen under this one or be added twice.
+        fm.executePendingTransactions()
+
         // Runs together with the transaction below, so a screen opened on top of
         // the old tab moves straight to the new one.
         fm.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)

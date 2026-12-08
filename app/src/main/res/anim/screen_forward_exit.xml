@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:fillAfter="true"
     android:shareInterpolator="false"
     android:showBackdrop="true"
     tools:targetApi="33">
@@ -10,8 +9,11 @@
         android:fromXDelta="0"
         android:interpolator="@interpolator/screen_settle"
         android:toXDelta="@fraction/screen_behind" />
+    <!-- Only the fade is held. Holding the whole set would leave the animation on a hidden
+         tab, and Android still sends touches to a hidden view that has one. -->
     <alpha
         android:duration="90"
+        android:fillAfter="true"
         android:fromAlpha="1"
         android:interpolator="@android:interpolator/linear"
         android:toAlpha="0" />
