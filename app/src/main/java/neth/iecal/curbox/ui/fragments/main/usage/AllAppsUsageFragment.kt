@@ -239,6 +239,7 @@ class AllAppsUsageFragment : Fragment() {
             }
 
             binding.backgroundArt.alsoFollowTouchesOn(binding.weeklyBarGraph)
+            binding.weeklyBarGraph.canSelect = viewModel::canSelect
             binding.weeklyBarGraph.setOnBarSelectedListener { barData ->
                 val index =
                     viewModel.chartData.value?.indexOf(barData) ?: return@setOnBarSelectedListener

@@ -42,6 +42,9 @@ class WeeklyBarGraphView @JvmOverloads constructor(
     private var downY = 0f
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
+    /** Bars that fail this check ignore taps. */
+    var canSelect: (BarData) -> Boolean = { true }
+
     private val scaleDetector = ScaleGestureDetector(
         context,
         object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
@@ -211,8 +214,7 @@ class WeeklyBarGraphView @JvmOverloads constructor(
                 val moved = kotlin.math.abs(event.x - downX) > touchSlop ||
                     kotlin.math.abs(event.y - downY) > touchSlop
                 if (!hadMultiplePointers && !moved && !awaitingZoomData) {
-                    selectBarAt(event.x)
-                    performClick()
+                    if (selectBarAt(event.x)) performClick()
                 }
             }
 
@@ -221,8 +223,8 @@ class WeeklyBarGraphView @JvmOverloads constructor(
         return true
     }
 
-    private fun selectBarAt(touchX: Float) {
-        if (entries.isEmpty()) return
+    private fun selectBarAt(touchX: Float): Boolean {
+        if (entries.isEmpty()) return false
         val availableWidth = width.toFloat() - paddingStart - paddingEnd
         val barAreaWidth = availableWidth * 0.85f
         val leftOffset = (availableWidth - barAreaWidth) / 2f + paddingStart
@@ -231,12 +233,14 @@ class WeeklyBarGraphView @JvmOverloads constructor(
         for (i in entries.indices) {
             val centerX = leftOffset + gapWidth * i + gapWidth / 2f
             if (touchX in centerX - gapWidth / 2f..centerX + gapWidth / 2f) {
+                if (!canSelect(entries[i])) return false
                 selectedIndex = i
                 invalidate()
                 onBarSelected?.invoke(entries[i])
-                return
+                return true
             }
         }
+        return false
     }
 
     override fun performClick(): Boolean {

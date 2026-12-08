@@ -12,6 +12,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -186,14 +187,29 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
         requestChartLoad()
     }
 
+    /** Empty periods have nothing to show. The current one always works, so there is a way back to it. */
+    fun canSelect(bar: WeeklyBarGraphView.BarData): Boolean {
+        if (bar.value > 0f) return true
+        val period = displayedPeriods.getOrNull(_chartData.value.orEmpty().indexOf(bar)) ?: return false
+        return LocalDate.now() in period.start..period.endInclusive
+    }
+
     fun selectPeriod(index: Int) {
         val period = displayedPeriods.getOrNull(index) ?: return
         _selectedPeriodIndex.value = index
         selectionLoadJob?.cancel()
         selectionLoadJob = viewModelScope.launch(Dispatchers.IO) {
-            withContext(Dispatchers.Main) { _isLoading.value = true }
+            // Usually ready right away. Hiding the screen for that would also hide the art
+            // while it reacts to the tap.
+            val overlay = launch(Dispatchers.Main) {
+                delay(SLOW_SELECTION_MS)
+                _isLoading.value = true
+            }
             loadPeriodStats(period)
-            withContext(Dispatchers.Main) { _isLoading.value = false }
+            withContext(Dispatchers.Main) {
+                overlay.cancel()
+                if (_isLoading.value == true) _isLoading.value = false
+            }
         }
     }
 
@@ -594,6 +610,7 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
     }
 
     private companion object {
+        const val SLOW_SELECTION_MS = 500L
         const val MILLIS_PER_HOUR = 1000f * 60f * 60f
     }
 }
