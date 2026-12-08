@@ -2,7 +2,7 @@
     <shortcut
         android:shortcutDisabledMessage="@string/focus_mode"
         android:enabled="true"
-        android:icon="@drawable/ic_launcher_foreground"
+        android:icon="@mipmap/ic_launcher"
         android:shortcutShortLabel="@string/focus_mode"
         android:shortcutId="curbox_focus_mode_shortcut"
         android:shortcutLongLabel="@string/focus_mode">
