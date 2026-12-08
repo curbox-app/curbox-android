@@ -113,6 +113,7 @@ class AppBlockerService : BaseBlockingService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
         super.onAccessibilityEvent(event)
+        Log.w("TMPDIAG", "INLINE ${event.packageName} ${event.eventType}") // TMPDIAG
 
         try {
             if (BuildConfig.SUPPORTS_ANTI_UNINSTALL) {
@@ -196,7 +197,7 @@ class AppBlockerService : BaseBlockingService() {
                     val reelComparator = reelDetection?.comparator
                     reelUsageTracker.onEvent(event, reelComparator)
                     reelsCountTracker.onEvent(event, reelComparator, reelDetection?.position)
-                    reelBlocker.doViewBlockerCheck(
+                    if (event.packageName != "com.snapchat.android") /* TMPDIAG */ reelBlocker.doViewBlockerCheck(
                         event,
                         reelComparator,
                         reelDetection?.isInstagramReelOpenedFromDmInbox == true

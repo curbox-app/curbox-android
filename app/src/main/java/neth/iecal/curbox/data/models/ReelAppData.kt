@@ -12,6 +12,8 @@ import android.view.accessibility.AccessibilityEvent
  * position, and the first line of the comparator must identify the reel author.
  * When [positionMarker] is set, the script report carries its own reel position on a line that
  * starts with that marker, and the counter uses that position instead of comparing whole text.
+ * When [countsFirstReel] is set, the first reel after opening the viewer counts too, for apps
+ * without pager positions. The first line of the comparator must then identify the reel.
  */
 data class ReelAppData(
     val scriptSource: String,
@@ -20,5 +22,6 @@ data class ReelAppData(
     val deduplicateComparators: Boolean = true,
     val initialComparator: String? = null,
     val pagerClassName: String? = null,
-    val positionMarker: String? = null
+    val positionMarker: String? = null,
+    val countsFirstReel: Boolean = false
 )

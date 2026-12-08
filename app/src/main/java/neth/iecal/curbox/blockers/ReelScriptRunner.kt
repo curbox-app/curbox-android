@@ -86,6 +86,7 @@ class ReelScriptRunner {
         val data = reelData[packageName] ?: return null
         val program = programs[packageName] ?: return null
         val root = service.rootInActiveWindow ?: return null
+        val tmpT = android.os.SystemClock.uptimeMillis() // TMPDIAG
         val budget = Budget()
         val runtime = UiHiderRuntime(
             service = service,
@@ -109,7 +110,9 @@ class ReelScriptRunner {
         )
 
         return try {
-            val result = Interpreter(runtime, budget).run(program) as? String ?: return null
+            val result = Interpreter(runtime, budget).run(program) as? String
+            if (packageName == "com.snapchat.android") Log.w("TMPDIAG", "RESULT ${android.os.SystemClock.uptimeMillis() - tmpT}ms ${result?.replace('\n', '|')}") // TMPDIAG
+            if (result == null) return null
             reelDetectionFromScriptResult(result, data.comparisonResultCleanser, data.positionMarker)
         } catch (error: ScriptError) {
             Log.w(TAG, "Runtime error in reel detector for $packageName: ${error.message}")
@@ -121,6 +124,25 @@ class ReelScriptRunner {
             root.recycle()
         }
     }
+
+    // TMPDIAG start
+    private var tmpLast = 0L
+    private fun tmpDump(root: android.view.accessibility.AccessibilityNodeInfo, event: AccessibilityEvent) {
+        Log.w("TMPDIAG", "EVENT ${eventTypeName(event.eventType)} ${event.className} from=${event.fromIndex} to=${event.toIndex} n=${event.itemCount} src=${event.source?.viewIdResourceName}")
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - tmpLast < 1500) return
+        tmpLast = now
+        Log.w("TMPDIAG", "TREE begin")
+        fun walk(n: android.view.accessibility.AccessibilityNodeInfo?, d: Int) {
+            if (n == null || d > 40) return
+            val r = android.graphics.Rect(); n.getBoundsInScreen(r)
+            Log.w("TMPDIAG", "T " + " ".repeat(d) + "${n.className?.toString()?.substringAfterLast('.')} id=${n.viewIdResourceName} v=${n.isVisibleToUser} ${r.toShortString()} t=${n.text} d=${n.contentDescription}")
+            for (i in 0 until n.childCount) walk(n.getChild(i), d + 1)
+        }
+        walk(root, 0)
+        Log.w("TMPDIAG", "TREE end")
+    }
+    // TMPDIAG end
 
     private fun eventTypeName(type: Int): String = when (type) {
         AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> "window_state"

@@ -168,7 +168,8 @@ class ReelsCountTracker {
                     data.positionMarker != null -> {
                         if (position != null) checkForScriptPositionProgression(pkg, position, dynamicComparator)
                     }
-                    data.pagerClassName != null -> checkForPagedReelProgression(pkg, dynamicComparator)
+                    data.pagerClassName != null || data.countsFirstReel ->
+                        checkForPagedReelProgression(pkg, dynamicComparator)
                     else -> checkForReelProgression(
                         pkg,
                         dynamicComparator,

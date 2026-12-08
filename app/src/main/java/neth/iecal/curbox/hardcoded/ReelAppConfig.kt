@@ -188,6 +188,57 @@ class ReelAppConfig {
             return author + "\n" + content.desc
         """.trimIndent()
 
+        private fun snapchatScript() = """
+            ${isOnScreenFunction()}
+
+            # Spotlight videos also play inside Discover. Their like button sits directly on the page.
+            swiping = false
+            for like in findAll(id="com.snapchat.android:id/favorite") {
+                page = like.parent()
+                if isOnScreen(like) and page != null {
+                    if page.w >= screen.width * 0.8 and page.h >= screen.height * 0.7 {
+                        comparator = ""
+                        sound = ""
+                        for node in page.children() {
+                            if node.text != null { comparator = comparator + node.text + "\n" }
+                            if node.class == "android.widget.LinearLayout" { sound = node.subtreeText(2, 200) }
+                        }
+                        # Some videos have no author or caption, so the sound helps tell them apart.
+                        return comparator + sound
+                    }
+                    swiping = true
+                }
+            }
+            # A blank result keeps the reel screen active while a swipe is in progress.
+            if swiping or isOnScreen(find(id="com.snapchat.android:id/spotlight_container")) { return "" }
+
+            # Stories draw their own controls, which Android cannot look up by ID. Walking the whole
+            # window is too slow, so only search the page that fills the screen.
+            for page in root().children() {
+                if page.class == "android.widget.FrameLayout" and isOnScreen(page) and
+                    page.w >= screen.width * 0.95 and page.h >= screen.height * 0.7 {
+                    title = null
+                    date = null
+                    hasLike = false
+                    hasSubscribe = false
+                    for node in page.findAll() {
+                        if node.id == "chrome_title" { title = node.text }
+                        if node.id == "chrome_subtitle" { date = node.text }
+                        if node.id == "context_vertical_actions/context_vertical_action_favorite" { hasLike = true }
+                        if node.id == "context_chrome_header/chrome_subscribe_button" { hasSubscribe = true }
+                    }
+                    if title != null {
+                        # Shows have a like button. The date tells two episodes of one show apart.
+                        if hasLike and date != null { return title + "\n" + date }
+                        # Creator stories offer a subscribe button. Every snap has the same title, so a story counts once.
+                        if hasLike or hasSubscribe { return title }
+                    }
+                }
+            }
+            # Ads and stories of friends have neither button, so they do not count.
+            return null
+        """.trimIndent()
+
         val reelData: Map<String, ReelAppData> = mapOf(
             INSTAGRAM_PACKAGE to instagramData(INSTAGRAM_PACKAGE),
             "com.myinsta.android" to instagramData("com.myinsta.android"),
@@ -238,17 +289,10 @@ class ReelAppConfig {
             ),
 
             "com.snapchat.android" to ReelAppData(
-                scriptSource = """
-                    ${isOnScreenFunction()}
-
-                    viewer = find(id="com.snapchat.android:id/spotlight_container")
-                    if not isOnScreen(viewer) { return null }
-
-                    comparator = find(id="com.snapchat.android:id/opera_viewer")
-                    if comparator == null { return "" }
-                    return comparator.subtreeText(32, 20000)
-                """.trimIndent(),
+                scriptSource = snapchatScript(),
+                comparisonResultCleanser = ::cleanSnapchatComparator,
                 eventType = AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
+                countsFirstReel = true
             ),
 
             "com.zhiliaoapp.musically" to ReelAppData(
@@ -284,6 +328,17 @@ class ReelAppConfig {
                     AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
             )
         )
+
+        private val SNAPCHAT_VIEW_COUNT = Regex("[0-9][0-9.,]*[KMB]?")
+
+        /**
+         * The view count changes over time, and opening a long caption replaces its shortened end,
+         * so neither can identify a video.
+         */
+        private fun cleanSnapchatComparator(value: String): String = value.lines()
+            .map { it.trim() }
+            .filterNot { it.isEmpty() || SNAPCHAT_VIEW_COUNT.matches(it) }
+            .joinToString("\n") { it.take(30) }
 
         private fun cleanYouTubeComparator(value: String): String {
             val compact = value.replace("\n", "")
