@@ -1,33 +1,16 @@
 package neth.iecal.curbox.ui.fragments.installation.onboarding
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 
-class OnboardingViewModel : ViewModel() {
+/** Saved state, because people leave for system settings in the middle of onboarding. */
+class OnboardingViewModel(private val state: SavedStateHandle) : ViewModel() {
 
-    private val _estimatedHours = MutableLiveData<Int>(4) // Default guess
-    val estimatedHours: LiveData<Int> = _estimatedHours
+    var page: Int
+        get() = state["page"] ?: 0
+        set(value) = state.set("page", value)
 
-    private val _targetAppPackage = MutableLiveData<String?>(null)
-    val targetAppPackage: LiveData<String?> = _targetAppPackage
-
-    private val _dailyLimitMinutes = MutableLiveData<Long>(30L)
-    val dailyLimitMinutes: LiveData<Long> = _dailyLimitMinutes
-
-    fun setEstimatedHours(hours: Int) {
-        _estimatedHours.value = hours
-    }
-
-    fun setTargetApp(packageName: String) {
-        _targetAppPackage.value = packageName
-    }
-
-    fun skipTargetApp() {
-        _targetAppPackage.value = null
-    }
-
-    fun setDailyLimit(limit: Long) {
-        _dailyLimitMinutes.value = limit
-    }
+    var estimatedHours: Int
+        get() = state["estimatedHours"] ?: 4
+        set(value) = state.set("estimatedHours", value)
 }

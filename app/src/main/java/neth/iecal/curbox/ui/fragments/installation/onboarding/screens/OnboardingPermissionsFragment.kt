@@ -1,6 +1,7 @@
 package neth.iecal.curbox.ui.fragments.installation.onboarding.screens
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
@@ -14,50 +15,47 @@ import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.activityViewModels
+import androidx.core.app.ActivityOptionsCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
-import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
-import neth.iecal.curbox.data.models.AppGroup
-import neth.iecal.curbox.data.models.AppGroupConfig
-import neth.iecal.curbox.data.models.AppTimeConfig
-import neth.iecal.curbox.data.models.AppUsageConfig
 import neth.iecal.curbox.databinding.FragmentOnboardingPermissionsBinding
 import neth.iecal.curbox.services.AppBlockerService
 import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.ui.fragments.BackupViewModel
-import neth.iecal.curbox.ui.fragments.installation.onboarding.OnboardingViewModel
-import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.appBlocker.AppBlockerSettingViewModel
+import neth.iecal.curbox.ui.fragments.installation.onboarding.OnboardingPage
 import neth.iecal.curbox.ui.fragments.main.usage.AllAppsUsageFragment
+import neth.iecal.curbox.ui.views.dots.DotStageView
 import neth.iecal.curbox.utils.OnboardingState
 import neth.iecal.curbox.utils.PermissionUtils
-import neth.iecal.curbox.utils.setAsciiArt
 
-class OnboardingPermissionsFragment : Fragment() {
+/** One key on the ring for each permission. A key lights up when its permission is on. */
+class OnboardingPermissionsFragment : OnboardingPage() {
 
     private var _binding: FragmentOnboardingPermissionsBinding? = null
     private val binding get() = _binding!!
 
-    private val onboardingViewModel: OnboardingViewModel by activityViewModels()
-    private val appBlockerViewModel: AppBlockerSettingViewModel by activityViewModels()
     private val backupViewModel: BackupViewModel by viewModels()
     private var completingSetup = false
+
+    /** What the screen shows for each permission. Null until it has been checked once. */
+    private val shownGranted = arrayOfNulls<Boolean>(3)
 
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -97,7 +95,10 @@ class OnboardingPermissionsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.asciiArt.setAsciiArt("ascii_key")
+        shownGranted.fill(null)
+        binding.headline.reveal(HEADLINE_DELAY_MS)
+        bindStage(binding.artSlot, binding.scroller) { it.show(DotStageView.Scene.KEYS) }
+        pointOutNextKey()
 
         // Completed users also reach this screen when a required permission is lost.
         // Restore eligibility must not prevent them from granting it again.
@@ -106,20 +107,26 @@ class OnboardingPermissionsFragment : Fragment() {
             if (completingSetup || backupViewModel.status.value == BackupViewModel.Status.WORKING) {
                 return@setOnClickListener
             }
+            val next = nextPermission()
+            if (next != null) {
+                permissionRows()[next].performClick()
+                return@setOnClickListener
+            }
             completingSetup = true
             updatePermissionsState()
             viewLifecycleOwner.lifecycleScope.launch {
                 try {
-                    OnboardingState.complete(requireContext()) { createStarterGroup() }
+                    OnboardingState.complete(requireContext())
+                    playOutro()
                     openMainScreen()
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
                     CrashLogger(requireContext()).logNonFatalError(error)
                     Toast.makeText(requireContext(), R.string.onboarding_finish_failed, Toast.LENGTH_LONG).show()
-                } finally {
+                    // After a success this screen is on its way out, so leave it as it is.
                     completingSetup = false
-                    if (_binding != null) updatePermissionsState()
+                    updatePermissionsState()
                 }
             }
         }
@@ -216,33 +223,35 @@ class OnboardingPermissionsFragment : Fragment() {
         }
     }
 
-    private suspend fun createStarterGroup() {
-        val targetApp = onboardingViewModel.targetAppPackage.value
-        val limit = onboardingViewModel.dailyLimitMinutes.value ?: 30L
-        val packageMap = mapOf(
-            "Instagram" to "com.instagram.android",
-            "TikTok" to "com.zhiliaoapp.musically",
-            "YouTube" to "com.google.android.youtube",
-            "Reddit" to "com.reddit.frontpage"
-        )
-        val pkg = packageMap[targetApp] ?: return
-        appBlockerViewModel.addGroupAndWait(AppGroup(
-            id = UUID.randomUUID().toString(),
-            name = getString(R.string.onboarding_app_limit_group_name, targetApp),
-            selectedPackages = listOf(pkg),
-            config = AppGroupConfig(
-                schedule = AppTimeConfig.allDay(),
-                usage = AppUsageConfig(isDailyUniform = true, uniformLimit = limit, dailyLimits = LongArray(7) { limit })
-            ),
-            isActive = true,
-            warningScreenConfig = AppBlockerWarningScreenConfig()
-        ))
+    private suspend fun playOutro() {
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        val stage = stage ?: return
+        binding.scroller.scrollTo(0, 0)
+        binding.page.animate().alpha(0f).setDuration(220L).start()
+        stage.show(DotStageView.Scene.LOGO)
+        delay(LOGO_MS)
+    }
+
+    /** The key that is up next moves a little now and then. */
+    private fun pointOutNextKey() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    delay(NUDGE_EVERY_MS)
+                    nextPermission()?.let { stage?.nudgeKey(it) }
+                }
+            }
+        }
     }
 
     private fun openMainScreen() {
-        startActivity(Intent(requireContext(), FragmentActivity::class.java).apply {
+        val intent = Intent(requireContext(), FragmentActivity::class.java).apply {
             putExtra("fragment", AllAppsUsageFragment.FRAGMENT_ID)
-        })
+        }
+        val fade = ActivityOptionsCompat.makeCustomAnimation(
+            requireContext(), android.R.anim.fade_in, 0
+        )
+        startActivity(intent, fade.toBundle())
         activity?.finish()
     }
 
@@ -282,12 +291,9 @@ class OnboardingPermissionsFragment : Fragment() {
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-    }
-
     override fun onDestroyView() {
         super.onDestroyView()
+        completingSetup = false
         _binding = null
     }
 
@@ -394,40 +400,53 @@ class OnboardingPermissionsFragment : Fragment() {
             binding.btnShizukuGrantAll.visibility = View.GONE
         }
 
-        setPermissionIcon(hasOverlay, binding.overlayPermIcon)
-        setPermissionIcon(hasNotif, binding.notifPermIcon)
-        setPermissionIcon(hasBlocker, binding.blockerAccPermIcon)
+        showPermissions(listOf(hasOverlay, hasNotif, hasBlocker))
 
-        // Enforce Sequence
-        binding.overlayPermRoot.isEnabled = !hasOverlay
-        binding.overlayPermRoot.alpha = if (hasOverlay) 0.5f else 1.0f
+        val isRestoring = backupViewModel.status.value == BackupViewModel.Status.WORKING
+        binding.btnAction.isEnabled = !isRestoring
+        binding.btnAction.setText(
+            if (nextPermission() == null) R.string.onboarding_curb_me else R.string.api_permission_allow
+        )
+        binding.btnRestoreBackup.isEnabled = !isRestoring && !completingSetup
+        binding.btnRestoreBackup.isVisible = OnboardingState.canRestore(requireContext())
+    }
 
-        val canDoNotif = hasOverlay
-        binding.notifPermRoot.isEnabled = canDoNotif && !hasNotif
-        binding.notifPermRoot.alpha = if (canDoNotif) (if (hasNotif) 0.5f else 1.0f) else 0.3f
+    private fun permissionRows() =
+        listOf(binding.overlayPermRoot, binding.notifPermRoot, binding.blockerAccPermRoot)
 
-        val canDoBlocker = canDoNotif && hasNotif
-        binding.blockerAccPermRoot.isEnabled = canDoBlocker && !hasBlocker
-        binding.blockerAccPermRoot.alpha = if (canDoBlocker) (if (hasBlocker) 0.5f else 1.0f) else 0.3f
+    /** Permissions are asked for in order. Null when all of them are on. */
+    private fun nextPermission(): Int? = shownGranted.indexOfFirst { it != true }.takeIf { it >= 0 }
 
-        val allGranted = hasOverlay && hasNotif && hasBlocker
-        val busy = completingSetup || backupViewModel.status.value == BackupViewModel.Status.WORKING
-        binding.btnAction.isEnabled = allGranted && !busy
-        binding.btnRestoreBackup.isEnabled = !busy && OnboardingState.canRestore(requireContext())
-        if (allGranted) {
-            binding.btnAction.text = getString(R.string.onboarding_curb_me)
-        } else {
-            binding.btnAction.text = getString(R.string.onboarding_need_more_permissions)
+    private fun showPermissions(granted: List<Boolean>) {
+        val marks = listOf(binding.overlayPermIcon, binding.notifPermIcon, binding.blockerAccPermIcon)
+        granted.forEachIndexed { index, isGranted ->
+            val before = shownGranted[index]
+            if (before == isGranted) return@forEachIndexed
+            shownGranted[index] = isGranted
+            val justGranted = before == false && isGranted
+            marks[index].setDone(isGranted, animate = before != null)
+            stage?.setKeyGranted(index, isGranted, jingle = justGranted)
+            if (justGranted) {
+                binding.root.performHapticFeedback(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM
+                    else HapticFeedbackConstants.KEYBOARD_TAP
+                )
+            }
+        }
+
+        val next = nextPermission()
+        permissionRows().forEachIndexed { index, row ->
+            row.isEnabled = index == next
+            row.animate().alpha(if (index == next || granted[index]) 1f else 0.4f).setDuration(250L).start()
+            ViewCompat.setStateDescription(
+                row, getString(if (granted[index]) R.string.onboarding_permission_on else R.string.onboarding_permission_off)
+            )
         }
     }
 
-    private fun setPermissionIcon(isEnabled: Boolean, icon: ImageView) {
-        if (isEnabled) {
-            icon.setImageResource(R.drawable.baseline_done_24)
-            icon.setColorFilter(resources.getColor(R.color.md_theme_onSurface, requireContext().theme))
-        } else {
-            icon.setImageResource(R.drawable.baseline_close_24)
-            icon.setColorFilter(resources.getColor(R.color.error_color, requireContext().theme))
-        }
+    private companion object {
+        const val HEADLINE_DELAY_MS = 150L
+        const val NUDGE_EVERY_MS = 3200L
+        const val LOGO_MS = 1350L
     }
 }

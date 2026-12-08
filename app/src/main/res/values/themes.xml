@@ -59,6 +59,81 @@
         <item name="fontFamily">@font/coolvetica</item>
     </style>
 
+    <!-- Every onboarding page shares these, so the button and the text stay put between pages. -->
+    <style name="OnboardingScroller">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:fillViewport">true</item>
+        <item name="android:overScrollMode">never</item>
+        <item name="android:scrollbars">none</item>
+    </style>
+
+    <style name="OnboardingContent">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">16dp</item>
+    </style>
+
+    <style name="OnboardingArtSlot">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginBottom">28dp</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:minHeight">170dp</item>
+    </style>
+
+    <style name="OnboardingHeadline">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">46sp</item>
+        <item name="android:lineSpacingMultiplier">0.94</item>
+    </style>
+
+    <style name="OnboardingBody" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:lineSpacingMultiplier">1.15</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="OnboardingPermissionRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <style name="Widget.Curbox.OnboardingButton" parent="Widget.Material3.Button">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">24dp</item>
+        <item name="android:layout_marginEnd">24dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:minHeight">68dp</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="Widget.Curbox.OnboardingButton.Tonal">
+        <item name="backgroundTint">?attr/colorSurfaceContainerHighest</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="rippleColor">@android:color/transparent</item>
+    </style>
+
     <style name="Theme.Curbox.AchievementDialog" parent="Theme.Curbox">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowIsFloating">false</item>

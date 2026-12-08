@@ -14,20 +14,12 @@ object OnboardingState {
     fun canRestore(context: Context): Boolean =
         !prefs(context).getBoolean("isFirstLaunchComplete", false)
 
-    fun hasRestoredBackup(context: Context): Boolean =
-        prefs(context).getBoolean("onboardingBackupRestored", false)
-
     // Serialize completion and restore so a file picker cannot outlive the restore window.
-    suspend fun restore(context: Context, writeSettings: suspend () -> Unit) = gate.restore({ canRestore(context) }) {
-        writeSettings()
-        withContext(Dispatchers.IO) {
-            check(prefs(context).edit().putBoolean("onboardingBackupRestored", true).commit())
-        }
-    }
+    suspend fun restore(context: Context, writeSettings: suspend () -> Unit) =
+        gate.restore({ canRestore(context) }, writeSettings)
 
-    suspend fun complete(context: Context, createStarterGroup: suspend () -> Unit) = gate.complete {
+    suspend fun complete(context: Context) = gate.complete {
         if (!canRestore(context)) return@complete
-        if (!hasRestoredBackup(context)) createStarterGroup()
         withContext(Dispatchers.IO) {
             check(prefs(context).edit().putBoolean("isFirstLaunchComplete", true).commit())
         }

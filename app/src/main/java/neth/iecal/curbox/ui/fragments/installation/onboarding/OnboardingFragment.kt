@@ -4,155 +4,102 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.activity.OnBackPressedCallback
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.viewpager2.adapter.FragmentStateAdapter
-import androidx.viewpager2.widget.ViewPager2
+import androidx.fragment.app.commit
+import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.FragmentOnboardingBinding
 import neth.iecal.curbox.ui.fragments.installation.onboarding.screens.EmpathyFragment
-import neth.iecal.curbox.ui.fragments.installation.onboarding.screens.ScreenTimeEstimateFragment
-import neth.iecal.curbox.ui.fragments.installation.onboarding.screens.CoreValuesFragment
-import neth.iecal.curbox.ui.fragments.installation.onboarding.screens.TargetSelectionFragment
 import neth.iecal.curbox.ui.fragments.installation.onboarding.screens.OnboardingPermissionsFragment
+import neth.iecal.curbox.ui.fragments.installation.onboarding.screens.PauseFragment
+import neth.iecal.curbox.ui.fragments.installation.onboarding.screens.ScreenTimeEstimateFragment
+import neth.iecal.curbox.ui.views.dots.DotStageView
+import neth.iecal.curbox.utils.OnboardingState
 
+/**
+ * Hosts the onboarding pages. The dots live here, behind the pages, so the picture of one
+ * page can turn into the picture of the next.
+ */
 class OnboardingFragment : Fragment() {
 
     companion object {
         const val FRAGMENT_ID = "onboarding_fragment"
+        private const val LAST_PAGE = 3
     }
 
     private var _binding: FragmentOnboardingBinding? = null
     private val binding get() = _binding!!
-    
-    // Use activityViewModels so children fragments can share this ViewModel
+
     private val viewModel: OnboardingViewModel by activityViewModels()
+
+    val stage: DotStageView get() = binding.stage
+
+    // Onboarding finished earlier, so a missing permission is the only reason to be here.
+    private val onlyPermissions by lazy { !OnboardingState.canRestore(requireContext()) }
+
+    private val backToPreviousPage = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = showPage(viewModel.page - 1)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-
         _binding = FragmentOnboardingBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
-            insets
-        }
-        val pagerAdapter = OnboardingPagerAdapter(this)
-        binding.viewPager.adapter = pagerAdapter
-        binding.viewPager.isUserInputEnabled = false 
-        binding.viewPager.setPageTransformer(BlurFadePageTransformer())
-
-        binding.viewPager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
-            override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
-                // Smooth background fade between steps
-                val totalProgress = position + positionOffset
-                val alpha = (totalProgress % 1.0f) * 0.2f
-                binding.bgOverlay.alpha = alpha
-            }
-        })
-    }
-
-    private class BlurFadePageTransformer : ViewPager2.PageTransformer {
-        override fun transformPage(page: View, position: Float) {
-            val absPos = Math.abs(position)
-            // ViewPager2 mirrors its layout offsets in RTL, so the counteraction must flip sign too
-            val isRtl = page.layoutDirection == View.LAYOUT_DIRECTION_RTL
-            val slideSign = if (isRtl) 1f else -1f
-
-            page.apply {
-                // Keep pages overlapping by counteracting the default slide
-                translationX = slideSign * position * width
-
-                // Fade out as it moves from center
-                alpha = 1f - absPos
-
-                // Gaussian blur effect (API 31+)
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                    if (absPos > 0f && absPos < 1f) {
-                        val blurRadius = absPos * 40f
-                        setRenderEffect(
-                            android.graphics.RenderEffect.createBlurEffect(
-                                blurRadius, blurRadius, android.graphics.Shader.TileMode.CLAMP
-                            )
-                        )
-                    } else {
-                        setRenderEffect(null)
-                    }
-                }
-
-                // Subtle scale effect
-                val scale = 0.95f + (1f - absPos) * 0.05f
-                scaleX = scale
-                scaleY = scale
-
-                // Ensure the more visible page is on top
-                translationZ = if (absPos < 1f) 1f else 0f
-            }
+        letDotsLeaveTheScreen()
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backToPreviousPage)
+        if (childFragmentManager.findFragmentById(R.id.page_holder) == null) {
+            showPage(if (onlyPermissions) LAST_PAGE else viewModel.page)
+        } else {
+            updateBack()
         }
     }
+
     fun goToNextPage() {
-        val currentItem = binding.viewPager.currentItem
-        val itemCount = binding.viewPager.adapter?.itemCount ?: 0
-        if (currentItem < itemCount - 1) {
-            val nextItem = currentItem + 1
-            val viewPager = binding.viewPager
-            val width = viewPager.width
-            val duration = 750L
-            // Fake drag direction is mirrored in RTL, so flip the sign to advance forward
-            val dragSign = if (viewPager.layoutDirection == View.LAYOUT_DIRECTION_RTL) 1f else -1f
+        if (viewModel.page < LAST_PAGE) showPage(viewModel.page + 1)
+    }
 
-            if (width > 0) {
-                val animator = android.animation.ValueAnimator.ofFloat(0f, width.toFloat())
-                var previousValue = 0f
-                animator.addUpdateListener { valueAnimator ->
-                    val currentValue = valueAnimator.animatedValue as Float
-                    val delta = currentValue - previousValue
-                    if (!viewPager.isFakeDragging) viewPager.beginFakeDrag()
-                    viewPager.fakeDragBy(dragSign * delta)
-                    previousValue = currentValue
+    private fun showPage(page: Int) {
+        if (childFragmentManager.isStateSaved) return
+        viewModel.page = page
+        updateBack()
+        childFragmentManager.commit {
+            // The new page brings itself in, so only the old one needs to go.
+            setCustomAnimations(0, R.anim.onboarding_page_exit)
+            replace(
+                R.id.page_holder,
+                when (page) {
+                    0 -> EmpathyFragment()
+                    1 -> ScreenTimeEstimateFragment()
+                    2 -> PauseFragment()
+                    else -> OnboardingPermissionsFragment()
                 }
-                animator.addListener(object : android.animation.AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: android.animation.Animator) {
-                        if (viewPager.isFakeDragging) viewPager.endFakeDrag()
-                    }
-                })
-                animator.duration = duration
-                animator.interpolator = android.view.animation.AccelerateDecelerateInterpolator()
-                animator.start()
-            } else {
-                viewPager.currentItem = nextItem
-            }
+            )
+        }
+    }
+
+    private fun updateBack() {
+        backToPreviousPage.isEnabled = viewModel.page > 0 && !onlyPermissions
+    }
+
+    /** The activity keeps its content clear of the system bars, but falling dots should not stop there. */
+    private fun letDotsLeaveTheScreen() {
+        var parent: ViewGroup? = binding.root
+        while (parent != null && parent.id != android.R.id.content) {
+            parent.clipChildren = false
+            parent.clipToPadding = false
+            parent = parent.parent as? ViewGroup
         }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
-    }
-
-    private inner class OnboardingPagerAdapter(fragment: Fragment) : FragmentStateAdapter(fragment) {
-        // Onboarding never asks for a login. Sync lives in Settings (Play Store
-        // only) and stays out of the way until someone goes looking for it.
-        override fun getItemCount(): Int = 5
-
-        override fun createFragment(position: Int): Fragment {
-            return when (position) {
-                0 -> EmpathyFragment()
-                1 -> ScreenTimeEstimateFragment()
-                2 -> CoreValuesFragment()
-                3 -> TargetSelectionFragment()
-                4 -> OnboardingPermissionsFragment()
-                else -> throw IllegalArgumentException("Invalid position $position")
-            }
-        }
     }
 }

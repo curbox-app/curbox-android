@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <ScrollView
+        android:id="@+id/scroller"
+        style="@style/OnboardingScroller">
+
+        <LinearLayout style="@style/OnboardingContent">
+
+            <View
+                android:id="@+id/art_slot"
+                style="@style/OnboardingArtSlot" />
+
+            <neth.iecal.curbox.ui.views.RevealTextView
+                android:id="@+id/headline"
+                style="@style/OnboardingHeadline"
+                android:accessibilityLiveRegion="polite"
+                android:gravity="bottom|start"
+                android:minLines="2"
+                android:text="@string/onboarding_pause_title" />
+
+            <!-- Keeps its space while hidden, so the picture does not move when it appears. -->
+            <TextView
+                android:id="@+id/body"
+                style="@style/OnboardingBody"
+                android:text="@string/onboarding_pause_done_body"
+                android:visibility="invisible" />
+        </LinearLayout>
+    </ScrollView>
+
+    <neth.iecal.curbox.ui.views.HoldButton
+        android:id="@+id/btn_hold"
+        style="@style/Widget.Curbox.OnboardingButton.Tonal"
+        android:text="@string/onboarding_pause_hold" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_action"
+        style="@style/Widget.Curbox.OnboardingButton"
+        android:text="@string/common_continue"
+        android:visibility="gone" />
+
+</LinearLayout>

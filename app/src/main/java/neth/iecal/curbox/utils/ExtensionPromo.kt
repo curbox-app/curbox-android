@@ -10,9 +10,8 @@ import neth.iecal.curbox.R
 /**
  * One time announcement of the Curbox browser extension.
  *
- * Existing users see it once on the first launch after updating. New users meet
- * the extension inside onboarding instead, which marks it as seen so the dialog
- * does not repeat what they just read.
+ * Existing users see it once on the first launch after updating. New users see it
+ * the first time they open the app after finishing onboarding.
  */
 object ExtensionPromo {
 
@@ -30,11 +29,14 @@ object ExtensionPromo {
         if (!prefs.getBoolean("hasAcceptedTerms", false)) return false
         if (!prefs.getBoolean("isFirstLaunchComplete", false)) return false
 
+        // Onboarding ends by opening a screen directly. Let a new user look around first.
+        if (activity.intent.hasExtra("fragment")) return false
+
         show(activity)
         return true
     }
 
-    fun markSeen(context: Context) {
+    private fun markSeen(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putBoolean(KEY_SEEN, true).apply()
     }

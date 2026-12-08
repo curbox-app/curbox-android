@@ -1,98 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:orientation="vertical">
 
-    <HorizontalScrollView
-        android:layout_width="match_parent"
+    <TextView
+        android:id="@+id/language_selector"
+        style="@style/TextAppearance.Material3.BodyMedium"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:overScrollMode="never"
-        android:scrollbars="none"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <TextView
-            android:id="@+id/ascii_art"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:alpha="0.5"
-            android:breakStrategy="simple"
-            android:ellipsize="none"
-            android:fontFamily="monospace"
-            android:inputType="textMultiLine"
-            android:lineSpacingMultiplier="0.85"
-            android:singleLine="false"
-            android:textSize="11sp" />
-    </HorizontalScrollView>
+        android:layout_gravity="end"
+        android:layout_marginEnd="8dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:paddingHorizontal="16dp"
+        android:textColor="?attr/colorOnSurfaceVariant" />
 
     <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:fillViewport="true"
-        android:overScrollMode="never"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        android:id="@+id/scroller"
+        style="@style/OnboardingScroller">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="24dp">
+        <LinearLayout style="@style/OnboardingContent">
 
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="40dp"
-                app:cardCornerRadius="32dp"
-                app:cardElevation="8dp" />
+            <View
+                android:id="@+id/art_slot"
+                style="@style/OnboardingArtSlot" />
+
+            <neth.iecal.curbox.ui.views.RevealTextView
+                android:id="@+id/headline"
+                style="@style/OnboardingHeadline"
+                android:text="@string/your_phone_is_designed_to_be" />
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/your_phone_is_designed_to_be"
-                android:textAlignment="viewStart"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="55sp"
-                android:textStyle="bold" />
-
-            <TextView
-                style="@style/TextAppearance.Material3.BodyLarge"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:gravity="center"
-                android:lineSpacingMultiplier="1.2"
-                android:text="@string/you_arent_lazy_and_your_willpower"
-                android:textAlignment="viewStart"
-                android:textColor="?attr/colorOnSurfaceVariant" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_action"
-                style="@style/Widget.Material3.Button"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="start"
-                android:layout_marginTop="24dp"
-                android:text="@string/lets_level_the_playing_field" />
-
-            <TextView
-                android:id="@+id/language_selector"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="start"
-                android:layout_marginTop="16dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:padding="8dp"
-                style="@style/TextAppearance.Material3.BodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
-
+                android:id="@+id/body"
+                style="@style/OnboardingBody"
+                android:text="@string/you_arent_lazy_and_your_willpower" />
         </LinearLayout>
     </ScrollView>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_action"
+        style="@style/Widget.Curbox.OnboardingButton"
+        android:text="@string/lets_level_the_playing_field" />
+
+</LinearLayout>

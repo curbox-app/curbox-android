@@ -273,8 +273,6 @@
     <string name="community_prompt_telegram">Join on Telegram</string>
     <string name="community_prompt_reddit">Join on Reddit</string>
     <string name="community_prompt_dismiss">No thanks</string>
-    <string name="onboarding_extension_title">Scroll on your computer too?</string>
-    <string name="onboarding_extension_desc">Curbox also has a free browser extension for Chrome and Firefox. Tap to learn more.</string>
     <string name="system_diagnostics">System Diagnostics</string>
     <string name="view_and_share_application_crash_logs">View and share application crash logs to help improve Curbox.</string>
     <string name="view_crash_logs">View Crash Logs</string>
@@ -409,31 +407,23 @@
     <string name="you_arent_lazy_and_your_willpower">You aren’t lazy, and your willpower isn\'t broken. You\'re just fighting algorithms built by thousands of psychologists to keep you scrolling.</string>
     <string name="lets_level_the_playing_field">Reduce the load on my willpower.</string>
     <string name="how_many_hours_a_day_do">How much do you scroll a day?</string>
-    <string name="sample_usage_4_hours">4 hrs</string>
-    <string name="over_a_year_that_is_60">That is 1 full week of your life staring at a screen per year.</string>
     <string name="i_want_my_time_back">I want my time back.</string>
-    <string name="what_are_you_making_room_for">What are you making room for?</string>
-    <string name="commit_to_these_goals">Commit to these goals.</string>
-    <string name="choose_your_first_target">Choose your first target.</string>
-    <string name="instagram">Instagram</string>
-    <string name="tiktok">TikTok</string>
-    <string name="youtube">YouTube</string>
-    <string name="reddit">Reddit</string>
-    <string name="other_select_later">Other (Select later)</string>
-    <string name="daily_limit">Daily Limit</string>
     <string name="limit_15_min">15 min</string>
     <string name="limit_30_min">30 min</string>
     <string name="limit_1_hour">1 hour</string>
     <string name="limit_2_hours">2 hours</string>
-    <string name="add_friction_to_this_app">Add friction to this app</string>
-    <string name="skip_choosing_a_target_app">I\'ll pick this later</string>
+    <string name="onboarding_year_caption">Each square is one week of your year</string>
+    <string name="onboarding_pause_title">Stop the scroll.</string>
+    <string name="onboarding_pause_hold">Press and hold</string>
+    <string name="onboarding_pause_hold_longer">Hold a little longer</string>
+    <string name="onboarding_pause_done_title">That is what Curbox does.</string>
+    <string name="onboarding_pause_done_body">It gives you a short pause when you open a distracting app. Then you choose what to do next.</string>
     <string name="give_us_the_keys">Give us the keys.</string>
     <string name="to_create_friction_and_give_you">To create friction and give you your time back, we need deep system access.</string>
     <string name="display_over_other_apps">Display over other apps</string>
     <string name="send_notifications">Send Notifications</string>
     <string name="app_blocker_accessibility">App Blocker (Accessibility)</string>
     <string name="restore_backup">Restore Backup</string>
-    <string name="enable_permissions">Enable Permissions</string>
     <string name="add_widget_to_homescreen">Add Widget to Homescreen</string>
     <string name="refresh_usage_stats">Refresh</string>
     <string name="export_data_as_csv">Export Data as CSV</string>
@@ -524,9 +514,9 @@
     <string name="nfc_focus_not_exitable">This focus session can\'t be ended early</string>
     <string name="nfc_tag_unrecognized">Unrecognized Curbox NFC tag</string>
 
-    <string name="onboarding_non_session_title">Non-session based installation detected</string>
-    <string name="onboarding_restricted_settings_desc">Android 13+ restricts Accessibility services for apps installed outside of app stores (like F-Droid or Play Store). To enable permissions, you\'ll need to manually allow \'Restricted settings\' for Curbox. Alternatively, install via the F-Droid app(not website) to avoid this.</string>
-    <string name="onboarding_show_tutorial">Show tutorial to enable permissions</string>
+    <string name="onboarding_non_session_title">Did Android say no?</string>
+    <string name="onboarding_restricted_settings_desc">You installed Curbox outside an app store, so Android may block a step. Open App info for Curbox, tap the three dots at the top, and allow restricted settings. Then try again.</string>
+    <string name="onboarding_show_tutorial">Show me how</string>
     <string name="onboarding_shizuku_grant">Grant all permissions with Shizuku</string>
     <string name="dnd_access_dialog_title">Do Not Disturb</string>
     <string name="dnd_access_dialog_message">Curbox needs this to turn on Do Not Disturb for you, so it can mute calls and alerts while you focus. Without it, Curbox cannot silence distractions on its own.\n\n🔒 Curbox does not collect, send, or store any of your data on a server without your permission.\n\n🛡️ Curbox respects your peace: It uses this only to mute distractions when you ask it to.</string>
@@ -583,7 +573,6 @@
     <string name="label_reducer_analytics">Reducer Analytics</string>
     <string name="label_logged_intents_desc">Review your past unlock reasons</string>
     <string name="label_app_pause">App Pause</string>
-    <string name="label_rather_spend_time">I would rather spend this time ...</string>
     <string name="label_recommended">Recommended</string>
     <string name="crash_title">Oops! Curbox has crashed</string>
     <string name="crash_desc">Something went wrong. Please share these logs with the developer to help fix the issue.</string>
@@ -926,7 +915,6 @@
     <string name="crash_logs_read_error">Could not read crash logs.</string>
 
     <!-- Onboarding permissions -->
-    <string name="onboarding_app_limit_group_name">%1$s Limits</string>
     <string name="onboarding_perm_overlay_title">Screen Overlay</string>
     <string name="onboarding_perm_overlay_rationale">Curbox needs this to show a calm pause screen on top of distracting apps when you open them. Without it, Curbox cannot place anything over those apps to help you stop and think.</string>
     <string name="onboarding_perm_overlay_opensource">🛡️ Open Source: Think of Curbox like a restaurant with an open kitchen. The whole codebase is public, so anyone can check that Curbox is not doing anything sneaky. There are no closed doors here.</string>
@@ -936,13 +924,15 @@
     <string name="onboarding_perm_accessibility_title">App Blocker (Accessibility API)</string>
     <string name="onboarding_perm_accessibility_rationale">Curbox needs this to notice when you open a blocked app and show the blocker screen. It also uses it to count your screen time and how many reels you scroll. Without it, Curbox cannot work at all.</string>
     <string name="onboarding_perm_accessibility_opensource">🛡️ Transparency for Deep Access: This is a powerful permission, which is why being open source matters so much. You do not have to take Curbox at its word. The global community has reviewed its public code and confirmed it only blocks apps and tracks usage.</string>
+    <string name="onboarding_permission_on">On</string>
+    <string name="onboarding_permission_off">Off</string>
+    <string name="onboarding_restore_backup">Have a backup? You can only restore it now.</string>
     <string name="onboarding_read_documentation">Read Documentation</string>
     <string name="onboarding_privacy_note">"\n\n🔒 Curbox does not collect, send, or store any of your data on a server without your permission. Everything stays on your phone.\n\n"</string>
     <string name="onboarding_granting_permissions">Granting Permissions…</string>
     <string name="onboarding_permissions_granted">Permissions Granted!</string>
     <string name="onboarding_error_tap_retry">Error, Tap to Retry</string>
     <string name="onboarding_curb_me">Curb me!</string>
-    <string name="onboarding_need_more_permissions">I still need more permissions</string>
     <string name="screen_time_hours">%1$d hrs</string>
     <string name="screen_time_reality">That is %1$d full weeks of your life staring at a screen per year.</string>
 
@@ -1229,8 +1219,6 @@
     <string name="backup_choice_usage_history">All usage history</string>
     <string name="backup_saved">Backup saved.</string>
     <string name="backup_save_failed">Could not save the backup. Please choose a file and try again.</string>
-    <string name="backup_restore_title">Have a backup?</string>
-    <string name="backup_restore_intro">Restore your settings and rules before you finish setup. You cannot restore later.</string>
     <string name="backup_restore_confirmation">This will replace your settings and rules. Usage history is not included. You will need to turn on uninstall protection again.</string>
     <string name="backup_restored">Settings and rules restored.</string>
     <string name="backup_restore_failed">Could not restore this file. Choose a valid Curbox settings backup and try again.</string>
