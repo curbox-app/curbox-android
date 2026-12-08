@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
 object AntiUninstallManager {
 
     /** The fixed wait used by [AntiUninstallMode.COOLDOWN]. */
-    val COOLDOWN_DURATION_MS: Long = TimeUnit.DAYS.toMillis(1)
+    private const val COOLDOWN_DAYS = 1
 
     fun adminComponent(context: Context): ComponentName =
         ComponentName(context.applicationContext, AdminReceiver::class.java)
@@ -43,16 +43,14 @@ object AntiUninstallManager {
         return bytes.joinToString("") { "%02x".format(it) }
     }
 
-    /** How long the wait lasts before protection lifts for the given config. */
-    fun unlockDurationMs(config: AntiUninstallConfig): Long = when (config.mode) {
-        AntiUninstallMode.TIMED -> TimeUnit.DAYS.toMillis(config.timedUnlockDays.toLong())
-        else -> COOLDOWN_DURATION_MS
-    }
+    /** How many days the wait lasts before protection lifts for the given config. */
+    fun unlockDays(config: AntiUninstallConfig): Int =
+        if (config.mode == AntiUninstallMode.TIMED) config.timedUnlockDays else COOLDOWN_DAYS
 
     /** Real time millis when a pending unlock finishes, or null if no unlock is pending. */
     fun unlockCompletesAt(config: AntiUninstallConfig): Long? {
         if (config.unlockRequestedAtMs <= 0L) return null
-        return config.unlockRequestedAtMs + unlockDurationMs(config)
+        return config.unlockRequestedAtMs + TimeUnit.DAYS.toMillis(unlockDays(config).toLong())
     }
 
     fun isUnlockComplete(config: AntiUninstallConfig): Boolean {

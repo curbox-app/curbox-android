@@ -22,9 +22,8 @@ import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.autodnd.CreateA
 import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.reelBlocker.ReelBlockerFragment
 import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.uiHider.UiHiderFragment
 import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.uiHider.UiHiderEditorFragment
-import neth.iecal.curbox.ui.fragments.main.reducers.advanced.AntiUninstallFragment
 import neth.iecal.curbox.ui.fragments.main.reducers.advanced.ServiceProtectionFragment
-import neth.iecal.curbox.ui.fragments.main.reducers.advanced.SettingsChangeDelayFragment
+import neth.iecal.curbox.ui.fragments.main.reducers.advanced.TamperProtectionFragment
 import androidx.core.view.isVisible
 import android.content.Context
 import android.content.Intent
@@ -69,9 +68,7 @@ class FragmentActivity : AppCompatActivity() {
         // through shortcuts or external intents.
         val strippedFromFlavor =
             (!neth.iecal.curbox.BuildConfig.SUPPORTS_UI_HIDER &&
-                (selectedFragment == UiHiderFragment.FRAGMENT_ID || selectedFragment == UiHiderEditorFragment.FRAGMENT_ID)) ||
-            (!neth.iecal.curbox.BuildConfig.SUPPORTS_ANTI_UNINSTALL &&
-                selectedFragment == AntiUninstallFragment.FRAGMENT_ID)
+                (selectedFragment == UiHiderFragment.FRAGMENT_ID || selectedFragment == UiHiderEditorFragment.FRAGMENT_ID))
         if (strippedFromFlavor) {
             finish()
             return
@@ -124,9 +121,8 @@ class FragmentActivity : AppCompatActivity() {
             neth.iecal.curbox.ui.fragments.main.reducers.anti_stimulants.scheduled_notifications.ScheduledNotificationsFragment.FRAGMENT_ID,
             neth.iecal.curbox.ui.fragments.main.reducers.anti_stimulants.urge_surf.UrgeSurfFragment.FRAGMENT_ID,
             neth.iecal.curbox.ui.fragments.main.reducers.api.ApiFragment.FRAGMENT_ID,
-            AntiUninstallFragment.FRAGMENT_ID,
-            ServiceProtectionFragment.FRAGMENT_ID,
-            SettingsChangeDelayFragment.FRAGMENT_ID -> {
+            TamperProtectionFragment.FRAGMENT_ID,
+            ServiceProtectionFragment.FRAGMENT_ID -> {
                 // Hide bottom nav for these standalone fragments
                 bottomNav.visibility = android.view.View.GONE
                 
@@ -151,9 +147,8 @@ class FragmentActivity : AppCompatActivity() {
                     AdvancedAnalyticsFragment.FRAGMENT_ID -> AdvancedAnalyticsFragment()
                     neth.iecal.curbox.ui.fragments.main.reducers.api.ApiFragment.FRAGMENT_ID -> neth.iecal.curbox.ui.fragments.main.reducers.api.ApiFragment()
                     // Sync removed
-                    AntiUninstallFragment.FRAGMENT_ID -> AntiUninstallFragment()
+                    TamperProtectionFragment.FRAGMENT_ID -> TamperProtectionFragment()
                     ServiceProtectionFragment.FRAGMENT_ID -> ServiceProtectionFragment()
-                    SettingsChangeDelayFragment.FRAGMENT_ID -> SettingsChangeDelayFragment()
                     else -> AccessibilityGuide()
                 }
                 fragment.arguments = intent.extras

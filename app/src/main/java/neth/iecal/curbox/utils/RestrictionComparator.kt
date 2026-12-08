@@ -70,8 +70,12 @@ object RestrictionComparator {
                     !current.isAppUsageTrackingEnabled || proposed.isAppUsageTrackingEnabled
                 GatedSettingsField.WEBSITE_USAGE_TRACKING ->
                     !current.isWebsiteUsageTrackingEnabled || proposed.isWebsiteUsageTrackingEnabled
-                GatedSettingsField.CHANGE_DELAY ->
-                    changeDelay(current.settingsChangeDelayConfig2, proposed.settingsChangeDelayConfig2)
+                GatedSettingsField.CHANGE_DELAY -> {
+                    // With tamper protection off its gate holds nothing, so dropping it is not weaker
+                    val old = current.settingsChangeDelayConfig2
+                    val gateLive = old.requireTamperProtectionOff && current.antiUninstallConfig2.isEnabled
+                    changeDelay(old.copy(requireTamperProtectionOff = gateLive), proposed.settingsChangeDelayConfig2)
+                }
             }
         } catch (e: Exception) {
             false

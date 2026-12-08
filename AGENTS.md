@@ -87,7 +87,7 @@ For every new gated field, update all of these:
 
 Write gated fields through `updateGated`, never directly. Do not rename a `GatedSettingsField` entry, since its name is stored.
 
-Due pending changes are applied by `PendingSettingsChangeJob`, the service heartbeat, app startup, and the delay screen. Preserve all four paths.
+Due pending changes are applied by `PendingSettingsChangeJob`, the service heartbeat, app startup, and the tamper protection screen. Preserve all four paths.
 
 ### Room data
 
@@ -153,7 +153,7 @@ User facing blocking screens go through `ui/activity/WarningActivity` with the a
 
 ### Service protection
 
-`ServiceWatchdogJob`, `utils/ServiceProtectionManager`, `receivers/BootReceiver`, and the `BaseBlockingService` heartbeat keep the accessibility service alive and detect stops. Anti uninstall UI lives under `ui/fragments/main/reducers/advanced/`.
+`ServiceWatchdogJob`, `utils/ServiceProtectionManager`, `receivers/BootReceiver`, and the `BaseBlockingService` heartbeat keep the accessibility service alive and detect stops. `ui/fragments/main/reducers/advanced/TamperProtectionFragment` holds both anti uninstall (shown as the lock) and the settings change delay. Play Store builds show only the delay.
 
 ### Usage history
 

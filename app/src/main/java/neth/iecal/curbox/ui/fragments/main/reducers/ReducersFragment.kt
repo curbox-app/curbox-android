@@ -144,19 +144,10 @@ class ReducersFragment : Fragment() {
             startActivity(intent)
         }
 
-        val antiUninstallCard = view.findViewById<MaterialCardView>(R.id.card_anti_uninstall)
-        antiUninstallCard.isVisible = BuildConfig.SUPPORTS_ANTI_UNINSTALL
-        antiUninstallCard.setOnClickListener {
+        val tamperProtectionCard = view.findViewById<MaterialCardView>(R.id.card_tamper_protection)
+        tamperProtectionCard.setOnClickListener {
             val intent = Intent(requireContext(), FragmentActivity::class.java).apply {
-                putExtra("fragment", neth.iecal.curbox.ui.fragments.main.reducers.advanced.AntiUninstallFragment.FRAGMENT_ID)
-            }
-            startActivity(intent)
-        }
-
-        val settingsChangeDelayCard = view.findViewById<MaterialCardView>(R.id.card_settings_change_delay)
-        settingsChangeDelayCard.setOnClickListener {
-            val intent = Intent(requireContext(), FragmentActivity::class.java).apply {
-                putExtra("fragment", neth.iecal.curbox.ui.fragments.main.reducers.advanced.SettingsChangeDelayFragment.FRAGMENT_ID)
+                putExtra("fragment", neth.iecal.curbox.ui.fragments.main.reducers.advanced.TamperProtectionFragment.FRAGMENT_ID)
             }
             startActivity(intent)
         }

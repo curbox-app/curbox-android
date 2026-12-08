@@ -69,3 +69,8 @@ data class SettingsChangeDelayConfig(
             .minOrNull()?.coerceAtLeast(nowMs)
     }
 }
+
+/** Whether a change that weakens a rule would be held back right now, by the delay or by the lock. */
+val Settings.holdsWeakerChanges: Boolean
+    get() = (settingsChangeDelayConfig2.isEnabled && settingsChangeDelayConfig2.delayMinutes > 0) ||
+        (settingsChangeDelayConfig2.requireTamperProtectionOff && antiUninstallConfig2.isEnabled)

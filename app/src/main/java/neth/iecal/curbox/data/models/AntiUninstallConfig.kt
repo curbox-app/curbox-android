@@ -7,10 +7,10 @@ enum class AntiUninstallMode {
     /** Protection lifts the moment the correct password is entered. */
     PASSWORD,
 
-    /** Protection lifts on its own after a fixed number of days. */
+    /** Protection lifts a set number of days after the user asks. The request can be taken back anytime. */
     TIMED,
 
-    /** Protection lifts one day after the user asks, and the request can be taken back anytime. */
+    /** Same as [TIMED] with one day. No longer offered, but older installs may still be locked with it. */
     COOLDOWN
 }
 

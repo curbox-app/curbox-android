@@ -14,6 +14,7 @@ import neth.iecal.curbox.data.models.ReelCountConfig
 import neth.iecal.curbox.data.models.ReelTimeConfig
 import neth.iecal.curbox.data.models.ReelUsageConfig
 import neth.iecal.curbox.data.models.ReelBlockerConfig
+import neth.iecal.curbox.data.models.holdsWeakerChanges
 import neth.iecal.curbox.data.models.upgradeLegacyConfig
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.utils.DataStoreManager
@@ -28,8 +29,7 @@ class ReelBlockerViewModel(application: Application) : AndroidViewModel(applicat
     init {
         viewModelScope.launch {
             dataStoreManager.settings.collectLatest { settings ->
-                _temporaryDisableAvailable.value = !settings.settingsChangeDelayConfig2.isEnabled &&
-                    !settings.settingsChangeDelayConfig2.requireTamperProtectionOff
+                _temporaryDisableAvailable.value = !settings.holdsWeakerChanges
             }
         }
         viewModelScope.launch {

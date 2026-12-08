@@ -30,6 +30,7 @@ import neth.iecal.curbox.data.models.PomodoroState
 import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.data.models.SettingsChangeDelayConfig
 import neth.iecal.curbox.data.models.SettingsChangeDelayPrefs
+import neth.iecal.curbox.data.models.holdsWeakerChanges
 import neth.iecal.curbox.data.models.upgradeLegacyAppGroupConfigs
 import neth.iecal.curbox.data.models.keywordGroupsAsAppGroups
 import neth.iecal.curbox.data.models.moveKeywordGroupsIntoAppGroups
@@ -622,8 +623,7 @@ class DataStoreManager(private val context: Context) {
         var changed = false
         var nextDeadline: Long? = null
         settingsDataStore.updateData { current ->
-            if (current.settingsChangeDelayConfig2.isEnabled ||
-                current.settingsChangeDelayConfig2.requireTamperProtectionOff) return@updateData current
+            if (current.holdsWeakerChanges) return@updateData current
             val groups = current.blockedAppGroups.map { group ->
                 if (group.id == groupId && group.isActive) {
                     changed = true
@@ -647,10 +647,7 @@ class DataStoreManager(private val context: Context) {
         var changed = false
         var nextDeadline: Long? = null
         settingsDataStore.updateData { current ->
-            if (current.settingsChangeDelayConfig2.isEnabled ||
-                current.settingsChangeDelayConfig2.requireTamperProtectionOff ||
-                !current.reelBlockerConfig.isActive
-            ) return@updateData current
+            if (current.holdsWeakerChanges || !current.reelBlockerConfig.isActive) return@updateData current
             changed = true
             val updated = current.copy(
                 reelBlockerConfig = current.reelBlockerConfig.copy(
@@ -718,7 +715,7 @@ class DataStoreManager(private val context: Context) {
 
     /**
      * Writes any pending settings change whose countdown has run out into the live settings.
-     * Called from the blocking service heartbeat, app start and the change delay screen, so
+     * Called from the blocking service heartbeat, app start and the tamper protection screen, so
      * a due change lands no matter which process is alive. Returns true if anything applied.
      */
     suspend fun applyDuePendingChanges(): Boolean {

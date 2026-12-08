@@ -89,7 +89,8 @@ class PendingChangeReviewActivity : AppCompatActivity() {
     private fun buildMessage(): String {
         val label = SettingsChangeDelayUtils.fieldLabel(this, fieldName)
         val remaining = appliesAtMs - System.currentTimeMillis()
-        var message = if (remaining > 0) {
+        // While the lock holds the change, a countdown would promise a time that may not be true
+        var message = if (remaining > 0 && !tamperGated) {
             getString(
                 R.string.change_delay_review_message,
                 label,
