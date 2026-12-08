@@ -4,9 +4,12 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.data.models.MindfulMessageConfig
 import neth.iecal.curbox.utils.DataStoreManager
@@ -17,6 +20,11 @@ class MindfulMessagesViewModel(application: Application) : AndroidViewModel(appl
 
     private val _configState = MutableStateFlow(MindfulMessageConfig())
     val configState: StateFlow<MindfulMessageConfig> = _configState.asStateFlow()
+
+    /** Whether it works right now. [configState] also has the changes that are still waiting. */
+    val isOn: StateFlow<Boolean> = dataStoreManager.settings
+        .map { it.mindfulMessageConfig.isActive }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     init {
         viewModelScope.launch {

@@ -75,7 +75,7 @@ This has concrete consequences:
 - Add a setting through `Settings`, an `updateX()` method in `DataStoreManager`, the UI, and the feature's refresh path.
 - Release builds are minified with R8. `app/proguard-rules.pro` keeps `data.models.**` so Gson field names survive. A class serialized with Gson outside that package needs its own keep rule, or its stored JSON breaks only in release builds.
 
-Restriction settings are gated by the settings change delay. A change that weakens a restriction is stored as a `PendingSettingsChange`; a stricter change applies immediately and removes the pending value for that field. `RestrictionComparator` is conservative: a change it cannot prove stricter counts as weaker.
+Restriction settings are gated by the settings change delay. A change that weakens a restriction is stored as a `PendingSettingsChange`; a stricter change applies immediately and removes the pending value for that field. `RestrictionComparator` is conservative: a change it cannot prove stricter counts as weaker. In a list of groups, the groups that only got stricter apply right away even while another group's change waits.
 
 For every new gated field, update all of these:
 
@@ -175,6 +175,7 @@ User facing blocking screens go through `ui/activity/WarningActivity` with the a
 Settled product decisions:
 
 - The warning screen is a floating card over the blocked app, not a full screen page. The user's message is the focus, not the countdown. Earning an unlock and picking its length are separate steps.
+- Switches and group lists show what is enforced right now, never a change that is still waiting. The waiting change sits next to it in a `WaitingChangeView`, with a way to take it back. Use `DataStoreManager.liveAndRequested` to show both, and `settingsForEditing` only to fill in editors.
 - Suggestions never repeat a rule the user already has, even one that is turned off. Compare what the rule does, not its exact values.
 
 ## Common change recipes

@@ -34,6 +34,8 @@ class UiHiderScriptAdapter(
             switchScriptEnabled.setOnCheckedChangeListener(null)
             switchScriptEnabled.isChecked = script.isEnabled
             switchScriptEnabled.setOnCheckedChangeListener { _, checked ->
+                // Shows what works right now, so it only moves once the change is live.
+                switchScriptEnabled.isChecked = script.isEnabled
                 onToggle(script.id, checked)
             }
 

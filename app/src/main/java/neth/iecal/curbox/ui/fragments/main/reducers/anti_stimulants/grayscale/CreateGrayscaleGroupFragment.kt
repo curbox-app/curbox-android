@@ -103,7 +103,10 @@ class CreateGrayscaleGroupFragment : Fragment() {
                         binding.btnDeleteGroup.setOnClickListener {
                             viewLifecycleOwner.lifecycleScope.launch {
                                 viewModel.removeGroupAndWait(group)
-                                Toast.makeText(requireContext(), R.string.group_deleted, Toast.LENGTH_SHORT).show()
+                                // A change that has to wait is announced by the settings change delay.
+                                if (!viewModel.hasWaitingChange(group.groupId)) {
+                                    Toast.makeText(requireContext(), R.string.group_deleted, Toast.LENGTH_SHORT).show()
+                                }
                                 requireActivity().finish()
                             }
                         }
@@ -159,7 +162,9 @@ class CreateGrayscaleGroupFragment : Fragment() {
                         viewModel.addGroupAndWait(newGroup)
                     }
 
-                    Toast.makeText(requireContext(), getString(R.string.group_saved_successfully), Toast.LENGTH_SHORT).show()
+                    if (!viewModel.hasWaitingChange(newGroup.groupId)) {
+                        Toast.makeText(requireContext(), getString(R.string.group_saved_successfully), Toast.LENGTH_SHORT).show()
+                    }
                     if (isEditingRecord) {
                         requireActivity().finish()
                     } else {

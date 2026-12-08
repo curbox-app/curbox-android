@@ -19,7 +19,9 @@ import kotlinx.coroutines.launch
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 import neth.iecal.curbox.utils.GrayscaleControl
+import neth.iecal.curbox.utils.ListedGroup
 import neth.iecal.curbox.utils.ViewUtils
+import neth.iecal.curbox.utils.WaitingChange
 import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.databinding.FragmentGrayscaleBinding
 import neth.iecal.curbox.databinding.ItemGrayscaleGroupBinding
@@ -96,7 +98,7 @@ class GrayscaleFragment : Fragment() {
         
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.groups.collectLatest { groups ->
+                viewModel.listedGroups.collectLatest { groups ->
                     if (groups.isEmpty()) {
                         binding.tvEmptyState.visibility = View.VISIBLE
                         binding.rvGrayscaleGroups.visibility = View.GONE
@@ -110,7 +112,7 @@ class GrayscaleFragment : Fragment() {
         }
     }
 
-    inner class GrayscaleGroupAdapter(private val groupList: List<GrayscaleGroup>) :
+    inner class GrayscaleGroupAdapter(private val groupList: List<ListedGroup<GrayscaleGroup>>) :
         RecyclerView.Adapter<GrayscaleGroupAdapter.ViewHolder>() {
 
         inner class ViewHolder(val itemBinding: ItemGrayscaleGroupBinding) : RecyclerView.ViewHolder(itemBinding.root)
@@ -123,7 +125,8 @@ class GrayscaleFragment : Fragment() {
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val group = groupList[position]
+            val item = groupList[position]
+            val group = item.group
             holder.itemBinding.tvGroupName.text = group.groupName
             
             holder.itemBinding.tvGroupDetails.text = getString(
@@ -134,12 +137,17 @@ class GrayscaleFragment : Fragment() {
             holder.itemBinding.switchActive.setOnCheckedChangeListener(null)
             holder.itemBinding.switchActive.isChecked = group.isActive
             holder.itemBinding.switchActive.setOnCheckedChangeListener { _, isChecked ->
-                val updatedGroup = group.copy(isActive = isChecked)
-                viewModel.updateGroup(updatedGroup)
+                // The switch shows what works right now, so it only moves once the change is live.
+                holder.itemBinding.switchActive.isChecked = group.isActive
+                viewModel.setGroupActive(group.groupId, isChecked)
                 if (isChecked) GhostAppsTip.showIfNeeded(this@GrayscaleFragment)
             }
             
+            holder.itemBinding.waitingChange.show(item.waiting) { viewModel.undoWaitingChange(group.groupId) }
+
             holder.itemView.setOnClickListener {
+                // A group that is about to be deleted has nothing left to edit.
+                if (item.waiting?.effect == WaitingChange.Effect.DELETE) return@setOnClickListener
                 val intent = Intent(requireContext(), FragmentActivity::class.java).apply {
                     putExtra("fragment", CreateGrayscaleGroupFragment.FRAGMENT_ID)
                     putExtra("group_id", group.groupId)

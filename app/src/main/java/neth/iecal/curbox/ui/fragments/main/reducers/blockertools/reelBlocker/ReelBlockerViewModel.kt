@@ -6,8 +6,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.data.models.ReelBlocker
 import neth.iecal.curbox.data.models.ReelCountConfig
@@ -23,6 +26,10 @@ class ReelBlockerViewModel(application: Application) : AndroidViewModel(applicat
     private val dataStoreManager = DataStoreManager(application)
     private val _reelBlockerConfig = MutableStateFlow(ReelBlocker())
     val reelBlockerConfig: StateFlow<ReelBlocker> = _reelBlockerConfig
+    /** Whether it works right now. [reelBlockerConfig] also has the changes that are still waiting. */
+    val isOn: StateFlow<Boolean> = dataStoreManager.settings
+        .map { it.reelBlockerConfig.isActive }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
     private val _temporaryDisableAvailable = MutableStateFlow(true)
     val temporaryDisableAvailable: StateFlow<Boolean> = _temporaryDisableAvailable
 

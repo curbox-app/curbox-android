@@ -74,6 +74,13 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <neth.iecal.curbox.ui.views.WaitingChangeView
+            android:id="@+id/waiting_change"
+            style="@style/Widget.Curbox.WaitingChange"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

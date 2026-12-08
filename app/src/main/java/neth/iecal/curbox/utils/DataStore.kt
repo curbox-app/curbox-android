@@ -2,7 +2,6 @@ package neth.iecal.curbox.utils
 
 import neth.iecal.curbox.data.models.ExternalUnlockCondition
 import android.content.Context
-import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -167,6 +166,11 @@ class DataStoreManager(private val context: Context) {
      */
     val settingsForEditing = settings.map(::overlayPendingChanges).flowOn(Dispatchers.Default)
 
+    /** For screens that show what works right now together with what is still waiting. */
+    val liveAndRequested = settings
+        .map { LiveAndRequested(live = it, requested = overlayPendingChanges(it)) }
+        .flowOn(Dispatchers.Default)
+
     suspend fun restoreSettingsDuringOnboarding(backup: Settings) {
         OnboardingState.restore(context) {
             val restored = SettingsBackupCodec.forDevice(
@@ -205,6 +209,13 @@ class DataStoreManager(private val context: Context) {
 
     suspend fun updateAppGroups(newGroups: List<AppGroup>) {
         updateGated(GatedSettingsField.APP_GROUPS) { newGroups }
+    }
+
+    suspend fun undoWaitingAppGroup(groupId: String) {
+        val live = settings.first().blockedAppGroups
+        updateGated(GatedSettingsField.APP_GROUPS) {
+            it.blockedAppGroups.withLiveGroup(live, groupId, AppGroup::id)
+        }
     }
 
     // Skips the settings change delay on purpose: it only adds apps, which is stricter.
@@ -362,6 +373,13 @@ class DataStoreManager(private val context: Context) {
     suspend fun updateAutoDndGroups(newGroups: List<neth.iecal.curbox.data.models.AutoDndGroup>) {
         updateGated(GatedSettingsField.AUTO_DND_GROUPS) { newGroups }
     }
+
+    suspend fun undoWaitingAutoDndGroup(groupId: String) {
+        val live = settings.first().autoDndGroups
+        updateGated(GatedSettingsField.AUTO_DND_GROUPS) {
+            it.autoDndGroups.withLiveGroup(live, groupId) { group -> group.groupId }
+        }
+    }
     
     suspend fun setManualFocusStateToActive(
         focusGroupId: String,
@@ -475,6 +493,13 @@ class DataStoreManager(private val context: Context) {
 
     suspend fun updateGrayscaleGroups(newGroups: List<neth.iecal.curbox.data.models.GrayscaleGroup>) {
         updateGated(GatedSettingsField.GRAYSCALE_GROUPS) { newGroups }
+    }
+
+    suspend fun undoWaitingGrayscaleGroup(groupId: String) {
+        val live = settings.first().grayscaleGroups
+        updateGated(GatedSettingsField.GRAYSCALE_GROUPS) {
+            it.grayscaleGroups.withLiveGroup(live, groupId) { group -> group.groupId }
+        }
     }
 
     /** Apps taken off the list are remembered, so detection never adds them back. */
@@ -749,31 +774,30 @@ class DataStoreManager(private val context: Context) {
      * The settings change delay gate. Changes that keep every restriction at least as strong
      * apply right away; anything else is parked as a [PendingSettingsChange] until the
      * countdown ends. A stricter instant write also drops the field's pending change, because
-     * that pending snapshot no longer matches what the user sees.
+     * that pending snapshot no longer matches what the user sees. In a list of groups, the groups
+     * that only got stricter apply right away even when the rest of the list has to wait.
      */
     private suspend fun updateGated(field: GatedSettingsField, computeNewValue: (Settings) -> Any): Unit = withContext(Dispatchers.Default) {
         var deferredUntilMs = 0L
-        var hadPendingForField = false
+        var restartedTimer = false
         var tamperGated = false
-        var unchangedPending = false
         var keptTimer = false
         settingsDataStore.updateData { current ->
             deferredUntilMs = 0L
-            hadPendingForField = false
+            restartedTimer = false
             tamperGated = false
-            unchangedPending = false
             keptTimer = false
             val newValueJson = gson.toJson(computeNewValue(overlayPendingChanges(current)))
             val proposed = withFieldValue(current, field, newValueJson) ?: return@updateData current
             val delayConfig = current.settingsChangeDelayConfig2
             val existingPending = delayConfig.pendingChanges.find { it.field == field.name }
-            hadPendingForField = existingPending != null
-            if (existingPending?.newValueJson == newValueJson) {
-                unchangedPending = true
+            tamperGated = delayConfig.requireTamperProtectionOff && current.antiUninstallConfig2.isEnabled
+            if (existingPending != null && existingPending.newValueJson == newValueJson) {
+                // Asking again for something that already waits only repeats when it starts.
+                deferredUntilMs = existingPending.appliesAtMs
                 return@updateData current
             }
             val timeGateActive = delayConfig.isEnabled && delayConfig.delayMinutes > 0
-            tamperGated = delayConfig.requireTamperProtectionOff && current.antiUninstallConfig2.isEnabled
             if ((!timeGateActive && !tamperGated) ||
                 RestrictionComparator.isSameOrStricter(field, current, proposed)
             ) {
@@ -789,6 +813,7 @@ class DataStoreManager(private val context: Context) {
                 val delayMinutes = delayConfig.delayMinutes.coerceIn(0, SettingsChangeDelayConfig.MAX_DELAY_MINUTES)
                 val kept = keepablePendingTimer(field, current, existingPending, proposed)
                 keptTimer = kept != null
+                restartedTimer = existingPending != null && kept == null
                 deferredUntilMs = kept?.appliesAtMs ?: if (timeGateActive) now + delayMinutes * 60_000L else now
                 val pending = PendingSettingsChange(
                     field = field.name,
@@ -796,18 +821,17 @@ class DataStoreManager(private val context: Context) {
                     requestedAtMs = kept?.requestedAtMs ?: now,
                     appliesAtMs = deferredUntilMs
                 )
-                current.copy(settingsChangeDelayConfig2 = delayConfig.copy(
-                    pendingChanges = delayConfig.pendingChanges.filterNot { it.field == field.name } + pending
-                ))
+                RestrictionComparator.applyStricterGroups(field, current, proposed).copy(
+                    settingsChangeDelayConfig2 = delayConfig.copy(
+                        pendingChanges = delayConfig.pendingChanges.filterNot { it.field == field.name } + pending
+                    )
+                )
             }
         }
         schedulePendingChanges()
-        if (unchangedPending) {
-            return@withContext
-        } else if (deferredUntilMs > 0L) {
-            notifyChangeDeferred(field, deferredUntilMs, hadPendingForField, tamperGated, keptTimer)
-        } else if (hadPendingForField) {
-            notifyPendingChangeDropped(field)
+        // An edit that keeps the timer makes nothing new wait, so there is nothing to announce.
+        if (deferredUntilMs > 0L && !keptTimer) {
+            notifyChangeDeferred(deferredUntilMs, restartedTimer, tamperGated)
         }
     }
 
@@ -940,57 +964,18 @@ class DataStoreManager(private val context: Context) {
             gson.toJson(value)
         }.getOrNull()
 
-    /**
-     * Pops the review warning screen so an accidental weakening can be undone on the spot.
-     * Falls back to a toast when the screen cannot be shown, for example when the change came
-     * from the Curbox API while the app is in the background.
-     */
-    private fun notifyChangeDeferred(
-        field: GatedSettingsField,
-        appliesAtMs: Long,
-        replacedExisting: Boolean,
-        tamperGated: Boolean,
-        keptTimer: Boolean = false
-    ) {
+    /** Says when a held back change starts. The screens keep showing it until then. */
+    private fun notifyChangeDeferred(appliesAtMs: Long, restartedTimer: Boolean, tamperGated: Boolean) {
         val appContext = context.applicationContext
         Handler(Looper.getMainLooper()).post {
             try {
-                val intent = Intent(appContext, neth.iecal.curbox.ui.activity.PendingChangeReviewActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    putExtra(neth.iecal.curbox.ui.activity.PendingChangeReviewActivity.EXTRA_FIELD, field.name)
-                    putExtra(neth.iecal.curbox.ui.activity.PendingChangeReviewActivity.EXTRA_APPLIES_AT_MS, appliesAtMs)
-                    putExtra(neth.iecal.curbox.ui.activity.PendingChangeReviewActivity.EXTRA_REPLACED_EXISTING, replacedExisting)
-                    putExtra(neth.iecal.curbox.ui.activity.PendingChangeReviewActivity.EXTRA_TAMPER_GATED, tamperGated)
-                    putExtra(neth.iecal.curbox.ui.activity.PendingChangeReviewActivity.EXTRA_KEPT_TIMER, keptTimer)
+                val wait = SettingsChangeDelayUtils.formatWait(appliesAtMs - System.currentTimeMillis())
+                val message = when {
+                    tamperGated -> appContext.getString(R.string.change_delay_tamper_gated_toast)
+                    restartedTimer -> appContext.getString(R.string.change_delay_restarted_toast, wait)
+                    else -> appContext.getString(R.string.change_delay_deferred_toast, wait)
                 }
-                appContext.startActivity(intent)
-            } catch (e: Exception) {
-                try {
-                    val message = if (tamperGated) {
-                        appContext.getString(R.string.change_delay_tamper_gated_toast)
-                    } else {
-                        val remaining = SettingsChangeDelayUtils.formatRemaining(appContext, appliesAtMs - System.currentTimeMillis())
-                        appContext.getString(R.string.change_delay_deferred_toast, remaining)
-                    }
-                    Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
-                } catch (_: Exception) {
-                }
-            }
-        }
-    }
-
-    private fun notifyPendingChangeDropped(field: GatedSettingsField) {
-        val appContext = context.applicationContext
-        Handler(Looper.getMainLooper()).post {
-            try {
-                Toast.makeText(
-                    appContext,
-                    appContext.getString(
-                        R.string.change_delay_dropped_toast,
-                        SettingsChangeDelayUtils.fieldLabel(appContext, field.name)
-                    ),
-                    Toast.LENGTH_LONG
-                ).show()
+                Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
             } catch (_: Exception) {
             }
         }

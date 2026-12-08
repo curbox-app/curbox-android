@@ -12,20 +12,28 @@ import kotlinx.coroutines.launch
 import neth.iecal.curbox.blockers.FocusModeBlocker
 import neth.iecal.curbox.data.models.AppTimeConfig
 import neth.iecal.curbox.data.models.AutoDndGroup
+import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.utils.DataStoreManager
+import neth.iecal.curbox.utils.ListedGroup
+import neth.iecal.curbox.utils.LiveAndRequested
 
 class AutoDndViewModel(application: Application) : AndroidViewModel(application) {
     private val dataStoreManager = DataStoreManager(application)
     
+    /** The groups the user asked for, including changes that are still waiting. For editing. */
     private val _groups = MutableStateFlow<List<AutoDndGroup>>(emptyList())
     val groups: StateFlow<List<AutoDndGroup>> = _groups
+    /** The groups as they work right now. For showing. */
+    private val _listedGroups = MutableStateFlow<List<ListedGroup<AutoDndGroup>>>(emptyList())
+    val listedGroups: StateFlow<List<ListedGroup<AutoDndGroup>>> = _listedGroups
 
     var currentTimeConfig: AppTimeConfig = AppTimeConfig()
 
     init {
         viewModelScope.launch {
-            dataStoreManager.settingsForEditing.collectLatest { settings ->
-                _groups.value = settings.autoDndGroups
+            dataStoreManager.liveAndRequested.collectLatest { settings ->
+                _groups.value = settings.requested.autoDndGroups
+                _listedGroups.value = settings.listAutoDndGroups()
             }
         }
     }
@@ -65,6 +73,18 @@ class AutoDndViewModel(application: Application) : AndroidViewModel(application)
             updateGroups(currentGroups)
         }
     }
+
+    fun undoWaitingChange(groupId: String) {
+        viewModelScope.launch { dataStoreManager.undoWaitingAutoDndGroup(groupId) }
+    }
+
+    suspend fun hasWaitingChange(groupId: String): Boolean =
+        dataStoreManager.liveAndRequested.first().listAutoDndGroups()
+            .any { it.group.groupId == groupId && it.waiting != null }
+
+    private fun LiveAndRequested.listAutoDndGroups() = listGroups(
+        GatedSettingsField.AUTO_DND_GROUPS, { it.autoDndGroups }, AutoDndGroup::groupId, AutoDndGroup::autoTurnOnDnd
+    )
 
     private suspend fun updateGroups(newGroups: List<AutoDndGroup>) {
         dataStoreManager.updateAutoDndGroups(newGroups)

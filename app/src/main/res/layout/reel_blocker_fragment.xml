@@ -28,6 +28,14 @@
                 android:textSize="25sp"
                 android:textStyle="bold" />
 
+            <neth.iecal.curbox.ui.views.WaitingChangeView
+                android:id="@+id/waiting_change"
+                style="@style/Widget.Curbox.WaitingChange"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-12dp"
+                android:layout_marginBottom="24dp" />
+
             <TextView
                 android:id="@+id/text_temporary_disable_status"
                 android:layout_width="match_parent"

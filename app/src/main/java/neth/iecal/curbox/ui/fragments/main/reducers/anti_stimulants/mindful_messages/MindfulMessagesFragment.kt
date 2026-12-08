@@ -20,6 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.databinding.FragmentMindfulMessagesBinding
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.overlay.OverlayDragHelper
@@ -88,6 +89,8 @@ class MindfulMessagesFragment : Fragment() {
     private fun setupUI() {
         binding.switchIsActive.setOnCheckedChangeListener { _, isChecked ->
             if (isUpdatingFromViewModel) return@setOnCheckedChangeListener
+            // The switch shows what works right now, so it only moves once the change is live.
+            renderSwitch(viewModel.isOn.value)
             viewModel.updateIsActive(isChecked)
         }
 
@@ -147,15 +150,19 @@ class MindfulMessagesFragment : Fragment() {
         binding.btnSetPosition.setOnClickListener { showPositionDragOverlay() }
     }
 
+    private fun renderSwitch(isOn: Boolean) {
+        isUpdatingFromViewModel = true
+        binding.switchIsActive.isChecked = isOn
+        isUpdatingFromViewModel = false
+    }
+
     private fun observeViewModel() {
+        binding.waitingChange.bindTo(viewLifecycleOwner, GatedSettingsField.MINDFUL_MESSAGES)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { viewModel.isOn.collect(::renderSwitch) }
                 viewModel.configState.collect { config ->
                     isUpdatingFromViewModel = true
-
-                    if (binding.switchIsActive.isChecked != config.isActive) {
-                        binding.switchIsActive.isChecked = config.isActive
-                    }
 
                     if (selectedApps.toList() != config.selectedApps) {
                         selectedApps = ArrayList(config.selectedApps)

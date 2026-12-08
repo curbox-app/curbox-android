@@ -15,7 +15,9 @@ import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
+import neth.iecal.curbox.utils.ListedGroup
 import neth.iecal.curbox.utils.ViewUtils
+import neth.iecal.curbox.utils.WaitingChange
 import neth.iecal.curbox.data.models.AutoDndGroup
 import neth.iecal.curbox.databinding.FragmentAutodndBinding
 import neth.iecal.curbox.databinding.ItemAutodndGroupBinding
@@ -58,7 +60,7 @@ class AutoDndFragment : Fragment() {
         
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.groups.collectLatest { groups ->
+                viewModel.listedGroups.collectLatest { groups ->
                     if (groups.isEmpty()) {
                         binding.tvEmptyState.visibility = View.VISIBLE
                         binding.rvAutodndGroups.visibility = View.GONE
@@ -72,7 +74,7 @@ class AutoDndFragment : Fragment() {
         }
     }
 
-    inner class AutoDndGroupAdapter(private val groupList: List<AutoDndGroup>) :
+    inner class AutoDndGroupAdapter(private val groupList: List<ListedGroup<AutoDndGroup>>) :
         RecyclerView.Adapter<AutoDndGroupAdapter.ViewHolder>() {
 
         inner class ViewHolder(val itemBinding: ItemAutodndGroupBinding) : RecyclerView.ViewHolder(itemBinding.root)
@@ -85,12 +87,17 @@ class AutoDndFragment : Fragment() {
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val group = groupList[position]
+            val item = groupList[position]
+            val group = item.group
             holder.itemBinding.tvGroupName.text = group.groupName
             
             holder.itemBinding.tvGroupDetails.text = getString(R.string.autodnd_scheduled)
             
+            holder.itemBinding.waitingChange.show(item.waiting) { viewModel.undoWaitingChange(group.groupId) }
+
             holder.itemView.setOnClickListener {
+                // A group that is about to be deleted has nothing left to edit.
+                if (item.waiting?.effect == WaitingChange.Effect.DELETE) return@setOnClickListener
                 val intent = Intent(requireContext(), neth.iecal.curbox.ui.activity.FragmentActivity::class.java).apply {
                     putExtra("fragment", CreateAutoDndGroupFragment.FRAGMENT_ID)
                     putExtra("group_id", group.groupId)

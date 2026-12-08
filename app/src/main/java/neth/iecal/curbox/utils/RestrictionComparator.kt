@@ -82,6 +82,47 @@ object RestrictionComparator {
         }
     }
 
+    /**
+     * Groups are separate rules, so one that gets stricter does not have to wait for another that
+     * gets weaker. Returns [current] with only the stricter and new groups from [proposed] in it.
+     */
+    fun applyStricterGroups(field: GatedSettingsField, current: Settings, proposed: Settings): Settings {
+        val merged = when (field) {
+            GatedSettingsField.APP_GROUPS -> current.copy(
+                blockedAppGroups = mergeStricter(
+                    current.blockedAppGroups, proposed.blockedAppGroups, AppGroup::id, ::appGroups
+                )
+            )
+            GatedSettingsField.AUTO_DND_GROUPS -> current.copy(
+                autoDndGroups = mergeStricter(
+                    current.autoDndGroups, proposed.autoDndGroups, AutoDndGroup::groupId, ::autoDndGroups
+                )
+            )
+            GatedSettingsField.GRAYSCALE_GROUPS -> current.copy(
+                grayscaleGroups = mergeStricter(
+                    current.grayscaleGroups, proposed.grayscaleGroups, GrayscaleGroup::groupId, ::grayscaleGroups
+                )
+            )
+            else -> return current
+        }
+        return if (isSameOrStricter(field, current, merged)) merged else current
+    }
+
+    private fun <T> mergeStricter(
+        old: List<T>,
+        new: List<T>,
+        idOf: (T) -> String,
+        sameOrStricter: (List<T>, List<T>) -> Boolean
+    ): List<T> {
+        val oldIds = old.map(idOf).toSet()
+        val kept = old.mapNotNull { o ->
+            val replacement = new.filter { idOf(it) == idOf(o) }
+            val allowed = runCatching { sameOrStricter(listOf(o), replacement) }.getOrDefault(false)
+            if (allowed) replacement.firstOrNull() else o
+        }
+        return kept + new.filter { idOf(it) !in oldIds }
+    }
+
     fun changeDelay(old: SettingsChangeDelayConfig, new: SettingsChangeDelayConfig): Boolean {
         // Off or set to no wait means the timer holds nothing, so any change to it passes
         val timeOk = !old.isEnabled || old.delayMinutes <= 0 ||

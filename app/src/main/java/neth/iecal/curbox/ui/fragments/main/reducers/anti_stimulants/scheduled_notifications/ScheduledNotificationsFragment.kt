@@ -22,6 +22,7 @@ import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.data.models.ScheduledNotificationsConfig
 import neth.iecal.curbox.databinding.FragmentScheduledNotificationsBinding
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
@@ -82,6 +83,8 @@ class ScheduledNotificationsFragment : Fragment() {
                 askForNotificationAccess()
                 return@setOnCheckedChangeListener
             }
+            // The switch shows what works right now, so it only moves once the change is live.
+            renderSwitch(viewModel.isOn.value)
             viewModel.updateIsActive(isChecked)
         }
 
@@ -95,13 +98,21 @@ class ScheduledNotificationsFragment : Fragment() {
         }
     }
 
+    private fun renderSwitch(isOn: Boolean) {
+        isUpdatingFromViewModel = true
+        binding.switchIsActive.isChecked = isOn
+        isUpdatingFromViewModel = false
+        updateAccessCard()
+    }
+
     private fun observeViewModel() {
+        binding.waitingChange.bindTo(viewLifecycleOwner, GatedSettingsField.SCHEDULED_NOTIFICATIONS)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { viewModel.isOn.collect(::renderSwitch) }
                 viewModel.configState.collect { config ->
                     isUpdatingFromViewModel = true
 
-                    binding.switchIsActive.isChecked = config.isActive
                     allowedApps = ArrayList(config.allowedApps)
                     updateAppsButtonText()
                     showDeliveryTimes(config.deliveryMinutes)

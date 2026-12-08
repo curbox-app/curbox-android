@@ -21,10 +21,13 @@ import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.AppTimeConfig
 import neth.iecal.curbox.data.models.AppUsageConfig
+import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.data.models.holdsWeakerChanges
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.GroupUsage
 import neth.iecal.curbox.utils.KeywordMatcher
+import neth.iecal.curbox.utils.ListedGroup
+import neth.iecal.curbox.utils.LiveAndRequested
 import neth.iecal.curbox.utils.UsageStatsHelper
 import neth.iecal.curbox.utils.activeWindow
 import java.util.Calendar
@@ -69,14 +72,19 @@ class AppBlockerSettingViewModel(application: Application) : AndroidViewModel(ap
         else config.dailyLimits[Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1]
     }
 
+    /** The groups the user asked for, including changes that are still waiting. For editing. */
     private val _groups = MutableStateFlow<List<AppGroup>>(emptyList())
     val groups: StateFlow<List<AppGroup>> = _groups
+    /** The groups as they work right now. For showing. */
+    private val _listedGroups = MutableStateFlow<List<ListedGroup<AppGroup>>>(emptyList())
+    val listedGroups: StateFlow<List<ListedGroup<AppGroup>>> = _listedGroups
     private val _temporaryDisableAvailable = MutableStateFlow(true)
     val temporaryDisableAvailable: StateFlow<Boolean> = _temporaryDisableAvailable
     init {
         viewModelScope.launch {
-            dataStoreManager.settingsForEditing.collectLatest { settings ->
-                _groups.value = settings.blockedAppGroups
+            dataStoreManager.liveAndRequested.collectLatest { settings ->
+                _groups.value = settings.requested.blockedAppGroups
+                _listedGroups.value = settings.listAppGroups()
             }
         }
         viewModelScope.launch {
@@ -92,7 +100,7 @@ class AppBlockerSettingViewModel(application: Application) : AndroidViewModel(ap
         application.sendBroadcast(intent)
     }
 
-    val blockUnsupportedBrowsers: StateFlow<Boolean> = dataStoreManager.settingsForEditing
+    val blockUnsupportedBrowsers: StateFlow<Boolean> = dataStoreManager.settings
         .map { it.keywordBlockerConfig.isActive && it.keywordBlockerConfig.blockAllExceptSupported }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
@@ -108,10 +116,6 @@ class AppBlockerSettingViewModel(application: Application) : AndroidViewModel(ap
         requestAppBlockerRefresh()
     }
 
-    fun updateGroups(newGroups: List<AppGroup>) = viewModelScope.launch {
-        persistGroups(newGroups)
-    }
-    
     fun addGroup(group: AppGroup) = viewModelScope.launch {
         addGroupAndWait(group)
     }
@@ -138,19 +142,25 @@ class AppBlockerSettingViewModel(application: Application) : AndroidViewModel(ap
         persistGroups(updatedGroups)
     }
 
-    fun updateGroupActiveState(index: Int, isActive: Boolean) {
+    fun setGroupActive(groupId: String, isActive: Boolean) {
         viewModelScope.launch {
-            val currentSettings = dataStoreManager.settingsForEditing.first()
-            val updatedGroups = currentSettings.blockedAppGroups.toMutableList()
-            if (index in updatedGroups.indices) {
-                updatedGroups[index] = updatedGroups[index].copy(
-                    isActive = isActive,
-                    temporarilyDisabledUntilMs = 0L
-                )
-                updateGroups(updatedGroups)
-            }
+            val group = dataStoreManager.settingsForEditing.first().blockedAppGroups
+                .find { it.id == groupId } ?: return@launch
+            updateGroupById(group.copy(isActive = isActive, temporarilyDisabledUntilMs = 0L))
         }
     }
+
+    fun undoWaitingChange(groupId: String) {
+        viewModelScope.launch { dataStoreManager.undoWaitingAppGroup(groupId) }
+    }
+
+    suspend fun hasWaitingChange(groupId: String): Boolean =
+        dataStoreManager.liveAndRequested.first().listAppGroups()
+            .any { it.group.id == groupId && it.waiting != null }
+
+    private fun LiveAndRequested.listAppGroups() = listGroups(
+        GatedSettingsField.APP_GROUPS, { it.blockedAppGroups }, AppGroup::id, AppGroup::isActive
+    )
 
     fun temporarilyDisableGroup(groupId: String, durationMinutes: Long) {
         viewModelScope.launch {

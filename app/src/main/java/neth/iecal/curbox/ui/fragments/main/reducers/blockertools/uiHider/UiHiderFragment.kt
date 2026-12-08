@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.utils.ViewUtils
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.data.models.UiHiderScript
 import neth.iecal.curbox.databinding.FragmentUiHiderBinding
 import neth.iecal.curbox.hardcoded.allScripts
@@ -49,7 +50,10 @@ class UiHiderFragment : Fragment() {
         binding.rvScripts.adapter = adapter
 
         binding.switchEnableUiHider.setOnCheckedChangeListener { _, isChecked ->
-            if (!isUpdatingUi) viewModel.setIsActive(isChecked)
+            if (isUpdatingUi) return@setOnCheckedChangeListener
+            // The switch shows what works right now, so it only moves once the change is live.
+            renderSwitch(viewModel.config.value.isActive)
+            viewModel.setIsActive(isChecked)
         }
         binding.btnAddScript.setOnClickListener { openEditor(null) }
         binding.btnStartNodePicker.setOnClickListener { startNodePicker() }
@@ -58,16 +62,19 @@ class UiHiderFragment : Fragment() {
             ViewUtils.showHelpPopup(it, getString(R.string.help_ui_hider), "https://curbox.app/docs/reducers/hide-ui-elements/")
         }
 
+        binding.waitingChange.bindTo(viewLifecycleOwner, GatedSettingsField.UI_HIDER)
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.config.collectLatest { config ->
-                isUpdatingUi = true
-                if (binding.switchEnableUiHider.isChecked != config.isActive) {
-                    binding.switchEnableUiHider.isChecked = config.isActive
-                }
+                renderSwitch(config.isActive)
                 adapter.submitList(config.allScripts())
-                isUpdatingUi = false
             }
         }
+    }
+
+    private fun renderSwitch(isOn: Boolean) {
+        isUpdatingUi = true
+        binding.switchEnableUiHider.isChecked = isOn
+        isUpdatingUi = false
     }
 
     private fun startNodePicker() {

@@ -437,12 +437,26 @@
                     android:minHeight="56dp"
                     android:text="@string/app_usage_tracking" />
 
+                <neth.iecal.curbox.ui.views.WaitingChangeView
+                    android:id="@+id/waiting_app_usage_tracking"
+                    style="@style/Widget.Curbox.WaitingChange"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp" />
+
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_website_usage_tracking"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:minHeight="56dp"
                     android:text="@string/website_usage_tracking" />
+
+                <neth.iecal.curbox.ui.views.WaitingChangeView
+                    android:id="@+id/waiting_website_usage_tracking"
+                    style="@style/Widget.Curbox.WaitingChange"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_clear_usage_history"
@@ -553,6 +567,13 @@
                     android:layout_marginTop="16dp"
                     android:text="@string/ghost_apps_empty"
                     android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <neth.iecal.curbox.ui.views.WaitingChangeView
+                    android:id="@+id/waiting_ghost_apps"
+                    style="@style/Widget.Curbox.WaitingChange"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_choose_ghost_apps"

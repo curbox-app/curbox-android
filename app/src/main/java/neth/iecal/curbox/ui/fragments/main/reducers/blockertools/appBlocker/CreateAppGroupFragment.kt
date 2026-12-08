@@ -227,7 +227,10 @@ class CreateAppGroupFragment : Fragment() {
                     arguments?.putString("group_id", newGroupId)
                 }
 
-                Toast.makeText(requireContext(), getString(R.string.group_saved_successfully), Toast.LENGTH_SHORT).show()
+                // A change that has to wait is announced by the settings change delay.
+                if (!viewModel.hasWaitingChange(newGroupId)) {
+                    Toast.makeText(requireContext(), getString(R.string.group_saved_successfully), Toast.LENGTH_SHORT).show()
+                }
                 requireActivity().finish()
             } catch (e: CancellationException) {
                 throw e
@@ -301,7 +304,9 @@ class CreateAppGroupFragment : Fragment() {
         isDeleting = true
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.deleteGroup(groupId)
-            Toast.makeText(requireContext(), getString(R.string.group_deleted), Toast.LENGTH_SHORT).show()
+            if (!viewModel.hasWaitingChange(groupId)) {
+                Toast.makeText(requireContext(), getString(R.string.group_deleted), Toast.LENGTH_SHORT).show()
+            }
             requireActivity().finish()
         }
     }

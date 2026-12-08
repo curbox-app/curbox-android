@@ -71,6 +71,12 @@ object SettingsChangeDelayUtils {
         )
     }
 
+    /** A wait in whole minutes, rounded up so that a fresh 10 minute wait reads as 10m. */
+    fun formatWait(remainingMs: Long): String {
+        val minutes = (remainingMs.coerceAtLeast(0L) + 59_999L) / 60_000L
+        return TimeTools.formatTimeForWidget(minutes * 60_000L)
+    }
+
     fun formatRemaining(context: Context, remainingMs: Long): String {
         val totalSeconds = (remainingMs / 1000).coerceAtLeast(0)
         val days = totalSeconds / 86_400

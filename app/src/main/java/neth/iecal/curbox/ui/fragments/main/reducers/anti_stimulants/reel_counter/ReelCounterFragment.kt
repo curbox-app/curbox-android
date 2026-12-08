@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.utils.ViewUtils
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.databinding.FragmentReelCounterBinding
 import neth.iecal.curbox.ui.overlay.OverlayDragHelper
 import neth.iecal.curbox.ui.views.ColorPickerDialog
@@ -30,6 +31,7 @@ class ReelCounterFragment : Fragment() {
 
     private lateinit var viewModel: ReelCounterViewModel
     private var isUpdatingUi = false
+    private var isCounterOn = false
     private var positionScrim: View? = null
 
     override fun onCreateView(
@@ -50,7 +52,10 @@ class ReelCounterFragment : Fragment() {
 
     private fun setupListeners() {
         binding.switchEnableCounter.setOnCheckedChangeListener { _, isChecked ->
-            if (!isUpdatingUi) viewModel.setIsActive(isChecked)
+            if (isUpdatingUi) return@setOnCheckedChangeListener
+            // The switch shows what works right now, so it only moves once the change is live.
+            renderSwitch(isCounterOn)
+            viewModel.setIsActive(isChecked)
         }
 
         binding.btnHelp.setOnClickListener {
@@ -139,14 +144,18 @@ class ReelCounterFragment : Fragment() {
         binding.btnSetPosition.setOnClickListener { showPositionDragOverlay() }
     }
 
+    private fun renderSwitch(isOn: Boolean) {
+        isCounterOn = isOn
+        isUpdatingUi = true
+        binding.switchEnableCounter.isChecked = isOn
+        isUpdatingUi = false
+    }
+
     private fun observeViewModel() {
+        binding.waitingChange.bindTo(viewLifecycleOwner, GatedSettingsField.REEL_COUNTER)
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.settings.collectLatest { settings ->
-                isUpdatingUi = true
-                if (binding.switchEnableCounter.isChecked != settings.isReelCounterOn) {
-                    binding.switchEnableCounter.isChecked = settings.isReelCounterOn
-                }
-                isUpdatingUi = false
+                renderSwitch(settings.isReelCounterOn)
             }
         }
 

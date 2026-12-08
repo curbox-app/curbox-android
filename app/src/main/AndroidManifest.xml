@@ -74,13 +74,6 @@
             android:theme="@style/Theme.Curbox" />
 
         <activity
-            android:name=".ui.activity.PendingChangeReviewActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:theme="@style/Theme.Curbox.TransparentDialog" />
-        
-        <activity
             android:name=".ui.activity.FragmentActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">

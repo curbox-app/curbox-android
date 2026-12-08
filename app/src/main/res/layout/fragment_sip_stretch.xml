@@ -48,6 +48,14 @@
                 android:text="@string/enable_sip_stretch"
                 android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
 
+            <neth.iecal.curbox.ui.views.WaitingChangeView
+                android:id="@+id/waiting_change"
+                style="@style/Widget.Curbox.WaitingChange"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-12dp"
+                android:layout_marginBottom="24dp" />
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.db.AppDatabase
+import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.databinding.FragmentInfoBinding
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.fragments.BackupViewModel
@@ -151,15 +152,18 @@ class InfoFragment : Fragment() {
 
     private fun setupUsageTrackingSettings() {
         binding.switchAppUsageTracking.setOnCheckedChangeListener { _, checked ->
-            if (!renderingTrackingSettings) viewLifecycleOwner.lifecycleScope.launch {
-                dataStore.updateAppUsageTrackingEnabled(checked)
-            }
+            if (renderingTrackingSettings) return@setOnCheckedChangeListener
+            // These switches show what works right now, so they only move once the change is live.
+            binding.switchAppUsageTracking.isChecked = !checked
+            viewLifecycleOwner.lifecycleScope.launch { dataStore.updateAppUsageTrackingEnabled(checked) }
         }
         binding.switchWebsiteUsageTracking.setOnCheckedChangeListener { _, checked ->
-            if (!renderingTrackingSettings) viewLifecycleOwner.lifecycleScope.launch {
-                dataStore.updateWebsiteUsageTrackingEnabled(checked)
-            }
+            if (renderingTrackingSettings) return@setOnCheckedChangeListener
+            binding.switchWebsiteUsageTracking.isChecked = !checked
+            viewLifecycleOwner.lifecycleScope.launch { dataStore.updateWebsiteUsageTrackingEnabled(checked) }
         }
+        binding.waitingAppUsageTracking.bindTo(viewLifecycleOwner, GatedSettingsField.APP_USAGE_TRACKING)
+        binding.waitingWebsiteUsageTracking.bindTo(viewLifecycleOwner, GatedSettingsField.WEBSITE_USAGE_TRACKING)
         binding.btnClearUsageHistory.setOnClickListener { showClearUsageHistoryDialog() }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -212,6 +216,7 @@ class InfoFragment : Fragment() {
     }
 
     private fun setupGhostApps() {
+        binding.waitingGhostApps.bindTo(viewLifecycleOwner, GatedSettingsField.GHOST_APPS)
         binding.btnChooseGhostApps.setOnClickListener {
             val intent = Intent(requireContext(), SelectAppsActivity::class.java)
             intent.putStringArrayListExtra("PRE_SELECTED_APPS", ArrayList(ghostApps))

@@ -15,6 +15,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.slider.Slider
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.data.models.SipStretchConfig
 import neth.iecal.curbox.databinding.FragmentSipStretchBinding
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
@@ -64,6 +65,8 @@ class SipStretchFragment : Fragment() {
     private fun setupUI() {
         binding.switchIsActive.setOnCheckedChangeListener { _, isChecked ->
             if (isUpdatingFromViewModel) return@setOnCheckedChangeListener
+            // The switch shows what works right now, so it only moves once the change is live.
+            renderSwitch(viewModel.isOn.value)
             viewModel.updateIsActive(isChecked)
         }
 
@@ -91,13 +94,20 @@ class SipStretchFragment : Fragment() {
         })
     }
 
+    private fun renderSwitch(isOn: Boolean) {
+        isUpdatingFromViewModel = true
+        binding.switchIsActive.isChecked = isOn
+        isUpdatingFromViewModel = false
+    }
+
     private fun observeViewModel() {
+        binding.waitingChange.bindTo(viewLifecycleOwner, GatedSettingsField.SIP_STRETCH)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { viewModel.isOn.collect(::renderSwitch) }
                 viewModel.configState.collect { config ->
                     isUpdatingFromViewModel = true
 
-                    binding.switchIsActive.isChecked = config.isActive
                     selectedApps = ArrayList(config.selectedApps)
                     updateAppsButtonText()
 

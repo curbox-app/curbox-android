@@ -30,8 +30,11 @@ import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.DisableWarningGate
 import neth.iecal.curbox.ui.fragments.main.usage.SmartGroupsBottomSheet
+import neth.iecal.curbox.ui.views.WaitingChangeView
+import neth.iecal.curbox.utils.ListedGroup
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.TemporaryDisableDialog
+import neth.iecal.curbox.utils.WaitingChange
 import neth.iecal.curbox.utils.scheduleConflictsWith
 
 class AppBlockerGroupsFragment : Fragment() {
@@ -39,11 +42,11 @@ class AppBlockerGroupsFragment : Fragment() {
     companion object {
         const val FRAGMENT_ID = "app_blocker_groups"
 
-        private val DIFF = object : DiffUtil.ItemCallback<AppGroup>() {
-            override fun areItemsTheSame(oldItem: AppGroup, newItem: AppGroup) =
-                oldItem.id == newItem.id
+        private val DIFF = object : DiffUtil.ItemCallback<ListedGroup<AppGroup>>() {
+            override fun areItemsTheSame(oldItem: ListedGroup<AppGroup>, newItem: ListedGroup<AppGroup>) =
+                oldItem.group.id == newItem.group.id
 
-            override fun areContentsTheSame(oldItem: AppGroup, newItem: AppGroup) =
+            override fun areContentsTheSame(oldItem: ListedGroup<AppGroup>, newItem: ListedGroup<AppGroup>) =
                 oldItem == newItem
         }
     }
@@ -92,7 +95,7 @@ class AppBlockerGroupsFragment : Fragment() {
         
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.groups.collectLatest { groups ->
+                viewModel.listedGroups.collectLatest { groups ->
                     val showEmpty = groups.isEmpty()
                     if ((emptyState.visibility == View.VISIBLE) != showEmpty) {
                         emptyState.animate().cancel()
@@ -114,13 +117,14 @@ class AppBlockerGroupsFragment : Fragment() {
     }
 
     inner class AppGroupAdapter :
-        ListAdapter<AppGroup, AppGroupAdapter.ViewHolder>(DIFF) {
+        ListAdapter<ListedGroup<AppGroup>, AppGroupAdapter.ViewHolder>(DIFF) {
 
         inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             val tvName: TextView = view.findViewById(R.id.tv_group_name)
             val tvDetails: TextView = view.findViewById(R.id.tv_group_details)
             val tvRemaining: TextView = view.findViewById(R.id.tv_group_remaining)
             val switchActive: SwitchMaterial = view.findViewById(R.id.switch_group_active)
+            val waitingChange: WaitingChangeView = view.findViewById(R.id.waiting_change)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -130,7 +134,8 @@ class AppBlockerGroupsFragment : Fragment() {
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val group = getItem(position)
+            val item = getItem(position)
+            val group = item.group
             holder.tvName.text = group.name
 
             holder.tvDetails.text = requireContext().appGroupDetails(group)
@@ -171,60 +176,50 @@ class AppBlockerGroupsFragment : Fragment() {
                 }
             }
 
+            holder.waitingChange.show(item.waiting) { viewModel.undoWaitingChange(group.id) }
+
             holder.switchActive.setOnCheckedChangeListener(null)
             holder.switchActive.isChecked = group.isActive
 
             holder.switchActive.setOnCheckedChangeListener { _, isChecked ->
-                val pos = holder.adapterPosition
-                if (pos == RecyclerView.NO_POSITION) return@setOnCheckedChangeListener
-                if (isChecked && !group.isActive) {
-                    val conflicts = group.copy(isActive = true)
-                        .scheduleConflictsWith(viewModel.groups.value)
-                    if (conflicts.isNotEmpty()) {
-                        holder.switchActive.setOnCheckedChangeListener(null)
-                        holder.switchActive.isChecked = false
-                        holder.switchActive.post {
-                            if (pos in 0 until itemCount) notifyItemChanged(pos)
-                        }
-                        MaterialAlertDialogBuilder(requireContext())
-                            .setTitle(R.string.schedule_conflict_title)
-                            .setMessage(requireContext().appGroupConflictMessage(conflicts))
-                            .setNegativeButton(R.string.schedule_conflict_cancel, null)
-                            .setNeutralButton(R.string.schedule_conflict_edit_group) { _, _ ->
-                                openGroup(group.id)
-                            }
-                            .setPositiveButton(R.string.schedule_conflict_keep_both) { _, _ ->
-                                val currentIndex = viewModel.groups.value
-                                    .indexOfFirst { it.id == group.id }
-                                if (currentIndex != -1) {
-                                    viewModel.updateGroupActiveState(currentIndex, true)
-                                }
-                            }
-                            .show()
-                    } else {
-                        viewModel.updateGroupActiveState(pos, true)
-                    }
-                } else if (!isChecked && group.isActive) {
-                    holder.switchActive.setOnCheckedChangeListener(null)
-                    holder.switchActive.isChecked = true
-                    holder.switchActive.post {
-                        if (pos in 0 until itemCount) notifyItemChanged(pos)
-                    }
-                    disableWarningGate.launch(
-                        Constants.WARNING_SCREEN_MODE_APP_BLOCKER,
-                        group.id,
-                        group.warningScreenConfig
-                    ) {
-                        turnOffGroup(group)
-                    }
-                } else {
-                    viewModel.updateGroupActiveState(pos, isChecked)
-                }
+                // The switch shows what works right now, so it only moves once the change is live.
+                holder.switchActive.isChecked = group.isActive
+                if (isChecked) turnOnGroup(group) else askToTurnOffGroup(item)
             }
 
             holder.itemView.setOnClickListener {
-                openGroup(group.id)
+                // A group that is about to be deleted has nothing left to edit.
+                if (item.waiting?.effect != WaitingChange.Effect.DELETE) openGroup(group.id)
             }
+        }
+    }
+
+    private fun turnOnGroup(group: AppGroup) {
+        val conflicts = group.copy(isActive = true).scheduleConflictsWith(viewModel.groups.value)
+        if (conflicts.isEmpty()) {
+            viewModel.setGroupActive(group.id, true)
+            return
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.schedule_conflict_title)
+            .setMessage(requireContext().appGroupConflictMessage(conflicts))
+            .setNegativeButton(R.string.schedule_conflict_cancel, null)
+            .setNeutralButton(R.string.schedule_conflict_edit_group) { _, _ -> openGroup(group.id) }
+            .setPositiveButton(R.string.schedule_conflict_keep_both) { _, _ ->
+                viewModel.setGroupActive(group.id, true)
+            }
+            .show()
+    }
+
+    private fun askToTurnOffGroup(item: ListedGroup<AppGroup>) {
+        val effect = item.waiting?.effect
+        if (effect == WaitingChange.Effect.TURN_OFF || effect == WaitingChange.Effect.DELETE) return
+        disableWarningGate.launch(
+            Constants.WARNING_SCREEN_MODE_APP_BLOCKER,
+            item.group.id,
+            item.group.warningScreenConfig
+        ) {
+            turnOffGroup(item.group)
         }
     }
 
@@ -238,10 +233,7 @@ class AppBlockerGroupsFragment : Fragment() {
             }
             return
         }
-        val currentIndex = viewModel.groups.value.indexOfFirst { it.id == group.id }
-        if (currentIndex != -1) {
-            viewModel.updateGroupActiveState(currentIndex, false)
-        }
+        viewModel.setGroupActive(group.id, false)
     }
 
     private fun showOptionsMenu(anchor: View) {
