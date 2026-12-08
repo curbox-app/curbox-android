@@ -62,6 +62,8 @@ import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.databinding.DialogWarningOverlayBinding
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.FocusGoalProgress
+import neth.iecal.curbox.utils.FriendUnlock
+import neth.iecal.curbox.utils.TimeTools
 import java.util.Calendar
 import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
@@ -166,6 +168,8 @@ class WarningActivity : AppCompatActivity() {
     private var isNfcScanned = false
     private var nfcReaderActive = false
     private var nfcTapDialog: AlertDialog? = null
+    private var isFriendPhraseAccepted = false
+    private var acceptedFriendPhrase: Long? = null
     private var scannedValidDuration = -1L
     private var adaptiveMathChallenge: AdaptiveMathChallenge? = null
     private var isAdaptiveMathComplete = false
@@ -313,6 +317,7 @@ class WarningActivity : AppCompatActivity() {
                             val canChooseTime = canPickUnlockTime(warningScreenConfig) &&
                                 !warningScreenConfig.isQrUnlockRequirementEnabled &&
                                 !warningScreenConfig.isNfcUnlockRequirementEnabled &&
+                                !warningScreenConfig.isFriendUnlockRequirementEnabled &&
                                 warningScreenConfig.isDynamicIntervalSettingAllowed
                             // A challenge gets the user's full attention first. The time is picked on its own step after.
                             isTimeStepPending = canChooseTime && (
@@ -402,6 +407,11 @@ class WarningActivity : AppCompatActivity() {
                             } else if (warningScreenConfig.isNfcUnlockRequirementEnabled && !isNfcScanned) {
                                 button.text = getString(R.string.warning_scan_nfc_tag)
                                 setPrimaryUnlockActionReady(true)
+                                showLostUnlockMethodOption(warningScreenConfig)
+                            } else if (warningScreenConfig.isFriendUnlockRequirementEnabled &&
+                                !isFriendPhraseAccepted
+                            ) {
+                                setupFriendPhrase(warningScreenConfig)
                                 showLostUnlockMethodOption(warningScreenConfig)
                             } else if (warningScreenConfig.externalUnlockCondition != null) {
                                 button.setText(R.string.warning_external_check)
@@ -493,6 +503,11 @@ class WarningActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
+            if (warningScreenConfig.isFriendUnlockRequirementEnabled && !isFriendPhraseAccepted) {
+                submitFriendPhrase(warningScreenConfig)
+                return@setOnClickListener
+            }
+
             warningScreenConfig.externalUnlockCondition?.let { condition ->
                 if (!externalApproval && !isUnlockMethodLost) {
                     checkExternalRequirement(condition)
@@ -550,6 +565,7 @@ class WarningActivity : AppCompatActivity() {
                 sendBroadcast(broadcastIntent)
             }
 
+            acceptedFriendPhrase?.let { FriendUnlock.markUsed(this, it) }
             recordUnlock()
             if (!isConfirmOnly) {
                 recordRecentUnlock(
@@ -570,15 +586,10 @@ class WarningActivity : AppCompatActivity() {
             if (mode == Constants.WARNING_SCREEN_MODE_VIEW_BLOCKER) {
                 intent.getStringExtra("result_id")
                     ?.let { it1 ->
-                        val finalTime = if ((warningScreenConfig.isQrUnlockRequirementEnabled || warningScreenConfig.isNfcUnlockRequirementEnabled) && scannedValidDuration != -1L) {
-                            (scannedValidDuration / 60000).toInt()
-                        } else {
-                            binding.minsPicker.getValue()
-                        }
                         sendRefreshRequest(
                             it1,
                             ReelBlocker.INTENT_ACTION_REFRESH_REEL_BLOCKER_COOLDOWN,
-                            finalTime
+                            unlockMinutes()
                         )
                     }
             }
@@ -586,13 +597,11 @@ class WarningActivity : AppCompatActivity() {
             if (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER) {
                 intent.getStringExtra("result_id")
                     ?.let { it1 ->
-                        val hasUnlockChallenge = warningScreenConfig.isQrUnlockRequirementEnabled ||
-                            warningScreenConfig.isNfcUnlockRequirementEnabled
-                        val finalTime = when {
-                            warningScreenConfig.isOnOpenConfig -> 1440
-                            hasUnlockChallenge && scannedValidDuration != -1L -> (scannedValidDuration / 60000).toInt()
-                            hasUnlockChallenge -> binding.minsPicker.getValue()
-                            else -> binding.minsPicker.getValue()
+                        // The friend's time is a promise to them, so it also ends an "on each open" unlock.
+                        val finalTime = if (warningScreenConfig.isOnOpenConfig && acceptedFriendPhrase == null) {
+                            1440
+                        } else {
+                            unlockMinutes()
                         }
                         binding.btnProceed.isEnabled = false
                         sendRefreshRequest(
@@ -616,15 +625,10 @@ class WarningActivity : AppCompatActivity() {
             if (mode == Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER) {
                 intent.getStringExtra("result_id")
                     ?.let { it1 ->
-                        val finalTime = if ((warningScreenConfig.isQrUnlockRequirementEnabled || warningScreenConfig.isNfcUnlockRequirementEnabled) && scannedValidDuration != -1L) {
-                            (scannedValidDuration / 60000).toInt()
-                        } else {
-                            binding.minsPicker.getValue()
-                        }
                         sendRefreshRequest(
                             it1,
                             KeywordBlocker.INTENT_ACTION_REFRESH_KEYWORD_BLOCKER_COOLDOWN,
-                            finalTime
+                            unlockMinutes()
                         )
                     }
             }
@@ -731,6 +735,104 @@ class WarningActivity : AppCompatActivity() {
                 CrashLogger(applicationContext).logNonFatalError(e)
             }
         }
+    }
+
+    /** Codes, tags, and a friend's phrase can bring their own time. Otherwise the picker holds it. */
+    private fun unlockMinutes(): Int =
+        if (scannedValidDuration != -1L) (scannedValidDuration / 60_000L).toInt()
+        else binding.minsPicker.getValue()
+
+    private fun setupFriendPhrase(config: AppBlockerWarningScreenConfig) {
+        binding.friendPhraseLayout.visibility = View.VISIBLE
+        binding.btnAskFriend.visibility = View.VISIBLE
+        binding.btnAskFriend.setOnClickListener { askFriend(config) }
+        binding.btnProceed.setText(R.string.warning_friend_check)
+        fun updateReadiness() = setPrimaryUnlockActionReady(
+            FriendUnlock.wordsIn(binding.friendPhraseEdit.text.toString()).size == FriendUnlock.WORD_COUNT
+        )
+        binding.friendPhraseEdit.doAfterTextChanged {
+            binding.friendPhraseLayout.error = null
+            if (!isFriendPhraseAccepted) updateReadiness()
+        }
+        binding.friendPhraseEdit.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE && binding.btnProceed.isEnabled) {
+                binding.btnProceed.performClick()
+                true
+            } else {
+                false
+            }
+        }
+        updateReadiness()
+    }
+
+    private fun submitFriendPhrase(config: AppBlockerWarningScreenConfig) {
+        val result = FriendUnlock.check(
+            this,
+            config.friendUnlockKey,
+            binding.friendPhraseEdit.text.toString()
+        )
+        if (result is FriendUnlock.Result.Valid && result.turnsBlockOff == isConfirmOnly) {
+            acceptFriendPhrase(config, result)
+            return
+        }
+        binding.friendPhraseLayout.error = getString(
+            when (result) {
+                is FriendUnlock.Result.Valid ->
+                    if (isConfirmOnly) R.string.warning_friend_not_for_turning_off
+                    else R.string.warning_friend_only_for_turning_off
+                FriendUnlock.Result.Expired -> R.string.warning_friend_expired
+                FriendUnlock.Result.Used -> R.string.warning_friend_used
+                FriendUnlock.Result.Wrong -> R.string.warning_friend_wrong
+            }
+        )
+        shake(binding.friendPhraseLayout)
+    }
+
+    private fun acceptFriendPhrase(
+        config: AppBlockerWarningScreenConfig,
+        result: FriendUnlock.Result.Valid
+    ) {
+        acceptedFriendPhrase = result.phrase
+        finishFriendStep()
+        binding.btnLostUnlockMethod.visibility = View.GONE
+        binding.btnProceed.setText(R.string.proceed)
+        if (result.turnsBlockOff) return
+
+        scannedValidDuration = result.unlockMs
+        val endsOnLeaving = config.isOnOpenConfig &&
+            intent.getIntExtra("mode", 0) == Constants.WARNING_SCREEN_MODE_APP_BLOCKER
+        binding.friendPhraseAccepted.text = getString(
+            if (endsOnLeaving) R.string.warning_friend_accepted_until_leaving
+            else R.string.warning_friend_accepted,
+            TimeTools.formatTime(result.unlockMs, showSeconds = false)
+        )
+        binding.friendPhraseAccepted.visibility = View.VISIBLE
+    }
+
+    private fun finishFriendStep() {
+        isFriendPhraseAccepted = true
+        WindowInsetsControllerCompat(window, binding.friendPhraseEdit).hide(WindowInsetsCompat.Type.ime())
+        animateLayoutChange()
+        binding.friendPhraseLayout.visibility = View.GONE
+        binding.btnAskFriend.visibility = View.GONE
+    }
+
+    private fun askFriend(config: AppBlockerWarningScreenConfig) {
+        val url = FriendUnlock.askUrl(config.friendUnlockKey)
+        val message = if (isConfirmOnly) {
+            getString(R.string.warning_friend_ask_turn_off_message, url)
+        } else {
+            val appName = intent.getStringExtra("launch_package")?.let { packageName ->
+                runCatching {
+                    packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0))
+                }.getOrNull()
+            } ?: getString(R.string.warning_friend_blocked_app)
+            getString(R.string.warning_friend_ask_message, appName, url)
+        }
+        val share = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, message)
+        startActivity(Intent.createChooser(share, null))
     }
 
     private fun setupAdaptiveMathChallenge(questionCount: Int, startingLevel: Int) {
@@ -886,6 +988,7 @@ class WarningActivity : AppCompatActivity() {
         isNfcScanned = true
         scannedValidDuration = -1L
         stopNfcUnlockScan()
+        if (config.isFriendUnlockRequirementEnabled) finishFriendStep()
         animateLayoutChange()
         binding.btnLostUnlockMethod.visibility = View.GONE
         binding.btnProceed.setText(R.string.proceed)

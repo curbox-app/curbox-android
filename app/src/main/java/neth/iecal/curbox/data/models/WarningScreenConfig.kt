@@ -40,6 +40,10 @@ data class AppBlockerWarningScreenConfig(
     /** For app groups, grant access only for the current selected-app session. */
     val isOnOpenConfig: Boolean = false,
     val externalUnlockCondition: ExternalUnlockCondition? = null,
+    /** The user needs a phrase from a friend, which also sets how long the unlock lasts. */
+    val isFriendUnlockRequirementEnabled: Boolean = false,
+    /** Key shared with the friend's page, as 32 hex digits. See FriendUnlock. */
+    val friendUnlockKey: String = "",
 )
 
 /**

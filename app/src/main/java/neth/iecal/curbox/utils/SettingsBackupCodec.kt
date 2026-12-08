@@ -140,6 +140,7 @@ object SettingsBackupCodec {
             require(config.allowedProceeds >= 0 && config.proceedsTimeWindowMn in 1..Long.MAX_VALUE / 60_000L)
             require(config.qrKeys.values.all { it == -1L || it > 0L })
             require(config.nfcKeys.values.all { it == -1L || it > 0L })
+            require(!config.isFriendUnlockRequirementEnabled || FriendUnlock.isKey(config.friendUnlockKey))
         }
         settings.blockedAppGroups.forEach {
             requireNotNull(it.blockingType)

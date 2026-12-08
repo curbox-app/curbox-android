@@ -121,6 +121,7 @@ Define what happens when you try to open an app after its scheduled usage is fin
 - **QR/Barcode Unlock:** Requires scanning a physical QR code or barcode (e.g., from product boxes like books) to unlock. Spread them across your home to force physical movement!
 - **Sentence Retyping:** Requires physically typing a specific sentence (e.g., "I am giving up on my goals to use this app right now") to unlock.
 - **Unlock Limits:** Set how many subsequent unlocks you can perform every X hours.
+- **Ask a Friend:** A friend makes a 4 word unlock phrase on a web page and picks how long it lasts. Works offline, like an authenticator app.
 - **NFC** 
 - **Adaptive Math**
 

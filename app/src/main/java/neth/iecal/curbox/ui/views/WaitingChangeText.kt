@@ -249,6 +249,11 @@ class WaitingChangeText(private val context: Context) {
         if (old.isNfcUnlockRequirementEnabled && new.isNfcUnlockRequirementEnabled) {
             addValue(R.string.label_configured_nfc, "${old.nfcKeys.size}", "${new.nfcKeys.size}")
         }
+        if (old.isFriendUnlockRequirementEnabled && new.isFriendUnlockRequirementEnabled &&
+            old.friendUnlockKey != new.friendUnlockKey
+        ) {
+            add(context.getString(R.string.waiting_friend_changed))
+        }
         addToggle(R.string.label_vibrate_brightness, old.vibrateAndIncBrightness, new.vibrateAndIncBrightness)
         if (size == linesBefore) add(context.getString(R.string.waiting_warning_screen))
     }
@@ -265,7 +270,8 @@ class WaitingChangeText(private val context: Context) {
     /** Null when the unlock time is not up to this setting, like with codes that have their own. */
     private fun unlockTime(config: AppBlockerWarningScreenConfig): String? = when {
         config.isProceedDisabled || config.isOnOpenConfig ||
-            config.isQrUnlockRequirementEnabled || config.isNfcUnlockRequirementEnabled -> null
+            config.isQrUnlockRequirementEnabled || config.isNfcUnlockRequirementEnabled ||
+            config.isFriendUnlockRequirementEnabled -> null
         config.isDynamicIntervalSettingAllowed -> context.getString(R.string.warning_option_choose_time)
         else -> TimeTools.formatTimeForWidget(config.timeInterval)
     }

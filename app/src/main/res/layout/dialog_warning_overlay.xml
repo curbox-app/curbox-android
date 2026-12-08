@@ -282,6 +282,46 @@
                         android:gravity="top" />
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/friend_phrase_layout"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_marginTop="16dp"
+                    android:hint="@string/warning_friend_phrase_hint"
+                    android:visibility="gone"
+                    app:helperText="@string/warning_friend_phrase_help">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/friend_phrase_edit"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionDone"
+                        android:importantForAutofill="no"
+                        android:inputType="text" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <Button
+                    android:id="@+id/btn_ask_friend"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="8dp"
+                    android:text="@string/warning_friend_ask"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/friend_phrase_accepted"
+                    style="@style/TextAppearance.Material3.BodyLarge"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:visibility="gone"
+                    tools:text="Your friend gave you 15 mins." />
+
                 <Button
                     android:id="@+id/btn_cancel"
                     android:layout_width="match_parent"

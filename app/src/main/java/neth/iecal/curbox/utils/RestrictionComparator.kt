@@ -447,6 +447,12 @@ object RestrictionComparator {
             unlockKeysOk(o, o.isQrUnlockRequirementEnabled, o.qrKeys, n.qrKeys)
         val nfcOk = !n.isNfcUnlockRequirementEnabled ||
             unlockKeysOk(o, o.isNfcUnlockRequirementEnabled, o.nfcKeys, n.nfcKeys)
+        // Another key may belong to someone who says yes more easily, or to the user.
+        val friendOk = when {
+            !n.isFriendUnlockRequirementEnabled -> true
+            o.isFriendUnlockRequirementEnabled -> n.friendUnlockKey == o.friendUnlockKey
+            else -> FriendUnlock.MAX_UNLOCK_MS <= longestUnlockMs(o)
+        }
         // Only a sentence that still has all of the old one in it is sure to take as much typing.
         val typingSentenceOk = !o.isTypingRequirementEnabled || o.typingSentence in n.typingSentence
         val adaptiveMathQuestionCountOk = when {
@@ -474,7 +480,7 @@ object RestrictionComparator {
 
         return !neverUnlockedBefore && onEachOpenOk && unlockTimeOk &&
             proceedDelayOk && vibrateOk && proceedLimitOk && taskOk && qrOk && nfcOk &&
-            typingSentenceOk && adaptiveMathQuestionCountOk && adaptiveMathStartingLevelOk &&
+            friendOk && typingSentenceOk && adaptiveMathQuestionCountOk && adaptiveMathStartingLevelOk &&
             focusGoalOk && intentMinLengthOk
     }
 
@@ -484,7 +490,8 @@ object RestrictionComparator {
         "typing".takeIf { config.isTypingRequirementEnabled },
         "intent".takeIf { config.isIntentRequirementEnabled },
         "math".takeIf { config.isAdaptiveMathRequirementEnabled },
-        "external".takeIf { config.externalUnlockCondition != null }
+        "external".takeIf { config.externalUnlockCondition != null },
+        "friend".takeIf { config.isFriendUnlockRequirementEnabled }
     )
 
     private fun longestUnlockMs(config: AppBlockerWarningScreenConfig): Long =

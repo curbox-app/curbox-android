@@ -99,6 +99,7 @@ object AppGroupOverlap {
             config.isNfcUnlockRequirementEnabled ||
             config.isTypingRequirementEnabled ||
             config.isAdaptiveMathRequirementEnabled ||
+            config.isFriendUnlockRequirementEnabled ||
             config.externalUnlockCondition != null
 
     /** Only asks to wait or to type a reason, so another group's warning can ask for it too. */

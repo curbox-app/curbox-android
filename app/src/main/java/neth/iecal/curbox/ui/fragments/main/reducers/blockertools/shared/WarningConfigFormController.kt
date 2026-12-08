@@ -1,6 +1,7 @@
 package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared
 
 import neth.iecal.curbox.data.models.ExternalUnlockCondition
+import android.content.Intent
 import android.transition.AutoTransition
 import android.transition.TransitionManager
 import android.view.View
@@ -15,6 +16,7 @@ import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.ManualFocusGroup
 import neth.iecal.curbox.data.models.WarningMessageText
 import neth.iecal.curbox.databinding.FragmentWarningConfigBinding
+import neth.iecal.curbox.utils.FriendUnlock
 
 internal class WarningConfigFormController(
     private val fragment: Fragment,
@@ -107,6 +109,7 @@ internal class WarningConfigFormController(
         refreshUnlockConfiguration(animate = false)
 
         binding.typingSentenceEdit.setText(config.typingSentence)
+        binding.friendSetupCodeInput.setText(FriendUnlock.setupCode(config.friendUnlockKey))
         val intentMinLength = config.minIntentLength.coerceAtLeast(1)
         updateIntentMinLengthInput(intentMinLength.toLong())
 
@@ -207,6 +210,10 @@ internal class WarningConfigFormController(
             binding.focusGoalMinutesInputLayout,
             minimumValue = MIN_FOCUS_MINUTES.toLong()
         )
+        binding.btnShareFriendPage.setOnClickListener { shareFriendPage() }
+        binding.friendSetupCodeInput.doAfterTextChanged {
+            binding.friendSetupCodeLayout.error = null
+        }
         binding.focusGoalGroupDropdown.setOnItemClickListener { _, _, position, _ ->
             selectedFocusGroupId = focusGroupOptions[position].groupId
             binding.focusGoalGroupLayout.error = null
@@ -246,6 +253,8 @@ internal class WarningConfigFormController(
             nfcKeys = if (flags.isNfcUnlockRequirementEnabled) nfcKeys else emptyMap(),
             isTypingRequirementEnabled = flags.isTypingRequirementEnabled,
             typingSentence = binding.typingSentenceEdit.text.toString(),
+            isFriendUnlockRequirementEnabled = flags.isFriendUnlockRequirementEnabled,
+            friendUnlockKey = if (flags.isFriendUnlockRequirementEnabled) friendKey().orEmpty() else "",
             isIntentRequirementEnabled = flags.isIntentRequirementEnabled,
             minIntentLength = numericInputValue(binding.intentMinLengthInput).toInt(),
             isAdaptiveMathRequirementEnabled = flags.isAdaptiveMathRequirementEnabled,
@@ -303,6 +312,12 @@ internal class WarningConfigFormController(
         if (selectedChallengeIndex() == WarningUnlockSelectionMapper.EFFORT_INDEX &&
             selectedSecondaryIndex(selectedChallengeIndex()) == 5 && selectedExternalCondition == null) {
             binding.externalConditionLayout.error = fragment.getString(R.string.warning_external_select)
+            return false
+        }
+        if (selectedChallengeIndex() == WarningUnlockSelectionMapper.EFFORT_INDEX &&
+            taskChoices.selectedIndex == WarningUnlockSelectionMapper.FRIEND_INDEX && friendKey() == null) {
+            binding.friendSetupCodeLayout.error = fragment.getString(R.string.warning_friend_setup_invalid)
+            scrollTo(binding.friendSetupContainer)
             return false
         }
         if (!numericInputs().all { validateNumericInput(it) }) {
@@ -466,6 +481,19 @@ internal class WarningConfigFormController(
         binding.nfcSetupContainer.isVisible = isEffort && secondaryIndex == 3
         binding.mathSetupContainer.isVisible = isEffort && secondaryIndex == 4
         binding.externalConditionLayout.isVisible = isEffort && secondaryIndex == 5
+        binding.friendSetupContainer.isVisible =
+            isEffort && secondaryIndex == WarningUnlockSelectionMapper.FRIEND_INDEX
+    }
+
+    private fun friendKey(): String? =
+        FriendUnlock.keyFromSetupCode(binding.friendSetupCodeInput.text.toString())
+
+    private fun shareFriendPage() {
+        val message = fragment.getString(R.string.warning_friend_invite_message, FriendUnlock.PAGE_URL)
+        val intent = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, message)
+        fragment.startActivity(Intent.createChooser(intent, null))
     }
 
     private fun scrollTo(view: View) {
