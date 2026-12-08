@@ -12,25 +12,32 @@ import neth.iecal.curbox.R
 import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.ui.activity.UrgeSurfActivity
 import neth.iecal.curbox.ui.fragments.main.usage.AllAppsUsageFragment
+import neth.iecal.curbox.utils.TimeTools
+import java.util.Calendar
 import java.util.Date
 import kotlin.random.Random
 
 /**
  * Picks the words for a nudge and posts it. Every message lives in a string array as
  * "Title|Body", so new lines of copy only need a new item. Recently used lines are skipped
- * so the same joke never shows up twice in a row, which keeps people from tuning nudges out.
+ * so the same one never shows up twice in a row, which keeps people from tuning nudges out.
  *
- * Lines can use %1$s for the app, %2$d for a count, %3$s for a length of time, %4$s for the
- * clock, and %5$s for the user's own reason or a real world comparison, depending on the array.
+ * A line must make sense at a glance to someone who forgot that nudges exist. It says what
+ * happened first, then asks one simple thing. The comment above each array lists what its lines
+ * can use. The numbers always mean the same: %1$s app names, %2$d a count, %3$s a length of time,
+ * %4$s the clock, and %5$s one more detail such as the user's reason.
  */
 class NudgeNotifier(private val context: Context) {
 
     enum class Kind {
-        SESSION, REELS, PICKUPS, BOUNCE, OVER_USUAL, LATE_NIGHT, BEDTIME_SOON,
+        SESSION, SESSION_VIDEO, SESSION_GAME, REELS, REOPEN, OVER_USUAL, LATE_NIGHT, BEDTIME_SOON,
         SNOOZE_OVER, SNOOZE_OVER_REELS,
-        /** A bolder nudge that quotes the user's own reason back to them. */
+        /** A repeated nudge that quotes the user's own reason back to them. */
         REASON
     }
+
+    /** What a line can mention. See the class comment for how each one is used. */
+    class Facts(val apps: String, val count: Int = 0, val time: String = "", val extra: String = "")
 
     enum class Win { LISTENED, KEPT_WORD, GOODNIGHT, COMEBACK }
 
@@ -41,7 +48,8 @@ class NudgeNotifier(private val context: Context) {
         private const val CHANNEL_ID = "nudge_channel"
         private const val NUDGE_NOTIFICATION_ID = 7730
         private const val WIN_NOTIFICATION_ID = 7731
-        private const val NUDGE_TIMEOUT_MS = 10 * 60_000L
+        /** An old nudge in the shade would state things that are no longer true. */
+        private const val NUDGE_TIMEOUT_MS = Nudges.LISTEN_WINDOW_MS
         private const val WIN_TIMEOUT_MS = 8_000L
         private const val RELAPSE_TIMEOUT_MS = 30_000L
         private const val MINUTE_MS = 60_000L
@@ -62,26 +70,13 @@ class NudgeNotifier(private val context: Context) {
 
     fun canPost(): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled()
 
-    /**
-     * [level] starts at 1 and makes the tone a little bolder each time the same habit continues.
-     * [reason] is only used by [Kind.REASON].
-     */
-    fun postNudge(
-        kind: Kind,
-        level: Int,
-        appName: String,
-        appPkg: String?,
-        count: Int,
-        timeText: String,
-        actions: Actions,
-        reason: String
-    ) {
-        val extra = when (kind) {
-            Kind.REASON -> reason
-            Kind.SESSION -> comparisonFor(count)
-            else -> ""
-        }
-        val (title, body) = pickLine(arrayFor(kind, level), appName, count, timeText, extra)
+    /** Android hides pop ups in Do Not Disturb, so a nudge would only be found later, out of place. */
+    fun isDoNotDisturbOn(): Boolean =
+        notificationManager.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL
+
+    /** [level] starts at 1 and goes up each time the same habit continues. */
+    fun postNudge(kind: Kind, level: Int, facts: Facts, actions: Actions, appPkg: String?) {
+        val (title, body) = pickLine(arrayFor(kind, level), facts)
         val builder = baseBuilder(title, body, NUDGE_GROUP)
             .setTimeoutAfter(NUDGE_TIMEOUT_MS)
             .setContentIntent(openUsageIntent())
@@ -90,7 +85,7 @@ class NudgeNotifier(private val context: Context) {
     }
 
     /** [stopsToday] and [totalStops] already include this stop. */
-    fun postWin(win: Win, stopsToday: Int, totalStops: Int) {
+    fun postWin(win: Win, closedAppName: String, stopsToday: Int, totalStops: Int) {
         val (array, count) = when (win) {
             Win.KEPT_WORD -> Pair(R.array.nudge_win_kept_word, 0)
             Win.GOODNIGHT -> Pair(R.array.nudge_win_goodnight, 0)
@@ -101,7 +96,7 @@ class NudgeNotifier(private val context: Context) {
                 else -> Pair(R.array.nudge_win_listened, 0)
             }
         }
-        val (title, body) = pickLine(array, "", count, "", "")
+        val (title, body) = pickLine(array, Facts(closedAppName, count))
         notificationManager.cancel(NUDGE_NOTIFICATION_ID)
         notificationManager.cancel(WIN_NOTIFICATION_ID)
         notificationManager.notify(
@@ -111,24 +106,17 @@ class NudgeNotifier(private val context: Context) {
     }
 
     /**
-     * The user left after a nudge, then opened [appName] right away. [isHop] is true when they
-     * switched straight from one feed to another. [awayMs] is how long the break lasted.
+     * The user closed an app after a nudge, then opened [appName] right away. [closedAppName] is
+     * set only when that was a different app. [breakMs] is how long the break lasted.
      */
-    fun postRelapse(
-        isLateNight: Boolean,
-        isHop: Boolean,
-        appName: String,
-        appPkg: String,
-        awayMs: Long,
-        reason: String
-    ) {
+    fun postRelapse(isLateNight: Boolean, appPkg: String, appName: String, closedAppName: String?, breakMs: Long) {
         val array = when {
             isLateNight -> R.array.nudge_relapse_late_night
-            reason.isNotEmpty() -> R.array.nudge_relapse_reason
-            isHop -> R.array.nudge_relapse_hop
+            closedAppName != null -> R.array.nudge_relapse_other_app
             else -> R.array.nudge_relapse
         }
-        val (title, body) = pickLine(array, appName, 0, formatBreak(awayMs), reason)
+        val facts = Facts(appName, time = formatLength(breakMs), extra = closedAppName.orEmpty())
+        val (title, body) = pickLine(array, facts)
         val builder = baseBuilder(title, body, NUDGE_GROUP)
             .setTimeoutAfter(RELAPSE_TIMEOUT_MS)
             .setContentIntent(openUsageIntent())
@@ -138,14 +126,44 @@ class NudgeNotifier(private val context: Context) {
 
     /** Shows what a nudge looks like from the settings screen. */
     fun postPreview() {
-        postNudge(
-            Kind.SESSION, 1, context.getString(R.string.nudges_preview_app), null, 20, "",
-            Actions.NONE, ""
-        )
+        val facts = Facts(context.getString(R.string.nudges_preview_app), time = formatLength(20 * MINUTE_MS))
+        postNudge(Kind.SESSION, 1, facts, Actions.NONE, null)
     }
 
     fun cancelNudge() {
         notificationManager.cancel(NUDGE_NOTIFICATION_ID)
+    }
+
+    fun cancelAll() {
+        notificationManager.cancel(NUDGE_NOTIFICATION_ID)
+        notificationManager.cancel(WIN_NOTIFICATION_ID)
+    }
+
+    /** "Instagram", "Instagram and YouTube", or "Instagram, YouTube and more". */
+    fun joinNames(names: List<String>): String = when (names.size) {
+        0 -> ""
+        1 -> names[0]
+        2 -> context.getString(R.string.nudge_two_apps, names[0], names[1])
+        else -> context.getString(R.string.nudge_many_apps, names[0], names[1])
+    }
+
+    fun formatLength(ms: Long): String {
+        val seconds = (ms / 1000).toInt().coerceAtLeast(1)
+        val minutes = seconds / 60
+        return when {
+            minutes < 1 -> context.resources.getQuantityString(R.plurals.nudge_seconds, seconds, seconds)
+            minutes < 60 -> context.resources.getQuantityString(R.plurals.nudge_minutes, minutes, minutes)
+            else -> TimeTools.formatTimeForWidget(ms)
+        }
+    }
+
+    /** Turns minutes after midnight into a clock time in the user's format. */
+    fun formatClock(minutes: Int): String {
+        val time = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, minutes / 60)
+            set(Calendar.MINUTE, minutes % 60)
+        }.time
+        return DateFormat.getTimeFormat(context).format(time)
     }
 
     /** Posting fresh instead of updating the old one makes it peek again and sit at the top. */
@@ -173,38 +191,20 @@ class NudgeNotifier(private val context: Context) {
     }
 
     private fun arrayFor(kind: Kind, level: Int): Int = when (kind) {
-        Kind.SESSION -> when {
-            level <= 1 -> R.array.nudge_session_gentle
-            level == 2 -> R.array.nudge_session_playful
-            else -> R.array.nudge_session_cheeky
-        }
+        Kind.SESSION -> if (level <= 1) R.array.nudge_session else R.array.nudge_session_again
+        Kind.SESSION_VIDEO -> R.array.nudge_session_video
+        Kind.SESSION_GAME -> R.array.nudge_session_game
         Kind.REELS -> if (level <= 1) R.array.nudge_reels else R.array.nudge_reels_again
-        Kind.PICKUPS -> R.array.nudge_pickups
-        Kind.BOUNCE -> R.array.nudge_bounce
-        Kind.OVER_USUAL -> if (level <= 1) R.array.nudge_over_usual else R.array.nudge_way_over_usual
-        Kind.LATE_NIGHT -> if (level <= 1) R.array.nudge_late_night else R.array.nudge_very_late_night
+        Kind.REOPEN -> R.array.nudge_reopen
+        Kind.OVER_USUAL -> R.array.nudge_over_usual
+        Kind.LATE_NIGHT -> if (level <= 1) R.array.nudge_late_night else R.array.nudge_late_night_again
         Kind.BEDTIME_SOON -> R.array.nudge_bedtime_soon
         Kind.SNOOZE_OVER -> R.array.nudge_snooze_over
         Kind.SNOOZE_OVER_REELS -> R.array.nudge_snooze_over_reels
         Kind.REASON -> R.array.nudge_reason
     }
 
-    /** Turns minutes into something real the time could have been, like "a TV episode". */
-    private fun comparisonFor(minutes: Int): String {
-        val options = context.resources.getStringArray(R.array.nudge_comparisons).map {
-            val split = it.indexOf('|')
-            Pair(it.substring(0, split).toInt(), it.substring(split + 1))
-        }
-        return (options.lastOrNull { it.first <= minutes } ?: options.first()).second
-    }
-
-    private fun pickLine(
-        arrayRes: Int,
-        appName: String,
-        count: Int,
-        timeText: String,
-        extra: String
-    ): Pair<String, String> {
+    private fun pickLine(arrayRes: Int, facts: Facts): Pair<String, String> {
         val lines = context.resources.getStringArray(arrayRes)
         val recent = recentLines.getOrPut(arrayRes) { ArrayDeque() }
         val fresh = lines.indices.filter { it !in recent }.ifEmpty { lines.indices.toList() }
@@ -213,22 +213,9 @@ class NudgeNotifier(private val context: Context) {
         while (recent.size > lines.size / 2) recent.removeFirst()
 
         val clock = DateFormat.getTimeFormat(context).format(Date())
-        val line = lines[index].format(appName, count, timeText, clock, extra)
+        val line = lines[index].format(facts.apps, facts.count, facts.time, clock, facts.extra)
         val split = line.indexOf('|')
         return if (split < 0) Pair(line, "") else Pair(line.substring(0, split), line.substring(split + 1))
-    }
-
-    private fun formatBreak(ms: Long): String {
-        val minutes = (ms / MINUTE_MS).toInt()
-        return if (minutes < 1) {
-            val seconds = (ms / 1000).toInt().coerceAtLeast(1)
-            context.resources.getQuantityString(R.plurals.nudge_break_seconds, seconds, seconds)
-        } else if (minutes < 60) {
-            context.resources.getQuantityString(R.plurals.nudge_break_minutes, minutes, minutes)
-        } else {
-            val hours = (minutes + 30) / 60
-            context.resources.getQuantityString(R.plurals.nudge_break_hours, hours, hours)
-        }
     }
 
     private fun baseBuilder(title: String, body: String, group: String): NotificationCompat.Builder {

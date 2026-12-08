@@ -1627,23 +1627,23 @@
     <string name="usage_recap_app_and_time">%1$s %2$s</string>
     <string name="nudges">Nudges</string>
     <string name="nudges_card_desc">A heads up when you\'ve been on your phone too long</string>
-    <string name="nudges_intro">Curbox notices when you slip into autopilot, like a long scroll, lots of reels, or checking your phone again and again. Then it sends a quick, friendly ping so you can choose what to do next.</string>
+    <string name="nudges_intro">Curbox notices when you slip into autopilot, like a long scroll, lots of short videos, or opening the same apps again and again. Then it sends a quick, friendly ping so you can choose what to do next.</string>
     <string name="nudges_enable">Send me nudges</string>
     <string name="nudges_intensity">HOW OFTEN</string>
     <string name="nudges_intensity_chill">Chill</string>
     <string name="nudges_intensity_balanced">Balanced</string>
     <string name="nudges_intensity_strict">Strict</string>
-    <string name="nudges_intensity_chill_desc">Only speaks up when things really pile up. About 30 minutes in one app or 40 reels in a row. At most 5 nudges a day.</string>
-    <string name="nudges_intensity_balanced_desc">A nudge after about 20 minutes in one app or 25 reels in a row. At most 8 nudges a day.</string>
-    <string name="nudges_intensity_strict_desc">Steps in early. About 12 minutes in one app or 15 reels in a row. At most 12 nudges a day.</string>
+    <string name="nudges_intensity_chill_desc">Only speaks up when things really pile up. About 30 minutes of scrolling or 40 short videos. At most 4 nudges a day.</string>
+    <string name="nudges_intensity_balanced_desc">A nudge after about 20 minutes of scrolling or 25 short videos. At most 6 nudges a day.</string>
+    <string name="nudges_intensity_strict_desc">Steps in early. About 12 minutes of scrolling or 15 short videos. At most 10 nudges a day.</string>
     <string name="nudges_late_night">Bedtime nudges</string>
-    <string name="nudges_late_night_desc">A gentle reminder when you are still on your phone after bedtime.</string>
+    <string name="nudges_late_night_desc">A gentle reminder when you are still scrolling around bedtime.</string>
     <string name="nudges_bedtime">Bedtime: %1$s</string>
     <string name="nudges_pick_bedtime">When do you want to go to bed?</string>
     <string name="nudges_preview">Show me an example</string>
     <string name="nudges_preview_app">Instagram</string>
     <string name="nudges_notifications_off">Notifications are off for Curbox. Turn them on to get nudges.</string>
-    <string name="nudges_how_it_works">Nudges watch social, video, game, and news apps, plus the apps in your block groups. Chat and email never count. Nudges wait for a natural pause, like the end of a video, so they don\'t cut you off mid scene. Close the app after a nudge and Curbox cheers you on. If one kind of nudge never helps you, Curbox sends it less often.</string>
+    <string name="nudges_how_it_works">Nudges watch social, video, game, and news apps, plus the apps in your active block groups. Chat and email never count, and neither does time you spend typing. Curbox waits for a good moment, like when you scroll to the next post. Long videos and games get more time. Curbox stays quiet during calls and when Do Not Disturb is on. If one kind of nudge never helps you, Curbox sends it less often.</string>
     <string name="nudges_ignored_apps">Apps to skip (%1$d)</string>
     <string name="nudges_ignored_apps_0">Apps to skip (0)</string>
     <string name="nudges_ignored_apps_desc">Curbox never nudges you in these apps. Good for apps you use for work, study, or reading.</string>
@@ -1652,183 +1652,135 @@
     <string name="nudges_reason_hint">Like: read more books</string>
     <string name="nudge_channel_name">Nudges</string>
     <string name="nudge_channel_desc">Friendly pings when you have been on your phone for a while</string>
-    <string name="nudge_action_done">I\'m done</string>
+    <string name="nudge_action_done">Close app</string>
     <string name="nudge_action_snooze">5 more min</string>
-    <string name="nudge_action_snooze_reels">5 more reels</string>
+    <string name="nudge_action_snooze_reels">5 more videos</string>
     <string name="nudge_action_help">Help me stop</string>
-    <plurals name="nudge_break_seconds">
+    <plurals name="nudge_seconds">
         <item quantity="one">%d second</item>
         <item quantity="other">%d seconds</item>
     </plurals>
-    <plurals name="nudge_break_minutes">
+    <plurals name="nudge_minutes">
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
-    <plurals name="nudge_break_hours">
-        <item quantity="one">about an hour</item>
-        <item quantity="other">about %d hours</item>
-    </plurals>
-    <!-- Minutes|something that takes about that long. Used as "about as long as %5$s". -->
-    <string-array name="nudge_comparisons" translatable="false">
-        <item>0|a quick walk around the block</item>
-        <item>18|a power nap</item>
-        <item>25|a TV episode</item>
-        <item>40|a full workout</item>
-        <item>55|a long call with a friend</item>
-        <item>75|most of a movie</item>
-        <item>100|a whole movie</item>
-        <item>150|a long hike</item>
+    <string name="nudge_two_apps">%1$s and %2$s</string>
+    <string name="nudge_many_apps">%1$s, %2$s and more</string>
+    <!-- Nudge lines are "Title|Body". Each one must make sense on its own, so say what happened first.
+         A pop up cuts the body off after about 45 letters, so keep the point inside that. -->
+    <!-- %1$s apps used in this sitting, %3$s time spent on them -->
+    <string-array name="nudge_session">
+        <item>%3$s on %1$s|Still enjoying it, or ready to stop?</item>
+        <item>%3$s on %1$s|Did you find what you came for?</item>
+        <item>%3$s on %1$s|Want to keep going, or take a break?</item>
+        <item>%3$s on %1$s|Is this a good place to stop?</item>
     </string-array>
-    <string-array name="nudge_session_gentle">
-        <item>%2$d minutes on %1$s|Still enjoying it, or just scrolling?</item>
-        <item>Hey, quick check|You opened %1$s %2$d minutes ago. Still worth it?</item>
-        <item>%2$d minutes in|What did you open %1$s for? Did you find it?</item>
-        <item>Take one breath|%2$d minutes on %1$s. How do you feel right now?</item>
-        <item>Little check in|Is %1$s still fun, or just easy?</item>
-        <item>Still with me?|%2$d minutes on %1$s. Blink, stretch, then decide.</item>
+    <string-array name="nudge_session_again">
+        <item>Still on %1$s|It\'s been %3$s. Time for a break?</item>
+        <item>%3$s on %1$s now|It will still be there later. Stop here?</item>
+        <item>%3$s on %1$s now|Look up and rest your eyes for a bit.</item>
+        <item>Still on %1$s|%3$s so far. Want to do something else?</item>
     </string-array>
-    <string-array name="nudge_session_playful">
-        <item>%2$d minutes on %1$s|That\'s about as long as %5$s.</item>
-        <item>Still on %1$s|%2$d minutes. Was there something else you wanted to do today?</item>
-        <item>Okay, %2$d minutes|The feed will still be there later. Promise.</item>
-        <item>This one is running long|%2$d minutes. Long enough for %5$s. Your call.</item>
-        <item>Be honest|Are the last 10 minutes of %1$s better than the first 10?</item>
+    <string-array name="nudge_session_video">
+        <item>%3$s on %1$s|Want to stop before the next video?</item>
+        <item>%3$s on %1$s|Watch more, or is that enough for now?</item>
+        <item>%3$s on %1$s|Good time to get up and stretch.</item>
     </string-array>
-    <string-array name="nudge_session_cheeky">
-        <item>%2$d minutes on %1$s|Honestly? It stopped being fun a while ago.</item>
-        <item>Alright, that\'s a lot|%2$d minutes on %1$s. About as long as %5$s.</item>
-        <item>%2$d minutes gone|You can\'t get those back. You can keep the next ones.</item>
-        <item>Me again|%2$d minutes on %1$s. I\'ll stop asking when you stop scrolling.</item>
-        <item>Real talk|%1$s has a whole team working to keep you here. You only need one tap to leave.</item>
-        <item>Fun fact|%1$s is built to never feel finished. You get to decide when it is.</item>
+    <string-array name="nudge_session_game">
+        <item>%3$s on %1$s|Want to stop after this round?</item>
+        <item>%3$s on %1$s|Finish up, then take a break?</item>
+        <item>%3$s on %1$s|Good time to rest your eyes.</item>
     </string-array>
+    <!-- %2$d short videos watched in this sitting -->
     <string-array name="nudge_reels">
-        <item>%2$d reels in a row|Can you name three of them?</item>
-        <item>That\'s %2$d reels|The feed never ends. You have to end it.</item>
-        <item>%2$d reels|Funny how they all blur together, right?</item>
-        <item>You\'ve watched %2$d reels|Do you feel better than when you started?</item>
-        <item>%2$d reels and counting|One more always turns into ten. Stop on this one?</item>
+        <item>You watched %2$d short videos|Want to make this the last one?</item>
+        <item>%2$d short videos so far|Is this a good place to stop?</item>
+        <item>%2$d short videos in one go|Do you remember the first one?</item>
     </string-array>
     <string-array name="nudge_reels_again">
-        <item>%2$d reels now|Each one is picked to keep you swiping. You can stop anyway.</item>
-        <item>Still swiping?|%2$d reels. Your brain is tired, even if your thumb isn\'t.</item>
-        <item>%2$d reels|The best one is not coming. It never does.</item>
-        <item>Okay, %2$d reels|Put it down for 2 minutes and see how you feel.</item>
+        <item>Now at %2$d short videos|You\'re still swiping. Time for a break?</item>
+        <item>%2$d short videos so far|Put the phone down for 2 minutes?</item>
+        <item>That\'s %2$d short videos|That\'s a lot for one sitting. Stop here?</item>
     </string-array>
+    <!-- %1$s apps used in this sitting, %3$s time spent on them, %5$s the reason the user typed in -->
     <string-array name="nudge_reason">
-        <item>Remember why?|You told me: \"%5$s\". Is %1$s helping with that?</item>
-        <item>A note from you|\"%5$s\". Still true?</item>
-        <item>You wrote this|\"%5$s\". Maybe now is a good time.</item>
-        <item>Hey, it\'s your own words|\"%5$s\". Close %1$s and go do it?</item>
+        <item>%3$s on %1$s|Your reason to stop: \"%5$s\"</item>
+        <item>Why you want less phone time|You wrote: \"%5$s\"</item>
     </string-array>
-    <string-array name="nudge_pickups">
-        <item>Back again?|%2$d unlocks this hour. What are you hoping to find?</item>
-        <item>%2$d unlocks in an hour|Nothing new in there. Maybe flip it face down for a bit.</item>
-        <item>Phone check number %2$d|Bored, or waiting on something?</item>
-        <item>%2$d pickups this hour|Try leaving it in another room for a while.</item>
-        <item>Hey, you|Before you open anything, what do you actually need?</item>
+    <!-- %1$s apps the user keeps opening, %2$d times opened in the last hour -->
+    <string-array name="nudge_reopen">
+        <item>%2$d visits in the last hour|You keep opening %1$s.</item>
+        <item>Just checking again?|%2$d times in the last hour on %1$s.</item>
     </string-array>
-    <string-array name="nudge_bounce">
-        <item>Hopping around a lot|%2$d app opens in a few minutes. Looking for something?</item>
-        <item>Nothing hitting the spot?|You opened %2$d apps just now. That might be boredom talking.</item>
-        <item>%2$d apps in 10 minutes|Maybe the phone isn\'t what you need right now.</item>
-        <item>Restless?|Sometimes the itch is for a break, not a new app.</item>
-    </string-array>
+    <!-- %1$s the app on screen, %3$s time in social, video, game, and news apps today, %5$s the same for a usual day -->
     <string-array name="nudge_over_usual">
-        <item>That\'s a normal day|%3$s so far, about your usual. The rest is extra.</item>
-        <item>%3$s today|That\'s your usual already. Keep the rest light?</item>
-        <item>Usual day, done|%3$s of screen time. Anything more is bonus.</item>
+        <item>More scrolling than usual|%3$s today, usually about %5$s. That counts apps like %1$s.</item>
+        <item>Over your usual time|%3$s today. Most days it\'s %5$s. That counts apps like %1$s.</item>
     </string-array>
-    <string-array name="nudge_way_over_usual">
-        <item>%3$s today|That\'s way past your usual. Rough day?</item>
-        <item>Heavy phone day|%3$s so far. Might be time to call it.</item>
-        <item>Way over your usual|%3$s today. What would you rather be doing?</item>
-        <item>Long day on the phone|%3$s already. Tomorrow can be lighter.</item>
-    </string-array>
+    <!-- %1$s the app on screen, %3$s time left until bedtime -->
     <string-array name="nudge_bedtime_soon">
-        <item>Bedtime in %2$d minutes|Good time to find a stopping point.</item>
-        <item>Heads up|%2$d minutes until bed. Finish this one, then wind down?</item>
-        <item>Almost bedtime|Phone on the charger in %2$d minutes. Deal?</item>
+        <item>Bedtime in %3$s|Good time to finish up on %1$s.</item>
+        <item>%3$s until bedtime|Finish this, then put the phone away?</item>
     </string-array>
+    <!-- %1$s the app on screen, %4$s the time now, %5$s the bedtime -->
     <string-array name="nudge_late_night">
-        <item>It\'s %4$s|Bed is calling. Phone on the charger?</item>
-        <item>Past your bedtime|Tomorrow you will be tired. Be nice to tomorrow you.</item>
-        <item>Time to wind down|Lights off, phone away. The rest can wait.</item>
-        <item>Hey, it\'s %4$s|Nothing on here is worth losing sleep over.</item>
+        <item>It\'s past your bedtime|It\'s %4$s. Your bedtime is %5$s.</item>
+        <item>It\'s %4$s|Past your %5$s bedtime. Time to sleep?</item>
     </string-array>
-    <string-array name="nudge_very_late_night">
-        <item>It\'s %4$s|Still up? This can wait until morning.</item>
-        <item>Go to sleep|Seriously. You will thank yourself tomorrow.</item>
-        <item>%4$s already|Whatever this is, it will still be here when you wake up.</item>
-        <item>Okay, it\'s really late|Phone down. Eyes closed. You\'ve got this.</item>
+    <string-array name="nudge_late_night_again">
+        <item>It\'s %4$s now|Close %1$s and get some sleep?</item>
+        <item>Still up at %4$s?|%1$s can wait until morning.</item>
     </string-array>
+    <!-- %1$s the app on screen -->
     <string-array name="nudge_snooze_over">
-        <item>That\'s 5 minutes|Time to close %1$s, like you said.</item>
-        <item>Time\'s up|You asked for 5 more. Ready to close %1$s?</item>
-        <item>5 minutes are up|Close %1$s and you\'re done. Easy.</item>
+        <item>Your 5 minutes are up|Ready to close %1$s?</item>
+        <item>That was 5 more minutes|Time to close %1$s, like you planned?</item>
     </string-array>
+    <!-- %1$s the app on screen, %2$d short videos the user asked for -->
     <string-array name="nudge_snooze_over_reels">
-        <item>That was %2$d|You said %2$d more reels. This is where you stop.</item>
-        <item>%2$d reels, done|Close %1$s now and keep your word.</item>
-        <item>Promise time|%2$d reels, just like you said. Ready?</item>
+        <item>That was %2$d more videos|Ready to close %1$s?</item>
+        <item>Your %2$d videos are done|Time to close %1$s, like you planned?</item>
     </string-array>
+    <!-- %1$s the app the user closed -->
     <string-array name="nudge_win_listened">
-        <item>YESSS|You actually closed it. I\'m so proud of you right now.</item>
-        <item>Okay wow|You listened. Honestly did not see that coming.</item>
-        <item>That\'s my human|Go do something real. I\'ll be right here.</item>
-        <item>Look at you|See? The world kept spinning without the feed.</item>
-        <item>Freedom!|Go grab some water. Stretch. Look out a window.</item>
-        <item>Nice.|Quietly doing a little happy dance over here.</item>
-        <item>You did it|Closing it is the hard part. You just did the hard part.</item>
+        <item>You closed %1$s|Nice work. Enjoy your break.</item>
+        <item>Nice, you stopped|Closing %1$s is the hard part.</item>
+        <item>Good stop|%1$s is closed. Enjoy your break.</item>
     </string-array>
+    <!-- %1$s the app the user closed, %2$d times they stopped after a nudge today -->
     <string-array name="nudge_win_progress">
-        <item>That\'s %2$d today!|%2$d good stops today. You\'re getting good at this.</item>
-        <item>Stop number %2$d|Every one makes the next one easier.</item>
-        <item>Again!|That\'s %2$d times today you put it down. Love that.</item>
-        <item>%2$d for today|You\'re on a roll. Keep it going.</item>
+        <item>You closed %1$s|You\'ve stopped %2$d times today. Nice.</item>
+        <item>Nice, you stopped again|That\'s %2$d times today.</item>
     </string-array>
+    <!-- %2$d times the user stopped after a nudge, ever -->
     <string-array name="nudge_win_milestone">
-        <item>%2$d good stops!|That\'s a habit forming. Seriously proud of you.</item>
-        <item>Milestone: %2$d|%2$d times you closed the app when it counted.</item>
-        <item>Wow. %2$d.|%2$d good stops since we met. That\'s all you.</item>
+        <item>%2$d good stops in all|You listened to %2$d nudges so far. Great job.</item>
     </string-array>
     <string-array name="nudge_win_kept_word">
-        <item>A person of their word|You said 5 and meant 5. Respect.</item>
-        <item>Right on time|Honestly? Impressive. Most people ask for more.</item>
-        <item>Look who kept their promise|Me. I\'m looking at you. Proudly.</item>
+        <item>You kept your word|5 more, then you closed %1$s. Nice.</item>
+        <item>You stopped when you said|%1$s is closed. Well done.</item>
     </string-array>
     <string-array name="nudge_win_goodnight">
-        <item>Goodnight!|Now the screen too, okay? Phone down, eyes closed.</item>
-        <item>Yes. Sleep.|Put it on the charger and don\'t look back.</item>
-        <item>Proud of you|Sleep well. I mean it.</item>
+        <item>Good night|%1$s is closed. Sleep well.</item>
+        <item>Time to sleep|You closed %1$s. See you tomorrow.</item>
     </string-array>
     <string-array name="nudge_win_comeback">
-        <item>Comeback!|Stopping twice is harder than stopping once. Nice.</item>
-        <item>There you go|Slipping is normal. Coming back is the real skill.</item>
-        <item>Okay, I forgive you|That\'s how it\'s done. Go enjoy your break.</item>
-        <item>Redemption!|You closed it. That\'s what counts.</item>
+        <item>You closed it again|Good. Stopping twice counts too.</item>
+        <item>Nice, %1$s is closed|It took two tries, and that\'s fine.</item>
     </string-array>
+    <!-- The user closed an app after a nudge, then opened it again. %1$s the app, %3$s how long the break was -->
     <string-array name="nudge_relapse">
-        <item>Noooo|We were doing so well. %1$s? Really?</item>
-        <item>Wait. What.|You closed one feed and opened %1$s %3$s later.</item>
-        <item>I saw that|%1$s already? It\'s okay. Close it and we\'ll pretend this never happened.</item>
-        <item>Oh come on|That break lasted %3$s. I timed it.</item>
-        <item>Nooo, not %1$s|I\'m not mad. Just a little sad.</item>
-        <item>Hold on|We said we were done. Close %1$s with me?</item>
+        <item>Back on %1$s?|Your break was %3$s. Close it again?</item>
+        <item>You opened %1$s again|Still want that break?</item>
     </string-array>
-    <string-array name="nudge_relapse_hop">
-        <item>Sneaky|Switching to %1$s still counts, you know.</item>
-        <item>Nice try|%1$s is still a feed. Close it with me?</item>
-        <item>Hmm|Different app, same scroll. Want to stop for real?</item>
+    <!-- Same, but they opened a different app. %1$s the new app, %5$s the app they closed -->
+    <string-array name="nudge_relapse_other_app">
+        <item>Now on %1$s?|You just closed %5$s for a break.</item>
+        <item>From %5$s to %1$s|Still want that break?</item>
     </string-array>
-    <string-array name="nudge_relapse_reason">
-        <item>Hey, remember?|You told me: \"%5$s\". %1$s won\'t get you there.</item>
-        <item>Wait|\"%5$s\". That was you. Close %1$s?</item>
-        <item>Before you scroll|You wrote \"%5$s\". Still want that?</item>
-    </string-array>
+    <!-- %1$s the app on screen, %4$s the time now -->
     <string-array name="nudge_relapse_late_night">
-        <item>Nooo, it\'s %4$s|Back on %1$s? Your bed is right there.</item>
-        <item>Hey. Hey.|I literally just said goodnight. Why are we on %1$s?</item>
-        <item>Caught you|%1$s at %4$s. Tomorrow you is going to be so tired.</item>
+        <item>It\'s %4$s|You were about to sleep. Close %1$s?</item>
+        <item>Back on %1$s at %4$s?|It can wait until morning.</item>
     </string-array>
 </resources>

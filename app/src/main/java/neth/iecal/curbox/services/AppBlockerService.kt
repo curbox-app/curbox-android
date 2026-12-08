@@ -254,7 +254,7 @@ class AppBlockerService : BaseBlockingService() {
         reelUsageTracker.setup(this)
         reelsCountTracker.setup(this, reelsOverlayManager) { packageName ->
             reelUsageTracker.onReelCounted(packageName)
-            nudges.onReelCounted()
+            nudges.onReelCounted(packageName)
         }
         mindfulMessage.setup(this)
         sipStretch.setup(this)
