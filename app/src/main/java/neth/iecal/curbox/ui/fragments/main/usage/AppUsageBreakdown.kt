@@ -38,6 +38,7 @@ import neth.iecal.curbox.ui.fragments.main.reducers.anti_stimulants.grayscale.Cr
 import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.appBlocker.CreateAppGroupFragment
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.UsageStatsHelper
+import neth.iecal.curbox.ui.openScreen
 
 class AppUsageBreakdown : Fragment() {
 
@@ -361,11 +362,7 @@ class AppUsageBreakdown : Fragment() {
 
         binding.btnAllWebsites.isVisible = domains.size > MAX_WEBSITES
         binding.btnAllWebsites.setOnClickListener {
-            activity?.supportFragmentManager?.beginTransaction()
-                ?.setCustomAnimations(R.anim.fade_in, R.anim.fade_out)
-                ?.replace(R.id.fragment_holder, WebsiteUsageFragment.newInstance(stat.packageName))
-                ?.addToBackStack(null)
-                ?.commit()
+            activity?.supportFragmentManager?.openScreen(WebsiteUsageFragment.newInstance(stat.packageName))
         }
     }
 

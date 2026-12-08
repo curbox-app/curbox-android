@@ -23,6 +23,7 @@ import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.DisableW
 import neth.iecal.curbox.utils.SettingsChangeDelayUtils
 import neth.iecal.curbox.utils.TemporaryDisableDialog
 import neth.iecal.curbox.utils.ViewUtils
+import neth.iecal.curbox.ui.openScreenOver
 
 class ReelBlockerFragment : Fragment() {
 
@@ -79,11 +80,7 @@ class ReelBlockerFragment : Fragment() {
 
         binding.btnWarningConfig.setOnClickListener {
             val configFragment = neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.WarningConfigFragment.newInstance(viewModel.reelBlockerConfig.value.warningScreenConfig, "result_warning_config_reel")
-            parentFragmentManager.beginTransaction()
-                .hide(this)
-                .add(R.id.fragment_holder, configFragment)
-                .addToBackStack(null)
-                .commit()
+            parentFragmentManager.openScreenOver(this, configFragment)
         }
 
         parentFragmentManager.setFragmentResultListener("result_warning_config_reel", viewLifecycleOwner) { _, bundle ->

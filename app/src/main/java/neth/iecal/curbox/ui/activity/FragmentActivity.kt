@@ -28,12 +28,10 @@ import androidx.core.view.isVisible
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import neth.iecal.curbox.utils.BlurFadeAnimator
 import neth.iecal.curbox.utils.ExtensionPromo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -49,6 +47,8 @@ import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusAchievementDia
 import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusTimelapse
 import neth.iecal.curbox.utils.CommunityPrompt
 import neth.iecal.curbox.utils.DataStoreManager
+import neth.iecal.curbox.ui.moveBack
+import neth.iecal.curbox.ui.moveForward
 import neth.iecal.curbox.utils.OnboardingState
 import java.time.ZoneId
 
@@ -179,13 +179,13 @@ class FragmentActivity : AppCompatActivity() {
 
                 if (savedInstanceState == null) {
                     bottomNav.selectedItemId = R.id.nav_usage
-                    showTab(R.id.nav_usage, commitNow = true)
+                    showTab(R.id.nav_usage)
                 }
 
                 bottomNav.setOnItemSelectedListener { item ->
                     if (item.itemId == bottomNav.selectedItemId) return@setOnItemSelectedListener false
 
-                    switchTab(item.itemId)
+                    showTab(item.itemId, fromItemId = bottomNav.selectedItemId)
                     true
                 }
             }
@@ -351,13 +351,20 @@ class FragmentActivity : AppCompatActivity() {
         else -> AllAppsUsageFragment()
     }
 
-    private fun showTab(itemId: Int, commitNow: Boolean = false) {
+    /** Moves from [fromItemId] in the direction of the new tab, or shows it at once when there is none. */
+    private fun showTab(itemId: Int, fromItemId: Int? = null) {
         val tag = tabTags[itemId] ?: return
         val fm = supportFragmentManager
 
-          fm.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        // Runs together with the transaction below, so a screen opened on top of
+        // the old tab moves straight to the new one.
+        fm.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
 
-        val transaction = fm.beginTransaction()
+        val transaction = fm.beginTransaction().setReorderingAllowed(true)
+        if (fromItemId != null) {
+            val order = tabTags.keys
+            if (order.indexOf(itemId) > order.indexOf(fromItemId)) transaction.moveForward() else transaction.moveBack()
+        }
 
         for ((id, otherTag) in tabTags) {
             if (id != itemId) {
@@ -372,19 +379,6 @@ class FragmentActivity : AppCompatActivity() {
             transaction.show(target)
         }
 
-        if (commitNow) transaction.commitNow() else transaction.commit()
-    }
-
-    private fun switchTab(itemId: Int) {
-        val container = findViewById<android.view.View>(R.id.fragment_holder)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            BlurFadeAnimator.fadeOut(container) {
-                showTab(itemId, commitNow = true)
-                BlurFadeAnimator.fadeIn(container)
-            }
-        } else {
-            showTab(itemId)
-        }
+        transaction.commit()
     }
 }

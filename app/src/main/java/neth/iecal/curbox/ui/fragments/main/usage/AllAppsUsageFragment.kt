@@ -26,7 +26,6 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity.RESULT_OK
 import androidx.appcompat.widget.PopupMenu
-import androidx.core.app.ActivityOptionsCompat
 import androidx.core.util.Pair
 import androidx.core.view.children
 import androidx.core.view.doOnPreDraw
@@ -75,6 +74,7 @@ import neth.iecal.curbox.utils.PermissionUtils
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.UsageStatsHelper
 import neth.iecal.curbox.utils.WellbeingUsageImporter
+import neth.iecal.curbox.ui.openScreen
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -307,14 +307,7 @@ class AllAppsUsageFragment : Fragment() {
                                         "PRE_SELECTED_APPS",
                                         ArrayList(ignoredApps)
                                     )
-                                    selectIgnoredAppsLauncher.launch(
-                                        intent,
-                                        ActivityOptionsCompat.makeCustomAnimation(
-                                            requireContext(),
-                                            R.anim.fade_in,
-                                            R.anim.fade_out
-                                        )
-                                    )
+                                    selectIgnoredAppsLauncher.launch(intent)
                                 }
                             }
                             true
@@ -1065,11 +1058,7 @@ class AllAppsUsageFragment : Fragment() {
         }
 
         private fun openFragment(destination: Fragment) {
-            activity?.supportFragmentManager?.beginTransaction()
-                ?.setCustomAnimations(R.anim.fade_in, R.anim.fade_out)
-                ?.replace(R.id.fragment_holder, destination)
-                ?.addToBackStack(null)
-                ?.commit()
+            activity?.supportFragmentManager?.openScreen(destination)
         }
 
         private fun askToIgnoreApp(packageName: String) {

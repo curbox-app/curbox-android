@@ -26,6 +26,7 @@ import neth.iecal.curbox.databinding.FragmentCreateAppGroupBinding
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.DisableWarningGate
 import neth.iecal.curbox.utils.scheduleConflictsWith
+import neth.iecal.curbox.ui.openScreenOver
 import java.util.UUID
 
 class CreateAppGroupFragment : Fragment() {
@@ -133,11 +134,7 @@ class CreateAppGroupFragment : Fragment() {
                 isNew = groupId == null,
                 supportsOnEachOpen = true
             )
-            parentFragmentManager.beginTransaction()
-                .hide(this)
-                .add(R.id.fragment_holder, configFragment)
-                .addToBackStack(null)
-                .commit()
+            parentFragmentManager.openScreenOver(this, configFragment)
         }
 
         parentFragmentManager.setFragmentResultListener("result_warning_config", viewLifecycleOwner) { _, bundle ->
@@ -260,11 +257,7 @@ class CreateAppGroupFragment : Fragment() {
     }
 
     private fun openWebsitesEditor() {
-        parentFragmentManager.beginTransaction()
-            .hide(this)
-            .add(R.id.fragment_holder, GroupWebsitesFragment())
-            .addToBackStack(null)
-            .commit()
+        parentFragmentManager.openScreenOver(this, GroupWebsitesFragment())
     }
 
     override fun onHiddenChanged(hidden: Boolean) {

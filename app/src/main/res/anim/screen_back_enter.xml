@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:shareInterpolator="false"
+    android:showBackdrop="true"
+    tools:targetApi="33">
+    <translate
+        android:duration="450"
+        android:fromXDelta="@fraction/screen_behind"
+        android:interpolator="@interpolator/screen_settle"
+        android:toXDelta="0" />
+    <alpha
+        android:duration="150"
+        android:fromAlpha="0"
+        android:interpolator="@android:interpolator/linear"
+        android:startOffset="30"
+        android:toAlpha="1" />
+</set>

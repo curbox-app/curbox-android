@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Screens that are their own activity move exactly like the fragments in ScreenMotion. -->
+    <style name="Animation.Curbox.Screen" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/screen_forward_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/screen_forward_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/screen_back_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/screen_back_exit</item>
+    </style>
+</resources>

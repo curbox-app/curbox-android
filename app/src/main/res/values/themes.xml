@@ -52,7 +52,12 @@
         <item name="fontFamily">@font/inter</item>
     </style>
 
-    <style name="Theme.Curbox" parent="Base.Theme.Curbox" />
+    <style name="Theme.Curbox" parent="Base.Theme.Curbox">
+        <item name="android:windowAnimationStyle">@style/Animation.Curbox.Screen</item>
+    </style>
+
+    <!-- Filled in from Android 13, the first version that can paint behind moving screens. -->
+    <style name="Animation.Curbox.Screen" parent="@android:style/Animation.Activity" />
 
     <style name="Theme.Curbox.Onboarding" parent="Theme.Curbox">
         <item name="android:fontFamily">@font/coolvetica</item>

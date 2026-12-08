@@ -41,6 +41,7 @@ import neth.iecal.curbox.utils.PermissionUtils
 import rikka.shizuku.Shizuku
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.UsageArchive
+import neth.iecal.curbox.ui.openScreen
 import java.time.LocalDate
 
 class InfoFragment : Fragment() {
@@ -350,10 +351,7 @@ class InfoFragment : Fragment() {
         }
 
         binding.cardContributors.setOnClickListener {
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragment_holder, ContributorsFragment())
-                .addToBackStack(null)
-                .commit()
+            parentFragmentManager.openScreen(ContributorsFragment())
         }
 
         binding.btnDonate.setOnClickListener {

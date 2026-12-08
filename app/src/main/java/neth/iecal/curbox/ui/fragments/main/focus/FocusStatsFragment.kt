@@ -24,6 +24,7 @@ import neth.iecal.curbox.databinding.FragmentFocusStatsBinding
 import neth.iecal.curbox.databinding.ItemAnalyticsRowBinding
 import neth.iecal.curbox.databinding.ItemFocusStatBinding
 import neth.iecal.curbox.ui.views.WeeklyBarGraphView
+import neth.iecal.curbox.ui.openScreen
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.TextStyle
@@ -65,10 +66,7 @@ class FocusStatsFragment : Fragment() {
         binding.toolbar.inflateMenu(R.menu.menu_focus_stats)
         binding.toolbar.setOnMenuItemClickListener { item ->
             if (item.itemId != R.id.menu_saved_cards) return@setOnMenuItemClickListener false
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragment_holder, neth.iecal.curbox.ui.fragments.main.focus.achievement.SavedFocusCardsFragment())
-                .addToBackStack(null)
-                .commit()
+            parentFragmentManager.openScreen(neth.iecal.curbox.ui.fragments.main.focus.achievement.SavedFocusCardsFragment())
             true
         }
 

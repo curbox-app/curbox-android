@@ -38,6 +38,7 @@ import neth.iecal.curbox.utils.ViewUtils
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.PomodoroPhase
 import neth.iecal.curbox.databinding.FragmentFocusBinding
+import neth.iecal.curbox.ui.openScreen
 import androidx.core.view.isNotEmpty
 import kotlin.math.abs
 
@@ -355,10 +356,7 @@ class FocusFragment : Fragment() {
 
     private fun setupClicks() {
         binding.btnGoToStats.setOnClickListener {
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.fragment_holder, FocusStatsFragment())
-                .addToBackStack(null)
-                .commit()
+            parentFragmentManager.openScreen(FocusStatsFragment())
         }
 
         binding.btnStartConfig.setOnClickListener {

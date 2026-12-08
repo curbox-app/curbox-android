@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Where screens ahead of and behind the current one sit while moving. Mirrored for right to left. -->
+    <fraction name="screen_ahead">12%</fraction>
+    <fraction name="screen_behind">-12%</fraction>
+</resources>
