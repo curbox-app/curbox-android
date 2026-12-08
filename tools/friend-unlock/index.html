@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Nothing typed here can leave the page: every network request is blocked. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Friend unlock · Curbox</title>
+<meta name="description" content="Make a short phrase that lets your friend open a blocked app in Curbox.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f6f3ec;
+    --paper: #fffdf8;
+    --ink: #23211d;
+    --soft: #6a655b;
+    --line: #d9d3c5;
+    --accent: #2f5d50;
+    --on-accent: #ffffff;
+    --error: #a4372b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #171613;
+      --paper: #211f1b;
+      --ink: #f0ece2;
+      --soft: #a9a294;
+      --line: #3b3831;
+      --accent: #a5cfc0;
+      --on-accent: #12241e;
+      --error: #f0a397;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 480px; margin: 0 auto; padding: 32px 20px 48px; }
+  .wordmark { margin: 0 0 32px; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.2; letter-spacing: -0.02em; }
+  h2 { margin: 0 0 4px; font-size: 17px; }
+  p { margin: 0 0 16px; }
+  .soft { color: var(--soft); }
+  .small { font-size: 14px; }
+  .error { color: var(--error); }
+  form { margin: 24px 0 0; }
+  label, legend { font-weight: 600; }
+  fieldset { margin: 0 0 24px; padding: 0; border: 0; }
+  legend { padding: 0; margin-bottom: 10px; }
+  input[type="password"], input[type="text"] {
+    width: 100%;
+    margin: 8px 0;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+    color: inherit;
+    font: inherit;
+  }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; font-weight: 400; }
+  .check input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips label { font-weight: 500; cursor: pointer; }
+  .chips input { position: absolute; opacity: 0; }
+  .chips span {
+    display: block;
+    padding: 9px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+  }
+  .chips input:checked + span { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+  :focus-visible, .chips input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button {
+    width: 100%;
+    min-height: 52px;
+    padding: 12px 16px;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.6; cursor: default; }
+  button.plain { background: transparent; color: var(--accent); }
+  button.link { min-height: 44px; border: 0; background: none; color: var(--soft); font-weight: 500; }
+  .card { margin: 24px 0 0; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+  .ticket { border-style: dashed; text-align: center; }
+  .phrase { margin: 4px 0 12px; font-size: 30px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+  .code { margin: 12px 0; font: 15px/1.6 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  summary { font-weight: 600; cursor: pointer; }
+  summary + p { margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="wordmark">Curbox</p>
+
+  <section id="secretView" hidden>
+    <h1>Unlock phrases</h1>
+    <p class="soft">Your friend blocks apps with Curbox and wants you to decide when they get in. Make a phrase of 4 words here and send it to them. It opens the app for as long as you choose.</p>
+    <form id="secretForm">
+      <label for="secret">Your secret</label>
+      <input id="secret" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
+      <p id="secretHelp" class="soft small"></p>
+      <p id="secretError" class="error small" role="alert" hidden></p>
+      <label class="check small"><input id="showSecret" type="checkbox"> Show my secret</label>
+      <label class="check small"><input id="remember" type="checkbox"> Stay signed in on this device. Leave this off if it is your friend's phone.</label>
+      <button id="secretButton">Continue</button>
+    </form>
+  </section>
+
+  <section id="phraseView" hidden>
+    <h1>Make an unlock phrase</h1>
+    <details id="setup" class="card">
+      <summary>Setup code</summary>
+      <p class="soft small">Send this to your friend one time. They paste it in Curbox. After that, they only need phrases from you.</p>
+      <p id="setupCode" class="code"></p>
+      <button id="sendSetup" type="button" class="plain">Copy setup code</button>
+    </details>
+    <form id="phraseForm">
+      <fieldset>
+        <legend>How long can they use the app?</legend>
+        <div id="lengths" class="chips"></div>
+      </fieldset>
+      <fieldset>
+        <legend>How long do they have to use the phrase?</legend>
+        <div id="validity" class="chips"></div>
+      </fieldset>
+      <button>Make a phrase</button>
+    </form>
+    <div id="ticket" class="card ticket" aria-live="polite" hidden>
+      <p id="phrase" class="phrase"></p>
+      <p id="phraseInfo" class="soft small"></p>
+      <button id="copyPhrase" type="button" class="plain">Copy phrase</button>
+    </div>
+    <p></p>
+    <button id="forget" type="button" class="link">Use another secret</button>
+  </section>
+
+  <p id="unsupported" class="error" hidden>This page needs a newer browser and a safe (https) link.</p>
+</main>
+
+<script>
+"use strict";
+// The other half of this is FriendUnlock.kt in the Curbox app, which explains the format.
+// Phones already paired depend on every value here, so change both together.
+// The 0 is a phrase that turns a block off, which a phrase with a time cannot do.
+const UNLOCK_MINUTES = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1440, 0];
+const VALID_MINUTES = [10, 30, 60, 360, 1440, 4320];
+const SLOT_MS = 5 * 60 * 1000;
+const TAG_BITS = 21;
+const DETAILS_BITS = 19;
+const SALT = "curbox-friend-unlock-v1";
+const ROUNDS = 600000;
+const MIN_SECRET = 8;
+// Short, friendly words from the BIP 39 English list (MIT). Same order as friend_unlock_words.txt.
+const WORDS = `
+able about above acid act actor adapt add admit adult again age agent agree ahead aim air aisle alarm album
+alert alien all alley allow alone alpha also alter among angle ankle any apart apple april arch area arena
+argue arm armor arrow art ask asset atom audit aunt auto avoid awake aware away axis baby bacon badge bag ball
+bar base basic beach bean beef begin below belt bench best bid bike bind bird birth black blast bless blind
+blue blur blush board boat body boil bone bonus book boost boss box brain brand brass brave bread brick brief
+bring brisk broom brown brush buddy build bulb bulk burst bus busy buyer buzz cabin cable cage cake call calm
+camp can canal candy canoe car card cargo carry cart case cash cat catch cause cave chair chalk chase chat
+cheap check chef chest chief child chunk churn city civil claim clap claw clay clean clerk click cliff climb
+clip clock clog close cloth cloud clown club clump coach coast code coil coin color come comic cook cool copy
+coral core corn cost couch cover crack craft cram crane crawl cream creek crew crisp crop cross crowd crush
+cube cup curve cute cycle dad damp dance dash dawn day deal deer defy delay deny depth desk dial diary dice
+diet dirt dish dizzy dog doll donor door dose dove draft drama draw dream dress drift drill drink drip drive
+drop drum dry duck dune dust duty eager eagle early earn earth east easy echo edge edit egg eight elbow elder
+elite else empty enact end enjoy enter entry equal equip era erase erupt essay evoke exact exist exit extra
+eye face fade faint faith fall false fame fan fancy farm fee feed feel fence fetch few fiber field file film
+final find fine fire firm first fish fit fix flag flame flash flat flee flip float flock floor fluid flush fly
+foam focus fog foil fold food foot force fork forum found fox frame fresh frog front frost frown fruit fuel
+fun funny gain game gap gas gasp gate gauge gaze genre ghost giant gift give glad glare glass glide globe
+glory glove glow glue goat gold good goose gown grab grace grain grant grape grass great green grid grit group
+grow grunt guard guess guide gym habit hair half hand happy hard hat have hawk head heart heavy hello help hen
+hero high hill hint hip hire hobby hold hole home honey hood hope horn horse host hotel hour hover hub huge
+human humor hunt hurry ice icon idea idle image inch index inner input into iron issue item ivory jar jazz
+jeans jelly jewel job join joke joy judge juice jump just keen keep key kick kid kind kiss kit kite kiwi knee
+knock know lab label labor lady lake lamp large later latin laugh lava law lawn layer leaf learn leave left
+leg legal lemon lend lens level life lift light like limb limit link lion list live load loan local lock logic
+long loop loud love loyal lucky lunar lunch magic mail main major make man mango maple march mask mass match
+math maze mean meat medal media melt menu mercy merge merit merry mesh metal milk mimic mind minor miss mix
+mixed model mom month moon moral more motor mouse move movie much mule music must myth name near neck need
+nerve nest net never news next nice night noble noise north nose note novel now nurse nut oak obey occur ocean
+off offer often oil okay old olive omit once one onion only open opera orbit order organ other outer oval oven
+over own owner ozone pact page pair palm panda panel paper park party pass patch path pause pave peace pear
+pen pet phone photo piano piece pig pilot pink pipe pitch pizza place plate play pluck plug poem poet point
+polar pole pond pony pool post power price pride print prize proof proud pull pulp pulse pupil puppy purse
+push put quick quit quiz quote race rack radar radio rail rain raise rally ramp ranch range rapid rare rate
+raven raw ready real relax rely renew rent rib rice rich ride ridge right rigid ring risk rival river road
+roast robot roof room rose rough round route royal rug rule run rural safe sail salad salon salt same sand
+sauce save say scale scan scene scout scrap scrub sea seat seed seek sell sense setup seven shaft share shed
+shell shift shine ship shoe shop short shrug shy side sight sign silk silly since sing siren six size skate
+ski skill skin skirt slab sleep slice slide slim slot slow slush small smart smile snack snake snap sniff snow
+soap sock soda soft solar solid solve song soon sorry sort soul sound soup south space spare spawn speak speed
+spell spend spice spike spin split spoil spoon sport spot spray spy staff stage stamp stand start state stay
+steak steel stem step stick still sting stock stone stool story stove stuff style such sugar suit sun sunny
+super sure surge swamp swap swarm swear sweet swift swim swing syrup table tag tail talk tank tape task taste
+taxi teach team tell ten tent term test text thank that theme then there they thing this three throw thumb
+tide tiger tilt time tiny tip tired title toast today toe token tone tool tooth top topic torch toss total
+tower town toy track trade train trap tray treat tree trend trial tribe trick trim trip truck true truly trust
+truth try tube tuna turn twice twin twist two type uncle under undo unit until upon upper upset urban urge
+usage use used usual vague valid valve van vapor vast vault venue verb very video view visa visit vital vivid
+vocal voice void vote wage wagon wait walk wall want warm wash wasp waste water wave way wear web west wet
+whale what wheat wheel when where wide width wife wild will win wine wing wink wire wise wish wolf woman wood
+wool word work world worry worth wrap wrist yard year you young youth zebra zero zone zoo
+`.trim().split(/\s+/);
+
+const $ = (id) => document.getElementById(id);
+const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+const fromHex = (hex) => Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16));
+
+/** Slow on purpose, so a setup code is no shortcut to guessing the secret. */
+async function keyFromSecret(secret) {
+  const text = secret.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(text), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(SALT), iterations: ROUNDS }, base, 128);
+  return toHex(new Uint8Array(bits));
+}
+
+async function checkOf(key) {
+  return toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", fromHex(key))).slice(0, 2));
+}
+
+async function setupCode(key) {
+  return (key + await checkOf(key)).match(/.{4}/g).join("-");
+}
+
+/** The first bits of the HMAC of the message. */
+async function hmac(key, message, bits) {
+  const hmacKey = await crypto.subtle.importKey("raw", fromHex(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const hash = await crypto.subtle.sign("HMAC", hmacKey, new TextEncoder().encode(message));
+  return new DataView(hash).getUint32(0) >>> (32 - bits);
+}
+
+async function makePhrase(key, lengthIndex, validMinutes, counter, now) {
+  const endSlot = Math.ceil((now + validMinutes * 60000) / SLOT_MS);
+  const tag = await hmac(key, `phrase:${lengthIndex}:${endSlot}:${counter}`, TAG_BITS);
+  const details = (lengthIndex << 15) | ((endSlot % 2048) << 4) | counter;
+  // 40 bits is too long for bitwise operators, so the rest is plain arithmetic.
+  let number = (details ^ await hmac(key, `mask:${tag}`, DETAILS_BITS)) * 2 ** TAG_BITS + tag;
+  const words = [];
+  for (let i = 0; i < 4; i++) {
+    words.unshift(WORDS[number % 1024]);
+    number = Math.floor(number / 1024);
+  }
+  return { text: words.join(" "), endsAt: endSlot * SLOT_MS };
+}
+
+const storage = {
+  get(name) { try { return localStorage.getItem(name); } catch { return null; } },
+  set(name, value) { try { localStorage.setItem(name, value); } catch { /* Private tab */ } },
+  remove(name) { try { localStorage.removeItem(name); } catch { /* Private tab */ } }
+};
+const STORED_KEY = "curbox-friend-key";
+const STORED_COUNTER = "curbox-friend-counter";
+
+let key = null;
+let counter = Number(storage.get(STORED_COUNTER) ?? Math.floor(Math.random() * 16)) % 16 || 0;
+
+/** Each phrase works once, so asking for the same thing twice must give a new phrase. */
+function nextCounter() {
+  counter = (counter + 1) % 16;
+  storage.set(STORED_COUNTER, counter);
+  return counter;
+}
+
+/** Links sent from a paired phone end with the check of its key. */
+function expectedCheck() {
+  return /^#([0-9a-f]{4})$/.exec(location.hash)?.[1] ?? null;
+}
+
+function formatMinutes(minutes) {
+  if (minutes < 60) return `${minutes} minutes`;
+  const [amount, unit] = minutes < 1440 ? [minutes / 60, "hour"] : [minutes / 1440, "day"];
+  return `${amount} ${unit}${amount === 1 ? "" : "s"}`;
+}
+
+function formatEnd(time) {
+  const end = new Date(time);
+  const options = { hour: "numeric", minute: "2-digit" };
+  if (end.toDateString() !== new Date().toDateString()) options.weekday = "long";
+  return end.toLocaleString(undefined, options);
+}
+
+function addChips(container, name, minutes, selected) {
+  minutes.forEach((value, index) => {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    const text = document.createElement("span");
+    input.type = "radio";
+    input.name = name;
+    input.value = index;
+    input.checked = value === selected;
+    text.textContent = value === 0 ? "Turn the block off" : formatMinutes(value);
+    label.append(input, text);
+    container.append(label);
+  });
+}
+
+async function copy(button, text) {
+  const label = button.dataset.label ??= button.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = "Copied";
+  } catch {
+    button.textContent = "Hold the text to copy it";
+  }
+  setTimeout(() => { button.textContent = label; }, 2000);
+}
+
+function showSecretView() {
+  key = null;
+  $("ticket").hidden = true;
+  $("phraseView").hidden = true;
+  $("secretView").hidden = false;
+  $("secretError").hidden = true;
+  $("secretHelp").textContent = expectedCheck()
+    ? "Type the secret you picked when you set this up."
+    : `Pick something your friend would not guess, with ${MIN_SECRET} or more letters. Use the same secret every time you come back.`;
+}
+
+async function showPhraseView(newKey, isSetupOpen) {
+  key = newKey;
+  $("setupCode").textContent = await setupCode(key);
+  $("setup").open = isSetupOpen;
+  $("secretForm").reset();
+  $("secret").type = "password";
+  $("secretView").hidden = true;
+  $("phraseView").hidden = false;
+}
+
+async function start() {
+  const stored = storage.get(STORED_KEY);
+  const expected = expectedCheck();
+  if (/^[0-9a-f]{32}$/.test(stored ?? "") && (!expected || expected === await checkOf(stored))) {
+    await showPhraseView(stored, false);
+  } else {
+    showSecretView();
+  }
+}
+
+function showSecretError(text) {
+  $("secretError").textContent = text;
+  $("secretError").hidden = false;
+}
+
+$("secretForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  $("secretError").hidden = true;
+  const secret = $("secret").value;
+  if (secret.trim().length < MIN_SECRET) {
+    showSecretError(`Use ${MIN_SECRET} or more letters.`);
+    return;
+  }
+  const button = $("secretButton");
+  button.disabled = true;
+  button.textContent = "One moment";
+  try {
+    const newKey = await keyFromSecret(secret);
+    const expected = expectedCheck();
+    if (expected && expected !== await checkOf(newKey)) {
+      showSecretError("This is not the secret you used to set up your friend's phone. Try again.");
+      return;
+    }
+    if ($("remember").checked) storage.set(STORED_KEY, newKey);
+    await showPhraseView(newKey, !expected);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Continue";
+  }
+});
+
+$("showSecret").addEventListener("change", (event) => {
+  $("secret").type = event.target.checked ? "text" : "password";
+});
+
+$("phraseForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = new FormData(event.target);
+  const lengthIndex = Number(form.get("length"));
+  const validMinutes = VALID_MINUTES[Number(form.get("valid"))];
+  const phrase = await makePhrase(key, lengthIndex, validMinutes, nextCounter(), Date.now());
+  $("phrase").textContent = phrase.text;
+  const minutes = UNLOCK_MINUTES[lengthIndex];
+  const use = minutes === 0 ? "Lets them turn the block off." : `Gives ${formatMinutes(minutes)}.`;
+  $("phraseInfo").textContent = `${use} Works one time, until ${formatEnd(phrase.endsAt)}.`;
+  $("ticket").hidden = false;
+  $("ticket").scrollIntoView({ block: "nearest" });
+});
+
+// A phrase made for other choices would be confusing next to the new ones.
+$("phraseForm").addEventListener("change", () => { $("ticket").hidden = true; });
+$("copyPhrase").addEventListener("click", (event) => copy(event.currentTarget, $("phrase").textContent));
+$("sendSetup").addEventListener("click", (event) => copy(event.currentTarget, $("setupCode").textContent));
+$("forget").addEventListener("click", () => {
+  storage.remove(STORED_KEY);
+  showSecretView();
+});
+window.addEventListener("hashchange", start);
+
+addChips($("lengths"), "length", UNLOCK_MINUTES, 15);
+addChips($("validity"), "valid", VALID_MINUTES, 30);
+if (globalThis.crypto?.subtle) start(); else $("unsupported").hidden = false;
+</script>
+</body>
+</html>
