@@ -242,10 +242,7 @@ class AllAppsUsageFragment : Fragment() {
             header.missedUsageCard.btnMissedUsageNo.setOnClickListener { viewModel.dismissMissedUsage() }
             setupDonateCard()
 
-            footer.langowageLink.setOnClickListener {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://langowage.site")))
-            }
-
+            footer.btnFooterDonate.setOnClickListener { DonationPrompt.openDonatePage(requireContext()) }
 
             observeViewModel(adapter)
             setupSmartGroupsButton()

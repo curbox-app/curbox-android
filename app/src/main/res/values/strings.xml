@@ -1282,9 +1282,7 @@
     <string name="unit_minutes">Minutes</string>
     <string name="unit_hours">Hours</string>
     <string name="unit_days">Days</string>
-    <string name="more_from_nethical">More from Nethical</string>
-    <string name="langowage_name">Langowage</string>
-    <string name="langowage_description">Learn Japanese in 60 second matches against other players</string>
+    <string name="usage_footer_donate">Curbox is free and has no ads. Donations keep it going.</string>
     <string name="backup_settings_title">Back up settings</string>
     <string name="backup_settings_description">Save your settings, rules, and usage history to a file. You can restore settings only during setup. Usage history is saved as tables you can open in a spreadsheet app.</string>
     <string name="backup_save">Save backup</string>

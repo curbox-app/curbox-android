@@ -112,6 +112,11 @@ object DonationPrompt {
             .apply()
     }
 
+    fun openDonatePage(context: Context) {
+        recordDonateClick(context)
+        openUrl(context, DONATE_URL)
+    }
+
     // ---- Usage screen card ----
     //
     // Why it works the way it does:
