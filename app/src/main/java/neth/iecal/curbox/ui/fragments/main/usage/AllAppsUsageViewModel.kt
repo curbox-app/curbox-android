@@ -422,6 +422,13 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
     private fun totalTimeForPeriod(period: AppUsagePeriod, today: LocalDate): Long =
         datesIn(period, today).sumOf { date -> appsForDay(date).sumOf { it.totalTime } }
 
+    /** The total time on each of the [count] days up to [end], oldest first. */
+    suspend fun dailyTotals(end: LocalDate, count: Int): List<Long> = withContext(Dispatchers.IO) {
+        val dates = (count - 1 downTo 0).map { end.minusDays(it.toLong()) }
+        primeApps(dates)
+        dates.map { date -> appsForDay(date).sumOf { it.totalTime } }
+    }
+
     private fun appsForDay(date: LocalDate): List<AppUsageStat> {
         val source = dayAppsCache[date] ?: return emptyList()
         val localApps = source.localApps.filter {

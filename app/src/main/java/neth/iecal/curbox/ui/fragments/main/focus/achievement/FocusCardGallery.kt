@@ -11,7 +11,7 @@ import android.provider.MediaStore
 import androidx.core.content.ContextCompat
 import java.io.File
 
-/** Copies a finished focus card into the phone's gallery, in a Curbox folder. */
+/** Copies a finished card into the phone's gallery, in a Curbox folder. */
 object FocusCardGallery {
     private const val FOLDER = "Curbox"
 
@@ -20,8 +20,8 @@ object FocusCardGallery {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
 
-    fun save(context: Context, file: File, isVideo: Boolean) {
-        val name = "curbox_focus_${System.currentTimeMillis()}.${file.extension}"
+    fun save(context: Context, file: File, isVideo: Boolean, prefix: String = "curbox_focus") {
+        val name = "${prefix}_${System.currentTimeMillis()}.${file.extension}"
         val mimeType = if (isVideo) "video/mp4" else "image/png"
         val publicDir = if (isVideo) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES
 

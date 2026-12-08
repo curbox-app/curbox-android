@@ -1932,4 +1932,35 @@
         <item>It\'s %4$s|You were about to sleep. Close %1$s?</item>
         <item>Back on %1$s at %4$s?|It can wait until morning.</item>
     </string-array>
+
+    <!-- Story cards: pictures of screen time to share -->
+    <string name="story_card_open">Share your screen time</string>
+    <string name="story_card_screen_time">Screen time</string>
+    <!-- %1$s is what the card says, like "YouTube: 47m", %2$s the date -->
+    <string name="story_card_description">Story card. %1$s, %2$s</string>
+    <!-- %1$s is an app name, "Screen time" or one of the attention span lines below, %2$s the time -->
+    <string name="story_card_summary">%1$s: %2$s</string>
+    <!-- %1$s is an app name -->
+    <string name="story_card_attention_on">My attention span on %1$s</string>
+    <string name="story_card_attention">My attention span</string>
+    <string name="story_card_short_videos">Short videos</string>
+    <string name="story_card_attention_label">attention span per video</string>
+    <string name="story_card_videos">Videos watched</string>
+    <string name="story_card_video_time">Time on videos</string>
+    <string name="story_card_seconds">%1$ds</string>
+    <string name="story_card_detail_total">Total</string>
+    <string name="story_card_detail_top_apps">Top 3 apps</string>
+    <string name="story_card_detail_top_sites">Top 3 sites</string>
+    <string name="story_card_detail_three_days">Last 3 days</string>
+    <string name="story_card_detail_week">Last 7 days</string>
+    <string name="story_card_color_milk">Milk</string>
+    <string name="story_card_color_blush">Blush</string>
+    <string name="story_card_color_butter">Butter</string>
+    <string name="story_card_color_sage">Sage</string>
+    <string name="story_card_color_sky">Sky</string>
+    <string name="story_card_color_night">Night</string>
+    <string name="story_card_no_time">0m</string>
+    <string name="story_card_share_title">Share your story card</string>
+    <!-- %1$s is what the card says, like "YouTube: 47m" -->
+    <string name="story_card_share_text">%1$s. Made with curbox.app</string>
 </resources>

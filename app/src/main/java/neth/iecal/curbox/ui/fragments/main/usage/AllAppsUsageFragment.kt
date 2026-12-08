@@ -24,6 +24,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity.RESULT_OK
 import androidx.appcompat.widget.PopupMenu
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.util.Pair
 import androidx.core.view.children
 import androidx.core.view.doOnPreDraw
@@ -58,6 +59,8 @@ import neth.iecal.curbox.databinding.ViewUsageHeaderBinding
 import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.fragments.installation.onboarding.OnboardingFragment
+import neth.iecal.curbox.ui.fragments.main.usage.story.StoryCard
+import neth.iecal.curbox.ui.fragments.main.usage.story.StoryCardDialog
 import neth.iecal.curbox.ui.widgets.ReelsWidgetProvider
 import neth.iecal.curbox.ui.widgets.ScreentimeWidgetProvider
 import neth.iecal.curbox.ui.views.WeeklyBarGraphView
@@ -78,6 +81,7 @@ import neth.iecal.curbox.utils.WellbeingUsageImporter
 import neth.iecal.curbox.ui.openScreen
 import java.text.SimpleDateFormat
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
@@ -269,6 +273,9 @@ class AllAppsUsageFragment : Fragment() {
                 }
                 viewModel.setChartScale(scale)
             }
+
+            header.openStoryCard.setOnClickListener { openStoryCard() }
+            TooltipCompat.setTooltipText(header.openStoryCard, header.openStoryCard.contentDescription)
 
             header.openMenu.setOnClickListener {
                 val popupMenu = PopupMenu(requireContext(), header.openMenu)
@@ -715,6 +722,7 @@ class AllAppsUsageFragment : Fragment() {
                 adapter.submitList(analytics.rows)
                 b.totalUsage.text = TimeTools.formatTimeForWidget(analytics.totalTime)
                 b.dateSublabel.text = analytics.totalLabel
+                b.openStoryCard.isEnabled = analytics.totalTime > 0L
             }
 
             viewModel.chartRangeLabel.observe(viewLifecycleOwner) { label ->
@@ -1044,6 +1052,32 @@ class AllAppsUsageFragment : Fragment() {
             return BitmapDrawable(Resources.getSystem(), scaledBitmap)
         }
 
+        private fun openStoryCard() {
+            val analytics = viewModel.selectedPeriodAnalytics.value ?: return
+            val period = viewModel.selectedPeriod() ?: return
+            val end = minOf(period.endInclusive, LocalDate.now())
+            // Ignored apps are not in the list of apps, so their videos stay out too. An app with only a
+            // count or only a time would skew the average.
+            val shownApps = analytics.apps.mapTo(hashSetOf()) { it.packageName }
+            val reels = analytics.reels.filter { it.packageName in shownApps && it.reelCount > 0 && it.totalTime > 0L }
+            viewLifecycleOwner.lifecycleScope.launch {
+                val days = viewModel.dailyTotals(end, StoryCard.DAYS)
+                StoryCardDialog.show(
+                    childFragmentManager,
+                    StoryCard(
+                        packageName = null,
+                        totalMs = analytics.totalTime,
+                        start = period.start,
+                        end = end,
+                        days = days,
+                        topApps = analytics.apps.take(StoryCard.TOP_COUNT).map { it.packageName to it.totalTime },
+                        videos = reels.sumOf { it.reelCount },
+                        videoMs = reels.sumOf { it.totalTime }
+                    )
+                )
+            }
+        }
+
         private fun openAppUsage(packageName: String) {
             val analytics = viewModel.selectedPeriodAnalytics.value ?: return
             val stat = analytics.apps.find { it.packageName == packageName } ?: return
@@ -1059,6 +1093,7 @@ class AllAppsUsageFragment : Fragment() {
                     websites = analytics.websites.filter { it.packageName == packageName },
                     reelUsage = analytics.reels.find { it.packageName == packageName },
                     periodLabel = analytics.totalLabel,
+                    periodStart = viewModel.selectedPeriod()?.start,
                     periodEnd = viewModel.selectedPeriod()?.endInclusive
                 )
             )

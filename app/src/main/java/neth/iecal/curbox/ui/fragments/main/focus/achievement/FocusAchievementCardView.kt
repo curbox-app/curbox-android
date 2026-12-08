@@ -706,7 +706,7 @@ class FocusAchievementCardView @JvmOverloads constructor(
         private const val CX = W / 2
 
         // The stroke from res/drawable/logo.xml.
-        private const val LOGO_PATH =
+        const val LOGO_PATH =
             "M266.667 605.923C266.667 775.79 533.333 775.79 533.333 605.923C533.333 436.09 266.667 368.157 266.667 181.292C266.667 28.4583 533.333 28.4583 533.333 181.292C533.333 368.157 266.667 436.093 266.667 605.96V605.923Z"
     }
 }
