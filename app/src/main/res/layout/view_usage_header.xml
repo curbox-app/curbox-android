@@ -111,6 +111,14 @@
             android:visibility="gone" />
 
         <include
+            android:id="@+id/smart_groups_card"
+            layout="@layout/view_smart_groups_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:visibility="gone" />
+
+        <include
             android:id="@+id/missed_usage_card"
             layout="@layout/view_missed_usage_card"
             android:layout_width="match_parent"

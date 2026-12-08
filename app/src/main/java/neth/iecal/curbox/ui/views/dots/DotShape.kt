@@ -8,9 +8,15 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import androidx.core.graphics.PathParser
 import neth.iecal.curbox.ui.views.ContributorCloud
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * A picture made of dots, measured in cells.
@@ -315,6 +321,113 @@ internal class DotShape private constructor(
                 if (Color.alpha(pixel) > 127) builder.add((index % size).toFloat(), (index / size).toFloat())
             }
             return builder.build()
+        }
+
+        // The pictures of DotIdeaView. They are measured from their center.
+        const val MAIN = 0
+        const val DETAIL = 1
+        const val GROUND = 2
+        const val HORIZON = 8f
+        private const val IDEA_REACH = 24
+
+        /** Keeps the spots of a grid that [groupAt] gives a group. */
+        private fun idea(groupAt: (Float, Float) -> Int?): DotShape {
+            val size = IDEA_REACH * 2f + 1f
+            val builder = Builder(size, size)
+            for (row in -IDEA_REACH..IDEA_REACH) {
+                for (column in -IDEA_REACH..IDEA_REACH) {
+                    val x = column.toFloat()
+                    val y = row.toFloat()
+                    groupAt(x, y)?.let { builder.add(x, y, it) }
+                }
+            }
+            return builder.build()
+        }
+
+        fun dial(): DotShape {
+            val size = IDEA_REACH * 2f + 1f
+            val builder = Builder(size, size)
+            for (ring in 0 until 6) {
+                val radius = 15f + ring * 1.3f
+                val dots = (2 * PI * radius / 1.3).toInt()
+                for (dot in 0 until dots) {
+                    val angle = 2 * PI * dot / dots
+                    builder.add((sin(angle) * radius).toFloat(), (-cos(angle) * radius).toFloat())
+                }
+            }
+            return builder.build()
+        }
+
+        fun disc() = idea { x, y -> if (hypot(x, y) <= 19.5f) MAIN else null }
+
+        fun moon() = idea { x, y ->
+            when {
+                hypot(x, y) <= 20.5f && hypot(x - 9f, y + 7f) > 17f -> MAIN
+                isStar(x - 9f, y + 10f, 4f) || isStar(x - 17f, y - 3f, 2f) || isStar(x - 3f, y, 1f) -> DETAIL
+                else -> null
+            }
+        }
+
+        private fun isStar(x: Float, y: Float, reach: Float) =
+            (x == 0f && abs(y) <= reach) || (y == 0f && abs(x) <= reach) || (reach > 2f && abs(x) + abs(y) <= 2f)
+
+        fun sunrise() = idea { x, y ->
+            val fromSun = hypot(x, y - HORIZON)
+            val turn = atan2(HORIZON - y, x) / PI.toFloat() * 6f
+            when {
+                y > HORIZON -> if ((y == 11f && abs(x) <= 22f) || (y == 14f && abs(x) <= 14f) ||
+                    (y == 17f && abs(x) <= 6f)
+                ) GROUND else null
+                fromSun <= 11.5f -> MAIN
+                // Seven rays, each about two dots wide.
+                fromSun in 15f..22f && abs(turn - turn.roundToInt()) * fromSun * PI / 6 <= 1.05 -> DETAIL
+                else -> null
+            }
+        }
+
+        fun pause() = idea { x, y ->
+            val cornerX = max(0f, abs(abs(x) - 9f) - 1.5f)
+            val cornerY = max(0f, abs(y) - 14.5f)
+            if (hypot(cornerX, cornerY) <= 3.6f) MAIN else null
+        }
+
+        fun lock() = idea { x, y ->
+            val cornerX = max(0f, abs(x) - 11f)
+            val cornerY = max(0f, abs(y - 8f) - 7f)
+            val shackle = if (y < -8f) hypot(x, y + 8f) else abs(x)
+            when {
+                hypot(cornerX, cornerY) <= 4f -> if (hypot(x, y - 8f) <= 3f) null else MAIN
+                y < -3f && shackle in 7f..10.5f -> DETAIL
+                else -> null
+            }
+        }
+
+        fun bell() = idea { x, y ->
+            val halfWidth = when {
+                y < -19f || y > 11f -> -1f
+                y < -16f -> 1f
+                y < -4f -> sqrt(max(0f, 12.5f * 12.5f - (y + 4f) * (y + 4f)))
+                y < 5f -> 12.5f
+                else -> 12.5f + (y - 4f) * 0.8f
+            }
+            when {
+                abs(x) <= halfWidth -> MAIN
+                y >= 13f && hypot(x, y - 13f) <= 4.5f -> DETAIL
+                else -> null
+            }
+        }
+
+        fun check() = idea { x, y ->
+            val toCorner = fromLine(x, y, -16f, 1f, -5f, 12f)
+            val toTip = fromLine(x, y, -5f, 12f, 16f, -11f)
+            if (minOf(toCorner, toTip) <= 3.4f) MAIN else null
+        }
+
+        private fun fromLine(x: Float, y: Float, x1: Float, y1: Float, x2: Float, y2: Float): Float {
+            val dx = x2 - x1
+            val dy = y2 - y1
+            val along = (((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)).coerceIn(0f, 1f)
+            return hypot(x - x1 - along * dx, y - y1 - along * dy)
         }
     }
 }

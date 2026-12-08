@@ -64,6 +64,7 @@ import neth.iecal.curbox.ui.widgets.ReelsWidgetProvider
 import neth.iecal.curbox.ui.widgets.ScreentimeWidgetProvider
 import neth.iecal.curbox.ui.views.WeeklyBarGraphView
 import neth.iecal.curbox.ui.views.dots.DotArt
+import neth.iecal.curbox.ui.views.dots.DotIdeaView
 import neth.iecal.curbox.ui.views.dots.DotStageView
 import neth.iecal.curbox.utils.ColorUtils
 import neth.iecal.curbox.utils.BlurFadeAnimator
@@ -88,6 +89,9 @@ class AllAppsUsageFragment : Fragment() {
 
             // The fragment is rebuilt on tab switches, so remember for the whole app session.
             private var welcomeDismissed = false
+
+            /** Set after an import, until the user answers the card that offers ideas. */
+            private var offerSmartGroups = false
 
             /** Gives the screen time to fade in over the logo onboarding ends with. */
             private const val WELCOME_LOGO_MS = 350L
@@ -208,7 +212,10 @@ class AllAppsUsageFragment : Fragment() {
                 DataStoreManager(requireContext()).settings
                     .map { it.artAnimationsChoice }
                     .distinctUntilChanged()
-                    .collect { _header?.backgroundArt?.setMotion(it) }
+                    .collect {
+                        _header?.backgroundArt?.setMotion(it)
+                        _header?.smartGroupsCard?.smartGroupsPicture?.setMotion(it)
+                    }
             }
 
             if (!PermissionUtils.hasAllRequiredPermissions(requireContext())) {
@@ -242,6 +249,7 @@ class AllAppsUsageFragment : Fragment() {
 
             observeViewModel(adapter)
             setupSmartGroupsButton()
+            if (offerSmartGroups) showSmartGroupsCard()
 
             header.btnPrevWeek.setOnClickListener {
                 viewModel.goToPreviousPeriod()
@@ -448,11 +456,7 @@ class AllAppsUsageFragment : Fragment() {
             fab.alpha = 0f
             fab.visibility = View.VISIBLE
             fab.animate().alpha(1f).setDuration(250)
-            fab.setOnClickListener {
-                if (childFragmentManager.findFragmentByTag(SmartGroupsBottomSheet.TAG) == null) {
-                    SmartGroupsBottomSheet().show(childFragmentManager, SmartGroupsBottomSheet.TAG)
-                }
-            }
+            fab.setOnClickListener { openSmartGroups() }
             binding.main.addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     if (dy > 0) fab.shrink() else if (dy < 0) fab.extend()
@@ -641,23 +645,48 @@ class AllAppsUsageFragment : Fragment() {
                 viewModel.consumeWellbeingImportResult()
                 // A failed import keeps the welcome screen so the user can try again.
                 if (importedDays >= 0 && !usageScreenReady) leaveWelcomeState()
-                // Enough history means suggestions can be made now, which is the natural next step.
+                showWellbeingImportResult(importedDays)
+                // The charts are what the user asked for, so ideas wait below them.
                 if (importedDays >= SmartGroupSuggester.MIN_DAYS) {
-                    showSmartGroupsAfterImport(importedDays)
-                } else {
-                    showWellbeingImportResult(importedDays)
+                    offerSmartGroups = true
+                    showSmartGroupsCard()
                 }
             }
         }
 
-        private fun showSmartGroupsAfterImport(importedDays: Int) {
-            if (childFragmentManager.isStateSaved) {
-                showWellbeingImportResult(importedDays)
-                return
+        /** Offers ideas below the chart, but only once there is something to suggest. */
+        private fun showSmartGroupsCard() {
+            val ideas = ViewModelProvider(this)[SmartGroupsViewModel::class.java]
+            ideas.state.observe(viewLifecycleOwner) { state ->
+                if (state !is SmartGroupsViewModel.State.Ready || !offerSmartGroups) return@observe
+                val card = _header?.smartGroupsCard ?: return@observe
+                card.smartGroupsPicture.show(DotIdeaView.Picture.LIMIT, kept = 0.75f)
+                card.btnSmartGroupsLater.setOnClickListener { hideSmartGroupsCard() }
+                card.btnSmartGroupsOpen.setOnClickListener {
+                    hideSmartGroupsCard()
+                    openSmartGroups()
+                }
+                card.root.alpha = 0f
+                card.root.visibility = View.VISIBLE
+                card.root.animate().alpha(1f).setDuration(250)
+                // The button opens the same ideas and would cover the card.
+                _binding?.fabSmartGroups?.hide()
             }
+        }
+
+        private fun hideSmartGroupsCard() {
+            offerSmartGroups = false
+            _binding?.fabSmartGroups?.show()
+            val root = _header?.smartGroupsCard?.root ?: return
+            root.animate().cancel()
+            root.animate().alpha(0f).setDuration(200).withEndAction {
+                _header?.smartGroupsCard?.root?.visibility = View.GONE
+            }
+        }
+
+        private fun openSmartGroups() {
             if (childFragmentManager.findFragmentByTag(SmartGroupsBottomSheet.TAG) == null) {
-                SmartGroupsBottomSheet.afterImport(importedDays)
-                    .show(childFragmentManager, SmartGroupsBottomSheet.TAG)
+                SmartGroupsBottomSheet().show(childFragmentManager, SmartGroupsBottomSheet.TAG)
             }
         }
 

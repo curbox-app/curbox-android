@@ -52,6 +52,31 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
     private val _state = MutableLiveData<State>(State.Loading)
     val state: LiveData<State> = _state
 
+    // Where the user is in the ideas. Kept here so turning the phone does not start them over.
+    var ideas: List<SmartGroupSuggestion> = emptyList()
+        private set
+    val picked = mutableSetOf<String>()
+
+    /** The idea on screen, or [roundEnd] while the user reviews their picks. */
+    var step = 0
+
+    /** Where the ideas of this round end. */
+    var roundEnd = 0
+        private set
+    val currentIdea get() = if (step < roundEnd) ideas[step] else null
+    val hasMoreIdeas get() = roundEnd < ideas.size
+
+    fun startIdeas(newIdeas: List<SmartGroupSuggestion>) {
+        if (ideas.isNotEmpty()) return
+        ideas = newIdeas
+        startNextRound()
+    }
+
+    fun startNextRound() {
+        step = roundEnd
+        roundEnd = minOf(roundEnd + IDEAS_PER_ROUND, ideas.size)
+    }
+
     init {
         viewModelScope.launch(Dispatchers.IO) {
             val result = try {
@@ -295,5 +320,8 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
 
     private companion object {
         const val ANALYSIS_DAYS = 14
+
+        // A few rules kept beat many rules dropped, so only the strongest are shown at first.
+        const val IDEAS_PER_ROUND = 3
     }
 }

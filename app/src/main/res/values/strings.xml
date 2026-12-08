@@ -1564,11 +1564,20 @@
     <string name="app_groups_empty_create">Make my own</string>
     <string name="smart_groups_button">Smart groups</string>
     <string name="smart_groups_title">Smart groups</string>
-    <string name="smart_groups_subtitle">Curbox looked at your last two weeks and made rules that fit your habits. The ones that help most are already picked. Starting with a few makes them easier to keep. All of this happens on your phone.</string>
-    <plurals name="smart_groups_imported_intro">
-        <item quantity="one">Curbox brought in %d day of your past screen time.</item>
-        <item quantity="other">Curbox brought in %d days of your past screen time.</item>
-    </plurals>
+    <string name="smart_groups_offer_title">Want a few ideas?</string>
+    <string name="smart_groups_offer_body">Your past days are in. Curbox found small changes that could fit you.</string>
+    <string name="smart_groups_offer_open">Take a look</string>
+    <string name="smart_groups_progress">%1$d of %2$d</string>
+    <string name="smart_groups_why">Why this?</string>
+    <string name="smart_groups_skip">Skip</string>
+    <string name="smart_groups_pick">Use this</string>
+    <string name="smart_groups_review_title">Ready to start?</string>
+    <string name="smart_groups_review_body">Nothing is on yet. Check your picks first.</string>
+    <string name="smart_groups_review_empty_title">Nothing picked</string>
+    <string name="smart_groups_review_empty_body">That is fine. You can come back anytime.</string>
+    <string name="smart_groups_more">More ideas</string>
+    <string name="smart_groups_turn_on">Turn on</string>
+    <string name="smart_groups_remove">Remove %1$s</string>
     <string name="smart_groups_loading">Looking at your habits...</string>
     <string name="smart_groups_not_enough_data">Curbox needs at least 3 days of usage to make good groups. Check back in a few days.</string>
     <string name="smart_groups_nothing">Your usage looks balanced. There is nothing to suggest right now.</string>
@@ -1587,7 +1596,7 @@
     <string name="smart_group_name_batch_notifications">Notifications in batches</string>
     <string name="smart_group_rule_limit">%1$s a day</string>
     <string name="smart_group_rule_split">%1$s on weekdays, %2$s on weekends</string>
-    <string name="smart_group_rule_pause">Wait %1$d seconds, say why, and pick how long you need</string>
+    <string name="smart_group_rule_pause">Wait %1$d seconds first</string>
     <string name="smart_group_rule_window">Fully blocked from %1$s to %2$s</string>
     <string name="smart_group_rule_tighten">%1$s a day, down from %2$s</string>
     <string name="smart_group_rule_add_to_limit">Shares its %1$s a day limit</string>
@@ -1596,7 +1605,19 @@
     <string name="smart_group_rule_add_to_pause">Pause before opening, like the rest</string>
     <string name="smart_group_rule_grayscale">These apps turn gray while you use them</string>
     <string name="smart_group_rule_quiet_nights">Do Not Disturb from %1$s to %2$s</string>
-    <string name="smart_group_rule_batch_notifications">Delivered at %1$s</string>
+    <plurals name="smart_group_rule_batch_notifications">
+        <item quantity="one">Notifications once a day</item>
+        <item quantity="other">Notifications %d times a day</item>
+    </plurals>
+    <string name="smart_group_batch_times">They arrive at %1$s.</string>
+    <string name="smart_group_now_daily">You spend about %1$s a day here now.</string>
+    <string name="smart_group_now_opens">You open these about %1$d times a day.</string>
+    <string name="smart_group_now_all_opens">You open apps about %1$d times a day.</string>
+    <string name="smart_group_now_night">You use these for about %1$s each night.</string>
+    <string name="smart_group_now_phone_night">Your phone is in use for about %1$s each night.</string>
+    <string name="smart_group_now_morning">You spend about %1$s here after waking up.</string>
+    <string name="smart_group_now_kept">You kept your limit on %1$d of the last %2$d days.</string>
+    <string name="smart_group_now_gap">You still use these for about %1$s a day then.</string>
     <string name="smart_group_reason_limit">On a normal day you spend %1$s here. The limit is a small step below that. Small steps are easier to keep, and you can go lower later.</string>
     <string name="smart_group_reason_split">On a normal weekday you spend %1$s here, and %2$s on a weekend day. Each part of the week gets a limit a little below that, so it fits your real days.</string>
     <string name="smart_group_reason_pause">You open these about %1$d times a day, and most visits last about %2$s. Quick opens like these are often a habit, not a choice. A short pause where you type why you came and pick how long you need gives you a moment to decide. When the time is up, Curbox asks again.</string>
@@ -1611,16 +1632,11 @@
     <string name="smart_group_reason_batch_notifications">You open apps about %1$d times a day. Each notification is a small pull back to your phone. Getting them a few times a day means fewer pulls and less stress.</string>
     <string name="smart_group_reason_batch_instant">Chats and calls still come right away.</string>
     <string name="smart_group_needs_access">Curbox needs your OK for this first. Tap Allow, turn on Curbox, then come back here.</string>
-    <string name="smart_group_grayscale_setup">Gray screens need a one time setup. You can add this now and finish it later in Grayscale.</string>
     <string name="smart_group_grayscale_optional">Works right away by fading colors. For full gray, you can finish an optional setup later in Grayscale.</string>
     <string name="smart_group_allow_access">Allow</string>
     <string name="smart_group_seconds">%1$d seconds</string>
     <string name="smart_group_saves_month">Gives you back about %1$s a month</string>
     <string name="smart_group_more_items">+%1$d</string>
-    <plurals name="smart_groups_add">
-        <item quantity="one">Use %d suggestion</item>
-        <item quantity="other">Use %d suggestions</item>
-    </plurals>
     <plurals name="smart_groups_added">
         <item quantity="one">Done. You can change or turn it off anytime.</item>
         <item quantity="other">Done. You can change or turn them off anytime.</item>

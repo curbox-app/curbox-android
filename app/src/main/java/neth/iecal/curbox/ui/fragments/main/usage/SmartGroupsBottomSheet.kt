@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.format.DateFormat
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -16,48 +18,46 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.NotificationManagerCompat
 import androidx.fragment.app.viewModels
-import androidx.transition.AutoTransition
+import androidx.transition.ChangeBounds
 import androidx.transition.TransitionManager
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.BottomSheetSmartGroupsBinding
-import neth.iecal.curbox.databinding.ItemSmartGroupSuggestionBinding
+import neth.iecal.curbox.databinding.ItemSmartGroupPickBinding
 import neth.iecal.curbox.services.ScheduledNotificationsService
+import neth.iecal.curbox.ui.views.dots.DotIdeaView
+import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.DndHelper
 import neth.iecal.curbox.utils.GrayscaleControl
 import neth.iecal.curbox.utils.TimeTools
 import java.util.Calendar
 
+/**
+ * Shows ideas one at a time, a few per round. Nothing is saved until the user has seen their
+ * picks together, since a rule can be slow to undo once the settings change delay is on.
+ */
 class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
 
     companion object {
         const val TAG = "smart_groups"
         private const val MAX_ICONS = 6
-        private const val ICON_SIZE_DP = 28
-        // A few rules kept beat many rules dropped, so only the strongest start checked.
-        private const val PRESELECTED = 3
+        private const val ICON_SIZE_DP = 32
         private const val DAYS_PER_MONTH = 30
-        private const val ARG_IMPORTED_DAYS = "imported_days"
-
-        // Opened right after an import, so the sheet says where its data came from.
-        fun afterImport(importedDays: Int) = SmartGroupsBottomSheet().apply {
-            arguments = Bundle().apply { putInt(ARG_IMPORTED_DAYS, importedDays) }
-        }
     }
 
     private var _binding: BottomSheetSmartGroupsBinding? = null
     private val binding get() = _binding!!
     private val viewModel: SmartGroupsViewModel by viewModels()
 
-    private var suggestions: List<SmartGroupSuggestion> = emptyList()
-    private val selected = mutableSetOf<String>()
-    private val cards = mutableMapOf<String, ItemSmartGroupSuggestionBinding>()
-    // The card whose Allow button was tapped, so it can be checked once access comes back.
+    /** True while one idea makes room for the next, so a double tap cannot answer an unseen one. */
+    private var isChanging = false
+    // The idea whose Allow button was tapped, so it can be picked once access comes back.
     private var awaitingAccessKey: String? = null
 
     override fun onCreateView(
@@ -69,28 +69,34 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        viewModel.state.observe(viewLifecycleOwner) { state ->
-            // Grow the sheet smoothly from the loading view to the results.
-            (binding.root.parent?.parent as? ViewGroup)?.let { sheetContainer ->
-                TransitionManager.beginDelayedTransition(
-                    sheetContainer,
-                    AutoTransition().setDuration(250)
-                )
-            }
-            binding.loadingState.visibility =
-                if (state is SmartGroupsViewModel.State.Loading) View.VISIBLE else View.GONE
-            when (state) {
-                SmartGroupsViewModel.State.Loading -> Unit
-                SmartGroupsViewModel.State.NotEnoughData ->
-                    showMessage(R.string.smart_groups_not_enough_data)
-                SmartGroupsViewModel.State.NothingToSuggest ->
-                    showMessage(R.string.smart_groups_nothing)
-                is SmartGroupsViewModel.State.Ready -> showSuggestions(state.suggestions)
-            }
+        isChanging = false
+        val dataStoreManager = DataStoreManager(requireContext().applicationContext)
+        viewLifecycleOwner.lifecycleScope.launch {
+            binding.picture.setMotion(dataStoreManager.settings.first().artAnimationsChoice)
         }
 
-        binding.btnAddGroups.setOnClickListener { addSelectedGroups() }
+        binding.btnBack.setOnClickListener { goTo(viewModel.step - 1) }
+        binding.btnWhy.setOnClickListener {
+            animateSheet()
+            binding.btnWhy.visibility = View.GONE
+            binding.tvReason.visibility = View.VISIBLE
+        }
+
+        viewModel.state.observe(viewLifecycleOwner) { state ->
+            when (state) {
+                SmartGroupsViewModel.State.Loading -> Unit
+                SmartGroupsViewModel.State.NotEnoughData -> showMessage(R.string.smart_groups_not_enough_data)
+                SmartGroupsViewModel.State.NothingToSuggest -> {
+                    binding.picture.show(DotIdeaView.Picture.CHECK)
+                    showMessage(R.string.smart_groups_nothing)
+                }
+                is SmartGroupsViewModel.State.Ready -> {
+                    // Ideas that work right away come first. The order is kept once it is set.
+                    viewModel.startIdeas(state.suggestions.sortedBy { isWaitingForAccess(it.kind) })
+                    goTo(viewModel.step)
+                }
+            }
+        }
     }
 
     override fun onStart() {
@@ -105,202 +111,297 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
     override fun onResume() {
         super.onResume()
         // Access may have changed in system settings while the sheet was in the background.
-        suggestions.forEach { suggestion ->
-            val item = cards[suggestion.key] ?: return@forEach
-            bindAccess(item, suggestion)
-            if (suggestion.key == awaitingAccessKey && item.cbSelected.isEnabled) {
-                item.cbSelected.isChecked = true
-            }
-        }
+        val idea = viewModel.currentIdea ?: return
+        if (isChanging) return
+        bindAccess(idea)
+        if (idea.key == awaitingAccessKey && !isWaitingForAccess(idea.kind)) pick(idea)
         awaitingAccessKey = null
     }
 
     private fun showMessage(messageRes: Int) {
-        binding.tvMessage.setText(messageRes)
-        binding.tvMessage.visibility = View.VISIBLE
+        binding.tvNow.setText(messageRes)
+        binding.actions.visibility = View.VISIBLE
+        binding.btnSecondary.visibility = View.GONE
+        binding.btnPrimary.setText(R.string.close)
+        binding.btnPrimary.setOnClickListener { dismiss() }
     }
 
-    private fun showSuggestions(newSuggestions: List<SmartGroupSuggestion>) {
-        // Keep the user's choices when the view is rebuilt.
-        if (suggestions != newSuggestions) {
-            suggestions = newSuggestions
-            selected.clear()
-            selected.addAll(
-                newSuggestions.filterNot { isWaitingForAccess(it.kind) }.take(PRESELECTED).map { it.key }
+    /** Fades the current step out, then shows the one at [step]. */
+    private fun goTo(step: Int) {
+        if (isChanging) return
+        isChanging = true
+        val forward = step >= viewModel.step
+        viewModel.step = step
+        val idea = viewModel.currentIdea
+        if (idea != null) {
+            binding.picture.show(pictureFor(idea), keptShare(idea))
+        } else {
+            binding.picture.show(
+                if (viewModel.picked.isEmpty()) DotIdeaView.Picture.MOON else DotIdeaView.Picture.CHECK
             )
         }
-        val importedDays = arguments?.getInt(ARG_IMPORTED_DAYS) ?: 0
-        if (importedDays > 0) {
-            binding.tvSubtitle.text = resources.getQuantityString(
-                R.plurals.smart_groups_imported_intro, importedDays, importedDays
-            ) + " " + getString(R.string.smart_groups_subtitle)
+        val shift = 28f * resources.displayMetrics.density * if (forward) 1f else -1f
+        binding.content.animate().alpha(0f).translationX(-shift).setDuration(120L).withEndAction {
+            val b = _binding ?: return@withEndAction
+            isChanging = false
+            animateSheet()
+            if (idea != null) showIdea(idea) else showReview()
+            b.content.translationX = shift
+            b.content.animate().alpha(1f).translationX(0f).setDuration(260L).withEndAction(null)
         }
-        binding.tvSubtitle.visibility = View.VISIBLE
-        binding.suggestionsContainer.removeAllViews()
-        cards.clear()
-        suggestions.forEach { suggestion ->
-            val item = ItemSmartGroupSuggestionBinding.inflate(
-                layoutInflater, binding.suggestionsContainer, true
-            )
-            bindSuggestion(item, suggestion)
-            cards[suggestion.key] = item
-        }
-        binding.suggestionsContainer.visibility = View.VISIBLE
-        binding.btnAddGroups.visibility = View.VISIBLE
-        updateAddButton()
     }
 
-    private fun bindSuggestion(item: ItemSmartGroupSuggestionBinding, suggestion: SmartGroupSuggestion) {
-        val typical = TimeTools.formatDuration(suggestion.typicalDailyMs)
-        item.tvName.text = nameFor(suggestion)
+    /** Lets the sheet grow or shrink smoothly when its content changes. */
+    private fun animateSheet() {
+        val sheetContainer = binding.root.parent?.parent as? ViewGroup ?: return
+        // The content fades by itself, so only sizes and positions are animated here.
+        TransitionManager.beginDelayedTransition(sheetContainer, ChangeBounds().setDuration(250))
+    }
 
-        when (suggestion.kind) {
-            SmartGroupSuggestion.Kind.BEDTIME, SmartGroupSuggestion.Kind.MORNING -> {
-                val start = formatHour(suggestion.startHour)
-                val end = formatHour(suggestion.endHour)
-                item.tvRule.text = getString(R.string.smart_group_rule_window, start, end)
-                item.tvReason.text = if (suggestion.kind == SmartGroupSuggestion.Kind.BEDTIME) {
-                    getString(R.string.smart_group_reason_bedtime, typical, start, end)
+    private fun showIdea(idea: SmartGroupSuggestion) {
+        val b = binding
+        b.btnBack.visibility = if (viewModel.step > 0) View.VISIBLE else View.INVISIBLE
+        b.tvProgress.text = getString(R.string.smart_groups_progress, viewModel.step + 1, viewModel.roundEnd)
+        b.tvName.text = nameFor(idea)
+        b.tvName.visibility = View.VISIBLE
+        b.tvRule.text = ruleFor(idea)
+        b.tvRule.visibility = View.VISIBLE
+        b.tvNow.text = nowFor(idea)
+        bindIcons(idea)
+        b.tvReason.text = detailsFor(idea)
+        b.tvReason.visibility = View.GONE
+        b.btnWhy.visibility = View.VISIBLE
+        b.picks.visibility = View.GONE
+
+        b.actions.visibility = View.VISIBLE
+        b.btnSecondary.visibility = View.VISIBLE
+        b.btnSecondary.setText(R.string.smart_groups_skip)
+        b.btnSecondary.setOnClickListener {
+            if (isChanging) return@setOnClickListener
+            viewModel.picked.remove(idea.key)
+            goTo(viewModel.step + 1)
+        }
+        b.btnPrimary.setOnClickListener {
+            if (isWaitingForAccess(idea.kind)) askForAccess(idea) else pick(idea)
+        }
+        bindAccess(idea)
+    }
+
+    private fun pick(idea: SmartGroupSuggestion) {
+        if (isChanging) return
+        viewModel.picked.add(idea.key)
+        binding.btnPrimary.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        binding.picture.pulse()
+        goTo(viewModel.step + 1)
+    }
+
+    /** The last step of a round, where the picks are turned on together. */
+    private fun showReview() {
+        val b = binding
+        val picks = viewModel.ideas.filter { it.key in viewModel.picked }
+        val isEmpty = picks.isEmpty()
+        b.btnBack.visibility = View.VISIBLE
+        b.tvProgress.setText(R.string.smart_groups_title)
+        b.tvName.visibility = View.GONE
+        b.tvRule.setText(
+            if (isEmpty) R.string.smart_groups_review_empty_title else R.string.smart_groups_review_title
+        )
+        b.tvRule.visibility = View.VISIBLE
+        b.tvNow.setText(if (isEmpty) R.string.smart_groups_review_empty_body else R.string.smart_groups_review_body)
+        b.iconsRow.visibility = View.GONE
+        b.tvAccess.visibility = View.GONE
+        b.btnWhy.visibility = View.GONE
+        b.tvReason.visibility = View.GONE
+
+        b.picks.visibility = if (isEmpty) View.GONE else View.VISIBLE
+        b.picks.removeAllViews()
+        picks.forEach { idea ->
+            val item = ItemSmartGroupPickBinding.inflate(layoutInflater, b.picks, true)
+            val name = nameFor(idea)
+            item.tvName.text = name
+            item.tvRule.text = ruleFor(idea)
+            item.btnRemove.contentDescription = getString(R.string.smart_groups_remove, name)
+            item.btnRemove.setOnClickListener {
+                if (isChanging) return@setOnClickListener
+                viewModel.picked.remove(idea.key)
+                if (viewModel.picked.isEmpty()) {
+                    goTo(viewModel.step)
                 } else {
-                    getString(R.string.smart_group_reason_morning, typical)
+                    animateSheet()
+                    b.picks.removeView(item.root)
                 }
             }
-            SmartGroupSuggestion.Kind.PAUSE -> {
-                item.tvRule.text = getString(
-                    R.string.smart_group_rule_pause, SmartGroupSuggester.PAUSE_DELAY_SECONDS
-                )
-                item.tvReason.text = getString(
-                    R.string.smart_group_reason_pause,
-                    suggestion.dailyOpens,
-                    formatShortDuration(suggestion.averageSessionMs)
-                )
+        }
+
+        b.actions.visibility = View.VISIBLE
+        b.btnSecondary.visibility = if (viewModel.hasMoreIdeas) View.VISIBLE else View.GONE
+        b.btnSecondary.setText(R.string.smart_groups_more)
+        b.btnSecondary.setOnClickListener {
+            if (isChanging) return@setOnClickListener
+            viewModel.startNextRound()
+            goTo(viewModel.step)
+        }
+        b.btnPrimary.setText(if (isEmpty) R.string.close else R.string.smart_groups_turn_on)
+        b.btnPrimary.setOnClickListener {
+            if (isChanging) return@setOnClickListener
+            if (isEmpty) dismiss() else addPickedIdeas()
+        }
+    }
+
+    private fun pictureFor(idea: SmartGroupSuggestion): DotIdeaView.Picture = when (idea.kind) {
+        SmartGroupSuggestion.Kind.BEDTIME, SmartGroupSuggestion.Kind.QUIET_NIGHTS -> DotIdeaView.Picture.MOON
+        SmartGroupSuggestion.Kind.MORNING -> DotIdeaView.Picture.SUNRISE
+        SmartGroupSuggestion.Kind.PAUSE, SmartGroupSuggestion.Kind.ADD_TO_PAUSE -> DotIdeaView.Picture.PAUSE
+        SmartGroupSuggestion.Kind.ADD_TO_BLOCK -> DotIdeaView.Picture.LOCK
+        SmartGroupSuggestion.Kind.GRAYSCALE -> DotIdeaView.Picture.GRAY
+        SmartGroupSuggestion.Kind.BATCH_NOTIFICATIONS -> DotIdeaView.Picture.BELL
+        else -> DotIdeaView.Picture.LIMIT
+    }
+
+    /** The part of today's use that is left once the rule is kept. */
+    private fun keptShare(idea: SmartGroupSuggestion): Float =
+        if (idea.typicalDailyMs <= 0L) 1f
+        else (1f - idea.savedDailyMs.toFloat() / idea.typicalDailyMs).coerceIn(0f, 1f)
+
+    private fun ruleFor(idea: SmartGroupSuggestion): String = when (idea.kind) {
+        SmartGroupSuggestion.Kind.BEDTIME, SmartGroupSuggestion.Kind.MORNING ->
+            getString(R.string.smart_group_rule_window, formatHour(idea.startHour), formatHour(idea.endHour))
+        SmartGroupSuggestion.Kind.PAUSE ->
+            getString(R.string.smart_group_rule_pause, SmartGroupSuggester.PAUSE_DELAY_SECONDS)
+        SmartGroupSuggestion.Kind.GRAYSCALE -> getString(R.string.smart_group_rule_grayscale)
+        SmartGroupSuggestion.Kind.QUIET_NIGHTS ->
+            getString(R.string.smart_group_rule_quiet_nights, formatHour(idea.startHour), formatHour(idea.endHour))
+        SmartGroupSuggestion.Kind.BATCH_NOTIFICATIONS -> resources.getQuantityString(
+            R.plurals.smart_group_rule_batch_notifications, idea.deliveryMinutes.size, idea.deliveryMinutes.size
+        )
+        SmartGroupSuggestion.Kind.TIGHTEN -> getString(
+            R.string.smart_group_rule_tighten,
+            minutes(idea.limit?.weekdayMinutes ?: 0L),
+            minutes(idea.existingGroup?.config?.usage?.uniformLimit ?: 0L)
+        )
+        SmartGroupSuggestion.Kind.ADD_TO_LIMIT -> {
+            val usage = idea.existingGroup?.config?.usage
+            if (usage != null && usage.isDailyUniform) {
+                getString(R.string.smart_group_rule_add_to_limit, minutes(usage.uniformLimit))
+            } else {
+                getString(R.string.smart_group_rule_add_to_limit_split)
             }
-            SmartGroupSuggestion.Kind.GRAYSCALE -> {
-                item.tvRule.setText(R.string.smart_group_rule_grayscale)
-                item.tvReason.text = getString(R.string.smart_group_reason_grayscale, typical)
-            }
-            SmartGroupSuggestion.Kind.QUIET_NIGHTS -> {
-                item.tvRule.text = getString(
-                    R.string.smart_group_rule_quiet_nights,
-                    formatHour(suggestion.startHour),
-                    formatHour(suggestion.endHour)
+        }
+        SmartGroupSuggestion.Kind.ADD_TO_BLOCK -> getString(R.string.smart_group_rule_add_to_block)
+        SmartGroupSuggestion.Kind.ADD_TO_PAUSE -> getString(R.string.smart_group_rule_add_to_pause)
+        else -> {
+            val limit = idea.limit
+            when {
+                limit == null -> ""
+                limit.isSplit -> getString(
+                    R.string.smart_group_rule_split, minutes(limit.weekdayMinutes), minutes(limit.weekendMinutes)
                 )
-                item.tvReason.text = getString(R.string.smart_group_reason_quiet_nights, typical)
+                else -> getString(R.string.smart_group_rule_limit, minutes(limit.weekdayMinutes))
             }
+        }
+    }
+
+    /** The one fact from the user's own days that led to the idea. */
+    private fun nowFor(idea: SmartGroupSuggestion): String {
+        val typical = TimeTools.formatDuration(idea.typicalDailyMs).keepTogether()
+        return when (idea.kind) {
+            SmartGroupSuggestion.Kind.BEDTIME -> getString(R.string.smart_group_now_night, typical)
+            SmartGroupSuggestion.Kind.MORNING -> getString(R.string.smart_group_now_morning, typical)
+            SmartGroupSuggestion.Kind.QUIET_NIGHTS -> getString(R.string.smart_group_now_phone_night, typical)
+            SmartGroupSuggestion.Kind.PAUSE, SmartGroupSuggestion.Kind.ADD_TO_PAUSE ->
+                getString(R.string.smart_group_now_opens, idea.dailyOpens)
+            SmartGroupSuggestion.Kind.BATCH_NOTIFICATIONS ->
+                getString(R.string.smart_group_now_all_opens, idea.dailyOpens)
+            SmartGroupSuggestion.Kind.TIGHTEN ->
+                getString(R.string.smart_group_now_kept, idea.daysUnderLimit, idea.daysChecked)
+            SmartGroupSuggestion.Kind.ADD_TO_BLOCK -> getString(R.string.smart_group_now_gap, typical)
+            else -> getString(R.string.smart_group_now_daily, typical)
+        }
+    }
+
+    /** Everything else about the idea, for those who ask. */
+    private fun detailsFor(idea: SmartGroupSuggestion): String = buildList {
+        add(reasonFor(idea))
+        if (idea.kind == SmartGroupSuggestion.Kind.BATCH_NOTIFICATIONS) {
+            add(getString(
+                R.string.smart_group_batch_times,
+                idea.deliveryMinutes.joinToString(", ") { formatHour(it / 60) }
+            ))
+        }
+        if (idea.kind == SmartGroupSuggestion.Kind.GRAYSCALE && needsAccess(idea.kind)) {
+            add(getString(R.string.smart_group_grayscale_optional))
+        }
+        // A concrete gain over a month feels more real than a few minutes a day.
+        val monthlySaved = idea.savedDailyMs * DAYS_PER_MONTH
+        if (monthlySaved >= 60_000L) {
+            add(getString(R.string.smart_group_saves_month, TimeTools.formatDuration(monthlySaved)))
+        }
+        // Without apps, the websites are already shown in place of the icons.
+        if (idea.websites.isNotEmpty() && idea.packages.isNotEmpty()) add(idea.websites.joinToString(", "))
+    }.joinToString("\n\n")
+
+    private fun reasonFor(idea: SmartGroupSuggestion): String {
+        val typical = TimeTools.formatDuration(idea.typicalDailyMs).keepTogether()
+        return when (idea.kind) {
+            SmartGroupSuggestion.Kind.BEDTIME -> getString(
+                R.string.smart_group_reason_bedtime, typical, formatHour(idea.startHour), formatHour(idea.endHour)
+            )
+            SmartGroupSuggestion.Kind.MORNING -> getString(R.string.smart_group_reason_morning, typical)
+            SmartGroupSuggestion.Kind.PAUSE -> getString(
+                R.string.smart_group_reason_pause, idea.dailyOpens, formatShortDuration(idea.averageSessionMs)
+            )
+            SmartGroupSuggestion.Kind.GRAYSCALE -> getString(R.string.smart_group_reason_grayscale, typical)
+            SmartGroupSuggestion.Kind.QUIET_NIGHTS -> getString(R.string.smart_group_reason_quiet_nights, typical)
             SmartGroupSuggestion.Kind.BATCH_NOTIFICATIONS -> {
-                item.tvRule.text = getString(
-                    R.string.smart_group_rule_batch_notifications,
-                    suggestion.deliveryMinutes.joinToString(", ") { formatHour(it / 60) }
-                )
-                val reason = getString(R.string.smart_group_reason_batch_notifications, suggestion.dailyOpens)
-                item.tvReason.text = if (suggestion.allowedApps.isEmpty()) reason
+                val reason = getString(R.string.smart_group_reason_batch_notifications, idea.dailyOpens)
+                if (idea.allowedApps.isEmpty()) reason
                 else reason + " " + getString(R.string.smart_group_reason_batch_instant)
             }
-            SmartGroupSuggestion.Kind.TIGHTEN -> {
-                val oldLimit = suggestion.existingGroup?.config?.usage?.uniformLimit ?: 0L
-                item.tvRule.text = getString(
-                    R.string.smart_group_rule_tighten,
-                    minutes(suggestion.limit?.weekdayMinutes ?: 0L),
-                    minutes(oldLimit)
-                )
-                item.tvReason.text = getString(
-                    R.string.smart_group_reason_tighten,
-                    suggestion.daysUnderLimit,
-                    suggestion.daysChecked
-                )
-            }
-            SmartGroupSuggestion.Kind.ADD_TO_LIMIT -> {
-                val usage = suggestion.existingGroup?.config?.usage
-                item.tvRule.text = if (usage != null && usage.isDailyUniform) {
-                    getString(R.string.smart_group_rule_add_to_limit, minutes(usage.uniformLimit))
-                } else {
-                    getString(R.string.smart_group_rule_add_to_limit_split)
-                }
-                item.tvReason.text = getString(R.string.smart_group_reason_add_to_limit, typical, groupName(suggestion))
-            }
-            SmartGroupSuggestion.Kind.ADD_TO_BLOCK -> {
-                item.tvRule.setText(R.string.smart_group_rule_add_to_block)
-                item.tvReason.text = getString(R.string.smart_group_reason_add_to_block, typical, groupName(suggestion))
-            }
-            SmartGroupSuggestion.Kind.ADD_TO_PAUSE -> {
-                item.tvRule.setText(R.string.smart_group_rule_add_to_pause)
-                item.tvReason.text = getString(
-                    R.string.smart_group_reason_add_to_pause,
-                    suggestion.dailyOpens,
-                    formatShortDuration(suggestion.averageSessionMs),
-                    groupName(suggestion)
-                )
-            }
-            else -> {
-                val limit = suggestion.limit ?: return
-                if (limit.isSplit) {
-                    item.tvRule.text = getString(
-                        R.string.smart_group_rule_split,
-                        minutes(limit.weekdayMinutes),
-                        minutes(limit.weekendMinutes)
-                    )
-                    item.tvReason.text = getString(
-                        R.string.smart_group_reason_split,
-                        TimeTools.formatDuration(suggestion.typicalWeekdayMs),
-                        TimeTools.formatDuration(suggestion.typicalWeekendMs)
-                    )
-                } else {
-                    item.tvRule.text = getString(R.string.smart_group_rule_limit, minutes(limit.weekdayMinutes))
-                    item.tvReason.text = getString(R.string.smart_group_reason_limit, typical)
-                }
-            }
-        }
-
-        // A concrete gain over a month feels more real than a few minutes a day.
-        val monthlySaved = suggestion.savedDailyMs * DAYS_PER_MONTH
-        if (monthlySaved >= 60_000L) {
-            item.tvImpact.text = getString(
-                R.string.smart_group_saves_month, TimeTools.formatDuration(monthlySaved)
+            SmartGroupSuggestion.Kind.TIGHTEN ->
+                getString(R.string.smart_group_reason_tighten, idea.daysUnderLimit, idea.daysChecked)
+            SmartGroupSuggestion.Kind.ADD_TO_LIMIT ->
+                getString(R.string.smart_group_reason_add_to_limit, typical, groupName(idea))
+            SmartGroupSuggestion.Kind.ADD_TO_BLOCK ->
+                getString(R.string.smart_group_reason_add_to_block, typical, groupName(idea))
+            SmartGroupSuggestion.Kind.ADD_TO_PAUSE -> getString(
+                R.string.smart_group_reason_add_to_pause,
+                idea.dailyOpens,
+                formatShortDuration(idea.averageSessionMs),
+                groupName(idea)
             )
-            item.tvImpact.visibility = View.VISIBLE
+            else -> if (idea.limit?.isSplit == true) {
+                getString(
+                    R.string.smart_group_reason_split,
+                    TimeTools.formatDuration(idea.typicalWeekdayMs),
+                    TimeTools.formatDuration(idea.typicalWeekendMs)
+                )
+            } else {
+                getString(R.string.smart_group_reason_limit, typical)
+            }
         }
-
-        bindIcons(item.iconsRow, suggestion.packages)
-        if (suggestion.websites.isNotEmpty()) {
-            item.tvWebsites.text = suggestion.websites.joinToString(", ")
-            item.tvWebsites.visibility = View.VISIBLE
-        }
-
-        item.cbSelected.isChecked = suggestion.key in selected
-        item.cbSelected.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked) selected.add(suggestion.key) else selected.remove(suggestion.key)
-            updateAddButton()
-        }
-        item.root.setOnClickListener { if (item.cbSelected.isEnabled) item.cbSelected.toggle() }
-        item.btnAllowAccess.setOnClickListener { askForAccess(suggestion) }
-        bindAccess(item, suggestion)
     }
 
     /**
-     * Quiet nights and batched notifications do nothing without access, so their card stays
-     * unchecked until the user allows it. Grayscale works right away with a gray overlay; its
+     * Quiet nights and batched notifications do nothing without access, so they can only be
+     * picked once the user allows it. Grayscale works right away with a gray overlay; its
      * optional setup for full grayscale can be finished later from its own screen.
      */
-    private fun bindAccess(item: ItemSmartGroupSuggestionBinding, suggestion: SmartGroupSuggestion) {
-        val missing = needsAccess(suggestion.kind)
-        val waiting = missing && isWaitingForAccess(suggestion.kind)
-        item.tvAccess.setText(
-            if (suggestion.kind == SmartGroupSuggestion.Kind.GRAYSCALE) R.string.smart_group_grayscale_optional
-            else R.string.smart_group_needs_access
-        )
-        item.accessRow.visibility = if (missing) View.VISIBLE else View.GONE
-        item.btnAllowAccess.visibility = if (waiting) View.VISIBLE else View.GONE
-        item.cbSelected.isEnabled = !waiting
-        if (waiting) item.cbSelected.isChecked = false
+    private fun bindAccess(idea: SmartGroupSuggestion) {
+        val waiting = isWaitingForAccess(idea.kind)
+        binding.tvAccess.visibility = if (waiting) View.VISIBLE else View.GONE
+        binding.btnPrimary.setText(if (waiting) R.string.smart_group_allow_access else R.string.smart_groups_pick)
     }
 
-    private fun bindIcons(row: LinearLayout, packages: List<String>) {
+    private fun bindIcons(idea: SmartGroupSuggestion) {
+        val row = binding.iconsRow
+        row.removeAllViews()
+        val packages = idea.packages
+        row.visibility = if (packages.isEmpty() && idea.websites.isEmpty()) View.GONE else View.VISIBLE
         if (packages.isEmpty()) {
-            row.visibility = View.GONE
+            if (idea.websites.isNotEmpty()) row.addView(iconsText(idea.websites.joinToString(", ")))
             return
         }
         val size = (ICON_SIZE_DP * resources.displayMetrics.density).toInt()
-        val gap = size / 4
         packages.take(MAX_ICONS).forEach { packageName ->
             val icon = try {
                 requireContext().packageManager.getApplicationIcon(packageName)
@@ -310,33 +411,32 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
             row.addView(ImageView(requireContext()).apply {
                 setImageDrawable(icon)
                 contentDescription = appLabel(packageName)
-                layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = gap }
+                layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                    marginStart = size / 8
+                    marginEnd = size / 8
+                }
             })
         }
         val hidden = packages.size - MAX_ICONS
-        if (hidden > 0) {
-            row.addView(TextView(requireContext()).apply {
-                text = getString(R.string.smart_group_more_items, hidden)
-                setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge)
-            })
-        }
+        if (hidden > 0) row.addView(iconsText(getString(R.string.smart_group_more_items, hidden)))
     }
 
-    private fun updateAddButton() {
-        val count = selected.size
-        binding.btnAddGroups.isEnabled = count > 0
-        binding.btnAddGroups.text = resources.getQuantityString(R.plurals.smart_groups_add, count, count)
+    private fun iconsText(content: String) = TextView(requireContext()).apply {
+        text = content
+        gravity = Gravity.CENTER
+        setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge)
     }
 
-    private fun addSelectedGroups() {
-        val chosen = suggestions.filter { it.key in selected }
+    private fun addPickedIdeas() {
+        val chosen = viewModel.ideas.filter { it.key in viewModel.picked }
         if (chosen.isEmpty()) return
         val now = System.currentTimeMillis()
         val (appGroupSuggestions, toolSuggestions) = chosen.partition { it.kind.isAppGroup }
         val (edits, newGroups) = appGroupSuggestions.partition { it.existingGroup != null }
         val groups = newGroups.map { it.toAppGroup(nameFor(it), messagesFor(it.kind), now) }
         val tools = toolSuggestions.map { it to nameFor(it) }
-        binding.btnAddGroups.isEnabled = false
+        setReviewEnabled(false)
+        binding.picture.pulse()
         viewLifecycleOwner.lifecycleScope.launch {
             val saved = viewModel.applySuggestions(groups, edits, tools)
             val activity = activity ?: return@launch
@@ -349,9 +449,17 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
                 dismiss()
             } else {
                 Toast.makeText(activity, R.string.settings_save_failed, Toast.LENGTH_SHORT).show()
-                _binding?.btnAddGroups?.isEnabled = true
+                setReviewEnabled(true)
             }
         }
+    }
+
+    /** Keeps the review as it is while its picks are being saved. */
+    private fun setReviewEnabled(enabled: Boolean) {
+        val b = _binding ?: return
+        isChanging = !enabled
+        b.btnPrimary.isEnabled = enabled
+        b.btnSecondary.isEnabled = enabled
     }
 
     private fun needsAccess(kind: SmartGroupSuggestion.Kind): Boolean {
@@ -442,7 +550,10 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
         }
     ).toList()
 
-    private fun minutes(value: Long): String = TimeTools.formatDuration(value * 60_000L)
+    private fun minutes(value: Long): String = TimeTools.formatDuration(value * 60_000L).keepTogether()
+
+    /** Stops a time like 1h 35m from being split over two lines. */
+    private fun String.keepTogether() = replace(' ', '\u00A0')
 
     // Short visits are often under a minute, which the usual format would show as zero.
     private fun formatShortDuration(ms: Long): String =
@@ -454,7 +565,7 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
             set(Calendar.HOUR_OF_DAY, hour)
             set(Calendar.MINUTE, 0)
         }
-        return DateFormat.getTimeFormat(requireContext()).format(calendar.time)
+        return DateFormat.getTimeFormat(requireContext()).format(calendar.time).keepTogether()
     }
 
     private fun appLabel(packageName: String): String = try {
