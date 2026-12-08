@@ -22,12 +22,12 @@ import kotlinx.coroutines.launch
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 import neth.iecal.curbox.hardcoded.OemAutostartIntents
-import neth.iecal.curbox.services.AppBlockerService
 import neth.iecal.curbox.services.ServiceWatchdogJob
 import neth.iecal.curbox.utils.AntiUninstallManager
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.PermissionUtils
 import neth.iecal.curbox.utils.ServiceProtectionManager
+import neth.iecal.curbox.utils.SystemPermission
 import neth.iecal.curbox.utils.ViewUtils
 
 /**
@@ -258,7 +258,7 @@ class ServiceProtectionFragment : Fragment() {
             Toast.makeText(context, R.string.service_protection_repair_started, Toast.LENGTH_SHORT).show()
         } else {
             if (!ServiceProtectionManager.isAppBlockerEnabled(context)) {
-                PermissionUtils.openAccessibilityServiceScreen(context, AppBlockerService::class.java)
+                SystemPermission.ACCESSIBILITY.open(context)
             } else {
                 Toast.makeText(context, R.string.service_protection_services_on, Toast.LENGTH_SHORT).show()
             }

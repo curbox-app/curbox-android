@@ -2,8 +2,6 @@ package neth.iecal.curbox.utils
 
 import android.app.NotificationManager
 import android.content.Context
-import android.content.Intent
-import android.provider.Settings
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import neth.iecal.curbox.R
 
@@ -29,7 +27,7 @@ object DndHelper {
             .setTitle(R.string.dnd_access_dialog_title)
             .setMessage(R.string.dnd_access_dialog_message)
             .setPositiveButton(R.string.proceed) { _, _ ->
-                context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                SystemPermission.DO_NOT_DISTURB.open(context)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()

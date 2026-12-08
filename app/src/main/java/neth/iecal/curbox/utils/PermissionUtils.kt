@@ -3,33 +3,14 @@ package neth.iecal.curbox.utils
 import android.Manifest
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Bundle
 import android.provider.Settings
 import android.text.TextUtils
 import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat.startActivity
 import neth.iecal.curbox.services.AppBlockerService
 
 object PermissionUtils {
-    fun openAccessibilityServiceScreen(context: Context, cls: Class<*>) {
-        try {
-            val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-            val componentName = ComponentName(context, cls)
-            intent.putExtra(":settings:fragment_args_key", componentName.flattenToString())
-            val bundle = Bundle()
-            bundle.putString(":settings:fragment_args_key", componentName.flattenToString())
-            intent.putExtra(":settings:show_fragment_args", bundle)
-            context.startActivity(intent,)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            // Fallback to general Accessibility Settings
-            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
-    }
-
     fun hasOverlayPermission(context: Context): Boolean {
         return Settings.canDrawOverlays(context)
     }

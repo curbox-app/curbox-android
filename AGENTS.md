@@ -142,6 +142,7 @@ Feature broadcasts use companion constants such as `AppBlocker.INTENT_ACTION_REF
 - `blockers/KeywordBlocker.kt`: reacts to website observations written by `WebsiteUsageTracker`; it does not scan visible screen text. Its unsupported browser check runs in the background worker.
 - `blockers/FocusModeBlocker.kt`: temporary app and keyword blocking, including Pomodoro.
 - `utils/FriendUnlock.kt`: checks the 4 word phrases a friend makes on the static page in `tools/friend-unlock/index.html`. Both hold the same format and word list, and already paired phones depend on them, so change them together or not at all.
+- `utils/SystemPermission.kt`: opens the system screen for each special permission, highlights Curbox, and returns once it is granted. Use it instead of raw settings intents. The steps shown in onboarding, and how they differ by phone maker, live in `hardcoded/PermissionGuides.kt`.
 - `utils/LauncherSuspender.kt`: pauses blocked apps through Shizuku. It must release them when blocking ends.
 - `blockers/BrowserBlocker.kt` and `blockers/AntiUninstallBlocker.kt`: browser and device admin protection.
 - `blockers/uihider/`: overlay based UI hiding and its scripting language. Node picking uses `services/NodePickerService`.

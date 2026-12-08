@@ -2,7 +2,6 @@ package neth.iecal.curbox.ui.fragments.main.usage
 
 import android.animation.ValueAnimator
 import android.appwidget.AppWidgetManager
-import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.res.Resources
@@ -13,7 +12,6 @@ import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Bundle
-import android.provider.Settings
 import android.text.TextUtils
 import android.util.Log
 import android.view.LayoutInflater
@@ -72,6 +70,7 @@ import neth.iecal.curbox.data.models.UsageRecapConfig
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.DonationPrompt
 import neth.iecal.curbox.utils.PermissionUtils
+import neth.iecal.curbox.utils.SystemPermission
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.UsageStatsHelper
 import neth.iecal.curbox.utils.WellbeingUsageImporter
@@ -881,18 +880,9 @@ class AllAppsUsageFragment : Fragment() {
         }
 
         private fun openUsageAccessSettings() {
-            val packageUri = Uri.parse("package:${requireContext().packageName}")
-            try {
-                startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, packageUri))
-            } catch (_: ActivityNotFoundException) {
-                // Some systems only open the full list, not the page for one app.
-                try {
-                    startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                } catch (_: ActivityNotFoundException) {
-                    awaitingUsageAccess = false
-                    awaitingMissedUsageAccess = false
-                }
-            }
+            if (SystemPermission.USAGE_ACCESS.open(requireContext())) return
+            awaitingUsageAccess = false
+            awaitingMissedUsageAccess = false
         }
 
         private fun startMissedUsageImport() {

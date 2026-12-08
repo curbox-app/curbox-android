@@ -2,14 +2,12 @@ package neth.iecal.curbox.ui.fragments.main.reducers.anti_stimulants.scheduled_n
 
 import android.content.Intent
 import android.os.Bundle
-import android.provider.Settings
 import android.text.format.DateFormat
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -26,6 +24,7 @@ import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.data.models.ScheduledNotificationsConfig
 import neth.iecal.curbox.databinding.FragmentScheduledNotificationsBinding
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
+import neth.iecal.curbox.utils.SystemPermission
 import java.util.Calendar
 
 class ScheduledNotificationsFragment : Fragment() {
@@ -162,9 +161,7 @@ class ScheduledNotificationsFragment : Fragment() {
         picker.show(childFragmentManager, "delivery_time_picker")
     }
 
-    private fun hasNotificationAccess(): Boolean =
-        requireContext().packageName in
-            NotificationManagerCompat.getEnabledListenerPackages(requireContext())
+    private fun hasNotificationAccess(): Boolean = SystemPermission.NOTIFICATION_ACCESS.isGranted(requireContext())
 
     private fun askForNotificationAccess() {
         MaterialAlertDialogBuilder(requireContext())
@@ -176,11 +173,7 @@ class ScheduledNotificationsFragment : Fragment() {
     }
 
     private fun openNotificationAccessSettings() {
-        try {
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        } catch (e: Exception) {
-            startActivity(Intent(Settings.ACTION_SETTINGS))
-        }
+        SystemPermission.NOTIFICATION_ACCESS.open(requireContext())
     }
 
     /** Shown when the feature is on but access was taken away, so nothing is being held. */

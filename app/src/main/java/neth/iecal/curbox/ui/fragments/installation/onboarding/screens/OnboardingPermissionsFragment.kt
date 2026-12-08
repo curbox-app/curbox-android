@@ -19,6 +19,7 @@ import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityOptionsCompat
@@ -35,7 +36,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
+import neth.iecal.curbox.databinding.DialogPermissionGuideBinding
 import neth.iecal.curbox.databinding.FragmentOnboardingPermissionsBinding
+import neth.iecal.curbox.hardcoded.GuideStep
+import neth.iecal.curbox.hardcoded.PermissionGuides
 import neth.iecal.curbox.services.AppBlockerService
 import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.ui.fragments.BackupViewModel
@@ -43,7 +47,7 @@ import neth.iecal.curbox.ui.fragments.installation.onboarding.OnboardingPage
 import neth.iecal.curbox.ui.fragments.main.usage.AllAppsUsageFragment
 import neth.iecal.curbox.ui.views.dots.DotStageView
 import neth.iecal.curbox.utils.OnboardingState
-import neth.iecal.curbox.utils.PermissionUtils
+import neth.iecal.curbox.utils.SystemPermission
 
 /** One key on the ring for each permission. A key lights up when its permission is on. */
 class OnboardingPermissionsFragment : OnboardingPage() {
@@ -136,12 +140,10 @@ class OnboardingPermissionsFragment : OnboardingPage() {
             showExplanationDialog(
                 title = getString(R.string.onboarding_perm_overlay_title),
                 rationale = getString(R.string.onboarding_perm_overlay_rationale),
-                openSourceExplanation = getString(R.string.onboarding_perm_overlay_opensource)
+                openSourceExplanation = getString(R.string.onboarding_perm_overlay_opensource),
+                steps = PermissionGuides.overlay(requireContext())
             ) {
-                val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
-                    data = Uri.parse("package:${requireContext().packageName}")
-                }
-                startActivity(intent)
+                SystemPermission.OVERLAY.open(requireContext())
             }
         }
 
@@ -151,7 +153,9 @@ class OnboardingPermissionsFragment : OnboardingPage() {
                 showExplanationDialog(
                     title = getString(R.string.onboarding_perm_notif_title),
                     rationale = getString(R.string.onboarding_perm_notif_rationale),
-                    openSourceExplanation = getString(R.string.onboarding_perm_notif_opensource)
+                    openSourceExplanation = getString(R.string.onboarding_perm_notif_opensource),
+                    steps = PermissionGuides.notifications(requireContext()),
+                    opensSettings = false
                 ) {
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
@@ -163,19 +167,14 @@ class OnboardingPermissionsFragment : OnboardingPage() {
             showExplanationDialog(
                 title = getString(R.string.onboarding_perm_accessibility_title),
                 rationale = getString(R.string.onboarding_perm_accessibility_rationale),
-                openSourceExplanation = getString(R.string.onboarding_perm_accessibility_opensource)
+                openSourceExplanation = getString(R.string.onboarding_perm_accessibility_opensource),
+                steps = PermissionGuides.accessibility(requireContext())
             ) {
-                PermissionUtils.openAccessibilityServiceScreen(requireContext(),AppBlockerService::class.java)
+                SystemPermission.ACCESSIBILITY.open(requireContext())
             }
         }
 
-        binding.btnShowRestrictedTutorial.setOnClickListener {
-            val manufacturer = Build.MANUFACTURER
-            val query = Uri.encode("How to enable restricted setting on $manufacturer android 13")
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=$query"))
-            startActivity(intent)
-        }
-
+        binding.btnShowRestrictedTutorial.setOnClickListener { showRestrictedSettingsGuide() }
 
         binding.btnShizukuGrantAll.setOnClickListener {
             if (!neth.iecal.curbox.utils.PermissionUtils.hasShizukuPermission()) {
@@ -306,15 +305,73 @@ class OnboardingPermissionsFragment : OnboardingPage() {
         }
     }
 
-    private fun showExplanationDialog(title: String, rationale: String, openSourceExplanation: String, onProceed: () -> Unit) {
-        val privacy = getString(R.string.onboarding_privacy_note)
+    private fun showExplanationDialog(
+        title: String,
+        rationale: String,
+        openSourceExplanation: String,
+        steps: List<GuideStep>,
+        opensSettings: Boolean = true,
+        onProceed: () -> Unit
+    ) {
+        val finePrint = listOfNotNull(
+            getString(R.string.guide_comes_back).takeIf { opensSettings },
+            getString(R.string.onboarding_privacy_note).trim(),
+            openSourceExplanation
+        ).joinToString("\n\n")
 
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(title)
-            .setMessage(rationale + privacy + openSourceExplanation)
+            .setView(createGuide(rationale, steps, finePrint))
             .setPositiveButton(R.string.proceed) { _, _ -> onProceed() }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private fun showRestrictedSettingsGuide() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.onboarding_non_session_title)
+            .setView(
+                createGuide(
+                    getString(R.string.guide_restricted_why),
+                    PermissionGuides.restrictedSettings(requireContext()),
+                    getString(R.string.guide_restricted_try_first)
+                )
+            )
+            .setPositiveButton(R.string.guide_open_app_info) { _, _ ->
+                startActivity(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:${requireContext().packageName}")
+                    )
+                )
+            }
+            .setNeutralButton(R.string.guide_find_video) { _, _ ->
+                val query = Uri.encode("How to enable restricted setting on ${Build.MANUFACTURER} android 13")
+                startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=$query"))
+                )
+            }
+            .show()
+    }
+
+    /** The steps are also written out, and the one being acted out stands out from the rest. */
+    private fun createGuide(rationale: String, steps: List<GuideStep>, finePrint: String): View {
+        val guide = DialogPermissionGuideBinding.inflate(layoutInflater)
+        guide.rationale.text = rationale
+        guide.finePrint.text = finePrint
+        val rows = steps.mapIndexed { index, step ->
+            val row = layoutInflater.inflate(R.layout.item_permission_guide_step, guide.steps, false) as TextView
+            row.text = if (steps.size == 1) step.caption else getString(R.string.guide_step, index + 1, step.caption)
+            guide.steps.addView(row)
+            row
+        }
+        val active = MaterialColors.getColor(guide.root, androidx.appcompat.R.attr.colorPrimary)
+        val idle = MaterialColors.getColor(guide.root, com.google.android.material.R.attr.colorOnSurfaceVariant)
+        guide.guide.onStepShown = { shown ->
+            rows.forEachIndexed { index, row -> row.setTextColor(if (index == shown) active else idle) }
+        }
+        guide.guide.setSteps(steps)
+        return guide.root
     }
 
     private fun runShizukuGrantAllCommand() {

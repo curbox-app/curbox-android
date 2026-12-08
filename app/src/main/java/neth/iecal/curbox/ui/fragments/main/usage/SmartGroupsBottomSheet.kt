@@ -1,11 +1,6 @@
 package neth.iecal.curbox.ui.fragments.main.usage
 
-import android.content.ActivityNotFoundException
-import android.content.ComponentName
-import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -16,7 +11,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.app.NotificationManagerCompat
 import androidx.fragment.app.viewModels
 import androidx.transition.ChangeBounds
 import androidx.transition.TransitionManager
@@ -30,11 +24,11 @@ import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.BottomSheetSmartGroupsBinding
 import neth.iecal.curbox.databinding.ItemSmartGroupPickBinding
-import neth.iecal.curbox.services.ScheduledNotificationsService
 import neth.iecal.curbox.ui.views.dots.DotIdeaView
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.DndHelper
 import neth.iecal.curbox.utils.GrayscaleControl
+import neth.iecal.curbox.utils.SystemPermission
 import neth.iecal.curbox.utils.TimeTools
 import java.util.Calendar
 
@@ -470,7 +464,7 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
                     GrayscaleControl.shortcutToggleAction(context) == null
             SmartGroupSuggestion.Kind.QUIET_NIGHTS -> !DndHelper.hasDndAccess(context)
             SmartGroupSuggestion.Kind.BATCH_NOTIFICATIONS ->
-                context.packageName !in NotificationManagerCompat.getEnabledListenerPackages(context)
+                !SystemPermission.NOTIFICATION_ACCESS.isGranted(context)
             else -> false
         }
     }
@@ -497,28 +491,7 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
 
     private fun openNotificationAccessSettings() {
         val context = context ?: return
-        val intents = buildList {
-            // Newer Android can open Curbox's own switch instead of the full list.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                add(
-                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
-                        Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
-                        ComponentName(context, ScheduledNotificationsService::class.java).flattenToString()
-                    )
-                )
-            }
-            add(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            add(Intent(Settings.ACTION_SETTINGS))
-        }
-        val opened = intents.any { intent ->
-            try {
-                startActivity(intent)
-                true
-            } catch (_: ActivityNotFoundException) {
-                false
-            }
-        }
-        if (!opened) awaitingAccessKey = null
+        if (!SystemPermission.NOTIFICATION_ACCESS.open(context)) awaitingAccessKey = null
     }
 
     private fun nameFor(suggestion: SmartGroupSuggestion): String = when (suggestion.kind) {
