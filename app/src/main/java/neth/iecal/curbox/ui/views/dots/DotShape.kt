@@ -101,12 +101,22 @@ internal class DotShape private constructor(
         /** The hole sits below the ring, so the ring does not cut through it. */
         private const val KEY_HEAD_Y = 28f
 
+        const val STEMS = 0
+
+        /** The tulips of [bouquet] in the order they open: center x, center y, half width, half height. */
+        private val TULIPS = arrayOf(
+            floatArrayOf(30.5f, 13.5f, 15f, 15f),
+            floatArrayOf(61.5f, 15f, 15f, 14f),
+            floatArrayOf(11f, 34.5f, 13f, 13f),
+            floatArrayOf(87f, 29f, 12f, 13.5f)
+        )
+
         /** The dots a braille character is made of, in the order of its bits. */
         private val BRAILLE_X = intArrayOf(0, 0, 0, 1, 1, 1, 0, 1)
         private val BRAILLE_Y = intArrayOf(0, 1, 2, 0, 1, 2, 3, 3)
 
         /** The app's ASCII art uses braille characters, and each one is a small grid of dots. */
-        fun fromBraille(art: String): DotShape {
+        fun fromBraille(art: String, groupAt: (Float, Float) -> Int = { _, _ -> 0 }): DotShape {
             val xs = ArrayList<Int>()
             val ys = ArrayList<Int>()
             art.lines().forEachIndexed { row, line ->
@@ -130,9 +140,24 @@ internal class DotShape private constructor(
             val left = xs.min()
             val top = ys.min()
             val builder = Builder((xs.max() - left + 1).toFloat(), (ys.max() - top + 1).toFloat())
-            for (i in xs.indices) builder.add((xs[i] - left).toFloat(), (ys[i] - top).toFloat())
+            for (i in xs.indices) {
+                val x = (xs[i] - left).toFloat()
+                val y = (ys[i] - top).toFloat()
+                builder.add(x, y, groupAt(x, y))
+            }
             return builder.build()
         }
+
+        /** A bunch of tulips. Group [STEMS] holds everything but the flowers, which count up from 1. */
+        fun bouquet(art: String): DotShape =
+            // Plain spaces at the start of the file would push its first line out of place.
+            fromBraille(art.replace(" ", "")) { x, y ->
+                TULIPS.indexOfFirst { abs(x - it[0]) < it[2] && abs(y - it[1]) < it[3] } + 1
+            }
+
+        /** Where a tulip sits on its stem. */
+        fun tulipBaseX(group: Int) = TULIPS[group - 1][0]
+        fun tulipBaseY(group: Int) = TULIPS[group - 1][1] + TULIPS[group - 1][3]
 
         /** A block for every week of the year. See [weekOf] and [isWeekCorner]. */
         fun year(): DotShape {

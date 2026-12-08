@@ -36,7 +36,7 @@ class OnboardingFragment : Fragment() {
     val stage: DotStageView get() = binding.stage
 
     // Onboarding finished earlier, so a missing permission is the only reason to be here.
-    private val onlyPermissions by lazy { !OnboardingState.canRestore(requireContext()) }
+    private val onlyPermissions by lazy { !OnboardingState.shouldShow(requireContext()) }
 
     private val backToPreviousPage = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = showPage(viewModel.page - 1)

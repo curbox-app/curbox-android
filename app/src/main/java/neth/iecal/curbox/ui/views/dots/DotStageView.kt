@@ -1,6 +1,7 @@
 package neth.iecal.curbox.ui.views.dots
 
 import android.animation.ValueAnimator
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
@@ -11,8 +12,12 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.os.Build
 import android.util.AttributeSet
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.color.MaterialColors
 import neth.iecal.curbox.utils.AsciiArt
 import kotlin.math.PI
@@ -27,7 +32,7 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
- * The moving picture behind onboarding.
+ * The moving picture behind onboarding and the welcome screen that follows it.
  *
  * One set of dots acts out every scene. Each dot is pulled to its place in the current
  * scene by a spring, so scenes flow into each other, can be interrupted at any point, and
@@ -51,7 +56,10 @@ class DotStageView @JvmOverloads constructor(
 
         /** One key for each permission. */
         KEYS,
-        LOGO
+        LOGO,
+
+        /** Tulips that grow and then open one by one. */
+        BOUQUET
     }
 
     private val density = resources.displayMetrics.density
@@ -65,6 +73,7 @@ class DotStageView @JvmOverloads constructor(
             Scene.CALM -> DotShape.fromBraille(AsciiArt.load(context, "ascii_meditate"))
             Scene.KEYS -> DotShape.keys()
             Scene.LOGO -> DotShape.logo()
+            Scene.BOUQUET -> DotShape.bouquet(AsciiArt.load(context, "ascii_hello"))
         }
     }
 
@@ -193,6 +202,13 @@ class DotStageView @JvmOverloads constructor(
         refresh()
     }
 
+    /** Starts with a finished picture instead of building it. Needs a slot first. */
+    fun startWith(first: Scene) {
+        scene = first
+        settle()
+        refresh()
+    }
+
     fun show(next: Scene) {
         if (scene == next) return
         val previous = scene
@@ -226,6 +242,12 @@ class DotStageView @JvmOverloads constructor(
                 Scene.CALM -> quirk[i] * 0.2f
                 Scene.KEYS -> min(shape.groups[home], 2) * 0.11f + quirk[i] * 0.14f
                 Scene.LOGO -> shape.ys[home] / shape.height * 0.28f + quirk[i] * 0.05f
+                // Grows from the ground up, and the flowers come last.
+                Scene.BOUQUET -> if (shape.groups[home] == DotShape.STEMS) {
+                    (1f - shape.ys[home] / shape.height) * 0.5f + quirk[i] * 0.08f
+                } else {
+                    0.35f + shape.groups[home] * 0.12f + quirk[i] * 0.06f
+                }
             }
             if (next == Scene.BRAIN) {
                 // Burst apart before coming together.
@@ -260,6 +282,40 @@ class DotStageView @JvmOverloads constructor(
     fun nudgeKey(key: Int) {
         swingSpeed[key] += 2.2f
         refresh()
+    }
+
+    /** Lets a finger on [area] play with the dots behind it. */
+    @SuppressLint("ClickableViewAccessibility")
+    fun followTouchesOn(area: View) {
+        val areaAt = IntArray(2)
+        val stageAt = IntArray(2)
+        var tickX = 0f
+        var tickY = 0f
+        area.setOnTouchListener { _, event ->
+            area.getLocationInWindow(areaAt)
+            getLocationInWindow(stageAt)
+            val x = areaAt[0] - stageAt[0] + event.x
+            val y = areaAt[1] - stageAt[1] + event.y
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    area.parent.requestDisallowInterceptTouchEvent(true)
+                    touch(x, y)
+                    area.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    tickX = x
+                    tickY = y
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    touch(x, y)
+                    if (distance(x - tickX, y - tickY) > TICK_EVERY_DP * density) {
+                        area.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        tickX = x
+                        tickY = y
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> release()
+            }
+            true
+        }
     }
 
     fun touch(atX: Float, atY: Float) {
@@ -313,16 +369,29 @@ class DotStageView @JvmOverloads constructor(
     /** Just below the visible screen. The stage can draw past its own bottom edge. */
     private fun floor() = max(height, rootView?.height ?: 0) + 24f * density
 
+    /**
+     * The height down to the system bar, even if the stage itself reaches behind it. The logo
+     * is centered in it, so it sits in the same spot when onboarding hands over to the welcome screen.
+     */
+    private fun fullHeight(): Float {
+        val at = IntArray(2)
+        getLocationInWindow(at)
+        val systemBar = ViewCompat.getRootWindowInsets(this)
+            ?.getInsets(WindowInsetsCompat.Type.systemBars())?.bottom ?: 0
+        return rootView.height - systemBar - (at[1] - translationY)
+    }
+
     private fun updatePlacement() {
         if (width == 0 || slot.isEmpty) return
+        val fullHeight = fullHeight()
         for (candidate in Scene.values()) {
             val index = candidate.ordinal
             val shape = shapes[index]
             // The logo is the closing shot, so it gets the whole screen.
             val areaWidth = if (candidate == Scene.LOGO) width * 0.8f else slot.width()
-            val areaHeight = if (candidate == Scene.LOGO) height * 0.4f else slot.height()
+            val areaHeight = if (candidate == Scene.LOGO) fullHeight * 0.4f else slot.height()
             val centerX = if (candidate == Scene.LOGO) width / 2f else slot.centerX()
-            val centerY = if (candidate == Scene.LOGO) height / 2f else slot.centerY()
+            val centerY = if (candidate == Scene.LOGO) fullHeight / 2f else slot.centerY()
             val size = min(min(areaWidth / shape.width, areaHeight / shape.height), MAX_CELL_DP * density)
             cell[index] = size
             left[index] = centerX - (shape.width - 1) * size / 2f
@@ -396,6 +465,21 @@ class DotStageView @JvmOverloads constructor(
                 }
             }
             LOGO -> placeTone = 1f
+            BOUQUET -> {
+                if (group != DotShape.STEMS) {
+                    // A bud first. It opens a little too far and then relaxes.
+                    val opening = max(0f, age[i] - BUD_SECONDS)
+                    val open = 1f - exp(-4.5f * opening) * cos(6f * opening)
+                    val baseX = left[index] + DotShape.tulipBaseX(group) * size
+                    val baseY = top[index] + DotShape.tulipBaseY(group) * size
+                    placeX = baseX + (placeX - baseX) * (0.25f + 0.75f * open)
+                    placeY = baseY + (placeY - baseY) * (0.55f + 0.45f * open)
+                    placeTone = 1f
+                }
+                // A light breeze. The ribbon is held still and the flowers move the most.
+                val reach = 1f - shape.ys[home] / shape.height
+                placeX += sin(time * 1.3f - reach * 1.2f) * reach * reach * 4f * size
+            }
         }
     }
 
@@ -571,6 +655,7 @@ class DotStageView @JvmOverloads constructor(
         dotSize = cell[current.ordinal] * DOT_FILL
         for (i in 0 until count) {
             wait[i] = 0f
+            age[i] = SETTLED_SECONDS
             heat[i] = 0f
             dotScene[i] = current.ordinal
             place(i)
@@ -649,6 +734,7 @@ class DotStageView @JvmOverloads constructor(
         val CALM = Scene.CALM.ordinal
         val KEYS = Scene.KEYS.ordinal
         val LOGO = Scene.LOGO.ordinal
+        val BOUQUET = Scene.BOUQUET.ordinal
 
         const val SHADES = 32
 
@@ -660,10 +746,15 @@ class DotStageView @JvmOverloads constructor(
         const val MAX_CELL_DP = 4.6f
 
         const val TOUCH_RADIUS_DP = 68f
+        const val TICK_EVERY_DP = 22f
         const val WAVE_BAND_DP = 44f
         const val MAX_WAVES = 4
         const val IDLE_WAVE_SECONDS = 3.2f
         const val FLICK_SECONDS = 1.05f
+        const val BUD_SECONDS = 0.4f
+
+        /** Long enough for anything that plays when a dot joins a scene to be over. */
+        const val SETTLED_SECONDS = 10f
         const val WEEKS_LOST_PER_SECOND = 34f
         const val WEEKS_BACK_PER_SECOND = 60f
         const val KEY_SPREAD = (58.0 / 180.0 * PI).toFloat()

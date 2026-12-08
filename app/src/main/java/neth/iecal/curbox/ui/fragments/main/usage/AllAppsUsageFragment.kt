@@ -10,6 +10,7 @@ import android.content.res.Resources
 import android.net.Uri
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -32,6 +33,9 @@ import androidx.appcompat.widget.PopupMenu
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.ContextCompat
 import androidx.core.util.Pair
+import androidx.core.view.children
+import androidx.core.view.doOnPreDraw
+import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -42,6 +46,7 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -59,6 +64,7 @@ import neth.iecal.curbox.ui.fragments.installation.onboarding.OnboardingFragment
 import neth.iecal.curbox.ui.widgets.ReelsWidgetProvider
 import neth.iecal.curbox.ui.widgets.ScreentimeWidgetProvider
 import neth.iecal.curbox.ui.views.WeeklyBarGraphView
+import neth.iecal.curbox.ui.views.dots.DotStageView
 import neth.iecal.curbox.utils.ColorUtils
 import neth.iecal.curbox.utils.BlurFadeAnimator
 import neth.iecal.curbox.data.models.UsageRecapConfig
@@ -83,6 +89,10 @@ class AllAppsUsageFragment : Fragment() {
 
             // The fragment is rebuilt on tab switches, so remember for the whole app session.
             private var welcomeDismissed = false
+
+            /** Gives the screen time to fade in over the logo onboarding ends with. */
+            private const val WELCOME_LOGO_MS = 350L
+            private const val WELCOME_TITLE_DELAY_MS = 1250L
         }
 
         private var _binding: FragmentAllAppUsageBinding? = null
@@ -90,6 +100,7 @@ class AllAppsUsageFragment : Fragment() {
 
         private lateinit var viewModel: AllAppsUsageViewModel
         private lateinit var usageStatsHelper: UsageStatsHelper
+        private var welcomeStage: DotStageView? = null
         private var chartTransitionAnimator: ValueAnimator? = null
         private var chartTransitionActive = false
         private var chartTransitionHidden = false
@@ -162,6 +173,7 @@ class AllAppsUsageFragment : Fragment() {
             // Right after install there are no stats to show yet, so greet the user instead,
             // unless they already imported past usage.
             binding.main.visibility = View.INVISIBLE
+            prepareWelcomeState()
             val appContext = requireContext().applicationContext
             viewLifecycleOwner.lifecycleScope.launch {
                 val hasHistory = withContext(Dispatchers.IO) {
@@ -170,6 +182,8 @@ class AllAppsUsageFragment : Fragment() {
                 }
                 if (_binding == null) return@launch
                 if (hasHistory) {
+                    welcomeDismissed = true
+                    binding.welcomeState.visibility = View.GONE
                     binding.main.visibility = View.VISIBLE
                     setupUsageScreen()
                 } else {
@@ -386,26 +400,37 @@ class AllAppsUsageFragment : Fragment() {
         private var bottomNav: View? = null
         private var bottomNavLayoutListener: View.OnLayoutChangeListener? = null
 
+        /**
+         * This screen draws behind the bottom navigation, which grows once it pads itself for the
+         * gesture bar. Changing layout from inside [onLayout] must wait a frame.
+         */
+        private fun followBottomNav(onLayout: (nav: View) -> Unit) {
+            stopFollowingBottomNav()
+            val nav = requireActivity().findViewById<View>(R.id.bottom_nav)
+            val listener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> onLayout(view) }
+            bottomNav = nav
+            bottomNavLayoutListener = listener
+            nav.addOnLayoutChangeListener(listener)
+            if (nav.isLaidOut) onLayout(nav)
+        }
+
+        private fun stopFollowingBottomNav() {
+            bottomNavLayoutListener?.let { bottomNav?.removeOnLayoutChangeListener(it) }
+            bottomNavLayoutListener = null
+            bottomNav = null
+        }
+
         private fun setupSmartGroupsButton() {
             val fab = binding.fabSmartGroups
-            // This screen draws behind the bottom navigation, so lift the button above it.
-            // The navigation grows once it pads itself for the gesture bar, so keep following it.
             val baseMargin = (fab.layoutParams as ViewGroup.MarginLayoutParams).marginEnd
-            bottomNav = requireActivity().findViewById(R.id.bottom_nav)
-            val liftAboveNav = View.OnLayoutChangeListener { nav, _, _, _, _, _, _, _, _ ->
-                val button = _binding?.fabSmartGroups ?: return@OnLayoutChangeListener
+            followBottomNav { nav ->
+                val button = _binding?.fabSmartGroups ?: return@followBottomNav
                 val params = button.layoutParams as ViewGroup.MarginLayoutParams
                 val margin = baseMargin + if (nav.isShown) nav.height else 0
                 if (params.bottomMargin != margin) {
                     params.bottomMargin = margin
-                    // Changing layout from inside another view's layout pass must wait a frame.
                     button.post { button.layoutParams = params }
                 }
-            }
-            bottomNavLayoutListener = liftAboveNav
-            bottomNav?.let { nav ->
-                nav.addOnLayoutChangeListener(liftAboveNav)
-                if (nav.isLaidOut) liftAboveNav.onLayoutChange(nav, 0, 0, 0, 0, 0, 0, 0, 0)
             }
             fab.alpha = 0f
             fab.visibility = View.VISIBLE
@@ -471,15 +496,32 @@ class AllAppsUsageFragment : Fragment() {
             }
         }
 
-        private fun showWelcomeState() {
-            binding.main.visibility = View.GONE
-            binding.loadingOverlay.visibility = View.GONE
-            binding.welcomeState.visibility = View.VISIBLE
-            binding.welcomeAscii.setAsciiArt("ascii_hello")
-            binding.btnWelcomeImport.setOnClickListener { startWellbeingImport() }
-            binding.btnWelcomeSkip.setOnClickListener {
-                if (!usageScreenReady) leaveWelcomeState()
+        /** Picks up the logo where onboarding left it, while we find out if there is anything to show. */
+        private fun prepareWelcomeState() {
+            val stage = binding.welcomeStageStub.inflate() as DotStageView
+            welcomeStage = stage
+            val slot = binding.welcomeArtSlot
+            var placed = false
+            slot.addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
+                if (right <= left || bottom <= top) return@addOnLayoutChangeListener
+                stage.setSlot(RectF(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat()))
+                if (!placed) {
+                    placed = true
+                    stage.startWith(
+                        if (ValueAnimator.areAnimatorsEnabled()) DotStageView.Scene.LOGO
+                        else DotStageView.Scene.BOUQUET
+                    )
+                }
             }
+            stage.followTouchesOn(slot)
+            followBottomNav { nav ->
+                val content = _binding?.welcomeContent ?: return@followBottomNav
+                val padding = nav.height + content.paddingTop / 2
+                if (content.paddingBottom != padding) content.post { content.updatePadding(bottom = padding) }
+            }
+            binding.welcomeContent.visibility = View.INVISIBLE
+            binding.welcomeState.visibility = View.VISIBLE
+
             // On short screens the art pushes the buttons below the bottom bar, so drop it there.
             val welcomeState = binding.welcomeState
             welcomeState.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
@@ -489,11 +531,63 @@ class AllAppsUsageFragment : Fragment() {
                     }
                     val b = _binding ?: return true
                     if (b.welcomeContent.measuredHeight <= welcomeState.height) return true
-                    b.welcomeAscii.visibility = View.GONE
+                    slot.visibility = View.GONE
+                    stage.visibility = View.GONE
                     // Skip this frame so the screen is laid out again without the art.
                     return false
                 }
             })
+        }
+
+        /** The logo turns into flowers, and the greeting follows. */
+        private fun playWelcome() {
+            val b = _binding ?: return
+            b.welcomeContent.visibility = View.VISIBLE
+            b.welcomeTitle.reveal(WELCOME_TITLE_DELAY_MS)
+            var delayMs = WELCOME_TITLE_DELAY_MS + 250L
+            b.welcomeContent.children
+                .filter { it !== b.welcomeArtSlot && it !== b.welcomeTitle }
+                .forEach {
+                    it.alpha = 0f
+                    it.animate().alpha(1f).setStartDelay(delayMs).setDuration(380L).start()
+                    delayMs += 60L
+                }
+            viewLifecycleOwner.lifecycleScope.launch {
+                delay(WELCOME_LOGO_MS)
+                welcomeStage?.show(DotStageView.Scene.BOUQUET)
+            }
+        }
+
+        /** Runs [action] once no dialog, such as the changelog, covers the screen. */
+        private fun whenNothingIsInFront(view: View, action: () -> Unit) {
+            if (view.hasWindowFocus()) {
+                action()
+                return
+            }
+            view.viewTreeObserver.addOnWindowFocusChangeListener(object : ViewTreeObserver.OnWindowFocusChangeListener {
+                override fun onWindowFocusChanged(hasFocus: Boolean) {
+                    if (!hasFocus) return
+                    view.viewTreeObserver.removeOnWindowFocusChangeListener(this)
+                    action()
+                }
+            })
+        }
+
+        private fun waveFromWelcomeButton(button: View) {
+            val stage = welcomeStage ?: return
+            stage.wave(button.left + button.width / 2f, button.top + button.height / 2f, 0.35f)
+        }
+
+        private fun showWelcomeState() {
+            binding.main.visibility = View.GONE
+            binding.loadingOverlay.visibility = View.GONE
+            binding.btnWelcomeImport.setOnClickListener {
+                waveFromWelcomeButton(it)
+                startWellbeingImport()
+            }
+            binding.btnWelcomeSkip.setOnClickListener {
+                if (!usageScreenReady) leaveWelcomeState()
+            }
             binding.btnReadDocs.setOnClickListener {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://curbox.app/docs")))
             }
@@ -505,6 +599,9 @@ class AllAppsUsageFragment : Fragment() {
             binding.btnJoinDiscord.setOnClickListener {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.com/invite/Vs9mwUtuCN")))
             }
+            // The first frame puts the logo in place. Until then there is nothing to turn into flowers.
+            val welcomeState = binding.welcomeState
+            welcomeState.doOnPreDraw { whenNothingIsInFront(welcomeState) { playWelcome() } }
         }
 
         // Shared by the welcome screen and the usage screen, since both offer the import.
@@ -1225,15 +1322,14 @@ class AllAppsUsageFragment : Fragment() {
         }
 
         override fun onDestroyView() {
-            bottomNavLayoutListener?.let { bottomNav?.removeOnLayoutChangeListener(it) }
-            bottomNavLayoutListener = null
-            bottomNav = null
+            stopFollowingBottomNav()
             backgroundArtDialog?.dismiss()
             backgroundArtDialog = null
             chartTransitionAnimator?.cancel()
             _binding?.main?.let(BlurFadeAnimator::reset)
             chartTransitionActive = false
             super.onDestroyView()
+            welcomeStage = null
             _binding = null
         }
     }

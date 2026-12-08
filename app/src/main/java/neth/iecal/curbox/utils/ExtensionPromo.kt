@@ -27,7 +27,7 @@ object ExtensionPromo {
 
         // Wait for the terms dialog and onboarding to be out of the way.
         if (!prefs.getBoolean("hasAcceptedTerms", false)) return false
-        if (!prefs.getBoolean("isFirstLaunchComplete", false)) return false
+        if (OnboardingState.shouldShow(activity)) return false
 
         // Onboarding ends by opening a screen directly. Let a new user look around first.
         if (activity.intent.hasExtra("fragment")) return false

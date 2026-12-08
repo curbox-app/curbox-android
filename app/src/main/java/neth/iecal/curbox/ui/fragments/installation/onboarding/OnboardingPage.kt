@@ -1,16 +1,13 @@
 package neth.iecal.curbox.ui.fragments.installation.onboarding
 
-import android.annotation.SuppressLint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.view.HapticFeedbackConstants
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ScrollView
 import androidx.fragment.app.Fragment
 import neth.iecal.curbox.ui.views.dots.DotStageView
-import kotlin.math.hypot
 
 /** A page that leaves a gap in its layout for the dots behind it. */
 abstract class OnboardingPage : Fragment() {
@@ -19,7 +16,6 @@ abstract class OnboardingPage : Fragment() {
     protected val stage: DotStageView? get() = if (host?.view == null) null else host?.stage
 
     /** Runs [onReady] once the stage knows where [slot] is. Touches on the slot reach the dots. */
-    @SuppressLint("ClickableViewAccessibility")
     protected fun bindStage(slot: View, scroller: ScrollView, onReady: (DotStageView) -> Unit) {
         var ready = false
         slot.addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
@@ -33,6 +29,7 @@ abstract class OnboardingPage : Fragment() {
             stage.setSlot(RectF(area))
             if (!ready) {
                 ready = true
+                stage.followTouchesOn(slot)
                 onReady(stage)
             }
         }
@@ -45,36 +42,6 @@ abstract class OnboardingPage : Fragment() {
                 stage.translationY = -scrollY.toFloat()
                 stage.alpha = (1f - scrollY / (slot.height * 0.6f)).coerceIn(0f, 1f)
             }
-        }
-
-        var tickX = 0f
-        var tickY = 0f
-        slot.setOnTouchListener { _, event ->
-            val stage = stage ?: return@setOnTouchListener false
-            val area = Rect()
-            (stage.parent as ViewGroup).offsetDescendantRectToMyCoords(slot, area)
-            val x = area.left + event.x
-            val y = area.top + scroller.scrollY + event.y
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    slot.parent.requestDisallowInterceptTouchEvent(true)
-                    stage.touch(x, y)
-                    tick(slot)
-                    tickX = x
-                    tickY = y
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    stage.touch(x, y)
-                    val step = TICK_EVERY_DP * resources.displayMetrics.density
-                    if (hypot(x - tickX, y - tickY) > step) {
-                        tick(slot)
-                        tickX = x
-                        tickY = y
-                    }
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> stage.release()
-            }
-            true
         }
     }
 
@@ -98,7 +65,6 @@ abstract class OnboardingPage : Fragment() {
     }
 
     private companion object {
-        const val TICK_EVERY_DP = 22f
         const val FADE_MS = 380L
     }
 }

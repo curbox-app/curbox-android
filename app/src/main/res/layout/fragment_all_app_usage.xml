@@ -229,39 +229,45 @@
         android:fillViewport="true"
         android:visibility="gone">
 
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+    <!-- Only new users see the dots, so nobody else should wait for them to load. -->
+    <ViewStub
+        android:id="@+id/welcome_stage_stub"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout="@layout/view_welcome_stage" />
+
     <LinearLayout
         android:id="@+id/welcome_content"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:gravity="center"
         android:orientation="vertical"
         android:paddingHorizontal="40dp"
-        android:paddingBottom="96dp">
+        android:paddingTop="24dp"
+        android:paddingBottom="112dp">
 
-        <TextView
-            android:id="@+id/welcome_ascii"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:alpha="0.6"
-            android:breakStrategy="simple"
-            android:ellipsize="none"
-            android:fontFamily="monospace"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:lineSpacingMultiplier="0.85"
-            android:singleLine="false"
-            android:textSize="4sp" />
+        <View
+            android:id="@+id/welcome_art_slot"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginBottom="20dp"
+            android:layout_weight="1"
+            android:importantForAccessibility="no"
+            android:minHeight="170dp" />
 
-        <TextView
+        <neth.iecal.curbox.ui.views.RevealTextView
+            android:id="@+id/welcome_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:fontFamily="@font/coolvetica"
             android:gravity="center"
             android:text="@string/usage_welcome_title"
             android:textColor="?attr/colorOnSurface"
             android:textSize="48sp"
-            android:textStyle="bold" />
+            app:fontFamily="@font/coolvetica" />
 
         <TextView
             android:layout_width="match_parent"
@@ -341,6 +347,7 @@
         </LinearLayout>
 
     </LinearLayout>
+    </FrameLayout>
     </androidx.core.widget.NestedScrollView>
 
     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton

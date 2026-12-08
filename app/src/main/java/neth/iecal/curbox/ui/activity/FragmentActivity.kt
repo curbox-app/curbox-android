@@ -49,14 +49,13 @@ import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusAchievementDia
 import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusTimelapse
 import neth.iecal.curbox.utils.CommunityPrompt
 import neth.iecal.curbox.utils.DataStoreManager
+import neth.iecal.curbox.utils.OnboardingState
 import java.time.ZoneId
 
 class FragmentActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val sharedPreferences = getSharedPreferences("AppPreferences", android.content.Context.MODE_PRIVATE)
-        val isFirstLaunchComplete = sharedPreferences.getBoolean("isFirstLaunchComplete", false)
-        val selectedFragment = intent.getStringExtra("fragment") ?: if (!isFirstLaunchComplete) OnboardingFragment.FRAGMENT_ID else AllAppsUsageFragment.FRAGMENT_ID
+        val selectedFragment = intent.getStringExtra("fragment") ?: if (OnboardingState.shouldShow(this)) OnboardingFragment.FRAGMENT_ID else AllAppsUsageFragment.FRAGMENT_ID
 
         if (selectedFragment == OnboardingFragment.FRAGMENT_ID) {
             setTheme(R.style.Theme_Curbox_Onboarding)
@@ -299,12 +298,16 @@ class FragmentActivity : AppCompatActivity() {
         // Leave the version unrecorded so the changelog shows on the next launch.
         if (!prefs.getBoolean("hasAcceptedTerms", false)) return false
 
+        // Existing users who are shown onboarding again get the changelog after it.
+        val isFirstLaunchComplete = prefs.getBoolean("isFirstLaunchComplete", false)
+        if (isFirstLaunchComplete && OnboardingState.shouldShow(this)) return false
+
         val currentVersion = neth.iecal.curbox.BuildConfig.VERSION_CODE
         if (prefs.getInt("lastSeenVersionCode", 0) == currentVersion) return false
         prefs.edit().putInt("lastSeenVersionCode", currentVersion).apply()
 
         // Someone still in onboarding just installed the app, so nothing is new to them.
-        if (!prefs.getBoolean("isFirstLaunchComplete", false)) return false
+        if (!isFirstLaunchComplete) return false
 
         val changelog = try {
             assets.open("changelogs/$currentVersion.txt").bufferedReader().use { it.readText() }.trim()
