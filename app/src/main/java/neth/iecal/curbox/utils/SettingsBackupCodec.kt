@@ -10,6 +10,7 @@ import neth.iecal.curbox.data.models.PomodoroState
 import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.data.models.SettingsChangeDelayConfig
 import neth.iecal.curbox.data.models.UiHiderConfig
+import neth.iecal.curbox.data.models.WaitClock
 import neth.iecal.curbox.data.models.upgradeLegacyAppGroupConfigs
 import neth.iecal.curbox.data.models.moveKeywordGroupsIntoAppGroups
 import neth.iecal.curbox.data.models.upgradeLegacyConfig
@@ -80,7 +81,8 @@ object SettingsBackupCodec {
         serviceProtectionConfig = settings.serviceProtectionConfig.copy(appBlockerLastAliveMs = 0L),
         // Device admin must be granted on this installation before protection can be enabled.
         antiUninstallConfig2 = settings.antiUninstallConfig2.copy(isEnabled = false, unlockRequestedAtMs = 0L),
-        settingsChangeDelayConfig2 = settings.settingsChangeDelayConfig2.copy(pendingChanges = emptyList())
+        settingsChangeDelayConfig2 = settings.settingsChangeDelayConfig2.copy(pendingChanges = emptyList()),
+        waitClock = WaitClock()
         )
     }
 

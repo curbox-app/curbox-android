@@ -35,6 +35,7 @@ import neth.iecal.curbox.data.models.AntiUninstallMode
 import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.data.models.PendingSettingsChange
 import neth.iecal.curbox.data.models.SettingsChangeDelayConfig
+import neth.iecal.curbox.data.models.WaitClock
 import neth.iecal.curbox.databinding.DialogAntiUninstallPasswordBinding
 import neth.iecal.curbox.databinding.FragmentTamperProtectionBinding
 import neth.iecal.curbox.databinding.ItemPendingSettingsChangeBinding
@@ -63,6 +64,7 @@ class TamperProtectionFragment : Fragment() {
     private lateinit var dataStore: DataStoreManager
 
     private var lockConfig = AntiUninstallConfig()
+    private var waitClock = WaitClock()
     /** The delay that is enforced right now. */
     private var liveDelay = SettingsChangeDelayConfig()
     /** The delay as the user last asked for it, including changes that are still waiting. */
@@ -119,7 +121,7 @@ class TamperProtectionFragment : Fragment() {
         }
         binding.btnHelp.setOnClickListener { showHelp(it) }
         binding.switchLock.setOnClickListener { onLockSwitchClicked() }
-        binding.btnKeepLocked.setOnClickListener { setUnlockRequestedAt(0L) }
+        binding.btnKeepLocked.setOnClickListener { keepLocked() }
         binding.chipsLoosen.children.forEach { chip -> chip.setOnClickListener { preview(chip.id) } }
         binding.btnCancelChoice.setOnClickListener { preview(View.NO_ID) }
         binding.btnSaveChoice.setOnClickListener { saveChoice() }
@@ -139,6 +141,7 @@ class TamperProtectionFragment : Fragment() {
                             return@collect
                         }
                         lockConfig = config
+                        waitClock = settings.waitClock
                         liveDelay = settings.settingsChangeDelayConfig2
                         render()
                     }
@@ -176,13 +179,15 @@ class TamperProtectionFragment : Fragment() {
         _binding = null
     }
 
+    private fun waitNowMs() = waitClock.now().timeMs
+
     /** Whether the lock holds waiting changes back right now. */
     private fun lockHoldsChanges() = lockConfig.isEnabled && liveDelay.requireTamperProtectionOff
 
     private fun render() {
         val delay = requestedDelay ?: return
         val unlocksAt = if (lockConfig.isEnabled) AntiUninstallManager.unlockCompletesAt(lockConfig) else null
-        if (unlocksAt != null && System.currentTimeMillis() >= unlocksAt) {
+        if (unlocksAt != null && waitNowMs() >= unlocksAt) {
             unlock()
         }
 
@@ -243,7 +248,7 @@ class TamperProtectionFragment : Fragment() {
         !lockConfig.isEnabled -> getString(R.string.tamper_lock_off)
         unlocksAt != null -> getString(
             R.string.tamper_lock_unlocking,
-            SettingsChangeDelayUtils.formatRemaining(requireContext(), unlocksAt - System.currentTimeMillis())
+            SettingsChangeDelayUtils.formatRemaining(requireContext(), unlocksAt - waitNowMs())
         )
         lockConfig.mode == AntiUninstallMode.PASSWORD -> getString(R.string.tamper_lock_on_password)
         else -> AntiUninstallManager.unlockDays(lockConfig).let {
@@ -269,7 +274,7 @@ class TamperProtectionFragment : Fragment() {
             }
         }
 
-        val now = System.currentTimeMillis()
+        val now = waitNowMs()
         pendingChanges.forEach { change ->
             countdownViews[change.field]?.text = if (lockHoldsChanges()) {
                 getString(R.string.change_delay_blocked_by_tamper)
@@ -283,7 +288,7 @@ class TamperProtectionFragment : Fragment() {
     }
 
     private fun applyDueChanges() {
-        val now = System.currentTimeMillis()
+        val now = waitNowMs()
         if (lockHoldsChanges() || pendingChanges.none { it.appliesAtMs <= now }) return
         viewLifecycleOwner.lifecycleScope.launch { dataStore.applyDuePendingChanges() }
     }
@@ -392,13 +397,17 @@ class TamperProtectionFragment : Fragment() {
             .setTitle(R.string.tamper_unlock_title)
             .setMessage(resources.getQuantityString(R.plurals.tamper_unlock_wait_message, days, days))
             .setNegativeButton(R.string.tamper_lock_keep, null)
-            .setPositiveButton(R.string.tamper_unlock_start) { _, _ -> setUnlockRequestedAt(System.currentTimeMillis()) }
+            .setPositiveButton(R.string.tamper_unlock_start) { _, _ -> startUnlockWait() }
             .show()
     }
 
-    private fun setUnlockRequestedAt(timeMs: Long) {
+    private fun startUnlockWait() {
+        viewLifecycleOwner.lifecycleScope.launch { dataStore.startUnlockWait() }
+    }
+
+    private fun keepLocked() {
         viewLifecycleOwner.lifecycleScope.launch {
-            dataStore.updateAntiUninstallConfig { it.copy(unlockRequestedAtMs = timeMs) }
+            dataStore.updateAntiUninstallConfig { it.copy(unlockRequestedAtMs = 0L) }
         }
     }
 

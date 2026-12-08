@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.utils.DataStoreManager
 import android.content.Intent
+import neth.iecal.curbox.anti_stimulants.GrayScaleFilter
 import neth.iecal.curbox.blockers.AppBlocker
 
 class SetupShortcutViewModel(application: Application) : AndroidViewModel(application) {
@@ -28,23 +29,15 @@ class SetupShortcutViewModel(application: Application) : AndroidViewModel(applic
     
     fun toggleAppGroup(groupId: String, isActive: Boolean) {
         viewModelScope.launch {
-            val currentSettings = _settings.value ?: return@launch
-            val updatedGroups = currentSettings.blockedAppGroups.map {
-                if (it.id == groupId) it.copy(isActive = isActive) else it
-            }
-            dataStoreManager.updateAppGroups(updatedGroups)
+            dataStoreManager.setAppGroupActive(groupId, isActive)
             getApplication<Application>().sendBroadcast(Intent(AppBlocker.INTENT_ACTION_REFRESH_APP_BLOCKER))
         }
     }
 
     fun toggleGrayscaleGroup(groupId: String, isActive: Boolean) {
         viewModelScope.launch {
-            val currentSettings = _settings.value ?: return@launch
-            val updatedGroups = currentSettings.grayscaleGroups.map {
-                if (it.groupId == groupId) it.copy(isActive = isActive) else it
-            }
-            dataStoreManager.updateGrayscaleGroups(updatedGroups)
-            getApplication<Application>().sendBroadcast(Intent("neth.iecal.curbox.ACTION_REFRESH_GRAYSCALE"))
+            dataStoreManager.setGrayscaleGroupActive(groupId, isActive)
+            getApplication<Application>().sendBroadcast(Intent(GrayScaleFilter.INTENT_ACTION_REFRESH_GRAYSCALE))
         }
     }
 }

@@ -25,7 +25,7 @@ data class AntiUninstallConfig(
     val timedUnlockDays: Int = 7,
 
     /**
-     * Real time millis when the user asked to turn protection off.
+     * When the user asked to turn protection off, on [Settings.waitClock].
      * 0 means no request is pending. Used by [AntiUninstallMode.TIMED] and [AntiUninstallMode.COOLDOWN].
      */
     val unlockRequestedAtMs: Long = 0L

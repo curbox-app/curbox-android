@@ -23,9 +23,11 @@ class RestrictionComparatorNfcTest {
     }
 
     @Test
-    fun `enabling nfc unlock is stricter`() {
-        val next = base.copy(isNfcUnlockRequirementEnabled = true, nfcKeys = mapOf("A" to 600_000L))
+    fun `enabling nfc unlock is stricter unless a tag unlocks for longer`() {
+        val next = base.copy(isNfcUnlockRequirementEnabled = true, nfcKeys = mapOf("A" to base.timeInterval))
         assertTrue(RestrictionComparator.warningConfig(base, next))
+        assertFalse(RestrictionComparator.warningConfig(base, next.copy(nfcKeys = mapOf("A" to 600_000L))))
+        assertFalse(RestrictionComparator.warningConfig(base, next.copy(nfcKeys = mapOf("A" to -1L))))
     }
 
     @Test

@@ -278,10 +278,7 @@ object CurboxApiCommands {
         require(settings.blockedAppGroups.any { it.id == groupId }) {
             "Unknown app blocker group: $groupId"
         }
-        val updated = settings.blockedAppGroups.map {
-            if (it.id == groupId) it.copy(isActive = enable) else it
-        }
-        dataStore.updateAppGroups(updated)
+        dataStore.setAppGroupActive(groupId, enable)
         broadcast(context, AppBlocker.INTENT_ACTION_REFRESH_APP_BLOCKER)
     }
 
@@ -296,16 +293,12 @@ object CurboxApiCommands {
         require(settings.blockedAppGroups.any { it.id == groupId && it.selectedKeywords.isNotEmpty() }) {
             "Unknown keyword group: $groupId"
         }
-        val updated = settings.blockedAppGroups.map {
-            if (it.id == groupId) it.copy(isActive = enable) else it
-        }
-        dataStore.updateAppGroups(updated)
+        dataStore.setAppGroupActive(groupId, enable)
         broadcast(context, AppBlocker.INTENT_ACTION_REFRESH_APP_BLOCKER)
     }
 
     private suspend fun setReelBlocker(context: Context, dataStore: DataStoreManager, enable: Boolean) {
-        val settings = dataStore.settings.first()
-        dataStore.updateReelBlockerConfig(settings.reelBlockerConfig.copy(isActive = enable))
+        dataStore.setReelBlockerActive(enable)
         broadcast(context, ReelBlocker.INTENT_ACTION_REFRESH_REEL_BLOCKER)
     }
 
@@ -319,10 +312,7 @@ object CurboxApiCommands {
         require(settings.grayscaleGroups.any { it.groupId == groupId }) {
             "Unknown grayscale group: $groupId"
         }
-        val updated = settings.grayscaleGroups.map {
-            if (it.groupId == groupId) it.copy(isActive = enable) else it
-        }
-        dataStore.updateGrayscaleGroups(updated)
+        dataStore.setGrayscaleGroupActive(groupId, enable)
         broadcast(context, GrayScaleFilter.INTENT_ACTION_REFRESH_GRAYSCALE)
     }
 

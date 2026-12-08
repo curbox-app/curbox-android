@@ -11,6 +11,7 @@ import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.data.models.KeywordBlocker
 import neth.iecal.curbox.data.models.KeywordGroup
+import neth.iecal.curbox.data.models.MAX_PICKED_UNLOCK_MINUTES
 import neth.iecal.curbox.data.models.MindfulMessageConfig
 import neth.iecal.curbox.data.models.ReelBlocker
 import neth.iecal.curbox.data.models.ReelBlockerConfig
@@ -268,7 +269,9 @@ object RestrictionComparator {
 
     fun mindfulMessages(old: MindfulMessageConfig, new: MindfulMessageConfig): Boolean {
         if (!old.isActive) return true
-        return new.isActive && new.selectedApps.containsAll(old.selectedApps)
+        fun isReadable(config: MindfulMessageConfig) = config.messages.isNotBlank() && config.textOpacity > 0
+        return new.isActive && new.selectedApps.containsAll(old.selectedApps) &&
+            (isReadable(new) || !isReadable(old))
     }
 
     fun sipStretch(old: SipStretchConfig, new: SipStretchConfig): Boolean {
@@ -414,20 +417,22 @@ object RestrictionComparator {
     }
 
     fun warningConfig(o: AppBlockerWarningScreenConfig, n: AppBlockerWarningScreenConfig): Boolean {
-        // Message and typing sentence wording never change how strong the block is
-        if (o.copy(message = listOf(), typingSentence = "") == n.copy(message = listOf(), typingSentence = "")) return true
+        // Message wording never changes how strong the block is
+        if (o.copy(message = listOf()) == n.copy(message = listOf())) return true
+
+        // With no way to unlock, nothing else on the warning screen matters. Without "on each open"
+        // the usage limit still gives free time before the block starts.
+        if (n.isProceedDisabled || n.isWarningDialogHidden) return !o.isOnOpenConfig || n.isOnOpenConfig
 
         // Different providers or conditions cannot be compared for restriction strength.
         if (o.externalUnlockCondition != null &&
             o.externalUnlockCondition != n.externalUnlockCondition) return false
 
-        val onEachOpenOk = !o.isOnOpenConfig || n.isOnOpenConfig
-        val cooldownOk = n.isOnOpenConfig || n.timeInterval <= o.timeInterval
-        val dynamicIntervalOk = n.isOnOpenConfig ||
-            !n.isDynamicIntervalSettingAllowed ||
-            o.isDynamicIntervalSettingAllowed
-        val proceedDisabledOk = !o.isProceedDisabled || n.isProceedDisabled
-        val dialogHiddenOk = !o.isWarningDialogHidden || n.isWarningDialogHidden
+        // "On each open" warns sooner, but one unlock then lasts until the user leaves the app.
+        val onEachOpenOk = o.isOnOpenConfig == n.isOnOpenConfig
+        // Websites use the unlock time even in an "on each open" group.
+        val unlockTimeOk = n.timeInterval <= o.timeInterval && longestUnlockMs(n) <= longestUnlockMs(o)
+        val neverUnlockedBefore = o.isProceedDisabled || o.isWarningDialogHidden
         val proceedDelayOk = n.proceedDelayInSecs >= o.proceedDelayInSecs
         val vibrateOk = !o.vibrateAndIncBrightness || n.vibrateAndIncBrightness
         val proceedLimitOk = when {
@@ -436,14 +441,14 @@ object RestrictionComparator {
                 n.allowedProceeds <= o.allowedProceeds && n.proceedsTimeWindowMn >= o.proceedsTimeWindowMn
             else -> true
         }
-        // QR and NFC share the same rule: a key/tag is a new way to unlock, so keys may only be
-        // kept or removed, and a kept key may not unlock for longer than before.
-        val qrOk = unlockKeysOk(o.isQrUnlockRequirementEnabled, n.isQrUnlockRequirementEnabled, o.qrKeys, n.qrKeys)
-        val nfcOk = unlockKeysOk(o.isNfcUnlockRequirementEnabled, n.isNfcUnlockRequirementEnabled, o.nfcKeys, n.nfcKeys)
-        val typingOk = !o.isTypingRequirementEnabled || n.isTypingRequirementEnabled
-        val intentOk = !o.isIntentRequirementEnabled || n.isIntentRequirementEnabled
-        val adaptiveMathOk = !o.isAdaptiveMathRequirementEnabled ||
-            n.isAdaptiveMathRequirementEnabled
+        // The warning screen asks for one task, so a second one could take the place of the first.
+        val taskOk = unlockTasks(o).isEmpty() || unlockTasks(o) == unlockTasks(n)
+        val qrOk = !n.isQrUnlockRequirementEnabled ||
+            unlockKeysOk(o, o.isQrUnlockRequirementEnabled, o.qrKeys, n.qrKeys)
+        val nfcOk = !n.isNfcUnlockRequirementEnabled ||
+            unlockKeysOk(o, o.isNfcUnlockRequirementEnabled, o.nfcKeys, n.nfcKeys)
+        // Only a sentence that still has all of the old one in it is sure to take as much typing.
+        val typingSentenceOk = !o.isTypingRequirementEnabled || o.typingSentence in n.typingSentence
         val adaptiveMathQuestionCountOk = when {
             !o.isAdaptiveMathRequirementEnabled || !n.isAdaptiveMathRequirementEnabled -> true
             else -> n.adaptiveMathQuestionCount.coerceAtLeast(1) >=
@@ -467,31 +472,43 @@ object RestrictionComparator {
             else -> n.minIntentLength.coerceAtLeast(1) >= o.minIntentLength.coerceAtLeast(1)
         }
 
-        return onEachOpenOk && cooldownOk && dynamicIntervalOk &&
-            proceedDisabledOk && dialogHiddenOk &&
-            proceedDelayOk && vibrateOk && proceedLimitOk && qrOk && nfcOk && typingOk && intentOk &&
-            adaptiveMathOk && adaptiveMathQuestionCountOk && adaptiveMathStartingLevelOk &&
+        return !neverUnlockedBefore && onEachOpenOk && unlockTimeOk &&
+            proceedDelayOk && vibrateOk && proceedLimitOk && taskOk && qrOk && nfcOk &&
+            typingSentenceOk && adaptiveMathQuestionCountOk && adaptiveMathStartingLevelOk &&
             focusGoalOk && intentMinLengthOk
     }
 
+    private fun unlockTasks(config: AppBlockerWarningScreenConfig): List<String> = listOfNotNull(
+        "qr".takeIf { config.isQrUnlockRequirementEnabled },
+        "nfc".takeIf { config.isNfcUnlockRequirementEnabled },
+        "typing".takeIf { config.isTypingRequirementEnabled },
+        "intent".takeIf { config.isIntentRequirementEnabled },
+        "math".takeIf { config.isAdaptiveMathRequirementEnabled },
+        "external".takeIf { config.externalUnlockCondition != null }
+    )
+
+    private fun longestUnlockMs(config: AppBlockerWarningScreenConfig): Long =
+        if (config.isDynamicIntervalSettingAllowed) MAX_PICKED_UNLOCK_MINUTES * 60_000L else config.timeInterval
+
     /**
-     * Shared "unlock keys may only get stricter" rule for QR and NFC. Disabling the requirement or
-     * adding a new key/tag weakens the block; a kept key may not unlock for longer than before, and
-     * dynamic timing (-1) is only same-or-stricter when it is unchanged.
+     * Shared "unlock keys may only get stricter" rule for QR and NFC. Adding a new key/tag weakens
+     * the block; a kept key may not unlock for longer than before, and dynamic timing (-1) is only
+     * same-or-stricter when it is unchanged. Keys set their own unlock time, so when they are first
+     * turned on they may not unlock for longer than the warning screen did without them.
      */
     private fun unlockKeysOk(
+        old: AppBlockerWarningScreenConfig,
         oldEnabled: Boolean,
-        newEnabled: Boolean,
         oldKeys: Map<String, Long>,
         newKeys: Map<String, Long>
-    ): Boolean = when {
-        oldEnabled && !newEnabled -> false
-        oldEnabled && newEnabled -> newKeys.all { (key, duration) ->
-            val oldDuration = oldKeys[key] ?: return@all false
-            if (oldDuration == -1L || duration == -1L) duration == oldDuration
-            else duration <= oldDuration
+    ): Boolean = newKeys.all { (key, duration) ->
+        if (!oldEnabled) {
+            val unlockMs = if (duration == -1L) MAX_PICKED_UNLOCK_MINUTES * 60_000L else duration
+            return@all unlockMs <= longestUnlockMs(old)
         }
-        else -> true
+        val oldDuration = oldKeys[key] ?: return@all false
+        if (oldDuration == -1L || duration == -1L) duration == oldDuration
+        else duration <= oldDuration
     }
 
     private inline fun <reified T> parse(json: String): T? =

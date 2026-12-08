@@ -70,9 +70,8 @@ class GrayscaleViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setGroupActive(groupId: String, isActive: Boolean) = viewModelScope.launch {
-        val group = dataStoreManager.settingsForEditing.first().grayscaleGroups
-            .find { it.groupId == groupId } ?: return@launch
-        updateGroupAndWait(group.copy(isActive = isActive))
+        dataStoreManager.setGrayscaleGroupActive(groupId, isActive)
+        requestGrayscaleRefresh()
     }
 
     fun undoWaitingChange(groupId: String) {

@@ -25,7 +25,7 @@ enum class GatedSettingsField {
 /**
  * A settings change that weakens a restriction and is waiting out the delay.
  * [newValueJson] is the Gson form of the field's new value, captured at the moment
- * the user asked for the change.
+ * the user asked for the change. Both times are on [Settings.waitClock], not the phone's clock.
  */
 data class PendingSettingsChange(
     val field: String = "",

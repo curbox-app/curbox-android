@@ -100,7 +100,7 @@ class WaitingChangeView @JvmOverloads constructor(
             )
             return
         }
-        val remaining = waiting.appliesAtMs - System.currentTimeMillis()
+        val remaining = waiting.remainingMs()
         binding.textWaiting.text = context.getString(
             when (waiting.effect) {
                 WaitingChange.Effect.TURN_OFF -> R.string.waiting_turn_off

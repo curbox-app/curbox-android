@@ -7,6 +7,9 @@ import com.google.gson.stream.JsonToken
 import com.google.gson.stream.JsonWriter
 import java.io.IOException
 
+/** The longest unlock the user can pick on the warning screen. */
+const val MAX_PICKED_UNLOCK_MINUTES = 100
+
 //You can setup a custom message to appear here!
 data class AppBlockerWarningScreenConfig(
     @field:JsonAdapter(WarningMessagesAdapter::class)

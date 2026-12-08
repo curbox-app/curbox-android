@@ -18,6 +18,7 @@ import android.widget.TextView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.MAX_PICKED_UNLOCK_MINUTES
 import kotlin.math.sin
 
 /**
@@ -31,7 +32,7 @@ class HorizontalNumberPicker @JvmOverloads constructor(
 ) : LinearLayout(context, attrs, defStyleAttr) {
 
     var minValue: Int = 2
-    var maxValue: Int = 100
+    var maxValue: Int = MAX_PICKED_UNLOCK_MINUTES
 
     private var currentValue = minValue
     private var baseHoldMs = LIGHTEST_HOLD_MS

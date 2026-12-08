@@ -59,12 +59,10 @@ class ReelBlockerViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun setIsActive(isActive: Boolean) {
-        updateConfig(
-            _reelBlockerConfig.value.copy(
-                isActive = isActive,
-                temporarilyDisabledUntilMs = 0L
-            )
-        )
+        viewModelScope.launch {
+            dataStoreManager.setReelBlockerActive(isActive)
+            requestReelBlockerRefresh()
+        }
     }
 
     fun temporarilyDisable(durationMinutes: Long) {

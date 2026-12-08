@@ -183,7 +183,8 @@ class LockCurboxBottomSheet : BottomSheetDialogFragment() {
                 dataStore.updateSettingsChangeDelay(delay.isEnabled, delay.delayMinutes, true)
             }
             dataStore.updateAntiUninstallConfig {
-                it.copy(
+                // A setup sheet left open in another window must not swap the lock that is already on.
+                if (it.isEnabled) it else it.copy(
                     isEnabled = true,
                     mode = if (usePassword) AntiUninstallMode.PASSWORD else AntiUninstallMode.TIMED,
                     passwordHash = passwordHash,

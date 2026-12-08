@@ -1,6 +1,7 @@
 package neth.iecal.curbox.blockers
 
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
+import neth.iecal.curbox.data.models.MAX_PICKED_UNLOCK_MINUTES
 
 /**
  * Picks the one warning to show when several groups block the same app, such as a daily limit,
@@ -44,7 +45,7 @@ object AppGroupOverlap {
         val base = leader.warning
         // The external check only accepts the group's own unchanged warning.
         val covered = if (neverUnlocks(base) || base.externalUnlockCondition != null) emptyList()
-        else others.filter { isSimple(it.warning) }
+        else others.filter { isSimple(it.warning) && canStandInFor(base, it.warning) }
         if (covered.isEmpty()) return Warning(leader.id, base, emptyList())
 
         val all = (covered + leader).map { it.warning }
@@ -80,9 +81,15 @@ object AppGroupOverlap {
         unlockMs: Long
     ): Long = when {
         covered.isOnOpenConfig -> ON_OPEN_UNLOCK_MS
-        covered.isDynamicIntervalSettingAllowed && !leaderIsOnOpen -> unlockMs
+        covered.isDynamicIntervalSettingAllowed && !leaderIsOnOpen ->
+            minOf(unlockMs, MAX_PICKED_UNLOCK_MINUTES * 60_000L)
         else -> minOf(unlockMs, covered.timeInterval)
     }
+
+    /** Typing a short sentence is less work than a long reason, so it cannot replace one. */
+    private fun canStandInFor(leader: AppBlockerWarningScreenConfig, covered: AppBlockerWarningScreenConfig) =
+        !covered.isIntentRequirementEnabled || !leader.isTypingRequirementEnabled ||
+            leader.typingSentence.trim().length >= covered.minIntentLength
 
     private fun neverUnlocks(config: AppBlockerWarningScreenConfig) =
         config.isProceedDisabled || config.isWarningDialogHidden

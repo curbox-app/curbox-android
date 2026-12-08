@@ -142,9 +142,8 @@ class AppBlockerSettingViewModel(application: Application) : AndroidViewModel(ap
 
     fun setGroupActive(groupId: String, isActive: Boolean) {
         viewModelScope.launch {
-            val group = dataStoreManager.settingsForEditing.first().blockedAppGroups
-                .find { it.id == groupId } ?: return@launch
-            updateGroupById(group.copy(isActive = isActive, temporarilyDisabledUntilMs = 0L))
+            dataStoreManager.setAppGroupActive(groupId, isActive)
+            requestAppBlockerRefresh()
         }
     }
 

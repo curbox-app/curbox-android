@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.blockers.uihider.NodeFinder
-import neth.iecal.curbox.data.models.AntiUninstallConfig
+import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.services.AppBlockerService
 import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.utils.AntiUninstallManager
@@ -38,7 +38,7 @@ class AntiUninstallBlocker : BaseBlocker() {
         val SERVICE_LABELS = listOf("App Blocker")
     }
 
-    @Volatile private var config: AntiUninstallConfig = AntiUninstallConfig()
+    @Volatile private var settings: Settings = Settings()
     private var lastScreenScan = 0L
     private lateinit var service: AppBlockerService
     private var settingsJob: kotlinx.coroutines.Job? = null
@@ -52,7 +52,7 @@ class AntiUninstallBlocker : BaseBlocker() {
         this.service = service
         settingsJob?.cancel()
         settingsJob = CoroutineScope(Dispatchers.IO).launch {
-            service.dataStoreManager.settings.collectLatest { config = it.antiUninstallConfig2 }
+            service.dataStoreManager.settings.collectLatest { settings = it }
         }
     }
 
@@ -62,11 +62,11 @@ class AntiUninstallBlocker : BaseBlocker() {
 
     fun doAntiUninstallCheck(event: AccessibilityEvent?) {
         event ?: return
-        val current = config
-        if (!current.isEnabled) return
+        val current = settings
+        if (!current.antiUninstallConfig2.isEnabled) return
 
         // A finished timed or cooldown unlock lifts protection for good.
-        if (AntiUninstallManager.isUnlockComplete(current)) {
+        if (AntiUninstallManager.isUnlockComplete(current.antiUninstallConfig2, current.waitClock)) {
             finishUnlock()
             return
         }

@@ -5,10 +5,18 @@ import neth.iecal.curbox.data.models.AutoDndGroup
 import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.data.models.Settings
+import neth.iecal.curbox.data.models.WaitClock
 
 /** What a weaker change will do to a rule that keeps working until the wait is over. */
-data class WaitingChange(val effect: Effect, val appliesAtMs: Long, val heldByLock: Boolean) {
+data class WaitingChange(
+    val effect: Effect,
+    val appliesAtMs: Long,
+    val heldByLock: Boolean,
+    private val clock: WaitClock
+) {
     enum class Effect { TURN_OFF, DELETE, EDIT }
+
+    fun remainingMs(): Long = appliesAtMs - clock.now().timeMs
 }
 
 /**
@@ -70,7 +78,8 @@ class LiveAndRequested(val live: Settings, val requested: Settings) {
         return WaitingChange(
             effect,
             pending.appliesAtMs,
-            heldByLock = config.requireTamperProtectionOff && live.antiUninstallConfig2.isEnabled
+            heldByLock = config.requireTamperProtectionOff && live.antiUninstallConfig2.isEnabled,
+            clock = live.waitClock
         )
     }
 

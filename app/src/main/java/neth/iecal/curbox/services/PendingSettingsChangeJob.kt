@@ -16,7 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import neth.iecal.curbox.CrashLogger
-import neth.iecal.curbox.data.models.SettingsChangeDelayConfig
+import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.utils.DataStoreManager
 
 /**
@@ -58,13 +58,14 @@ class PendingSettingsChangeJob : JobService() {
     companion object {
         private const val JOB_ID = 7713
 
-        fun schedule(context: Context, config: SettingsChangeDelayConfig, tamperProtectionEnabled: Boolean) {
+        fun schedule(context: Context, settings: Settings) {
             val appContext = context.applicationContext
             val scheduler =
                 appContext.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
             scheduler.cancel(JOB_ID)
-            val now = System.currentTimeMillis()
-            val nextDeadline = config.nextCheckAtMs(now, tamperProtectionEnabled) ?: return
+            val now = settings.waitClock.now().timeMs
+            val nextDeadline = settings.settingsChangeDelayConfig2
+                .nextCheckAtMs(now, settings.antiUninstallConfig2.isEnabled) ?: return
             val delayMs = nextDeadline - now
             scheduler.schedule(
                 JobInfo.Builder(

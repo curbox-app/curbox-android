@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import neth.iecal.curbox.data.models.AntiUninstallConfig
 import neth.iecal.curbox.data.models.AntiUninstallMode
+import neth.iecal.curbox.data.models.WaitClock
 import neth.iecal.curbox.receivers.AdminReceiver
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
@@ -47,14 +48,14 @@ object AntiUninstallManager {
     fun unlockDays(config: AntiUninstallConfig): Int =
         if (config.mode == AntiUninstallMode.TIMED) config.timedUnlockDays else COOLDOWN_DAYS
 
-    /** Real time millis when a pending unlock finishes, or null if no unlock is pending. */
+    /** When a pending unlock finishes on the wait clock, or null if no unlock is pending. */
     fun unlockCompletesAt(config: AntiUninstallConfig): Long? {
         if (config.unlockRequestedAtMs <= 0L) return null
         return config.unlockRequestedAtMs + TimeUnit.DAYS.toMillis(unlockDays(config).toLong())
     }
 
-    fun isUnlockComplete(config: AntiUninstallConfig): Boolean {
+    fun isUnlockComplete(config: AntiUninstallConfig, waitClock: WaitClock): Boolean {
         val completesAt = unlockCompletesAt(config) ?: return false
-        return System.currentTimeMillis() >= completesAt
+        return waitClock.now().timeMs >= completesAt
     }
 }

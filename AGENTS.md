@@ -85,6 +85,8 @@ For every new gated field, update all of these:
 4. The label in `SettingsChangeDelayUtils.fieldLabel`
 5. The `syncedFieldValueJson` branch in `DataStoreManager`
 
+Measure the delay and the timed unlock with `Settings.waitClock`, never `System.currentTimeMillis()`, or moving the phone's clock ends the wait.
+
 Write gated fields through `updateGated`, never directly. Do not rename a `GatedSettingsField` entry, since its name is stored.
 
 Due pending changes are applied by `PendingSettingsChangeJob`, the service heartbeat, app startup, and the tamper protection screen. Preserve all four paths.
