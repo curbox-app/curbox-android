@@ -1,174 +1,150 @@
-<div align="center">
-  <img src="fastlane/metadata/android/en-US/images/icon.png" style="width: 30%;" />
-   <h2>Curbox</h2>
-   
-   [![GitHub contributors](https://img.shields.io/github/contributors/nethical6/curbox)](https://github.com/nethical6/curbox/graphs/contributors)
-   [![Discord Server](https://img.shields.io/badge/Discord%20Server-white?style=flat&logo=discord)](https://discord.com/invite/Vs9mwUtuCN)
-   [![Telegram Group](https://img.shields.io/badge/Telegram%20Group-blue?style=flat&logo=telegram)](https://t.me/curboxapp)
+<p align="center">
+  <img src=".github/readme/banner.png" alt="Curbox. Block the apps that waste your time. A free and open source app blocker and screen time tracker for Android." width="100%">
+</p>
 
-</div>
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=neth.iecal.curbox"><img alt="Get it on Google Play" src="https://img.shields.io/badge/Google_Play-0A0E0D?style=for-the-badge&logo=googleplay&logoColor=86D7C4"></a>
+  <a href="https://f-droid.org/packages/neth.iecal.curbox"><img alt="Get it on F-Droid" src="https://img.shields.io/badge/F--Droid-0A0E0D?style=for-the-badge&logo=fdroid&logoColor=86D7C4"></a>
+  <a href="https://github.com/curbox-app/curbox-android/releases/latest"><img alt="Download the APK from GitHub" src="https://img.shields.io/badge/GitHub_APK-0A0E0D?style=for-the-badge&logo=github&logoColor=86D7C4"></a>
+</p>
 
-Curbox (formerly Digipauwse) is a powerful open source utility for Android built to help you reclaim your time and master your digital habits. It provides a suite of tools designed to break the cycle of screen addiction through granular control and deep insights.
+<p align="center">
+  <a href="https://curbox.app/docs">Setup guide</a>
+  &nbsp;·&nbsp;
+  <a href="#browser-extension">Browser extension</a>
+  &nbsp;·&nbsp;
+  <a href="https://discord.com/invite/Vs9mwUtuCN">Discord</a>
+  &nbsp;·&nbsp;
+  <a href="https://t.me/curboxapp">Telegram</a>
+</p>
 
-<div align="center">
-<table>
-	<tr>
-		<td><a href="https://trendshift.io/repositories/14634?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-14634" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/14634" alt="curbox-app%2Fcurbox-android | Trendshift" width="250" height="55"/></a></td>
-		<td><a href="https://trendshift.io/repositories/14634?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-14634" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/14634/daily?language=Kotlin" alt="curbox-app%2Fcurbox-android | Trendshift" width="250" height="55"/></a></td>
-	</tr>
-</table>
-</div>
+<br>
 
-### Screenshots
-Click on any image to enlarge it.
+<p align="center">
+  <img src=".github/readme/screenshots.png" alt="Curbox screens: screen time by week, short video blocking, unlock tasks and focus mode" width="100%">
+</p>
 
-<div align="center">
-<table>
-	<tr>
-		<td><img src='fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg' width='120'></td>
-		<td><img src='fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg' width='120'></td>
-		<td><img src='fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg' width='120'></td>
-		<td><img src='fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg' width='120'></td>
-	</tr>
-</table>
-</div>
+<br>
 
-### Why Curbox Stands Out
+Curbox helps you take back your time. It blocks apps, websites, reels and shorts, shows you where your hours go, and makes giving in a lot harder. Everything stays on your phone.
 
-Most screen time tools are closed source. This raises concerns about your private usage data being tracked or sold. Curbox takes a different path.
-* Open Source Transparency
-The entire codebase is public. Anyone can verify how the app works. This ensures there are no hidden trackers or malicious behaviors. Open source doesn't mean anyone can see how you use the app. 
-* Never connects to internet. No servers = No worries of your data being stolen
-* Easy to setup. The features may seem an overhaul but they're all heavily organised and well thought. Setting up takes less than 5 minutes.
-* Supports sync (requires [curbox sync app](https://github.com/curbox-app/curbox-sync))
-* Trusted by millions. Curbox was the first open source screentime management suite for android
-* Small (~3 mb large)
-* Lightweight. Consumes nearly the same ram and battery your keyboard does in background.
+## Why Curbox
 
+- **Fully offline.** Curbox never connects to the internet. No servers, no account, nothing to leak.
+- **Open source.** Every line of code is public, so anyone can check that there are no trackers.
+- **Light.** About 3 MB, and it uses about as much battery and memory as your keyboard.
+- **Quick to set up.** There is a lot inside, but it is well organized. Most people are done in under five minutes.
+- **Trusted.** Curbox was the first open source screen time suite for Android, and millions of people use it.
 
-### Platforms:
-- Android (this repository)
-- [Web Extension Repository](https://github.com/curbox-app/curbox-extension)
-- iOS (coming soon)
+## Features
 
+#### Block
 
-### How to install
-[Please read the docs for step by step instructions](https://curbox.app/docs)
+- **Apps and websites.** Block them fully, on a schedule, or after a daily time limit. For example, allow 1 hour of WhatsApp between 7 AM and 9 PM.
+- **Short videos.** Stop Instagram Reels, YouTube Shorts and Facebook Reels while the rest of the app keeps working.
+- **Parts of an app.** Hide the YouTube home feed but keep search, or hide the Instagram feed but keep messages from friends.
+- **Parts of a website.** Block `m.youtube.com/shorts/*` and still allow `m.youtube.com`.
+- **Focus mode.** Pause distracting apps and websites until a timer ends. Use Pomodoro rounds and record a timelapse of your session.
 
+#### Make giving in harder
 
- <p>
-    <a href="https://play.google.com/store/apps/details?id=neth.iecal.curbox"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
-    <a href="https://f-droid.org/packages/neth.iecal.curbox"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80"></a>
-    <a href="https://github.com/curbox-app/curbox-android/releases/latest"><img src="https://raw.githubusercontent.com/andOTP/andOTP/master/assets/badges/get-it-on-github.png" height="80"></a>
-   </p>
+When time runs out, you choose what it takes to open the app again.
+
+- No way in at all
+- A short unlock of a set length, or one you pick each time
+- Scan a QR code or barcode, like the one on a cereal box, that you keep in another room
+- Type a long sentence exactly
+- Write why you want to open it
+- Tap an NFC tag
+- Solve math problems that get harder as you go
+- Ask a friend. They make a 4 word phrase on a web page and choose how long it lasts. It works offline, like an authenticator app.
+- A cap on how many unlocks you get every few hours
+
+**Change delay** makes a looser rule wait a full day, while a stricter one starts right away. **Tamper protection** makes Curbox hard to uninstall.
+
+#### See where your time goes
+
+- **Usage stats** for apps and websites, by day and by week, kept only on your phone.
+- **Short video counter.** A live count of the videos you have scrolled, plus your attention span per video.
+- **Mindful messages.** A note on screen while you use an app, like how long it has been open or how many reels you have watched.
+- **Focus stats** and **home screen widgets.**
+
+#### Gentle nudges
+
+- **Grayscale** only for the apps you pick, so the rest stay in color.
+- **Auto DND** silences your phone at set times.
+- **Nudges** send a quick ping when you slip into autopilot.
+- **Sip and Stretch** pauses your apps for a short break after long use.
+- **Urge surfing** helps you ride out a strong craving.
+- **Scheduled notifications** holds your notifications and gives them back together at the times you pick.
+
+#### For developers
+
+The [Curbox API](CURBOX_API.md) lets your app start focus sessions, change settings and read usage stats, with the user's permission.
+
+## Get Curbox
+
+Download Curbox from [Google Play](https://play.google.com/store/apps/details?id=neth.iecal.curbox), [F-Droid](https://f-droid.org/packages/neth.iecal.curbox) or [GitHub](https://github.com/curbox-app/curbox-android/releases/latest), then follow the [setup guide](https://curbox.app/docs).
 
 #### Browser extension
 
- <p>
-    <a href="https://chromewebstore.google.com/detail/curbox/pibbkglphadkglpndilhefjkjpojmlie"><img src="https://img.shields.io/badge/Download%20from-Chrome%20Web%20Store-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Download from Chrome Web Store" height="40"></a>
-    <a href="https://addons.mozilla.org/en-US/firefox/addon/curbox/"><img src="https://img.shields.io/badge/Download%20from-Firefox%20Add--ons-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Download from Firefox Add-ons" height="40"></a>
-   </p>
+<p>
+  <a href="https://chromewebstore.google.com/detail/curbox/pibbkglphadkglpndilhefjkjpojmlie"><img alt="Get it on the Chrome Web Store" src="https://img.shields.io/badge/Chrome_Web_Store-0A0E0D?style=for-the-badge&logo=googlechrome&logoColor=86D7C4"></a>
+  <a href="https://addons.mozilla.org/en-US/firefox/addon/curbox/"><img alt="Get it on Firefox Add-ons" src="https://img.shields.io/badge/Firefox_Add--ons-0A0E0D?style=for-the-badge&logo=firefoxbrowser&logoColor=86D7C4"></a>
+</p>
 
+The extension has its [own repository](https://github.com/curbox-app/curbox-extension). Want your settings on more than one device? Use [Curbox Sync](https://github.com/curbox-app/curbox-sync). iOS is coming soon.
 
-### Independent Reviews & Endorsements
+## As seen on
 
-* **HowToMen (900k followers):** [Top 20 shizuku apps 2025](https://youtu.be/hGsPpd0uIco?t=123&si=I4wFOCA-ePm61XLk)
-* **HowToMen (900k followers):** [Top 15 best android apps may 2025](https://youtu.be/_b-GRZEAENc?t=710&si=3L8m8WlS-qWoVX8C)
-* **HowToMen (900k followers):** [Top 15 best android apps may 2026](https://youtu.be/B59glf2bweo?t=546&si=T2pUw2yZi9Krsv3A)
-* **GadgetGeek (4k followers):** [Awesome Free and open source apps](https://youtu.be/rAQ85K337l8?t=1148&si=U2ZmJe7CALvYAuGE)
-* **Sam Beckman (600k followers):** [Best free and open source apps 2026](https://youtu.be/bR19smAQfUs?t=624&si=DXNLiF-F1pY4neVq)
-* **Sam Beckman (600k followers):** [This app makes your phone less distracting](https://youtu.be/ncc7Ho9cNLw?si=e5BFCPvh4FbFqDFC)
-* **justtechit.english (462k followers):** [Open Source App Hunt Part 2](https://www.instagram.com/reel/DY4dJbVMn4p/)
-* **Sohail TECH (16k followers):** [5 Best & POWERFUL Android Apps in 2025](https://www.youtube.com/watch?v=u8B6TihqlPs)
-* **Anubhav Roy (340k followers):** [Best Free Open Source Android Apps in 2026](https://www.youtube.com/watch?v=M2ufnTybmH4)
-* **El Androide Feliz (50k followers):** [The BEST APPS compatible with SHIZUKU](https://www.youtube.com/watch?v=rps2uw8Cokw)
-* **Techy Marathi (723k followers):** [Instagram Reel](https://www.instagram.com/reel/DJjcOc8yKOR/)
-* **Sillycorns (700k followers):** [Top 10 Coolest Android Apps of 2025!](https://youtu.be/FWn5ZEyqdvQ?t=273&si=hocsC2GTdYPPmNRK)
+<p>
+  <a href="https://trendshift.io/repositories/14634?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-14634" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/14634" alt="curbox-app%2Fcurbox-android | Trendshift" width="250" height="55"/></a>
+  <a href="https://trendshift.io/repositories/14634?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-14634" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/14634/daily?language=Kotlin" alt="curbox-app%2Fcurbox-android | Trendshift" width="250" height="55"/></a>
+</p>
 
-Please open an issue if your review is not included, Thank you so much!
+| Creator | Followers | Video |
+| :-- | --: | :-- |
+| HowToMen | 900k | [Top 20 Shizuku apps 2025](https://youtu.be/hGsPpd0uIco?t=123&si=I4wFOCA-ePm61XLk) |
+| HowToMen | 900k | [Top 15 best Android apps, May 2025](https://youtu.be/_b-GRZEAENc?t=710&si=3L8m8WlS-qWoVX8C) |
+| HowToMen | 900k | [Top 15 best Android apps, May 2026](https://youtu.be/B59glf2bweo?t=546&si=T2pUw2yZi9Krsv3A) |
+| Techy Marathi | 723k | [Instagram reel](https://www.instagram.com/reel/DJjcOc8yKOR/) |
+| Sillycorns | 700k | [Top 10 coolest Android apps of 2025](https://youtu.be/FWn5ZEyqdvQ?t=273&si=hocsC2GTdYPPmNRK) |
+| Sam Beckman | 600k | [Best free and open source apps 2026](https://youtu.be/bR19smAQfUs?t=624&si=DXNLiF-F1pY4neVq) |
+| Sam Beckman | 600k | [This app makes your phone less distracting](https://youtu.be/ncc7Ho9cNLw?si=e5BFCPvh4FbFqDFC) |
+| justtechit.english | 462k | [Open source app hunt, part 2](https://www.instagram.com/reel/DY4dJbVMn4p/) |
+| Anubhav Roy | 340k | [Best free open source Android apps in 2026](https://www.youtube.com/watch?v=M2ufnTybmH4) |
+| El Androide Feliz | 50k | [The best apps compatible with Shizuku](https://www.youtube.com/watch?v=rps2uw8Cokw) |
+| Sohail TECH | 16k | [5 best and powerful Android apps in 2025](https://www.youtube.com/watch?v=u8B6TihqlPs) |
+| GadgetGeek | 4k | [Awesome free and open source apps](https://youtu.be/rAQ85K337l8?t=1148&si=U2ZmJe7CALvYAuGE) |
 
+Made a video about Curbox? Open an issue and we will add it. Thank you so much!
 
-### In-Depth Feature Analysis
+## Contributing
 
-Curbox goes beyond simple app timers. It targets the specific triggers that lead to mindless scrolling.
+Contributions are welcome. Fork the repo, make your change on a new branch, and open a pull request with a clear description.
 
-#### Blocking & Control
-- **App & Website Blocking:** Block distracting apps and websites completely.
-- **Tamper Protection:** Make it difficult to uninstall curbox and changing configurations.
-- **Short-Form Content Blocker:** Specifically target Instagram Reels and YouTube Shorts.
-- **Granular UI Hiding:** Block specific parts of an app's UI (e.g., block the entire YouTube home feed while allowing searches or hide instagram feed while allowing posts and messages from friends).
-- **URL Path Blocking:** Block specific sections of a website (e.g., block `m.youtube.com/shorts/*` but allow `m.youtube.com`).
+Blockers are tricky. They depend on how each app lays out its screens, so any help finding new ways to block distracting content is appreciated. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. It also shows quick wins, like adding a modded app to the reel counter or supporting a new browser.
 
-#### Insights & Awareness
-- **Usage Analytics:** Detailed insights into app and website usage.
-- **Focus Statistics:** Track your progress and focus sessions.
-- **Live Scroll Counter:** See a real-time count of how many short-form videos you've scrolled through.
-- **Attention span tracking:** Know how well your attention span is while watching short form videos
-- **Session Timer:** A live timer showing how much time has elapsed since you opened a given app.
+Please don't open a pull request for code you vibe coded and don't understand. Open an issue with the idea instead.
 
-#### Mindful Usage Tools
-- **Focus Mode:** Temporarily pause apps and websites to stay focused on your work.
-- **Scheduled DND:** Schedule Do Not Disturb to turn on automatically.
-- **App-Specific Grayscale:** Apply a grayscale filter only to specific apps (e.g., Instagram) while keeping others (e.g., Camera) in color.
-- **Scheduled Usage Limits:** Set when a group is active and how much total use is available during that time (e.g., allow 1 hour of WhatsApp use between 7 AM and 9 PM).
-- **Home Screen Widgets:** Quick access to your stats and controls right from your home screen.
+## Thanks
 
-#### Unlock Mechanisms
-Define what happens when you try to open an app after its scheduled usage is finished:
-- **Strict Blockade:** Complete blockade with no access.
-- **Timed Unlocks:** Predefine a short duration (e.g., 5 mins) for each subsequent unlock.
-- **Dynamic Selection:** Choose the duration of your temporary unlock on each attempt.
-- **QR/Barcode Unlock:** Requires scanning a physical QR code or barcode (e.g., from product boxes like books) to unlock. Spread them across your home to force physical movement!
-- **Sentence Retyping:** Requires physically typing a specific sentence (e.g., "I am giving up on my goals to use this app right now") to unlock.
-- **Unlock Limits:** Set how many subsequent unlocks you can perform every X hours.
-- **Ask a Friend:** A friend makes a 4 word unlock phrase on a web page and picks how long it lasts. Works offline, like an authenticator app.
-- **NFC** 
-- **Adaptive Math**
+- All my beloved donors and sponsors
+- Usage Direct, for help with app usage stats
+- ShizuTools, for the Shizuku runner
+- MPAndroidChart, for the charts
 
+## License
 
-#### For Developers
-- **[Curbox API](CURBOX_API.md):** Let your apps directly interact with curbox and start focus modes, change settings, get usage stats, etc. Requires user permission
+Curbox is licensed under GPL 3.0 or later. You are free to use, change and share it under the terms of that license.
 
-### Contributing
+This covers all source code in this repository, including how Curbox blocks things. If you use, adapt or port any of it, even into another language or platform, your project must also be released under GPL-3.0-or-later with its source code available.
 
-We welcome contributions from the community! If you want to help improve Curbox, please follow these steps:
+## Contact
 
-1. Fork the repository.
-2. Create a new branch for your feature or bugfix.
-3. Commit your changes with a clear message.
-4. Push to your branch.
-5. Create a new Pull Request.
+Open an issue, or reach out on Discord (**@nethical**), Telegram (**@nethicalps**) or by email at [aguptaq88@gmail.com](mailto:aguptaq88@gmail.com).
 
-Developing for accessibility services and blockers is complex. It requires understanding how different apps structure their views. We appreciate any help in discovering new ways to block distracting content.
-Please don't open a PR if you "vibe code" and have no idea what you're doing or what the code does. Preferably, just open an issue with the feature request.
-
-Please read the [CONTRIBUTING.md](CONTRIBUTING.md) file before working on the project or learning
-how to make quick contributions like adding support for a modded app in the reel counter, adding support
-for a new browser, etc.
-
-
-### Special Thanks
-
-* All my beloved donors and sponsors
-* Digipauws: Inspiration for the entire code structure and working mechanism
-* Usage Direct: For help with app usage statistics.
-* ShizuTools: For Shizuku runner implementations.
-* MPAndroidChart: For the beautiful graphs and charts.
-
-### License
-
-Curbox is licensed under the GPL 3 or later license. You are free to use, modify, and distribute this software in accordance with the license.
-
-This applies to all source code in this repository, including the implementation of Curbox’s blocking mechanisms. If you use, adapt, or port any of this code (including into another language or platform), your project must also be released under GPL-3.0-or-later with its source code available.
-
-### Contact
-
-For questions or feedback, please open an issue on the GitHub repository or reach out:
-* Discord: @nethical
-* Telegram: @nethicalps
-* Email: [aguptaq88@gmail.com](aguptaq88@gmail.com)
-
-### TAGS (ignore em pls)
+<br>
 
 <details>
 <summary>Keywords</summary>
