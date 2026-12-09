@@ -4,47 +4,79 @@
     <string name="guard_channel">Protection</string>
     <string name="guard_notification">Curbox is protected</string>
 
-    <string name="intro">This app keeps Curbox on your phone. While it is on, Curbox can\'t be uninstalled, force stopped or cleared, the phone can\'t start in safe mode, and Curbox\'s accessibility switch turns itself back on. You can also turn off USB debugging.</string>
+    <string name="intro">This app keeps Curbox on your phone. While it is locked, Curbox can\'t be uninstalled, force stopped or cleared, the phone can\'t start in safe mode, and Curbox\'s accessibility switch turns itself back on.</string>
 
-    <string name="step_owner">Make this app the device owner</string>
-    <string name="step_owner_help">Connect your phone to a computer and run this once. It only works when no accounts are signed in on the phone, so remove them first and add them back after.</string>
-    <string name="step_secure">Let it turn accessibility back on</string>
-    <string name="step_secure_help">Run this too, so the app can switch Curbox back on when someone turns it off.</string>
-    <string name="step_curbox">Install Curbox</string>
-    <string name="step_curbox_help">Curbox isn\'t on this phone yet. Install it and it will be protected right away.</string>
-    <string name="step_curbox_found">Curbox found</string>
+    <string name="status_not_set_up">Not set up yet</string>
+    <string name="status_locked">Locked</string>
+    <string name="status_unlocked">Unlocked</string>
+
+    <string name="setup_title">Set up</string>
+    <string name="setup_shizuku_ready">Tap the button and you are done. If accounts are signed in, their apps are paused for a few seconds and then come back. You stay signed in.</string>
+    <string name="setup_shizuku_missing">The easiest way is Shizuku. Install it, start it, then come back here.</string>
+    <string name="setup_shizuku">Set up with Shizuku</string>
+    <string name="setup_shizuku_start">Open Shizuku</string>
+    <string name="setup_shizuku_get">Get Shizuku</string>
+    <string name="setup_running">Setting up. This takes a few seconds.</string>
+    <string name="setup_failed">Setup did not work. Here is what Android said:\n%1$s</string>
+    <string name="setup_permission_denied">Shizuku needs your OK to set this up.</string>
+    <string name="setup_computer">No Shizuku? Connect a computer and run this once. Sign out of every account on the phone first, then sign back in after.</string>
+    <string name="setup_accounts_title">Pause account apps?</string>
+    <string name="setup_accounts_message">Android won\'t finish setup while accounts are signed in. These apps will be paused for a few seconds and then come back on their own. Your accounts stay signed in.\n\n%1$s</string>
+    <string name="setup_accounts_go">Continue</string>
+    <string name="setup_done">All set. Now pick how you want to unlock it later.</string>
     <string name="copy">Copy</string>
     <string name="copied">Copied</string>
+    <string name="cancel">Cancel</string>
 
-    <string name="status_on">Protection is on</string>
-    <string name="status_off">Protection is off</string>
+    <string name="curbox_missing">Curbox isn\'t on this phone yet. Install it and it will be protected right away.</string>
 
-    <string name="turn_off">Turn off protection</string>
-    <string name="turn_off_help">To turn it off, you have to wait %1$s first. This gives you time to change your mind.</string>
-    <string name="waiting">You can turn protection off in %1$s.</string>
-    <string name="ready">The wait is over. You can turn protection off now.</string>
-    <string name="turn_off_now">Turn off now</string>
-    <string name="cancel_wait">Keep protection on</string>
-    <string name="adb_title">USB debugging</string>
-    <string name="adb_off_help">Someone with a computer can use USB debugging to get around this protection. Turn it off to close that gap. Apps that need it, like Shizuku, will stop working until you turn it back on.</string>
+    <string name="unlocked_help">Pick how you want to unlock it later, then lock it.</string>
+    <string name="mode_wait_title">Wait some days</string>
+    <string name="mode_wait_desc">When you want to unlock, you wait this long first. You can stop the wait anytime.</string>
+    <string name="days_1">1 day</string>
+    <string name="days_3">3 days</string>
+    <string name="days_7">1 week</string>
+    <string name="days_14">2 weeks</string>
+    <string name="days_30">1 month</string>
+    <string name="days_other">Other</string>
+    <string name="days_hint">Days to wait</string>
+    <string name="days_error">Enter at least one day.</string>
+    <string name="mode_password_title">Password</string>
+    <string name="mode_password_desc">It unlocks the moment you type the password. Give it to a friend so you can\'t unlock it alone.</string>
+    <string name="password_hint">Password</string>
+    <string name="password_confirm_hint">Type it again</string>
+    <string name="password_note">If you lose it, you can\'t unlock this app.</string>
+    <string name="password_too_short">Pick a password with at least four letters.</string>
+    <string name="password_mismatch">The two passwords do not match.</string>
+    <string name="adb_switch">Also turn off USB debugging</string>
+    <string name="adb_switch_help">Someone with a computer can use USB debugging to get around the lock. Apps that need it, like Shizuku, stop working until you unlock.</string>
+    <string name="lock">Lock</string>
+    <string name="remove">Remove this app</string>
+    <string name="remove_title">Remove this app?</string>
+    <string name="remove_message">It stops being the device owner, so you can uninstall it. To use it again, you have to set it up again.</string>
+
+    <string name="locked_password">Locked. You need your password to unlock it.</string>
+    <plurals name="locked_wait">
+        <item quantity="one">Locked. To unlock, you wait %d day first.</item>
+        <item quantity="other">Locked. To unlock, you wait %d days first.</item>
+    </plurals>
+    <string name="unlocking">Still locked. It unlocks in %1$s.</string>
+    <string name="unlock">Unlock</string>
+    <string name="keep_locked">Keep it locked</string>
+    <string name="unlock_title">Start the wait?</string>
+    <plurals name="unlock_wait_message">
+        <item quantity="one">It unlocks after %d day. You can stop the wait anytime before that.</item>
+        <item quantity="other">It unlocks after %d days. You can stop the wait anytime before that.</item>
+    </plurals>
+    <string name="unlock_start">Start waiting</string>
+    <string name="enter_password_title">Enter your password</string>
+    <string name="wrong_password">That password is wrong.</string>
+    <string name="adb_locked">USB debugging is off. It stays off until you unlock.</string>
+    <string name="adb_open">USB debugging is allowed. Someone with a computer can use it to get around the lock.</string>
     <string name="adb_turn_off">Turn off USB debugging</string>
-    <string name="adb_on_help">USB debugging is off and can\'t be turned on in Settings. To allow it again, you have to wait %1$s first.</string>
-    <string name="adb_allow">Allow USB debugging</string>
-    <string name="adb_waiting">You can allow USB debugging in %1$s.</string>
-    <string name="adb_ready">The wait is over. You can allow USB debugging now.</string>
-    <string name="adb_allow_now">Allow now</string>
-    <string name="adb_keep_off">Keep it off</string>
-    <string name="released">Protection is off. You can now uninstall Curbox and this app.</string>
+    <string name="remaining">%1$dh %2$dm %3$ds</string>
+    <string name="remaining_with_days">%1$dd %2$dh %3$dm %4$ds</string>
+    <string name="released">This app is no longer the device owner. You can uninstall it now.</string>
 
-    <plurals name="hours">
-        <item quantity="one">%d hour</item>
-        <item quantity="other">%d hours</item>
-    </plurals>
-    <plurals name="minutes">
-        <item quantity="one">%d minute</item>
-        <item quantity="other">%d minutes</item>
-    </plurals>
-
-    <string name="command_owner" translatable="false">adb shell dpm set-device-owner neth.iecal.curbox.deviceowner/.AdminReceiver</string>
-    <string name="command_secure" translatable="false">adb shell pm grant neth.iecal.curbox.deviceowner android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="command_setup" translatable="false">adb shell "pm grant neth.iecal.curbox.deviceowner android.permission.WRITE_SECURE_SETTINGS; dpm set-device-owner neth.iecal.curbox.deviceowner/.AdminReceiver"</string>
 </resources>

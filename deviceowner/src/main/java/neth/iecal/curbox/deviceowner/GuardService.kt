@@ -39,8 +39,9 @@ class GuardService : Service() {
     private val heartbeat = object : Runnable {
         override fun run() {
             Protection.keepAccessibilityOn(this@GuardService)
-            ReleaseTimer(this@GuardService).tick()
-            ReleaseTimer(this@GuardService, Protection.ADB_TIMER).tick()
+            Lock.tick(this@GuardService)
+            // Brings back account apps if setup was cut off while they were hidden.
+            ShizukuSetup.restoreInBackground(this@GuardService)
             handler.postDelayed(this, HEARTBEAT_MS)
         }
     }

@@ -1,28 +1,57 @@
 package neth.iecal.curbox.deviceowner
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.format.DateUtils
 import android.view.View
 import android.widget.Toast
-import androidx.annotation.StringRes
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.children
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import neth.iecal.curbox.deviceowner.databinding.ActivityMainBinding
-import neth.iecal.curbox.deviceowner.databinding.StepBinding
+import neth.iecal.curbox.deviceowner.databinding.DialogPasswordBinding
+import rikka.shizuku.Shizuku
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
-    private lateinit var timer: ReleaseTimer
-    private lateinit var adbTimer: ReleaseTimer
     private var released = false
+    private var settingUp = false
     private val handler = Handler(Looper.getMainLooper())
     private val refreshLoop = object : Runnable {
         override fun run() {
+            Lock.tick(this@MainActivity)
             refresh()
             handler.postDelayed(this, 1_000L)
+        }
+    }
+
+    private val chipDays = mapOf(
+        R.id.chipDays1 to 1,
+        R.id.chipDays3 to 3,
+        R.id.chipDays7 to 7,
+        R.id.chipDays14 to 14,
+        R.id.chipDays30 to 30
+    )
+
+    private val shizukuChanged = Shizuku.OnBinderReceivedListener { runOnUiThread { refresh() } }
+    private val shizukuDead = Shizuku.OnBinderDeadListener { runOnUiThread { refresh() } }
+    private val shizukuPermission = Shizuku.OnRequestPermissionResultListener { code, result ->
+        if (code != SHIZUKU_REQUEST) return@OnRequestPermissionResultListener
+        runOnUiThread {
+            if (result == PackageManager.PERMISSION_GRANTED) {
+                startSetup()
+            } else {
+                Toast.makeText(this, R.string.setup_permission_denied, Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -30,44 +59,45 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        timer = ReleaseTimer(this)
-        adbTimer = ReleaseTimer(this, Protection.ADB_TIMER)
 
-        binding.releaseButton.setOnClickListener {
-            if (!timer.isRequested) {
-                timer.request()
-            } else if (timer.tick() == 0L) {
-                timer.cancel()
-                Protection.release(this)
-                released = true
-            }
+        Shizuku.addBinderReceivedListenerSticky(shizukuChanged)
+        Shizuku.addBinderDeadListener(shizukuDead)
+        Shizuku.addRequestPermissionResultListener(shizukuPermission)
+
+        binding.shizukuButton.setOnClickListener { onShizukuClicked() }
+        binding.copyButton.setOnClickListener {
+            val text = getString(R.string.command_setup)
+            getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(text, text))
+            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+        }
+
+        binding.cardWait.setOnClickListener { selectPassword(false) }
+        binding.cardPassword.setOnClickListener { selectPassword(true) }
+        binding.chipsDays.children.forEach { chip -> chip.setOnClickListener { renderForm() } }
+        binding.inputDays.doAfterTextChanged { binding.inputLayoutDays.error = null }
+        binding.inputPassword.doAfterTextChanged { binding.inputLayoutPassword.error = null }
+        binding.inputConfirm.doAfterTextChanged { binding.inputLayoutConfirm.error = null }
+        binding.lockButton.setOnClickListener { onLockClicked() }
+        binding.removeButton.setOnClickListener { confirmRemove() }
+
+        binding.unlockButton.setOnClickListener {
+            if (Lock.mode(this) == Lock.Mode.PASSWORD) askForPassword() else confirmUnlockWait()
+        }
+        binding.keepLockedButton.setOnClickListener {
+            Lock.keepLocked(this)
             refresh()
         }
-        binding.cancelButton.setOnClickListener {
-            timer.cancel()
+        binding.adbOffButton.setOnClickListener {
+            Lock.blockAdb(this)
             refresh()
         }
-        binding.adbButton.setOnClickListener {
-            if (!Protection.isAdbLocked(this)) {
-                // Making it stricter needs no wait.
-                Protection.setAdbLocked(this, true)
-            } else if (!adbTimer.isRequested) {
-                adbTimer.request()
-            } else if (adbTimer.tick() == 0L) {
-                adbTimer.cancel()
-                Protection.setAdbLocked(this, false)
-            }
-            refresh()
-        }
-        binding.adbCancelButton.setOnClickListener {
-            adbTimer.cancel()
-            refresh()
-        }
+        renderForm()
     }
 
     override fun onResume() {
         super.onResume()
         GuardService.start(this)
+        ShizukuSetup.restoreInBackground(this)
         handler.post(refreshLoop)
     }
 
@@ -76,108 +106,260 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    override fun onDestroy() {
+        Shizuku.removeBinderReceivedListener(shizukuChanged)
+        Shizuku.removeBinderDeadListener(shizukuDead)
+        Shizuku.removeRequestPermissionResultListener(shizukuPermission)
+        super.onDestroy()
+    }
+
     private fun refresh() {
         val isOwner = Protection.isDeviceOwner(this)
-        val canWrite = Protection.canWriteSecureSettings(this)
-        val curbox = Protection.installedCurbox(this)
+        val setUp = Protection.isSetUp(this)
+        val locked = Lock.isLocked(this)
 
-        bindStep(binding.stepOwner, R.string.step_owner, isOwner, R.string.step_owner_help, R.string.command_owner)
-        bindStep(binding.stepSecure, R.string.step_secure, canWrite, R.string.step_secure_help, R.string.command_secure)
-        bindStep(binding.stepCurbox, R.string.step_curbox, curbox.isNotEmpty(), R.string.step_curbox_help, null)
-        if (curbox.isNotEmpty()) {
-            binding.stepCurbox.title.text = getString(R.string.step_curbox_found)
-            binding.stepCurbox.help.visibility = View.VISIBLE
-            binding.stepCurbox.help.text = curbox.joinToString("\n")
-        }
-
-        binding.status.text = getString(if (isOwner) R.string.status_on else R.string.status_off)
-        binding.releaseSection.visibility = if (isOwner) View.VISIBLE else View.GONE
-        binding.releasedText.visibility = if (released && !isOwner) View.VISIBLE else View.GONE
-        refreshAdb()
-        if (!isOwner) return
-
-        if (!timer.isRequested) {
-            binding.releaseText.text = getString(R.string.turn_off_help, describeWait(timer.waitMs))
-            binding.releaseButton.text = getString(R.string.turn_off)
-            binding.releaseButton.isEnabled = true
-            binding.cancelButton.visibility = View.GONE
+        binding.status.text = getString(
+            when {
+                !setUp -> R.string.status_not_set_up
+                locked -> R.string.status_locked
+                else -> R.string.status_unlocked
+            }
+        )
+        binding.releasedText.isVisible = released && !isOwner
+        binding.setupCard.isVisible = !setUp && !released
+        binding.curboxMissing.isVisible = setUp && Protection.installedCurbox(this).isEmpty()
+        binding.lockSection.isVisible = setUp
+        if (!setUp) {
+            refreshSetup()
             return
         }
-        val left = timer.tick()
-        binding.releaseText.text =
-            if (left == 0L) getString(R.string.ready) else getString(R.string.waiting, formatDuration(left))
-        binding.releaseButton.text = getString(R.string.turn_off_now)
-        binding.releaseButton.isEnabled = left == 0L
-        binding.cancelButton.visibility = View.VISIBLE
-    }
 
-    private fun refreshAdb() {
-        val locked = Protection.isAdbLocked(this)
-        binding.adbSection.visibility =
-            if (locked || Protection.canLockAdb(this)) View.VISIBLE else View.GONE
-        binding.adbCancelButton.visibility = View.GONE
-        binding.adbButton.isEnabled = true
-        when {
-            !locked -> {
-                binding.adbText.text = getString(R.string.adb_off_help)
-                binding.adbButton.text = getString(R.string.adb_turn_off)
-            }
-            !adbTimer.isRequested -> {
-                binding.adbText.text = getString(R.string.adb_on_help, describeWait(adbTimer.waitMs))
-                binding.adbButton.text = getString(R.string.adb_allow)
-            }
-            else -> {
-                val left = adbTimer.tick()
-                binding.adbText.text = if (left == 0L) {
-                    getString(R.string.adb_ready)
-                } else {
-                    getString(R.string.adb_waiting, formatDuration(left))
-                }
-                binding.adbButton.text = getString(R.string.adb_allow_now)
-                binding.adbButton.isEnabled = left == 0L
-                binding.adbCancelButton.visibility = View.VISIBLE
-            }
+        binding.lockedGroup.isVisible = locked
+        binding.unlockedGroup.isVisible = !locked
+        if (!locked) {
+            binding.lockStatus.text = getString(R.string.unlocked_help)
+            return
         }
+
+        val left = Lock.timeLeft(this)
+        binding.lockStatus.text = when {
+            left != null -> getString(R.string.unlocking, formatRemaining(left))
+            Lock.mode(this) == Lock.Mode.PASSWORD -> getString(R.string.locked_password)
+            else -> Lock.waitDays(this).let { resources.getQuantityString(R.plurals.locked_wait, it, it) }
+        }
+        binding.unlockButton.isVisible = left == null
+        binding.keepLockedButton.isVisible = left != null
+        val adbBlocked = Lock.blocksAdb(this)
+        binding.adbLockedText.text = getString(if (adbBlocked) R.string.adb_locked else R.string.adb_open)
+        binding.adbOffButton.isVisible = !adbBlocked
     }
 
-    private fun bindStep(
-        step: StepBinding,
-        @StringRes title: Int,
-        done: Boolean,
-        @StringRes help: Int,
-        @StringRes command: Int?
-    ) {
-        step.title.text = getString(title)
-        step.title.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            if (done) android.R.drawable.checkbox_on_background else android.R.drawable.checkbox_off_background,
-            0, 0, 0
+    private fun refreshSetup() {
+        val running = ShizukuSetup.isRunning()
+        binding.setupText.text = getString(
+            when {
+                settingUp -> R.string.setup_running
+                running -> R.string.setup_shizuku_ready
+                else -> R.string.setup_shizuku_missing
+            }
         )
-        val showHelp = !done
-        step.help.visibility = if (showHelp) View.VISIBLE else View.GONE
-        step.help.text = getString(help)
-        val showCommand = showHelp && command != null
-        step.command.visibility = if (showCommand) View.VISIBLE else View.GONE
-        step.copy.visibility = if (showCommand) View.VISIBLE else View.GONE
-        if (command != null) {
-            val text = getString(command)
-            step.command.text = text
-            step.copy.setOnClickListener {
-                getSystemService(ClipboardManager::class.java)
-                    .setPrimaryClip(ClipData.newPlainText(text, text))
-                Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+        binding.shizukuButton.text = getString(
+            when {
+                running -> R.string.setup_shizuku
+                isShizukuInstalled() -> R.string.setup_shizuku_start
+                else -> R.string.setup_shizuku_get
+            }
+        )
+        binding.shizukuButton.isEnabled = !settingUp
+        binding.setupProgress.isVisible = settingUp
+    }
+
+    // Setup
+
+    private fun onShizukuClicked() {
+        when {
+            ShizukuSetup.isRunning() && ShizukuSetup.hasPermission() -> startSetup()
+            ShizukuSetup.isRunning() -> Shizuku.requestPermission(SHIZUKU_REQUEST)
+            isShizukuInstalled() ->
+                packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)?.let { startActivity(it) }
+            else -> try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SHIZUKU_DOWNLOAD)))
+            } catch (_: ActivityNotFoundException) {
             }
         }
     }
 
-    private fun describeWait(ms: Long): String {
-        val hours = (ms / 3_600_000L).toInt()
-        if (hours > 0) return resources.getQuantityString(R.plurals.hours, hours, hours)
-        val minutes = (ms / 60_000L).toInt().coerceAtLeast(1)
-        return resources.getQuantityString(R.plurals.minutes, minutes, minutes)
+    private fun isShizukuInstalled() = try {
+        packageManager.getPackageInfo(SHIZUKU_PACKAGE, 0)
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
     }
 
-    private fun formatDuration(ms: Long): String {
-        val seconds = (ms + 999) / 1000
-        return DateUtils.formatElapsedTime(seconds)
+    private fun startSetup() {
+        if (settingUp) return
+        setSettingUp(true)
+        Thread {
+            val apps = ShizukuSetup.accountApps(this)
+            val labels = apps.map { ShizukuSetup.label(this, it) }.distinct()
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                if (apps.isEmpty()) {
+                    runSetup(apps)
+                    return@runOnUiThread
+                }
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.setup_accounts_title)
+                    .setMessage(getString(R.string.setup_accounts_message, labels.joinToString("\n")))
+                    .setNegativeButton(R.string.cancel) { _, _ -> setSettingUp(false) }
+                    .setOnCancelListener { setSettingUp(false) }
+                    .setPositiveButton(R.string.setup_accounts_go) { _, _ -> runSetup(apps) }
+                    .show()
+            }
+        }.start()
+    }
+
+    private fun runSetup(accountApps: List<String>) {
+        setSettingUp(true)
+        Thread {
+            val result = ShizukuSetup.run(applicationContext, accountApps)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                setSettingUp(false)
+                if (Protection.isSetUp(this)) {
+                    binding.setupError.isVisible = false
+                    GuardService.start(this)
+                    Toast.makeText(this, R.string.setup_done, Toast.LENGTH_LONG).show()
+                } else {
+                    binding.setupError.isVisible = true
+                    binding.setupError.text = getString(R.string.setup_failed, result.output)
+                }
+                refresh()
+            }
+        }.start()
+    }
+
+    private fun setSettingUp(value: Boolean) {
+        settingUp = value
+        refresh()
+    }
+
+    // Locking
+
+    private fun selectPassword(usePassword: Boolean) {
+        binding.radioPassword.isChecked = usePassword
+        binding.radioWait.isChecked = !usePassword
+        renderForm()
+    }
+
+    private fun renderForm() {
+        val usePassword = binding.radioPassword.isChecked
+        binding.groupPassword.isVisible = usePassword
+        binding.groupWait.isVisible = !usePassword
+        binding.inputLayoutDays.isVisible = binding.chipDaysOther.isChecked
+    }
+
+    private fun selectedDays(): Int =
+        chipDays[binding.chipsDays.checkedChipId] ?: binding.inputDays.text?.toString()?.toIntOrNull() ?: 0
+
+    private fun onLockClicked() {
+        binding.inputLayoutDays.error = null
+        binding.inputLayoutPassword.error = null
+        binding.inputLayoutConfirm.error = null
+        val usePassword = binding.radioPassword.isChecked
+        val password = binding.inputPassword.text?.toString().orEmpty()
+        when {
+            !usePassword && selectedDays() < 1 -> {
+                binding.inputLayoutDays.error = getString(R.string.days_error)
+                return
+            }
+            usePassword && password.length < MIN_PASSWORD_LENGTH -> {
+                binding.inputLayoutPassword.error = getString(R.string.password_too_short)
+                return
+            }
+            usePassword && password != binding.inputConfirm.text?.toString().orEmpty() -> {
+                binding.inputLayoutConfirm.error = getString(R.string.password_mismatch)
+                return
+            }
+        }
+        Lock.lock(
+            this,
+            if (usePassword) Lock.Mode.PASSWORD else Lock.Mode.WAIT,
+            selectedDays().coerceAtLeast(1),
+            password,
+            binding.adbSwitch.isChecked
+        )
+        binding.inputPassword.text = null
+        binding.inputConfirm.text = null
+        refresh()
+    }
+
+    private fun confirmRemove() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.remove_title)
+            .setMessage(R.string.remove_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.remove) { _, _ ->
+                Protection.release(this)
+                released = true
+                refresh()
+            }
+            .show()
+    }
+
+    // Unlocking
+
+    private fun askForPassword() {
+        val dialogBinding = DialogPasswordBinding.inflate(layoutInflater)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.enter_password_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.unlock, null)
+            .show()
+        dialogBinding.inputPassword.doAfterTextChanged { dialogBinding.inputLayoutPassword.error = null }
+        // Set after show so a wrong password keeps the dialog open.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            if (Lock.checkPassword(this, dialogBinding.inputPassword.text?.toString().orEmpty())) {
+                dialog.dismiss()
+                Lock.unlock(this)
+                refresh()
+            } else {
+                dialogBinding.inputLayoutPassword.error = getString(R.string.wrong_password)
+            }
+        }
+    }
+
+    private fun confirmUnlockWait() {
+        val days = Lock.waitDays(this)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.unlock_title)
+            .setMessage(resources.getQuantityString(R.plurals.unlock_wait_message, days, days))
+            .setNegativeButton(R.string.keep_locked, null)
+            .setPositiveButton(R.string.unlock_start) { _, _ ->
+                Lock.startUnlockWait(this)
+                refresh()
+            }
+            .show()
+    }
+
+    private fun formatRemaining(ms: Long): String {
+        val totalSeconds = (ms + 999) / 1000
+        val days = (totalSeconds / 86_400).toInt()
+        val hours = (totalSeconds % 86_400 / 3_600).toInt()
+        val minutes = (totalSeconds % 3_600 / 60).toInt()
+        val seconds = (totalSeconds % 60).toInt()
+        return if (days > 0) {
+            getString(R.string.remaining_with_days, days, hours, minutes, seconds)
+        } else {
+            getString(R.string.remaining, hours, minutes, seconds)
+        }
+    }
+
+    private companion object {
+        const val SHIZUKU_REQUEST = 1
+        const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
+        const val SHIZUKU_DOWNLOAD = "https://shizuku.rikka.app/download/"
+        const val MIN_PASSWORD_LENGTH = 4
     }
 }

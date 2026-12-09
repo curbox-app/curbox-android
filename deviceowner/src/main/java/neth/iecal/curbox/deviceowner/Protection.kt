@@ -10,13 +10,12 @@ import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
 
+/** Turns the device owner powers on while [Lock] is locked, and off again once it is unlocked. */
 object Protection {
     private const val TAG = "CurboxDeviceOwner"
 
     val CURBOX_PACKAGES = listOf("neth.iecal.curbox", "neth.iecal.curbox.debug")
     private const val BLOCKER_SERVICE = "neth.iecal.curbox.services.AppBlockerService"
-    private const val KEY_ADB_LOCKED = "adb_locked"
-    const val ADB_TIMER = "adb_release"
 
     private fun dpm(context: Context) = context.getSystemService(DevicePolicyManager::class.java)
 
@@ -28,6 +27,9 @@ object Protection {
         context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
             PackageManager.PERMISSION_GRANTED
 
+    /** Both grants are in place, so the lock can be turned on. */
+    fun isSetUp(context: Context) = isDeviceOwner(context) && canWriteSecureSettings(context)
+
     fun installedCurbox(context: Context): List<String> = CURBOX_PACKAGES.filter {
         try {
             context.packageManager.getPackageInfo(it, 0)
@@ -37,57 +39,41 @@ object Protection {
         }
     }
 
-    /** Blocks uninstalling, force stopping and clearing Curbox and this app. Safe to call repeatedly. */
+    /**
+     * While locked, blocks uninstalling, force stopping and clearing Curbox and this app, starting
+     * in safe mode, and USB debugging if the user chose that. Lifts all of it while unlocked.
+     * Safe to call repeatedly.
+     */
     fun apply(context: Context) {
         if (!isDeviceOwner(context)) return
+        val locked = Lock.isLocked(context)
         val dpm = dpm(context)
         val admin = admin(context)
-        val packages = installedCurbox(context) + context.packageName
-        packages.forEach { pkg ->
-            if (!dpm.isUninstallBlocked(admin, pkg)) dpm.setUninstallBlocked(admin, pkg, true)
+        val protected = if (locked) installedCurbox(context) + context.packageName else emptyList()
+        (CURBOX_PACKAGES + context.packageName).forEach { pkg ->
+            val block = pkg in protected
+            runCatching {
+                if (dpm.isUninstallBlocked(admin, pkg) != block) dpm.setUninstallBlocked(admin, pkg, block)
+            }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            dpm.setUserControlDisabledPackages(admin, packages)
+            dpm.setUserControlDisabledPackages(admin, protected)
         }
         // Safe mode skips downloaded apps, so neither Curbox nor this guard would run there.
-        dpm.addUserRestriction(admin, UserManager.DISALLOW_SAFE_BOOT)
-        applyAdbLock(context)
-        keepAccessibilityOn(context)
+        setRestriction(dpm, admin, UserManager.DISALLOW_SAFE_BOOT, locked)
+        // A shell user can undo almost anything an app sets up, for example by revoking this
+        // app's WRITE_SECURE_SETTINGS grant. Turning off debugging closes every adb route at once.
+        setRestriction(dpm, admin, UserManager.DISALLOW_DEBUGGING_FEATURES, locked && Lock.blocksAdb(context))
+        if (locked) keepAccessibilityOn(context)
     }
 
-    /**
-     * A shell user can undo almost anything an app sets up, for example by revoking this app's
-     * WRITE_SECURE_SETTINGS grant, and Android has no way to filter single shell commands.
-     * Turning off debugging is the only thing that closes every adb route at once.
-     */
-    fun isAdbLocked(context: Context) = prefs(context).getBoolean(KEY_ADB_LOCKED, false)
-
-    /** Locking needs the setup grants first, since adb is gone once it is on. */
-    fun canLockAdb(context: Context) =
-        isDeviceOwner(context) && canWriteSecureSettings(context) && installedCurbox(context).isNotEmpty()
-
-    fun setAdbLocked(context: Context, locked: Boolean) {
-        if (locked && !canLockAdb(context)) return
-        prefs(context).edit().putBoolean(KEY_ADB_LOCKED, locked).apply()
-        applyAdbLock(context)
+    private fun setRestriction(dpm: DevicePolicyManager, admin: ComponentName, key: String, on: Boolean) {
+        if (on) dpm.addUserRestriction(admin, key) else dpm.clearUserRestriction(admin, key)
     }
-
-    private fun applyAdbLock(context: Context) {
-        if (!isDeviceOwner(context)) return
-        val dpm = dpm(context)
-        val admin = admin(context)
-        if (isAdbLocked(context)) {
-            dpm.addUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
-        } else {
-            dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
-        }
-    }
-
-    private fun prefs(context: Context) = context.getSharedPreferences("protection", Context.MODE_PRIVATE)
 
     /** Puts Curbox's blocker back into the enabled accessibility services if someone removed it. */
     fun keepAccessibilityOn(context: Context) {
-        if (!isDeviceOwner(context) || !canWriteSecureSettings(context)) return
+        if (!isSetUp(context) || !Lock.isLocked(context)) return
         val resolver = context.contentResolver
         val enabled = Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             .orEmpty()
@@ -115,23 +101,12 @@ object Protection {
         }
     }
 
-    /** Undoes every protection and gives up device owner, so both apps can be uninstalled again. */
+    /** Gives up device owner so this app can be uninstalled. Only allowed while unlocked. */
     fun release(context: Context) {
-        if (!isDeviceOwner(context)) return
-        val dpm = dpm(context)
-        val admin = admin(context)
-        (CURBOX_PACKAGES + context.packageName).forEach { pkg ->
-            runCatching { dpm.setUninstallBlocked(admin, pkg, false) }
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            dpm.setUserControlDisabledPackages(admin, emptyList())
-        }
-        dpm.clearUserRestriction(admin, UserManager.DISALLOW_SAFE_BOOT)
-        dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
-        prefs(context).edit().clear().apply()
-        ReleaseTimer(context, ADB_TIMER).cancel()
+        if (!isDeviceOwner(context) || Lock.isLocked(context)) return
+        apply(context)
         GuardService.stop(context)
         @Suppress("DEPRECATION")
-        dpm.clearDeviceOwnerApp(context.packageName)
+        dpm(context).clearDeviceOwnerApp(context.packageName)
     }
 }

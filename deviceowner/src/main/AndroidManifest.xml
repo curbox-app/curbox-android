@@ -10,6 +10,11 @@
     <queries>
         <package android:name="neth.iecal.curbox" />
         <package android:name="neth.iecal.curbox.debug" />
+        <package android:name="moe.shizuku.privileged.api" />
+        <!-- Finds the apps that own the phone's accounts, so setup can hide them for a moment. -->
+        <intent>
+            <action android:name="android.accounts.AccountAuthenticator" />
+        </intent>
     </queries>
 
     <application
@@ -55,6 +60,14 @@
             android:name=".GuardService"
             android:exported="false"
             android:foregroundServiceType="systemExempted" />
+
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
     </application>
 
 </manifest>

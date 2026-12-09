@@ -1,0 +1,86 @@
+package neth.iecal.curbox.deviceowner
+
+import android.content.Context
+import java.security.MessageDigest
+
+/**
+ * The same lock Curbox uses for tamper protection: unlocking needs either a password or a wait of
+ * some days that the user can take back at any time. USB debugging follows the lock too, so there
+ * is only one thing to unlock.
+ */
+object Lock {
+    enum class Mode { WAIT, PASSWORD }
+
+    private const val KEY_LOCKED = "locked"
+    private const val KEY_MODE = "mode"
+    private const val KEY_DAYS = "days"
+    private const val KEY_PASSWORD = "password_hash"
+    private const val KEY_BLOCK_ADB = "block_adb"
+
+    private const val DAY_MS = 24 * 60 * 60_000L
+
+    private fun prefs(context: Context) = context.getSharedPreferences("lock", Context.MODE_PRIVATE)
+
+    fun isLocked(context: Context) = prefs(context).getBoolean(KEY_LOCKED, false)
+
+    fun mode(context: Context): Mode =
+        runCatching { Mode.valueOf(prefs(context).getString(KEY_MODE, null)!!) }.getOrDefault(Mode.WAIT)
+
+    fun waitDays(context: Context) = prefs(context).getInt(KEY_DAYS, 1)
+
+    fun blocksAdb(context: Context) = prefs(context).getBoolean(KEY_BLOCK_ADB, false)
+
+    /** Debug builds count a day as one minute, so the wait can be tested. */
+    private fun waitMs(context: Context): Long =
+        waitDays(context) * if (BuildConfig.DEBUG) 60_000L else DAY_MS
+
+    fun lock(context: Context, mode: Mode, days: Int, password: String, blockAdb: Boolean) {
+        if (!Protection.isSetUp(context)) return
+        prefs(context).edit()
+            .putBoolean(KEY_LOCKED, true)
+            .putString(KEY_MODE, mode.name)
+            .putInt(KEY_DAYS, days)
+            .putString(KEY_PASSWORD, if (mode == Mode.PASSWORD) hash(password) else "")
+            .putBoolean(KEY_BLOCK_ADB, blockAdb)
+            .commit()
+        ReleaseTimer(context).cancel()
+        Protection.apply(context)
+    }
+
+    /** Turning off USB debugging is stricter, so it needs no unlock. Turning it back on does. */
+    fun blockAdb(context: Context) {
+        prefs(context).edit().putBoolean(KEY_BLOCK_ADB, true).commit()
+        Protection.apply(context)
+    }
+
+    fun checkPassword(context: Context, password: String) =
+        mode(context) == Mode.PASSWORD && hash(password) == prefs(context).getString(KEY_PASSWORD, "")
+
+    fun startUnlockWait(context: Context) {
+        if (isLocked(context) && mode(context) == Mode.WAIT) ReleaseTimer(context).request()
+    }
+
+    fun keepLocked(context: Context) = ReleaseTimer(context).cancel()
+
+    /** How long until the lock opens, or null when no unlock has been asked for. */
+    fun timeLeft(context: Context): Long? {
+        val timer = ReleaseTimer(context)
+        if (!isLocked(context) || !timer.isRequested) return null
+        return (waitMs(context) - timer.tick()).coerceAtLeast(0L)
+    }
+
+    /** Opens the lock once its wait is over. Called by the heartbeat and the screen. */
+    fun tick(context: Context) {
+        if (timeLeft(context) == 0L) unlock(context)
+    }
+
+    fun unlock(context: Context) {
+        prefs(context).edit().putBoolean(KEY_LOCKED, false).commit()
+        ReleaseTimer(context).cancel()
+        Protection.apply(context)
+    }
+
+    private fun hash(password: String): String =
+        MessageDigest.getInstance("SHA-256").digest(password.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+}
