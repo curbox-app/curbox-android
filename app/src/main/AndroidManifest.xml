@@ -39,6 +39,11 @@
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <!-- Curbox Device Owner lends Curbox its rights. See utils/DeviceOwnerBridge.kt. -->
+    <queries>
+        <package android:name="neth.iecal.curbox.deviceowner" />
+    </queries>
+
     <application
         android:name=".Curbox"
         android:allowBackup="true"

@@ -37,6 +37,7 @@ import neth.iecal.curbox.ui.views.dots.DotMotion
 import neth.iecal.curbox.utils.CrashLogPreview
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.LanguageUtils
+import neth.iecal.curbox.utils.DeviceOwnerBridge
 import neth.iecal.curbox.utils.PermissionUtils
 import rikka.shizuku.Shizuku
 import neth.iecal.curbox.utils.TimeTools
@@ -189,6 +190,9 @@ class InfoFragment : Fragment() {
                 !checked -> viewLifecycleOwner.lifecycleScope.launch {
                     dataStore.updateLauncherSuspensionEnabled(false)
                 }
+                DeviceOwnerBridge.canPauseApps(requireContext()) -> viewLifecycleOwner.lifecycleScope.launch {
+                    dataStore.updateLauncherSuspensionEnabled(true)
+                }
                 !PermissionUtils.isShizukuAvailable() -> {
                     renderLauncherSuspension(false)
                     Toast.makeText(requireContext(), R.string.launcher_suspension_needs_shizuku, Toast.LENGTH_LONG).show()
@@ -217,6 +221,13 @@ class InfoFragment : Fragment() {
         renderingLauncherSuspension = true
         binding.checkboxLauncherSuspension.isChecked = enabled
         renderingLauncherSuspension = false
+        binding.textLauncherSuspensionWarning.setText(
+            if (DeviceOwnerBridge.canPauseApps(requireContext())) {
+                R.string.launcher_suspension_warning_device_owner
+            } else {
+                R.string.launcher_suspension_warning
+            }
+        )
     }
 
     private fun setupArtAnimations() {

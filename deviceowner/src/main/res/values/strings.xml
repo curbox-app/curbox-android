@@ -4,7 +4,8 @@
     <string name="guard_channel">Protection</string>
     <string name="guard_notification">Curbox is protected</string>
 
-    <string name="intro">This app keeps Curbox on your phone. While it is locked, Curbox can\'t be uninstalled, force stopped or cleared, the phone can\'t be erased from Settings or start in safe mode, and Curbox\'s accessibility switch turns itself back on.</string>
+    <string name="intro">This app keeps Curbox on your phone. While it is locked, Curbox can\'t be uninstalled, force stopped or cleared, the phone can\'t be erased from Settings or start in safe mode, and Curbox\'s accessibility switch turns itself back on. Once it is set up, Curbox can also pause apps and turn your screen gray without Shizuku.</string>
+    <string name="admin_support_message">Curbox turned this off. Open Curbox to see why.</string>
 
     <string name="status_not_set_up">Not set up yet</string>
     <string name="status_locked">Locked</string>

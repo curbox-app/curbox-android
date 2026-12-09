@@ -15,6 +15,11 @@
         <intent>
             <action android:name="android.accounts.AccountAuthenticator" />
         </intent>
+        <!-- Curbox only pauses apps with a home screen icon. Lets this app unpause them all. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application
@@ -73,6 +78,12 @@
                 android:name="android.accounts.AccountAuthenticator"
                 android:resource="@xml/setup_account" />
         </service>
+
+        <!-- Curbox asks for grayscale and its accessibility switch here. It checks who is calling. -->
+        <provider
+            android:name=".CurboxBridgeProvider"
+            android:authorities="${applicationId}.bridge"
+            android:exported="true" />
 
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

@@ -42,11 +42,14 @@ object Protection {
     /**
      * While locked, blocks uninstalling, force stopping and clearing Curbox and this app, starting
      * in safe mode, erasing the phone from Settings, and USB debugging if the user chose that.
-     * Lifts all of it while unlocked.
+     * Lifts all of it while unlocked. Lends Curbox this app's rights either way, see [CurboxBridge].
      * Safe to call repeatedly.
      */
     fun apply(context: Context) {
         if (!isDeviceOwner(context)) return
+        CurboxBridge.grant(context)
+        // Nothing is left to unpause the apps Curbox paused once it is uninstalled.
+        if (installedCurbox(context).isEmpty()) CurboxBridge.unpauseAll(context)
         val locked = Lock.isLocked(context)
         val dpm = dpm(context)
         val admin = admin(context)
@@ -77,16 +80,21 @@ object Protection {
     /** Puts Curbox's blocker back into the enabled accessibility services if someone removed it. */
     fun keepAccessibilityOn(context: Context) {
         if (!isSetUp(context) || !Lock.isLocked(context)) return
+        turnOnAccessibility(context, installedCurbox(context))
+    }
+
+    /** Turns on the blocker of each of these Curbox packages. Returns false if Android refused. */
+    fun turnOnAccessibility(context: Context, packages: List<String>): Boolean {
         val resolver = context.contentResolver
         val enabled = Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             .orEmpty()
             .split(':')
             .filter { it.isNotBlank() }
         val enabledComponents = enabled.mapNotNull { ComponentName.unflattenFromString(it) }
-        val missing = installedCurbox(context)
+        val missing = packages
             .map { ComponentName(it, BLOCKER_SERVICE) }
             .filter { it !in enabledComponents }
-        try {
+        return try {
             if (missing.isNotEmpty()) {
                 val updated = enabled + missing.map { it.flattenToString() }
                 Settings.Secure.putString(
@@ -99,8 +107,10 @@ object Protection {
             if (Settings.Secure.getInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) != 1) {
                 Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
             }
+            true
         } catch (e: SecurityException) {
             Log.w(TAG, "Could not write accessibility settings", e)
+            false
         }
     }
 
@@ -109,6 +119,7 @@ object Protection {
         if (!isDeviceOwner(context) || Lock.isLocked(context)) return
         apply(context)
         GuardService.stop(context)
+        CurboxBridge.revoke(context)
         @Suppress("DEPRECATION")
         dpm(context).clearDeviceOwnerApp(context.packageName)
     }

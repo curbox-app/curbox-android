@@ -26,6 +26,7 @@ import neth.iecal.curbox.services.ServiceWatchdogJob
 import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.utils.AntiUninstallManager
 import neth.iecal.curbox.utils.DataStoreManager
+import neth.iecal.curbox.utils.DeviceOwnerBridge
 import neth.iecal.curbox.utils.PermissionUtils
 import neth.iecal.curbox.utils.ServiceProtectionManager
 import neth.iecal.curbox.utils.SystemPermission
@@ -177,20 +178,22 @@ class ServiceProtectionFragment : Fragment() {
         // OEM autostart (only shown on makers that need it)
         cardAutostart.isVisible = OemAutostartIntents.isLikelyAggressiveOem()
 
-        // Shizuku self heal
-        val shizukuOk = ServiceProtectionManager.canSelfHeal()
+        // Self heal through Shizuku or the Curbox Device Owner app
+        val selfHealOk = ServiceProtectionManager.canSelfHeal(context)
         setRow(
-            iconShizuku, textShizuku, shizukuOk,
+            iconShizuku, textShizuku, selfHealOk,
             getString(R.string.service_protection_shizuku_on),
             getString(R.string.service_protection_shizuku_off)
         )
-        btnSetupShizuku.isVisible = !shizukuOk
+        btnSetupShizuku.isVisible = !selfHealOk
 
         // Device owner needs Shizuku and the device admin receiver, which the
-        // Play Store flavor strips along with anti uninstall
+        // Play Store flavor strips along with anti uninstall. A phone has only one
+        // device owner, so the Curbox Device Owner app rules it out too.
         val adminActive = BuildConfig.SUPPORTS_ANTI_UNINSTALL && AntiUninstallManager.isAdminActive(context)
-        val canSetDeviceOwner = isEnabled && shizukuOk && BuildConfig.SUPPORTS_ANTI_UNINSTALL &&
-            !ServiceProtectionManager.isDeviceOwner(context)
+        val canSetDeviceOwner = isEnabled && ServiceProtectionManager.hasShizuku() &&
+            BuildConfig.SUPPORTS_ANTI_UNINSTALL &&
+            !ServiceProtectionManager.isDeviceOwner(context) && !DeviceOwnerBridge.isDeviceOwner(context)
         deviceOwnerHeader.isVisible = canSetDeviceOwner || adminActive
         btnDeviceOwner.isVisible = canSetDeviceOwner
         btnRemoveDeviceAdmin.isVisible = adminActive
@@ -255,7 +258,7 @@ class ServiceProtectionFragment : Fragment() {
 
     private fun repairNow() {
         val context = requireContext()
-        if (ServiceProtectionManager.canSelfHeal()) {
+        if (ServiceProtectionManager.canSelfHeal(context)) {
             ServiceProtectionManager.healNow(context)
             Toast.makeText(context, R.string.service_protection_repair_started, Toast.LENGTH_SHORT).show()
         } else {

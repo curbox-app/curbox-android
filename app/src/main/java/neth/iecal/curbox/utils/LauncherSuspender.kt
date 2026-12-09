@@ -1,5 +1,6 @@
 package neth.iecal.curbox.utils
 
+import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -52,6 +53,11 @@ import java.util.concurrent.TimeUnit
  * folder, which `res/raw/launcher_suspension_watchdog.sh` (a shell user process that outlives
  * Shizuku and Curbox) applies. The watchdog unpauses everything when Android deletes that folder
  * on uninstall, and when the phone shuts down.
+ *
+ * Once the Curbox Device Owner app is set up, apps are paused through it instead (see
+ * [DeviceOwnerBridge]). Android keeps those paused across restarts and the device owner app unpauses
+ * them when Curbox is uninstalled, so the watchdog is not needed. Their dialog is Android's own and
+ * does not name the app, so [suspendedPackageFor] matches it to the icon the user just tapped.
  */
 class LauncherSuspender {
 
@@ -61,6 +67,8 @@ class LauncherSuspender {
         private const val TAG = "LauncherSuspender"
         private const val PREFS = "launcher_suspension"
         private const val KEY_SUSPENDED = "suspended_packages"
+        private const val KEY_OWNER_SUSPENDED = "owner_suspended_packages"
+        private const val KEY_TURNED_ON_FOR_OWNER = "turned_on_for_device_owner"
         private const val SHIZUKU_MANAGER_PACKAGE = "moe.shizuku.privileged.api"
         private const val SYSTEM_DIALOG_PACKAGE = "android"
         private const val COMMANDS_PER_PROCESS = 50
@@ -69,6 +77,7 @@ class LauncherSuspender {
         private const val WATCHDOG_WAIT_MS = 4_000L
         private const val WATCHDOG_CHECK_INTERVAL_MS = 60_000L
         private const val SHUTDOWN_WAIT_MS = 8_000L
+        private const val CLICK_TO_DIALOG_MS = 3_000L
     }
 
     private lateinit var service: BaseBlockingService
@@ -94,6 +103,17 @@ class LauncherSuspender {
     @Volatile
     private var dialogMessages: Map<String, String> = emptyMap()
 
+    // app label -> package, for every package paused through the device owner app.
+    @Volatile
+    private var ownerLabels: Map<String, String> = emptyMap()
+
+    @Volatile
+    private var settingsPackage: String? = null
+
+    // The paused app whose icon was tapped last. Only touched on the main thread.
+    private var clickedPackage: String? = null
+    private var clickedAt = 0L
+
     @Volatile
     private var lastWatchdogCheck = Long.MIN_VALUE / 2
 
@@ -103,16 +123,34 @@ class LauncherSuspender {
         reconcile()
     }
 
+    // The device owner app gave or took back the right to pause apps. Anyone may send this, but
+    // all it does is bring the paused apps in line again.
+    private val delegationReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            reconcile()
+        }
+    }
+
     fun setup(service: BaseBlockingService) {
         this.service = service
         crashLogger = CrashLogger(service)
         prefs = service.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        runSafely { dialogMessages = buildDialogMessages(savedPackages()) }
+        runSafely {
+            settingsPackage = settingsPackageName()
+            dialogMessages = buildDialogMessages(savedPackages())
+            if (DeviceOwnerBridge.canPauseApps(service)) ownerLabels = buildLabels(ownerPackages())
+        }
         ContextCompat.registerReceiver(
             service,
             shutdownReceiver,
             IntentFilter(Intent.ACTION_SHUTDOWN),
             ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        ContextCompat.registerReceiver(
+            service,
+            delegationReceiver,
+            IntentFilter(DevicePolicyManager.ACTION_APPLICATION_DELEGATION_SCOPES_CHANGED),
+            ContextCompat.RECEIVER_EXPORTED
         )
 
         settingsJob?.cancel()
@@ -134,6 +172,7 @@ class LauncherSuspender {
         scope.cancel()
         Shizuku.removeBinderReceivedListener(binderReceivedListener)
         service.unregisterReceiver(shutdownReceiver)
+        service.unregisterReceiver(delegationReceiver)
         mainHandler.removeCallbacksAndMessages(null)
         executor.shutdown()
     }
@@ -147,28 +186,64 @@ class LauncherSuspender {
         return reconcile()
     }
 
-    /** Returns the paused app whose dialog this event shows, or null. Cheap: reads only the event. */
+    /**
+     * Returns the paused app whose dialog this event shows, or null. Cheap: reads only the event.
+     * Call it with every event, since it also watches taps.
+     */
     fun suspendedPackageFor(event: AccessibilityEvent): String? {
-        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return null
-        if (event.packageName?.toString() != SYSTEM_DIALOG_PACKAGE) return null
-        val messages = dialogMessages
-        if (messages.isEmpty()) return null
-        for (text in event.text) {
-            messages[text?.toString()]?.let { return it }
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            rememberClick(event)
+            return null
         }
-        return null
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return null
+        val source = event.packageName?.toString() ?: return null
+        if (source == SYSTEM_DIALOG_PACKAGE) {
+            val messages = dialogMessages
+            if (messages.isEmpty()) return null
+            for (text in event.text) {
+                messages[text?.toString()]?.let { return it }
+            }
+            return null
+        }
+        // Apps paused through the device owner show Android's admin dialog, which Settings draws.
+        if (source != settingsPackage) return null
+        val clicked = clickedPackage ?: return null
+        clickedPackage = null
+        return clicked.takeIf { SystemClock.uptimeMillis() - clickedAt < CLICK_TO_DIALOG_MS }
+    }
+
+    /** Remembers which app the user just tapped, if it is one paused through the device owner. */
+    private fun rememberClick(event: AccessibilityEvent) {
+        val labels = ownerLabels
+        if (labels.isEmpty()) return
+        // Tapping an app's name inside Settings opens its app info, not the dialog.
+        if (event.packageName?.toString() == settingsPackage) {
+            clickedPackage = null
+            return
+        }
+        val texts = event.text.mapNotNull { it?.toString() } + listOfNotNull(event.contentDescription?.toString())
+        clickedPackage = texts.firstNotNullOfOrNull { labels[it.trim()] }
+        clickedAt = SystemClock.uptimeMillis()
     }
 
     /** Unpauses an app no feature blocks anymore, then opens it, since the user just tapped it. */
     fun releaseAndLaunch(packageName: String) {
         runSafely {
-            if (AppSuspendHelper.isShizukuAvailable()) {
-                ShizukuRunner.executeCommandBlocking(unsuspendCommand(packageName))
-                savePackages(savedPackages() - packageName)
-            } else {
-                // The watchdog unpauses it once wanted.txt no longer lists it.
-                writeWantedFile(wantedPackages(), dialogMessages)
-                waitUntilUnsuspended(setOf(packageName))
+            val throughOwner = DeviceOwnerBridge.canPauseApps(service)
+            if (throughOwner) {
+                DeviceOwnerBridge.setPaused(service, listOf(packageName), false)
+                saveOwnerPackages(ownerPackages() - packageName)
+            }
+            // With the device owner, only apps paused through Shizuku before it was set up are left.
+            if (!throughOwner || packageName in savedPackages()) {
+                if (AppSuspendHelper.isShizukuAvailable()) {
+                    ShizukuRunner.executeCommandBlocking(unsuspendCommand(packageName))
+                    savePackages(savedPackages() - packageName)
+                } else {
+                    // The watchdog unpauses it once wanted.txt no longer lists it.
+                    if (!throughOwner) writeWantedFile(wantedPackages(), dialogMessages)
+                    waitUntilUnsuspended(setOf(packageName))
+                }
             }
             if (isSuspended(packageName)) return@runSafely
             mainHandler.post {
@@ -188,6 +263,16 @@ class LauncherSuspender {
 
     private fun reconcile(): Future<*> = runSafely {
         val wanted = wantedPackages()
+        if (DeviceOwnerBridge.canPauseApps(service)) {
+            turnOnForDeviceOwner()
+            reconcileThroughDeviceOwner(wanted)
+            return@runSafely
+        }
+        ownerLabels = emptyMap()
+        // So the feature turns on again if the device owner app is set up again later.
+        if (prefs.getBoolean(KEY_TURNED_ON_FOR_OWNER, false)) {
+            prefs.edit(commit = true) { remove(KEY_TURNED_ON_FOR_OWNER) }
+        }
         val saved = savedPackages()
         val messages = buildDialogMessages(saved + wanted)
         dialogMessages = messages
@@ -218,6 +303,42 @@ class LauncherSuspender {
                 "cmd package suspend --dialogMessage ${shellQuote(messageFor.getValue(pkg))} $pkg >/dev/null 2>&1"
             })
         }
+    }
+
+    /**
+     * Turns the feature on the first time the device owner app lets Curbox pause apps, since it
+     * then needs no setup. Only once, so the user can still turn it off.
+     */
+    private fun turnOnForDeviceOwner() {
+        if (prefs.getBoolean(KEY_TURNED_ON_FOR_OWNER, false)) return
+        prefs.edit(commit = true) { putBoolean(KEY_TURNED_ON_FOR_OWNER, true) }
+        if (isEnabled) return
+        // The settings collector picks up the change and reconciles again.
+        scope.launch { service.dataStoreManager.updateLauncherSuspensionEnabled(true) }
+    }
+
+    /** Pauses apps through the device owner app, which Android keeps across restarts. */
+    private fun reconcileThroughDeviceOwner(wanted: Set<String>) {
+        // Apps paused through Shizuku before the device owner was set up. The watchdog unpauses
+        // them once wanted.txt no longer lists them, or Shizuku does it right away.
+        writeWantedFile(emptySet(), emptyMap())
+        val shellPaused = savedPackages()
+        if (shellPaused.isNotEmpty() && AppSuspendHelper.isShizukuAvailable() &&
+            runCommands(shellPaused.map(::unsuspendCommand))
+        ) {
+            savePackages(emptySet())
+        }
+        dialogMessages = buildDialogMessages(savedPackages())
+
+        // With no record of what it paused (the first run, or after its data was cleared), every
+        // app Curbox does not want paused is unpaused once. Only Curbox pauses apps this way.
+        val paused = if (prefs.contains(KEY_OWNER_SUSPENDED)) ownerPackages() else launchablePackages()
+        val stillPaused = DeviceOwnerBridge.setPaused(service, paused - wanted, false)
+            .filterTo(mutableSetOf(), ::isSuspended)
+        // Saved first, so an interrupted run can still be undone later.
+        saveOwnerPackages(wanted + stillPaused)
+        val refused = DeviceOwnerBridge.setPaused(service, wanted, true)
+        ownerLabels = buildLabels(wanted - refused.toSet() + stillPaused)
     }
 
     private fun isSuspended(packageName: String): Boolean = try {
@@ -327,15 +448,12 @@ class LauncherSuspender {
     private fun safeToSuspend(packages: Set<String>): Set<String> {
         if (packages.isEmpty()) return emptySet()
         val packageManager = service.packageManager
-        val launchable = packageManager.queryIntentActivities(
-            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
-        ).map { it.activityInfo.packageName }.toSet()
+        val launchable = launchablePackages()
 
         val protected = mutableSetOf(service.packageName, SHIZUKU_MANAGER_PACKAGE, "com.android.systemui")
         getDefaultLauncherPackageName(packageManager)?.let(protected::add)
         getCurrentKeyboardPackageName(service)?.let(protected::add)
-        packageManager.resolveActivity(Intent(Settings.ACTION_SETTINGS), 0)
-            ?.activityInfo?.packageName?.let(protected::add)
+        settingsPackageName()?.let(protected::add)
         try {
             service.getSystemService(TelecomManager::class.java)?.defaultDialerPackage
                 ?.let(protected::add)
@@ -345,15 +463,44 @@ class LauncherSuspender {
         return packages.filterTo(mutableSetOf()) { it in launchable && it !in protected }
     }
 
-    private fun buildDialogMessages(packages: Set<String>): Map<String, String> {
+    private fun launchablePackages(): Set<String> =
+        service.packageManager.queryIntentActivities(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
+        ).mapTo(mutableSetOf()) { it.activityInfo.packageName }
+
+    private fun settingsPackageName(): String? =
+        service.packageManager.resolveActivity(Intent(Settings.ACTION_SETTINGS), 0)?.activityInfo?.packageName
+
+    private fun appLabel(packageName: String): String = try {
         val packageManager = service.packageManager
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
+    } catch (_: Exception) {
+        packageName
+    }
+
+    /**
+     * Maps the names a launcher shows for each app back to it: the app's name and the names of its
+     * home screen icons, which can differ. A name two apps share is left out.
+     */
+    private fun buildLabels(packages: Set<String>): Map<String, String> {
+        if (packages.isEmpty()) return emptyMap()
+        val packageManager = service.packageManager
+        val owners = mutableMapOf<String, MutableSet<String>>()
+        fun add(name: String, pkg: String) {
+            owners.getOrPut(name.trim()) { mutableSetOf() } += pkg
+        }
+        packages.forEach { add(appLabel(it), it) }
+        packageManager.queryIntentActivities(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
+        ).filter { it.activityInfo.packageName in packages }
+            .forEach { add(it.loadLabel(packageManager).toString(), it.activityInfo.packageName) }
+        return owners.filterValues { it.size == 1 }.mapValues { it.value.single() }
+    }
+
+    private fun buildDialogMessages(packages: Set<String>): Map<String, String> {
         val messages = mutableMapOf<String, String>()
         for (pkg in packages) {
-            val label = try {
-                packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
-            } catch (_: Exception) {
-                pkg
-            }
+            val label = appLabel(pkg)
             // Tabs and line breaks would break the watchdog's wanted.txt format.
             val safeLabel = label.replace(Regex("[\\t\\r\\n]+"), " ")
             var message = service.getString(R.string.launcher_suspension_dialog_message, safeLabel)
@@ -369,6 +516,13 @@ class LauncherSuspender {
 
     private fun savePackages(packages: Set<String>) {
         prefs.edit(commit = true) { putStringSet(KEY_SUSPENDED, packages) }
+    }
+
+    private fun ownerPackages(): Set<String> =
+        prefs.getStringSet(KEY_OWNER_SUSPENDED, emptySet())?.toSet() ?: emptySet()
+
+    private fun saveOwnerPackages(packages: Set<String>) {
+        prefs.edit(commit = true) { putStringSet(KEY_OWNER_SUSPENDED, packages) }
     }
 
     private fun shellQuote(text: String) = "'" + text.replace("'", "'\\''") + "'"

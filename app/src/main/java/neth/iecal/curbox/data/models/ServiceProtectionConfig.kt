@@ -10,8 +10,8 @@ data class ServiceProtectionConfig(
     val isEnabled: Boolean = false,
 
     /**
-     * When Shizuku is available, let the watchdog silently turn the accessibility service back on
-     * if the system or an OEM battery manager switched it off.
+     * When Shizuku or the Curbox Device Owner app is available, let the watchdog silently turn the
+     * accessibility service back on if the system or an OEM battery manager switched it off.
      */
     val selfHealWithShizuku: Boolean = true,
 
