@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.db.AppUsageEntity
+import neth.iecal.curbox.data.db.ReelStatsEntity
 import neth.iecal.curbox.data.db.ReelUsageStatsEntity
 import neth.iecal.curbox.data.db.WebsiteHourlyUsageCodec
 import neth.iecal.curbox.data.db.WebsiteStatsEntity
@@ -15,9 +16,11 @@ import neth.iecal.curbox.data.models.ArchivedReelUsage
 import neth.iecal.curbox.data.models.ArchivedWebsiteUsage
 import neth.iecal.curbox.data.models.UsageArchiveMonth
 import java.io.BufferedOutputStream
+import java.io.BufferedReader
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.io.RandomAccessFile
 import java.io.Writer
 import java.time.Instant
@@ -49,6 +52,22 @@ object UsageArchive {
     private const val CHUNK = 500
     private const val CACHED_MONTHS = 6
     private val MONTH_FILE = Regex("""\d{4}-\d{2}\.zip""")
+
+    // Backups keep usage as these CSV files, and restore reads them back.
+    private const val CSV_FOLDER = "usage_history/"
+    private const val APPS_CSV = "app_usage.csv"
+    private const val WEBSITES_CSV = "website_usage.csv"
+    private const val REEL_USAGE_CSV = "short_video_usage.csv"
+    private const val REEL_COUNTS_CSV = "short_video_counts.csv"
+    private const val MAX_CSV_ROW_CHARS = 64 * 1024
+    private val HOUR_COLUMNS = (0 until 24).joinToString(",") { "h%02d_ms".format(Locale.ROOT, it) }
+    private val APPS_HEADER =
+        "date,app_name,package_name,total_ms,total_minutes,launches,last_used,$HOUR_COLUMNS"
+    private val WEBSITES_HEADER =
+        "date,browser_package,url,domain,total_ms,total_minutes,last_visited,$HOUR_COLUMNS"
+    private const val REEL_USAGE_HEADER =
+        "date,app_name,package_name,total_ms,total_minutes,short_videos,last_updated"
+    private const val REEL_COUNTS_HEADER = "date,short_videos"
 
     private val gson = Gson()
     private val englishDayKey = DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.ENGLISH)
@@ -112,10 +131,7 @@ object UsageArchive {
         val missing = missingDates(dates, rows.mapTo(HashSet()) { it.date })
         if (missing.isEmpty()) return rows
         return rows + archivedFor(context, missing) { month, wanted ->
-            month.apps.mapNotNull {
-                val key = wanted[it.date] ?: return@mapNotNull null
-                AppUsageEntity(key, it.packageName, it.totalTime, it.hourlyUsage, it.launchCount, it.lastUsed)
-            }
+            month.apps.mapNotNull { row -> wanted[row.date]?.let { row.toEntity(it) } }
         }
     }
 
@@ -128,13 +144,7 @@ object UsageArchive {
         val missing = missingDates(dates, rows.mapTo(HashSet()) { it.date })
         if (missing.isEmpty()) return rows
         return rows + archivedFor(context, missing) { month, wanted ->
-            month.websites.mapNotNull {
-                val key = wanted[it.date] ?: return@mapNotNull null
-                WebsiteStatsEntity(
-                    key, it.packageName, it.urlIdentifier, it.domain, it.totalTime,
-                    it.lastVisited, WebsiteHourlyUsageCodec.encode(it.hourlyUsage.toIntArray())
-                )
-            }
+            month.websites.mapNotNull { row -> wanted[row.date]?.let { row.toEntity(it) } }
         }
     }
 
@@ -147,10 +157,7 @@ object UsageArchive {
         val missing = missingDates(dates, rows.mapTo(HashSet()) { it.date })
         if (missing.isEmpty()) return rows
         return rows + archivedFor(context, missing) { month, wanted ->
-            month.reelUsage.mapNotNull {
-                val key = wanted[it.date] ?: return@mapNotNull null
-                ReelUsageStatsEntity(key, it.packageName, it.totalTime, it.reelCount, it.lastUpdated)
-            }
+            month.reelUsage.mapNotNull { row -> wanted[row.date]?.let { row.toEntity(it) } }
         }
     }
 
@@ -198,16 +205,15 @@ object UsageArchive {
 
         val tempDir = File(context.cacheDir, "usage_export").apply { deleteRecursively(); mkdirs() }
         try {
-            val tables = listOf("app_usage.csv", "website_usage.csv", "short_video_usage.csv", "short_video_counts.csv")
+            val tables = listOf(APPS_CSV, WEBSITES_CSV, REEL_USAGE_CSV, REEL_COUNTS_CSV)
                 .map { File(tempDir, it) }
-            val hours = (0 until 24).joinToString(",") { "h%02d_ms".format(Locale.ROOT, it) }
             val writers = tables.map { it.bufferedWriter() }
             try {
                 val (appsOut, websitesOut, reelUsageOut, reelCountsOut) = writers
-                appsOut.write("date,app_name,package_name,total_ms,total_minutes,launches,last_used,$hours\n")
-                websitesOut.write("date,browser_package,url,domain,total_ms,total_minutes,last_visited,$hours\n")
-                reelUsageOut.write("date,app_name,package_name,total_ms,total_minutes,short_videos,last_updated\n")
-                reelCountsOut.write("date,short_videos\n")
+                appsOut.write("$APPS_HEADER\n")
+                websitesOut.write("$WEBSITES_HEADER\n")
+                reelUsageOut.write("$REEL_USAGE_HEADER\n")
+                reelCountsOut.write("$REEL_COUNTS_HEADER\n")
 
                 for (month in months) {
                     val recent = UsageArchiveMonth(
@@ -251,12 +257,189 @@ object UsageArchive {
                 writers.forEach { runCatching { it.close() } }
             }
             tables.forEach { table ->
-                zip.putNextEntry(ZipEntry("usage_history/${table.name}"))
+                zip.putNextEntry(ZipEntry(CSV_FOLDER + table.name))
                 table.inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
             }
         } finally {
             tempDir.deleteRecursively()
+        }
+    }
+
+    /**
+     * Reads back one table that [exportCsv] wrote as [entryName], leaving [input] open.
+     * Usage this phone already has wins, so restoring the same backup twice adds nothing.
+     * Returns false when [entryName] is not a usage table.
+     */
+    suspend fun restoreCsv(context: Context, entryName: String, input: InputStream): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!entryName.startsWith(CSV_FOLDER)) return@withContext false
+            val reader = input.bufferedReader(Charsets.UTF_8)
+            when (entryName.removePrefix(CSV_FOLDER)) {
+                APPS_CSV -> restoreTable(context, reader, APPS_HEADER, ::appFromCsv) {
+                    UsageArchiveMonth(apps = it)
+                }
+                WEBSITES_CSV -> restoreTable(context, reader, WEBSITES_HEADER, ::websiteFromCsv) {
+                    UsageArchiveMonth(websites = it)
+                }
+                REEL_USAGE_CSV -> restoreTable(context, reader, REEL_USAGE_HEADER, ::reelUsageFromCsv) {
+                    UsageArchiveMonth(reelUsage = it)
+                }
+                REEL_COUNTS_CSV -> restoreTable(context, reader, REEL_COUNTS_HEADER, ::reelCountFromCsv) {
+                    UsageArchiveMonth(reelCounts = it)
+                }
+                else -> return@withContext false
+            }
+            true
+        }
+
+    /** [parse] gets each row with its date already checked. Rows it cannot read are skipped. */
+    private suspend fun <T> restoreTable(
+        context: Context,
+        reader: BufferedReader,
+        header: String,
+        parse: (String, List<String>) -> T?,
+        asMonth: (List<T>) -> UsageArchiveMonth
+    ) {
+        val columns = readCsvRow(reader)?.joinToString(",")?.removePrefix("﻿")
+        if (columns != header) throw IOException("Usage table has unknown columns")
+        val columnCount = header.count { it == ',' } + 1
+        val cutoff = LocalDate.now().minusDays(HOT_DAYS)
+
+        // The export writes one month after another, so only one month is held at a time.
+        // A day must never be split across two batches, or the second half would be dropped.
+        var month: YearMonth? = null
+        val batch = ArrayList<T>()
+        while (true) {
+            val row = readCsvRow(reader) ?: break
+            if (row.size != columnCount) continue
+            val day = runCatching { LocalDate.parse(row[0]) }.getOrNull() ?: continue
+            val item = parse(day.toString(), row) ?: continue
+            if (YearMonth.from(day) != month) {
+                month?.let { restoreMonth(context, it, asMonth(batch), cutoff) }
+                batch.clear()
+                month = YearMonth.from(day)
+            }
+            batch += item
+        }
+        month?.let { restoreMonth(context, it, asMonth(batch), cutoff) }
+    }
+
+    /**
+     * Days from [cutoff] on go into Room, where [archiveBefore] would have left them, and older
+     * days into their month file. Rows and days this phone already has are kept as they are.
+     */
+    private suspend fun restoreMonth(context: Context, month: YearMonth, data: UsageArchiveMonth, cutoff: LocalDate) {
+        fun isRecent(date: String) = !LocalDate.parse(date).isBefore(cutoff)
+        fun key(date: String) = TimeTools.dayKey(LocalDate.parse(date))
+        val (recentApps, oldApps) = data.apps.partition { isRecent(it.date) }
+        val (recentWebsites, oldWebsites) = data.websites.partition { isRecent(it.date) }
+        val (recentReelCounts, oldReelCounts) = data.reelCounts.partition { isRecent(it.date) }
+        val (recentReelUsage, oldReelUsage) = data.reelUsage.partition { isRecent(it.date) }
+
+        val db = AppDatabase.getInstance(context)
+        if (recentApps.isNotEmpty()) {
+            db.appUsageDao().insertAllIfAbsent(recentApps.map { it.toEntity(key(it.date)) })
+        }
+        if (recentWebsites.isNotEmpty()) {
+            db.websiteStatsDao().insertAllIfAbsent(recentWebsites.map { it.toEntity(key(it.date)) })
+        }
+        if (recentReelCounts.isNotEmpty()) {
+            db.reelStatsDao().insertAllIfAbsent(recentReelCounts.map { ReelStatsEntity(key(it.date), it.count) })
+        }
+        if (recentReelUsage.isNotEmpty()) {
+            db.reelUsageStatsDao().insertAllIfAbsent(recentReelUsage.map { it.toEntity(key(it.date)) })
+        }
+
+        val old = UsageArchiveMonth(apps = oldApps, websites = oldWebsites, reelCounts = oldReelCounts, reelUsage = oldReelUsage)
+        if (old.isEmpty()) return
+        locked(context) {
+            val file = monthFile(context, month)
+            // Days in merge's second argument win, so days already archived stay as they are.
+            writeMonth(file, merge(old, readMonth(file)))
+        }
+    }
+
+    private fun appFromCsv(date: String, row: List<String>): ArchivedAppUsage? {
+        if (row[2].isEmpty()) return null
+        return ArchivedAppUsage(
+            date = date,
+            packageName = row[2],
+            totalTime = row[3].toLongOrNull()?.coerceAtLeast(0L) ?: return null,
+            hourlyUsage = row.subList(7, 31).joinToString(",") {
+                (it.toLongOrNull()?.coerceAtLeast(0L) ?: 0L).toString()
+            },
+            launchCount = row[5].toIntOrNull()?.coerceAtLeast(0) ?: 0,
+            lastUsed = epochMs(row[6])
+        )
+    }
+
+    private fun websiteFromCsv(date: String, row: List<String>): ArchivedWebsiteUsage? {
+        if (row[1].isEmpty() || row[2].isEmpty()) return null
+        return ArchivedWebsiteUsage(
+            date = date,
+            packageName = row[1],
+            urlIdentifier = row[2],
+            domain = row[3],
+            totalTime = row[4].toLongOrNull()?.coerceAtLeast(0L) ?: return null,
+            lastVisited = epochMs(row[6]),
+            hourlyUsage = row.subList(7, 31).map { it.toIntOrNull()?.coerceAtLeast(0) ?: 0 }
+        )
+    }
+
+    private fun reelUsageFromCsv(date: String, row: List<String>): ArchivedReelUsage? {
+        if (row[2].isEmpty()) return null
+        return ArchivedReelUsage(
+            date = date,
+            packageName = row[2],
+            totalTime = row[3].toLongOrNull()?.coerceAtLeast(0L) ?: return null,
+            reelCount = row[5].toIntOrNull()?.coerceAtLeast(0) ?: 0,
+            lastUpdated = epochMs(row[6])
+        )
+    }
+
+    private fun reelCountFromCsv(date: String, row: List<String>): ArchivedReelCount? =
+        row[1].toIntOrNull()?.coerceAtLeast(0)?.let { ArchivedReelCount(date, it) }
+
+    /** Reads one row written by [csvRow]. Null once the input is used up. */
+    private fun readCsvRow(reader: BufferedReader): List<String>? {
+        val fields = ArrayList<String>()
+        val field = StringBuilder()
+        var quoted = false
+        var length = 0
+        while (true) {
+            val next = reader.read()
+            if (next == -1) {
+                if (length == 0) return null
+                fields += field.toString()
+                return fields
+            }
+            if (++length > MAX_CSV_ROW_CHARS) throw IOException("Usage table row is too long")
+            val char = next.toChar()
+            if (quoted) {
+                if (char != '"') {
+                    field.append(char)
+                    continue
+                }
+                // A doubled quote is a quote inside the value, a single one closes it.
+                reader.mark(1)
+                if (reader.read() == '"'.code) field.append('"') else {
+                    reader.reset()
+                    quoted = false
+                }
+            } else when (char) {
+                '"' -> quoted = true
+                ',' -> {
+                    fields += field.toString()
+                    field.setLength(0)
+                }
+                '\n' -> {
+                    fields += field.toString()
+                    return fields
+                }
+                '\r' -> Unit
+                else -> field.append(char)
+            }
         }
     }
 
@@ -382,6 +565,17 @@ object UsageArchive {
         ArchivedReelUsage(it, packageName, totalTime, reelCount, lastUpdated)
     }
 
+    private fun ArchivedAppUsage.toEntity(key: String) =
+        AppUsageEntity(key, packageName, totalTime, hourlyUsage, launchCount, lastUsed)
+
+    private fun ArchivedWebsiteUsage.toEntity(key: String) = WebsiteStatsEntity(
+        key, packageName, urlIdentifier, domain, totalTime, lastVisited,
+        WebsiteHourlyUsageCodec.encode(hourlyUsage.toIntArray())
+    )
+
+    private fun ArchivedReelUsage.toEntity(key: String) =
+        ReelUsageStatsEntity(key, packageName, totalTime, reelCount, lastUpdated)
+
     private fun appHourly(serialized: String): List<String> {
         val parts = serialized.split(',')
         return (0 until 24).map { parts.getOrNull(it)?.toLongOrNull()?.toString() ?: "0" }
@@ -389,6 +583,11 @@ object UsageArchive {
 
     private fun timestamp(ms: Long): String = if (ms <= 0L) "" else
         LocalDateTime.ofInstant(Instant.ofEpochMilli(ms), ZoneId.systemDefault()).withNano(0).toString()
+
+    /** Reverses [timestamp]. */
+    private fun epochMs(text: String): Long = if (text.isEmpty()) 0L else runCatching {
+        LocalDateTime.parse(text).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    }.getOrDefault(0L)
 
     private fun Writer.csvRow(values: List<String>) {
         write(values.joinToString(",") { value ->

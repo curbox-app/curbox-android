@@ -5,6 +5,7 @@ import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import neth.iecal.curbox.data.models.Settings
 import java.io.BufferedInputStream
 import java.io.IOException
 import java.util.zip.ZipEntry
@@ -36,13 +37,14 @@ class BackupManager(context: Context) {
         }
     }
 
+    /** Restores the settings and the usage history in a backup, whichever of them it has. */
     suspend fun restore(uri: Uri) = withContext(Dispatchers.IO) {
         check(OnboardingState.canRestore(app)) { "Restore is only available during onboarding" }
         val input = app.contentResolver.openInputStream(uri)
             ?: throw IOException("Unable to open backup file")
         val settings = input.buffered().use { stream ->
-            if (isZip(stream)) settingsFromZip(stream) else SettingsBackupCodec.decode(stream)
-        }
+            if (isZip(stream)) restoreZip(stream) else SettingsBackupCodec.decode(stream)
+        } ?: return@withContext
         dataStore.restoreSettingsDuringOnboarding(settings)
         if (settings.serviceProtectionConfig.isEnabled) {
             neth.iecal.curbox.services.ServiceWatchdogJob.schedule(app)
@@ -58,13 +60,21 @@ class BackupManager(context: Context) {
         return read == 4 && header.contentEquals(byteArrayOf(0x50, 0x4b, 0x03, 0x04))
     }
 
-    private fun settingsFromZip(stream: BufferedInputStream): neth.iecal.curbox.data.models.Settings {
+    /**
+     * Restores the usage history in the zip and returns its settings, if it has any. Settings
+     * are only read here and saved by the caller, so a usage table that fails leaves them alone.
+     */
+    private suspend fun restoreZip(stream: BufferedInputStream): Settings? {
         val zip = ZipInputStream(stream)
+        var settings: Settings? = null
+        var hasUsage = false
         while (true) {
             val entry = zip.nextEntry ?: break
-            if (entry.name == SETTINGS_ENTRY) return SettingsBackupCodec.decode(zip)
+            if (entry.name == SETTINGS_ENTRY) settings = SettingsBackupCodec.decode(zip)
+            else if (UsageArchive.restoreCsv(app, entry.name, zip)) hasUsage = true
         }
-        throw IOException("Backup has no settings")
+        if (settings == null && !hasUsage) throw IOException("Backup has no settings or usage history")
+        return settings
     }
 
     private companion object {

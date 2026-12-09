@@ -18,6 +18,9 @@ interface ReelUsageStatsDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfAbsent(entity: ReelUsageStatsEntity)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAllIfAbsent(entities: List<ReelUsageStatsEntity>)
+
     @Query("UPDATE reel_usage_stats SET totalTime = totalTime + :deltaMs, lastUpdated = :updatedAt WHERE date = :date AND packageName = :packageName")
     suspend fun addTimeInternal(
         date: String,

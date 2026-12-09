@@ -46,6 +46,9 @@ interface WebsiteStatsDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfAbsent(entity: WebsiteStatsEntity)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAllIfAbsent(entities: List<WebsiteStatsEntity>)
+
     @Query("SELECT hourlyUsage FROM website_stats WHERE date = :date AND packageName = :packageName AND urlIdentifier = :urlIdentifier")
     suspend fun getHourlyUsage(
         date: String,
