@@ -16,6 +16,7 @@ import neth.iecal.curbox.deviceowner.databinding.StepBinding
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var timer: ReleaseTimer
+    private lateinit var adbTimer: ReleaseTimer
     private var released = false
     private val handler = Handler(Looper.getMainLooper())
     private val refreshLoop = object : Runnable {
@@ -30,6 +31,7 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         timer = ReleaseTimer(this)
+        adbTimer = ReleaseTimer(this, Protection.ADB_TIMER)
 
         binding.releaseButton.setOnClickListener {
             if (!timer.isRequested) {
@@ -43,6 +45,22 @@ class MainActivity : AppCompatActivity() {
         }
         binding.cancelButton.setOnClickListener {
             timer.cancel()
+            refresh()
+        }
+        binding.adbButton.setOnClickListener {
+            if (!Protection.isAdbLocked(this)) {
+                // Making it stricter needs no wait.
+                Protection.setAdbLocked(this, true)
+            } else if (!adbTimer.isRequested) {
+                adbTimer.request()
+            } else if (adbTimer.tick() == 0L) {
+                adbTimer.cancel()
+                Protection.setAdbLocked(this, false)
+            }
+            refresh()
+        }
+        binding.adbCancelButton.setOnClickListener {
+            adbTimer.cancel()
             refresh()
         }
     }
@@ -75,6 +93,7 @@ class MainActivity : AppCompatActivity() {
         binding.status.text = getString(if (isOwner) R.string.status_on else R.string.status_off)
         binding.releaseSection.visibility = if (isOwner) View.VISIBLE else View.GONE
         binding.releasedText.visibility = if (released && !isOwner) View.VISIBLE else View.GONE
+        refreshAdb()
         if (!isOwner) return
 
         if (!timer.isRequested) {
@@ -90,6 +109,35 @@ class MainActivity : AppCompatActivity() {
         binding.releaseButton.text = getString(R.string.turn_off_now)
         binding.releaseButton.isEnabled = left == 0L
         binding.cancelButton.visibility = View.VISIBLE
+    }
+
+    private fun refreshAdb() {
+        val locked = Protection.isAdbLocked(this)
+        binding.adbSection.visibility =
+            if (locked || Protection.canLockAdb(this)) View.VISIBLE else View.GONE
+        binding.adbCancelButton.visibility = View.GONE
+        binding.adbButton.isEnabled = true
+        when {
+            !locked -> {
+                binding.adbText.text = getString(R.string.adb_off_help)
+                binding.adbButton.text = getString(R.string.adb_turn_off)
+            }
+            !adbTimer.isRequested -> {
+                binding.adbText.text = getString(R.string.adb_on_help, describeWait(adbTimer.waitMs))
+                binding.adbButton.text = getString(R.string.adb_allow)
+            }
+            else -> {
+                val left = adbTimer.tick()
+                binding.adbText.text = if (left == 0L) {
+                    getString(R.string.adb_ready)
+                } else {
+                    getString(R.string.adb_waiting, formatDuration(left))
+                }
+                binding.adbButton.text = getString(R.string.adb_allow_now)
+                binding.adbButton.isEnabled = left == 0L
+                binding.adbCancelButton.visibility = View.VISIBLE
+            }
+        }
     }
 
     private fun bindStep(

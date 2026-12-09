@@ -4,7 +4,7 @@
     <string name="guard_channel">Protection</string>
     <string name="guard_notification">Curbox is protected</string>
 
-    <string name="intro">This app keeps Curbox on your phone. While it is on, Curbox can\'t be uninstalled, force stopped or cleared, the phone can\'t start in safe mode, and Curbox\'s accessibility switch turns itself back on.</string>
+    <string name="intro">This app keeps Curbox on your phone. While it is on, Curbox can\'t be uninstalled, force stopped or cleared, the phone can\'t start in safe mode, and Curbox\'s accessibility switch turns itself back on. You can also turn off USB debugging.</string>
 
     <string name="step_owner">Make this app the device owner</string>
     <string name="step_owner_help">Connect your phone to a computer and run this once. It only works when no accounts are signed in on the phone, so remove them first and add them back after.</string>
@@ -25,6 +25,15 @@
     <string name="ready">The wait is over. You can turn protection off now.</string>
     <string name="turn_off_now">Turn off now</string>
     <string name="cancel_wait">Keep protection on</string>
+    <string name="adb_title">USB debugging</string>
+    <string name="adb_off_help">Someone with a computer can use USB debugging to get around this protection. Turn it off to close that gap. Apps that need it, like Shizuku, will stop working until you turn it back on.</string>
+    <string name="adb_turn_off">Turn off USB debugging</string>
+    <string name="adb_on_help">USB debugging is off and can\'t be turned on in Settings. To allow it again, you have to wait %1$s first.</string>
+    <string name="adb_allow">Allow USB debugging</string>
+    <string name="adb_waiting">You can allow USB debugging in %1$s.</string>
+    <string name="adb_ready">The wait is over. You can allow USB debugging now.</string>
+    <string name="adb_allow_now">Allow now</string>
+    <string name="adb_keep_off">Keep it off</string>
     <string name="released">Protection is off. You can now uninstall Curbox and this app.</string>
 
     <plurals name="hours">

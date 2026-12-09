@@ -15,6 +15,8 @@ object Protection {
 
     val CURBOX_PACKAGES = listOf("neth.iecal.curbox", "neth.iecal.curbox.debug")
     private const val BLOCKER_SERVICE = "neth.iecal.curbox.services.AppBlockerService"
+    private const val KEY_ADB_LOCKED = "adb_locked"
+    const val ADB_TIMER = "adb_release"
 
     private fun dpm(context: Context) = context.getSystemService(DevicePolicyManager::class.java)
 
@@ -49,8 +51,39 @@ object Protection {
         }
         // Safe mode skips downloaded apps, so neither Curbox nor this guard would run there.
         dpm.addUserRestriction(admin, UserManager.DISALLOW_SAFE_BOOT)
+        applyAdbLock(context)
         keepAccessibilityOn(context)
     }
+
+    /**
+     * A shell user can undo almost anything an app sets up, for example by revoking this app's
+     * WRITE_SECURE_SETTINGS grant, and Android has no way to filter single shell commands.
+     * Turning off debugging is the only thing that closes every adb route at once.
+     */
+    fun isAdbLocked(context: Context) = prefs(context).getBoolean(KEY_ADB_LOCKED, false)
+
+    /** Locking needs the setup grants first, since adb is gone once it is on. */
+    fun canLockAdb(context: Context) =
+        isDeviceOwner(context) && canWriteSecureSettings(context) && installedCurbox(context).isNotEmpty()
+
+    fun setAdbLocked(context: Context, locked: Boolean) {
+        if (locked && !canLockAdb(context)) return
+        prefs(context).edit().putBoolean(KEY_ADB_LOCKED, locked).apply()
+        applyAdbLock(context)
+    }
+
+    private fun applyAdbLock(context: Context) {
+        if (!isDeviceOwner(context)) return
+        val dpm = dpm(context)
+        val admin = admin(context)
+        if (isAdbLocked(context)) {
+            dpm.addUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
+        } else {
+            dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
+        }
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences("protection", Context.MODE_PRIVATE)
 
     /** Puts Curbox's blocker back into the enabled accessibility services if someone removed it. */
     fun keepAccessibilityOn(context: Context) {
@@ -94,6 +127,9 @@ object Protection {
             dpm.setUserControlDisabledPackages(admin, emptyList())
         }
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_SAFE_BOOT)
+        dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
+        prefs(context).edit().clear().apply()
+        ReleaseTimer(context, ADB_TIMER).cancel()
         GuardService.stop(context)
         @Suppress("DEPRECATION")
         dpm.clearDeviceOwnerApp(context.packageName)

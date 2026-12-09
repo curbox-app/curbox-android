@@ -40,6 +40,7 @@ class GuardService : Service() {
         override fun run() {
             Protection.keepAccessibilityOn(this@GuardService)
             ReleaseTimer(this@GuardService).tick()
+            ReleaseTimer(this@GuardService, Protection.ADB_TIMER).tick()
             handler.postDelayed(this, HEARTBEAT_MS)
         }
     }

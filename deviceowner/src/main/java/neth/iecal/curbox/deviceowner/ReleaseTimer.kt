@@ -7,8 +7,8 @@ import android.os.SystemClock
  * Counts how long the user has waited to turn protection off. It adds up time since boot
  * instead of reading the phone's clock, so changing the date does not end the wait.
  */
-class ReleaseTimer(context: Context) {
-    private val prefs = context.getSharedPreferences("release", Context.MODE_PRIVATE)
+class ReleaseTimer(context: Context, name: String = "release") {
+    private val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
 
     val waitMs: Long = if (BuildConfig.DEBUG) 60_000L else 24 * 60 * 60_000L
 
