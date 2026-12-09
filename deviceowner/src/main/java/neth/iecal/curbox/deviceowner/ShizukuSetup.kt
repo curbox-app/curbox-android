@@ -14,7 +14,7 @@ import rikka.shizuku.Shizuku
  * Android refuses a new device owner while any account is signed in. Instead of signing out, the
  * apps that own those accounts are turned off for a few seconds. Android keeps an account stored
  * while its app is still installed, it only stops listing it, so the accounts come back as they
- * were once the apps are turned on again.
+ * were once the apps are turned on again. [SetupAccount] makes Android notice they are gone.
  */
 object ShizukuSetup {
     class Result(val ok: Boolean, val output: String)
@@ -22,6 +22,7 @@ object ShizukuSetup {
     private const val PREFS = "shizuku_setup"
     /** Apps that are turned off right now, kept so they can be turned back on if setup is cut off. */
     private const val KEY_HIDDEN = "hidden_account_apps"
+    private const val OWNER_ATTEMPTS = 10
 
     private val ACCOUNT_LINE = Regex("""^\s+Account \{name=.*, type=([^}]+)\}\s*$""", RegexOption.MULTILINE)
     private val AUTHENTICATOR_LINE =
@@ -65,37 +66,39 @@ object ShizukuSetup {
     fun run(context: Context, accountApps: List<String>): Result {
         restoreHiddenApps(context)
         val pkg = context.packageName
-        val grant = "pm grant $pkg android.permission.WRITE_SECURE_SETTINGS"
-        if (Protection.isDeviceOwner(context)) return shell(grant)
+        val grant = shell("pm grant $pkg android.permission.WRITE_SECURE_SETTINGS")
+        if (Protection.isDeviceOwner(context)) return grant
 
         isSettingUp = true
         prefs(context).edit().putStringSet(KEY_HIDDEN, accountApps.toSet()).commit()
-        val disable = accountApps.joinToString("\n") { "pm disable-user --user 0 '$it' > /dev/null" }
-        val enable = accountApps.joinToString("\n") { "pm enable --user 0 '$it' > /dev/null" }
-        // One script, so the apps come back even if this app is closed halfway.
-        // Android notices the turned off apps a moment later, so a refusal over accounts is retried.
-        val result = shell(
-            """
-            $grant
-            $disable
-            status=1
-            for i in 1 2 3 4 5 6 7 8 9 10; do
-              out=${'$'}(dpm set-device-owner $pkg/.AdminReceiver 2>&1) && status=0
-              [ ${'$'}status = 0 ] && break
-              case "${'$'}out" in *ccount*) sleep 1 ;; *) break ;; esac
-            done
-            $enable
-            echo "${'$'}out"
-            exit ${'$'}status
-            """.trimIndent()
-        )
-        isSettingUp = false
-        restoreHiddenApps(context)
-        return result
+        try {
+            SetupAccount.start(context)
+            val disable = if (accountApps.isEmpty()) null else shell(
+                accountApps.joinToString("\n") { "pm disable-user --user 0 '$it' > /dev/null" }
+            )
+            // Android notices the turned off apps a moment later, so a refusal over accounts is retried.
+            var owner = shell("dpm set-device-owner $pkg/.AdminReceiver")
+            var attempts = 1
+            while (!owner.ok && owner.output.contains("account", ignoreCase = true) && attempts < OWNER_ATTEMPTS) {
+                SetupAccount.nudge(context)
+                Thread.sleep(1_000L)
+                owner = shell("dpm set-device-owner $pkg/.AdminReceiver")
+                attempts++
+            }
+            val output = listOfNotNull(grant, disable, owner).map { it.output }.filter { it.isNotBlank() }
+            return Result(grant.ok && owner.ok, output.joinToString("\n"))
+        } finally {
+            isSettingUp = false
+            restoreHiddenApps(context)
+        }
     }
 
-    /** Turns back on any account app a cut off setup left turned off. Blocking. */
+    /**
+     * Undoes what a cut off setup left behind: turns the account apps back on and removes the
+     * [SetupAccount] type. Blocking.
+     */
     fun restoreHiddenApps(context: Context) {
+        SetupAccount.finish(context)
         val hidden = prefs(context).getStringSet(KEY_HIDDEN, null).orEmpty()
         if (hidden.isEmpty() || !isRunning() || !hasPermission()) return
         val script = hidden.joinToString("\n") { "pm enable --user 0 '$it' > /dev/null" }
@@ -104,7 +107,8 @@ object ShizukuSetup {
 
     fun restoreInBackground(context: Context) {
         val app = context.applicationContext
-        if (isSettingUp || prefs(app).getStringSet(KEY_HIDDEN, null).isNullOrEmpty()) return
+        if (isSettingUp) return
+        if (prefs(app).getStringSet(KEY_HIDDEN, null).isNullOrEmpty() && !SetupAccount.isOn(app)) return
         Thread { restoreHiddenApps(app) }.start()
     }
 

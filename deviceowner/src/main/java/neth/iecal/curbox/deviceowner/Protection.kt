@@ -41,7 +41,8 @@ object Protection {
 
     /**
      * While locked, blocks uninstalling, force stopping and clearing Curbox and this app, starting
-     * in safe mode, and USB debugging if the user chose that. Lifts all of it while unlocked.
+     * in safe mode, erasing the phone from Settings, and USB debugging if the user chose that.
+     * Lifts all of it while unlocked.
      * Safe to call repeatedly.
      */
     fun apply(context: Context) {
@@ -61,6 +62,8 @@ object Protection {
         }
         // Safe mode skips downloaded apps, so neither Curbox nor this guard would run there.
         setRestriction(dpm, admin, UserManager.DISALLOW_SAFE_BOOT, locked)
+        // An erase wipes Curbox along with everything else. A reset from recovery mode can't be blocked.
+        setRestriction(dpm, admin, UserManager.DISALLOW_FACTORY_RESET, locked)
         // A shell user can undo almost anything an app sets up, for example by revoking this
         // app's WRITE_SECURE_SETTINGS grant. Turning off debugging closes every adb route at once.
         setRestriction(dpm, admin, UserManager.DISALLOW_DEBUGGING_FEATURES, locked && Lock.blocksAdb(context))

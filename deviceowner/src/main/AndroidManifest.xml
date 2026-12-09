@@ -61,6 +61,19 @@
             android:exported="false"
             android:foregroundServiceType="systemExempted" />
 
+        <!-- Turned on only during setup. See SetupAccount. -->
+        <service
+            android:name=".SetupAccountService"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accounts.AccountAuthenticator" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accounts.AccountAuthenticator"
+                android:resource="@xml/setup_account" />
+        </service>
+
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
