@@ -28,4 +28,4 @@ dependencyResolutionManagement {
 rootProject.name = "Curbox"
 include(":app")
 include(":apitester")
- 
+ include(":deviceowner")

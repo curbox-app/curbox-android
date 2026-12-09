@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">Curbox Device Owner</string>
+    <string name="admin_description">Stops Curbox from being uninstalled or turned off.</string>
+    <string name="guard_channel">Protection</string>
+    <string name="guard_notification">Curbox is protected</string>
+
+    <string name="intro">This app keeps Curbox on your phone. While it is on, Curbox can\'t be uninstalled, force stopped or cleared, and its accessibility switch turns itself back on.</string>
+
+    <string name="step_owner">Make this app the device owner</string>
+    <string name="step_owner_help">Connect your phone to a computer and run this once. It only works when no accounts are signed in on the phone, so remove them first and add them back after.</string>
+    <string name="step_secure">Let it turn accessibility back on</string>
+    <string name="step_secure_help">Run this too, so the app can switch Curbox back on when someone turns it off.</string>
+    <string name="step_curbox">Install Curbox</string>
+    <string name="step_curbox_help">Curbox isn\'t on this phone yet. Install it and it will be protected right away.</string>
+    <string name="step_curbox_found">Curbox found</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+
+    <string name="status_on">Protection is on</string>
+    <string name="status_off">Protection is off</string>
+
+    <string name="turn_off">Turn off protection</string>
+    <string name="turn_off_help">To turn it off, you have to wait %1$s first. This gives you time to change your mind.</string>
+    <string name="waiting">You can turn protection off in %1$s.</string>
+    <string name="ready">The wait is over. You can turn protection off now.</string>
+    <string name="turn_off_now">Turn off now</string>
+    <string name="cancel_wait">Keep protection on</string>
+    <string name="released">Protection is off. You can now uninstall Curbox and this app.</string>
+
+    <plurals name="hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+
+    <string name="command_owner" translatable="false">adb shell dpm set-device-owner neth.iecal.curbox.deviceowner/.AdminReceiver</string>
+    <string name="command_secure" translatable="false">adb shell pm grant neth.iecal.curbox.deviceowner android.permission.WRITE_SECURE_SETTINGS</string>
+</resources>
