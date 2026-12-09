@@ -4,7 +4,7 @@
     <string name="guard_channel">Protection</string>
     <string name="guard_notification">Curbox is protected</string>
 
-    <string name="intro">This app keeps Curbox on your phone. While it is on, Curbox can\'t be uninstalled, force stopped or cleared, and its accessibility switch turns itself back on.</string>
+    <string name="intro">This app keeps Curbox on your phone. While it is on, Curbox can\'t be uninstalled, force stopped or cleared, the phone can\'t start in safe mode, and Curbox\'s accessibility switch turns itself back on.</string>
 
     <string name="step_owner">Make this app the device owner</string>
     <string name="step_owner_help">Connect your phone to a computer and run this once. It only works when no accounts are signed in on the phone, so remove them first and add them back after.</string>

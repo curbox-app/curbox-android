@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
 
@@ -46,6 +47,8 @@ object Protection {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             dpm.setUserControlDisabledPackages(admin, packages)
         }
+        // Safe mode skips downloaded apps, so neither Curbox nor this guard would run there.
+        dpm.addUserRestriction(admin, UserManager.DISALLOW_SAFE_BOOT)
         keepAccessibilityOn(context)
     }
 
@@ -90,6 +93,7 @@ object Protection {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             dpm.setUserControlDisabledPackages(admin, emptyList())
         }
+        dpm.clearUserRestriction(admin, UserManager.DISALLOW_SAFE_BOOT)
         GuardService.stop(context)
         @Suppress("DEPRECATION")
         dpm.clearDeviceOwnerApp(context.packageName)
