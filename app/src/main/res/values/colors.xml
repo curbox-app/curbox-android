@@ -3,4 +3,5 @@
     <color name="error_color">#F44336</color>
     <color name="text_color">#000000</color>
     <color name="warning_scrim">#52000000</color>
+    <color name="ic_launcher_background">#FFD34E</color>
 </resources>
