@@ -80,9 +80,11 @@ val DEFAULT_UIHIDER_SCRIPTS: List<UiHiderScript> = listOf(
         label = "YouTube: hide everything except the video",
         isEnabled = false,
         source = """
-            watch = find(id="com.google.android.youtube:id/watch_list")
-            if watch != null {
-                hide(watch)
+            # Only hide the copy on screen, never one left behind in the tree.
+            for watch in findAll(id="com.google.android.youtube:id/watch_list") {
+                if watch.visible {
+                    hide(watch)
+                }
             }
         """.trimIndent()
     ),
@@ -93,15 +95,35 @@ val DEFAULT_UIHIDER_SCRIPTS: List<UiHiderScript> = listOf(
         label = "YouTube: hide feed, allow search results",
         isEnabled = false,
         source = """
-            filterBar = appString("accessibility_feed_filter_bar_content_description")
-            query = find(id="com.google.android.youtube:id/search_query")
-            logo = find(id="com.google.android.youtube:id/youtube_logo")
-            if(logo!=null){
-                results = find(id="com.google.android.youtube:id/results")
-                if results != null {
-                    hide(results)
+            # The logo stays in the tree on the home tabs even after the top bar scrolls away.
+            # Search results, the You tab, and the watch page do not have it.
+            if find(id="com.google.android.youtube:id/youtube_logo") == null {
+                return
+            }
+
+            # YouTube keeps empty copies of the feed off screen, so pick the one on screen.
+            feed = null
+            for list in findAll(id="com.google.android.youtube:id/results") {
+                if list.visible {
+                    feed = list
                 }
             }
+            if feed == null {
+                return
+            }
+
+            # Cut a hole for the mini player so the video the user picked stays reachable.
+            mini = find(id="com.google.android.youtube:id/floaty_bar_controls_view")
+            if mini == null or not mini.visible {
+                hide(feed)
+                return
+            }
+            holeTop = clamp(mini.top, feed.top, feed.bottom)
+            holeBottom = clamp(mini.bottom, feed.top, feed.bottom)
+            draw(feed.left, feed.top, feed.width, holeTop - feed.top)
+            draw(feed.left, holeTop, mini.left - feed.left, holeBottom - holeTop)
+            draw(mini.right, holeTop, feed.right - mini.right, holeBottom - holeTop)
+            draw(feed.left, holeBottom, feed.width, feed.bottom - holeBottom)
         """.trimIndent()
     ),
 
