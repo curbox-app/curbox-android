@@ -38,7 +38,6 @@ import neth.iecal.curbox.data.models.ManualFocusGroup
 import neth.iecal.curbox.data.models.PomodoroState
 import neth.iecal.curbox.databinding.DialogFocusSessionConfigBinding
 import neth.iecal.curbox.hardcoded.URL_BAR_ID_LIST
-import neth.iecal.curbox.services.FocusBeatsStyle
 import neth.iecal.curbox.services.FocusTimelapseService
 import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
@@ -67,6 +66,9 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             viewModel.newGroupSelectedApps = HashSet(selectedApps)
             if (_binding != null) updatePickCounts()
         }
+
+    // Set as focus starts, so the beats sample carries on into the session instead of stopping.
+    private var startingFocus = false
 
     // The camera picked while asking for the camera, when the user switched to it from the screen.
     private var pendingFrontCamera: Boolean? = null
@@ -101,6 +103,7 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
     private val screenConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val consent = result.data
         if (result.resultCode == Activity.RESULT_OK && consent != null) {
+            startingFocus = true
             viewModel.startFocusing(consent)
             dismiss()
         } else {
@@ -184,6 +187,7 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
                 }
                 return@setOnClickListener
             }
+            startingFocus = true
             viewModel.startFocusing()
             dismiss()
         }
@@ -800,38 +804,7 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
     }
 
     private fun setupBeatsOption() {
-        binding.switchBeats.isChecked = viewModel.focusBeatsEnabled.value
-        binding.beatsStyleGroup.check(beatsButtons.first { it.second == viewModel.focusBeatsStyle }.first)
-        updateBeatsHint()
-        binding.beatsStyleGroup.addOnButtonCheckedListener { _, id, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            val style = beatsButtons.firstOrNull { it.first == id }?.second ?: return@addOnButtonCheckedListener
-            viewModel.setFocusBeats(binding.switchBeats.isChecked, style)
-            animateSheetHeight { updateBeatsHint() }
-        }
-
-        fun updateVisibility() {
-            val visibility = if (binding.switchBeats.isChecked) View.VISIBLE else View.GONE
-            binding.beatsStyleGroup.visibility = visibility
-            binding.beatsStyleHint.visibility = visibility
-        }
-
-        binding.beatsRow.setOnClickListener { binding.switchBeats.toggle() }
-        binding.switchBeats.setOnCheckedChangeListener { _, isChecked ->
-            viewModel.setFocusBeats(isChecked)
-            animateSheetHeight { updateVisibility() }
-        }
-        updateVisibility()
-    }
-
-    private fun updateBeatsHint() {
-        binding.beatsStyleHint.setText(
-            when (viewModel.focusBeatsStyle) {
-                FocusBeatsStyle.SOFT_BEATS -> R.string.focus_beats_soft_hint
-                FocusBeatsStyle.CALM_DRIFT -> R.string.focus_beats_calm_hint
-                FocusBeatsStyle.BROWN_NOISE -> R.string.focus_beats_noise_hint
-            }
-        )
+        FocusBeatsPicker(binding.beatsPicker, viewModel, ::animateSheetHeight)
     }
 
     private fun observeViewModel() {
@@ -858,6 +831,13 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             skipCollapsed = true
             state = BottomSheetBehavior.STATE_EXPANDED
         }
+        // Lets the user hear the beats while picking a style, before focus starts.
+        viewModel.startBeatsPreview()
+    }
+
+    override fun onStop() {
+        viewModel.endBeatsPreview(focusStarting = startingFocus)
+        super.onStop()
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -877,11 +857,5 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
         const val FRAGMENT_ID = "focus_session_screen_config"
         private const val SECTION_FADE_MS = 100L
         private const val SHEET_RESIZE_MS = 320L
-
-        private val beatsButtons = listOf(
-            R.id.btn_beats_soft to FocusBeatsStyle.SOFT_BEATS,
-            R.id.btn_beats_calm to FocusBeatsStyle.CALM_DRIFT,
-            R.id.btn_beats_noise to FocusBeatsStyle.BROWN_NOISE
-        )
     }
 }

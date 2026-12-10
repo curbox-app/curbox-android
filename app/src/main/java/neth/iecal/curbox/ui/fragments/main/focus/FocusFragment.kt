@@ -7,8 +7,6 @@ import android.content.res.ColorStateList
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.TooltipCompat
 import com.google.android.material.color.MaterialColors
-import neth.iecal.curbox.services.FocusBeatsService
-import neth.iecal.curbox.services.FocusBeatsStyle
 import neth.iecal.curbox.services.FocusTimelapseService
 import android.graphics.Matrix
 import android.graphics.SurfaceTexture
@@ -19,6 +17,7 @@ import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
+import android.transition.TransitionManager
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import androidx.fragment.app.Fragment
@@ -40,6 +39,7 @@ import neth.iecal.curbox.utils.ViewUtils
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.PomodoroPhase
 import neth.iecal.curbox.databinding.FragmentFocusBinding
+import neth.iecal.curbox.databinding.ViewFocusBeatsPickerBinding
 import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.openScreen
 import androidx.core.view.isNotEmpty
@@ -57,6 +57,7 @@ class FocusFragment : Fragment() {
     private val snapHelper = LinearSnapHelper()
     private var nfcTapDialog: androidx.appcompat.app.AlertDialog? = null
     private var previewTexture: SurfaceTexture? = null
+    private var beatsDialog: androidx.appcompat.app.AlertDialog? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -263,15 +264,22 @@ class FocusFragment : Fragment() {
         }
     }
 
+    /** Each pick plays right away, before focus starts too, so the user can hear the styles before choosing. */
     private fun showFocusBeatsPicker() {
-        val styles = FocusBeatsStyle.values()
-        val labels = listOf(getString(R.string.focus_beats_off)) + styles.map { getString(FocusBeatsService.labelOf(it)) }
-        val current = if (viewModel.focusBeatsEnabled.value) styles.indexOf(viewModel.focusBeatsStyle) + 1 else 0
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.focus_beats)
-            .setSingleChoiceItems(labels.toTypedArray(), current) { dialog, which ->
-                dialog.dismiss()
-                if (which == 0) viewModel.setFocusBeats(false) else viewModel.setFocusBeats(true, styles[which - 1])
+        viewModel.startBeatsPreview()
+        val picker = ViewFocusBeatsPickerBinding.inflate(layoutInflater)
+        val padding = (24 * resources.displayMetrics.density).toInt()
+        picker.root.setPadding(padding, padding, padding, 0)
+        FocusBeatsPicker(picker, viewModel) { change ->
+            TransitionManager.beginDelayedTransition(picker.root)
+            change()
+        }
+        beatsDialog = MaterialAlertDialogBuilder(requireContext())
+            .setView(picker.root)
+            .setPositiveButton(R.string.done, null)
+            .setOnDismissListener {
+                beatsDialog = null
+                viewModel.endBeatsPreview(focusStarting = false)
             }
             .show()
     }
@@ -694,6 +702,12 @@ class FocusFragment : Fragment() {
     override fun onPause() {
         super.onPause()
         stopFocusNfcWrite()
+    }
+
+    override fun onStop() {
+        // The beats sample should not keep playing once the user leaves the screen.
+        beatsDialog?.dismiss()
+        super.onStop()
     }
 
     override fun onDestroyView() {

@@ -65,6 +65,8 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
     val focusBeatsEnabled: StateFlow<Boolean> = _focusBeatsEnabled
     var focusBeatsStyle = FocusBeatsService.chosenStyle(application)
         private set
+    // A screen where the user picks beats is open, so a sample plays before focus starts.
+    private var previewingBeats = false
     var pomodoroBreakMins = prefs.getInt(
         "lastPomodoroBreakDuration",
         PomodoroState.DEFAULT_BREAK_MINUTES
@@ -280,7 +282,10 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         FocusTimelapseService.start(application, isTimelapseFrontCamera, isTimelapseRecordingBreaks)
     }
 
-    /** Turns focus beats on or off, or picks another style. They start or stop right away when focus runs. */
+    /**
+     * Turns focus beats on or off, or picks another style. They start or stop right away when focus runs,
+     * or while a sample plays.
+     */
     fun setFocusBeats(enabled: Boolean, style: FocusBeatsStyle = focusBeatsStyle) {
         _focusBeatsEnabled.value = enabled
         focusBeatsStyle = style
@@ -288,7 +293,23 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         when {
             !enabled -> FocusBeatsService.stop(application)
             _currentRunningFocus.value.first != null -> FocusBeatsService.start(application)
+            previewingBeats -> FocusBeatsService.preview(application)
         }
+    }
+
+    /** Plays a sample of the chosen beats before focus starts, so the user can hear what each style is like. */
+    fun startBeatsPreview() {
+        previewingBeats = true
+        if (_focusBeatsEnabled.value && _currentRunningFocus.value.first == null) {
+            FocusBeatsService.preview(application)
+        }
+    }
+
+    /** Stops the sample. When [focusStarting], the music carries on into the session instead. */
+    fun endBeatsPreview(focusStarting: Boolean) {
+        if (!previewingBeats) return
+        previewingBeats = false
+        FocusBeatsService.endPreview(application, focusStarting)
     }
 
     fun configurePomodoro(enabled: Boolean, breakMinutes: Int, focusIntervals: Int) {
