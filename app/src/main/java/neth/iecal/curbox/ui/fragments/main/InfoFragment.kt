@@ -106,7 +106,6 @@ class InfoFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.textAppVersion.text = getString(R.string.app_version, BuildConfig.VERSION_NAME)
-        setupAccountSection()
         setupUsageTrackingSettings()
         setupLauncherSuspension()
         setupThemePicker(restoring = savedInstanceState != null)
@@ -216,6 +215,8 @@ class InfoFragment : Fragment() {
                     binding.switchAppUsageTracking.isChecked = settings.isAppUsageTrackingEnabled
                     binding.switchWebsiteUsageTracking.isChecked = settings.isWebsiteUsageTrackingEnabled
                     renderingTrackingSettings = false
+                    binding.textUsageTrackingWarning.isVisible =
+                        !settings.isAppUsageTrackingEnabled || !settings.isWebsiteUsageTrackingEnabled
                 }
             }
         }
@@ -432,18 +433,17 @@ class InfoFragment : Fragment() {
         }
     }
 
-    // Sync removed; keep account section hidden.
-    private fun setupAccountSection() {
-        binding.cardAccount.visibility = View.GONE
-    }
-
     private fun setupClickListeners() {
         binding.btnDocs.setOnClickListener {
             openUrl("https://curbox.app/docs/")
         }
 
-        binding.btnSupport.setOnClickListener {
+        binding.btnFollowGithub.setOnClickListener {
             openUrl("https://github.com/nethical6")
+        }
+
+        binding.btnFollowX.setOnClickListener {
+            openUrl("https://x.com/nethical6")
         }
 
         binding.cardContributors.setOnClickListener {
@@ -461,7 +461,6 @@ class InfoFragment : Fragment() {
         }
 
         binding.cardDiscord.setOnClickListener {
-            // Replace with actual Discord invite link
             openUrl("https://discord.com/invite/Vs9mwUtuCN")
         }
 

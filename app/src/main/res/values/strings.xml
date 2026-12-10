@@ -201,6 +201,8 @@
     <string name="follow_curbox">Follow Curbox</string>
     <string name="label_instagram">Instagram</string>
     <string name="label_github">GitHub</string>
+    <string name="label_x" translatable="false">X</string>
+    <string name="developer_follow_label">Follow \@nethical6 on</string>
     <string name="curbox_github_repo">curbox-android</string>
     <string name="curbox_also_on">Curbox Also On</string>
     <string name="label_browser_extension">Browser Extension</string>
@@ -447,6 +449,13 @@
     <string name="reducers">Reducers</string>
     <string name="info">Info</string>
     <string name="app_version">Version %1$s</string>
+    <string name="info_section_blocking_tracking">Blocking and tracking</string>
+    <string name="info_section_look">Look and feel</string>
+    <string name="info_section_data">Your data</string>
+    <string name="info_section_about">About</string>
+    <string name="discord_row_hint">Chat with people who are cutting their screen time too</string>
+    <string name="docs_row_hint">Learn how each feature works</string>
+    <string name="browser_extension_row_hint">Curbox for Chrome and Firefox</string>
     <string name="settings">Settings</string>
     <string name="log_in">Log in</string>
     <string name="sync_across_devices">Sync across my devices</string>
@@ -1298,7 +1307,7 @@
     <string name="ghost_apps_tip_title">About ghost apps</string>
     <string name="ghost_apps_tip_message">Some apps pop up for a split second, like a chat bubble or a quick system check. We call these ghost apps.\n\nWhen one pops up, Curbox may think you left your app. Grayscale may flicker, or an app may ask you to unlock it again.\n\nCurbox learns which apps are ghosts as you use it. The first few times, you may still see a flicker or an extra unlock. After that, Curbox spots the ghost app and ignores it. The more you use this feature, the better it gets.\n\nYou can see or change the list on the Info page.</string>
     <string name="never_show_again">Never show again</string>
-    <string name="usage_tracking_disabled_warning">Warning: Usage Based blocking options will not work for a tracking type while it is turned off.</string>
+    <string name="usage_tracking_disabled_warning">Time limits stop working for apps or websites while their tracking is off.</string>
     <string name="launcher_suspension_title">Launcher suspension mode</string>
     <string name="launcher_suspension_description">Blocked apps turn gray on your home screen, and your phone will not open them, even when Curbox is closed. This works for focus mode and the app blocker. It needs Shizuku or the Curbox Anti Uninstall app.</string>
     <string name="launcher_suspension_checkbox">Pause blocked apps</string>

@@ -12,6 +12,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.flow.collectLatest
@@ -26,6 +27,7 @@ import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.databinding.FragmentGrayscaleBinding
 import neth.iecal.curbox.databinding.ItemGrayscaleGroupBinding
 import neth.iecal.curbox.ui.activity.FragmentActivity
+import neth.iecal.curbox.ui.fragments.main.usage.FixedViewAdapter
 import neth.iecal.curbox.ui.views.WaitingChangeText
 import neth.iecal.curbox.utils.PermissionUtils
 import android.net.Uri
@@ -40,6 +42,7 @@ class GrayscaleFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: GrayscaleViewModel by activityViewModels()
+    private lateinit var groupsAdapter: GrayscaleGroupAdapter
 
     private val shizukuPermissionListener =
         rikka.shizuku.Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
@@ -90,6 +93,8 @@ class GrayscaleFragment : Fragment() {
         }
 
         binding.rvGrayscaleGroups.layoutManager = LinearLayoutManager(requireContext())
+        groupsAdapter = GrayscaleGroupAdapter()
+        binding.rvGrayscaleGroups.adapter = ConcatAdapter(FixedViewAdapter.adSlot(requireContext()), groupsAdapter)
         
         return binding.root
     }
@@ -106,15 +111,22 @@ class GrayscaleFragment : Fragment() {
                     } else {
                         binding.tvEmptyState.visibility = View.GONE
                         binding.rvGrayscaleGroups.visibility = View.VISIBLE
-                        binding.rvGrayscaleGroups.adapter = GrayscaleGroupAdapter(groups)
+                        groupsAdapter.submit(groups)
                     }
                 }
             }
         }
     }
 
-    inner class GrayscaleGroupAdapter(private val groupList: List<ListedGroup<GrayscaleGroup>>) :
-        RecyclerView.Adapter<GrayscaleGroupAdapter.ViewHolder>() {
+    inner class GrayscaleGroupAdapter : RecyclerView.Adapter<GrayscaleGroupAdapter.ViewHolder>() {
+
+        private var groupList: List<ListedGroup<GrayscaleGroup>> = emptyList()
+
+        @android.annotation.SuppressLint("NotifyDataSetChanged")
+        fun submit(groups: List<ListedGroup<GrayscaleGroup>>) {
+            groupList = groups
+            notifyDataSetChanged()
+        }
 
         inner class ViewHolder(val itemBinding: ItemGrayscaleGroupBinding) : RecyclerView.ViewHolder(itemBinding.root)
 

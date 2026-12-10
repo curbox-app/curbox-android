@@ -10,6 +10,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.flow.collectLatest
@@ -21,6 +22,7 @@ import neth.iecal.curbox.utils.WaitingChange
 import neth.iecal.curbox.data.models.AutoDndGroup
 import neth.iecal.curbox.databinding.FragmentAutodndBinding
 import neth.iecal.curbox.databinding.ItemAutodndGroupBinding
+import neth.iecal.curbox.ui.fragments.main.usage.FixedViewAdapter
 import neth.iecal.curbox.ui.views.WaitingChangeText
 
 class AutoDndFragment : Fragment() {
@@ -33,6 +35,7 @@ class AutoDndFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: AutoDndViewModel by activityViewModels()
+    private lateinit var groupsAdapter: AutoDndGroupAdapter
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -52,6 +55,8 @@ class AutoDndFragment : Fragment() {
         }
 
         binding.rvAutodndGroups.layoutManager = LinearLayoutManager(requireContext())
+        groupsAdapter = AutoDndGroupAdapter()
+        binding.rvAutodndGroups.adapter = ConcatAdapter(FixedViewAdapter.adSlot(requireContext()), groupsAdapter)
         
         return binding.root
     }
@@ -68,15 +73,22 @@ class AutoDndFragment : Fragment() {
                     } else {
                         binding.tvEmptyState.visibility = View.GONE
                         binding.rvAutodndGroups.visibility = View.VISIBLE
-                        binding.rvAutodndGroups.adapter = AutoDndGroupAdapter(groups)
+                        groupsAdapter.submit(groups)
                     }
                 }
             }
         }
     }
 
-    inner class AutoDndGroupAdapter(private val groupList: List<ListedGroup<AutoDndGroup>>) :
-        RecyclerView.Adapter<AutoDndGroupAdapter.ViewHolder>() {
+    inner class AutoDndGroupAdapter : RecyclerView.Adapter<AutoDndGroupAdapter.ViewHolder>() {
+
+        private var groupList: List<ListedGroup<AutoDndGroup>> = emptyList()
+
+        @android.annotation.SuppressLint("NotifyDataSetChanged")
+        fun submit(groups: List<ListedGroup<AutoDndGroup>>) {
+            groupList = groups
+            notifyDataSetChanged()
+        }
 
         inner class ViewHolder(val itemBinding: ItemAutodndGroupBinding) : RecyclerView.ViewHolder(itemBinding.root)
 
