@@ -1,1 +1,1 @@
-App blocker and screen time tracker. Block apps, websites, reels and shorts.
+Block apps, websites, reels and shorts. Screen time tracker and focus mode

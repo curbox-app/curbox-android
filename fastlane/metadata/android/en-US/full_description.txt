@@ -1,61 +1,65 @@
-Curbox (formerly Digipauwse) is a free and open source app blocker and screen time tracker built for digital wellbeing and a real digital detox. As an app blocker it lets you block apps, websites, reels and shorts, then watch your screen time drop and your focus come back.
+Curbox is a free and open source app blocker, website blocker and screen time tracker. Block distracting apps, websites, reels and shorts, set daily time limits, start focus mode, and see where your hours go. It is fully offline: no internet, no account, no ads.
+
+Use it for digital wellbeing, a digital detox, to study, or to stop doomscrolling and phone addiction.
 
 <b>Block apps and websites</b>
 
-• <b>App and Website Blocker</b>: block any distracting app or website completely
-• <b>URL Path Blocking</b>: block just one part of a site, like m.youtube.com/shorts, while the rest of YouTube still works
-• <b>Short Form Content Blocker</b>: shut off Instagram Reels and YouTube Shorts so the feed stops pulling you back
-• <b>Instagram DM Exception</b>: choose to allow Reels opened from your DM inbox
-• <b>Tamper Protection</b>: make it difficult to uninstall Curbox or turn off its blocking service
-• <b>Settings Change Delay</b>: make weaker rule changes wait before they take effect, giving you time to reconsider
-
-<b>Hide only the distracting parts</b>
-
-Granular UI Hiding lets you remove the trap inside an app without losing the app. Curbox lays a clean overlay over the exact area you pick, so everything else keeps working. For example, hide the YouTube home feed but keep search, blank out the Instagram explore tab, or the entire home feed while allowing posts from friends. You stay in control of what you see.
-
+• <b>App blocker</b>: block an app fully, on a schedule, or after a daily time limit. For example, allow 1 hour of games between 6 PM and 9 PM
+• <b>Website blocker</b>: block a whole site, or only part of it, like m.youtube.com/shorts, while the rest still works
+• <b>Keyword blocker</b>: block websites by keyword, like adult sites, and import ready made keyword lists
+• <b>Short video blocker</b>: stop Instagram Reels, YouTube Shorts, Facebook Reels, TikTok and Snapchat Spotlight while the rest of the app works. Allow a few videos or minutes a day, and keep reels sent to you in Instagram messages
+• <b>UI hider</b>: hide only the distracting part of an app. Hide the YouTube home feed but keep search
+• <b>App pause</b>: blocked apps turn gray on your home screen and will not open, even if Curbox is closed. Needs Shizuku or Curbox Anti Uninstall
+• Apps you install later can join a block on their own
 
 <b>Stay focused</b>
 
-• <b>Focus Mode</b>: pause apps and websites for a set time, or use a Pomodoro timer for work and breaks
-• <b>Scheduled DND</b>: turn on Do Not Disturb automatically at the hours you set
-• <b>App Specific Grayscale</b>: drain the color out of Instagram while your Camera stays full color, so dull apps lose their pull
-• <b>Scheduled Usage Limits</b>: set when a group is active and how much use is available during that time
-• <b>Mindful Messages</b>: gentle overlay nudges with custom colors and variables to make each message your own
-• <b>Warning Messages</b>: show a random message when you open a blocked app
-• <b>Attention Span Tracking</b>: see how long you stay with short form videos before moving on
+• <b>Focus mode</b>: block the apps and websites you pick until a timer ends, or block everything except what you need. Pomodoro rounds included
+• <b>Focus timelapse</b>: record your desk or screen while you work, then share a focus card
+• <b>Auto DND</b>: turn on Do Not Disturb at the hours you set
+• <b>Scheduled notifications</b>: hold notifications and get them all together at set times
+• <b>Grayscale</b>: make only the apps you pick black and white
 
+<b>Make giving in harder</b>
 
-<b>See your time</b>
+When your time runs out, choose what it takes to get back in:
 
-• <b>Usage Analytics</b>: daily and weekly views of time spent in each app and website, with a background you can choose
-• <b>Focus Statistics</b>: track your focus sessions and your progress over time
-• <b>Live Scroll Counter</b>: count short videos as you scroll, choose counter colors, or show it only at checkpoints
-• <b>Session Timer</b>: a live timer of how long the current app has been open
-• <b>Home Screen Widgets</b>: keep your stats and quick controls on your home screen
+• No way in at all
+• A short unlock of a set length, or one you pick each time
+• Scan a QR code or barcode, like one on a cereal box kept in another room
+• Type a long sentence exactly
+• Write why you want to open the app, then read your reasons later
+• Tap an NFC tag
+• Solve math problems that get harder
+• Ask a friend for a 4 word unlock phrase. It works offline
+• Finish your focus time for the day first
+• Limit how many unlocks you get every few hours
 
+<b>Gentle nudges</b>
 
-<b>Choose how hard it is to give in</b>
+• <b>Mindful messages</b>: a small note over an app, with your own words, pictures and live numbers like time spent today
+• <b>Nudges</b>: a heads up when you have been on your phone too long
+• <b>Sip and Stretch</b>: a break to drink water and stretch after long use
+• <b>Urge surfing</b>: a short exercise to ride out a strong craving
 
-When you use all the time available in a schedule, you decide what it takes to get back in.
+<b>See your screen time</b>
 
-• <b>Strict Blockade</b>: no access at all
-• <b>Timed Unlocks</b>: each unlock lasts a short set time, like 5 minutes
-• <b>Dynamic Unlocks</b>: pick the unlock length yourself each time
-• <b>QR or Barcode Unlock</b>: scan a real barcode, like one on a book, with a flashlight option for dark rooms
-• <b>Sentence Retyping</b>: type out a full sentence before the app will open
-• <b>Unlock Limits</b>: cap how many unlocks you get every few hours
-• <b>NFC Unlock</b>: use a physical NFC tag to make unlocking a deliberate action
-• <b>Adaptive Math</b>: solve a changing math challenge before you can unlock, with a wait after wrong answers
+• App and website usage by day, week and hour. Your full history stays on your phone
+• See your past week or two of usage from the first day
+• Short video counter that shows your attention span per video
+• Smart groups look at your habits and suggest limits
+• Daily, weekly and monthly screen time recaps
+• Focus stats, cards to share, and home screen widgets
 
+<b>Hard to undo</b>
 
-<b>Keep your setup</b>
+• <b>Change delay</b>: a change that loosens a rule waits as long as you choose, like a full day. A stricter change starts right away
+• <b>Curbox Anti Uninstall</b>: a free helper app that stops Curbox from being uninstalled
 
-Back up and restore your Curbox data so you can keep your setup when you need it again.
+<b>Private and light</b>
 
+Curbox has no internet permission, so your data never leaves your phone. It is about 3 MB and easy on your battery. Back up your rules and usage history to a file, pick one of 8 color themes, and use Shizuku to keep Curbox running.
 
-<b>Built for developers</b>
+<b>For developers</b>
 
-The <b>Curbox API</b> lets approved apps start Focus Mode, change Curbox settings, and read usage statistics. You stay in control of which apps receive access.
-
-
-Curbox is the app blocker for anyone who wants to block distracting apps and websites, cut screen time, and take back their focus. Free, open source, no ads.
+The Curbox API lets apps you approve start focus mode, change settings and read usage stats.
