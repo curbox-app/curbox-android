@@ -236,6 +236,8 @@ dependencies {
     // Ads and the consent form that some countries require before them. Play Store build only.
     "playstoreImplementation"(libs.play.services.ads)
     "playstoreImplementation"(libs.user.messaging.platform)
+    // The one time "Remove ads" purchase. Play Store build only.
+    "playstoreImplementation"(libs.billing)
 }
 
 // The ad SDK jars hold a few Kotlin 2.1 module files, which the Kotlin 1.9 compiler

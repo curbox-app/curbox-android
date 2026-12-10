@@ -22,6 +22,7 @@ recyclerview = "1.3.2"
 # 24.6.0 and newer need Kotlin 2.1. Move to them after the Kotlin upgrade.
 playServicesAds = "24.5.0"
 userMessagingPlatform = "3.2.0"
+billing = "9.2.1"
 
 [libraries]
 androidx-recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version.ref = "recyclerview" }
@@ -46,6 +47,7 @@ mpandroidchart = { module = "com.github.PhilJay:MPAndroidChart", version.ref = "
 provider = { module = "dev.rikka.shizuku:provider", version.ref = "api" }
 play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "playServicesAds" }
 user-messaging-platform = { module = "com.google.android.ump:user-messaging-platform", version.ref = "userMessagingPlatform" }
+billing = { module = "com.android.billingclient:billing", version.ref = "billing" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

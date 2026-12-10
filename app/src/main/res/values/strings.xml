@@ -271,6 +271,14 @@
     <string name="extension_promo_share_message">Curbox browser extension for Chrome and Firefox: %1$s</string>
     <string name="ad_label">Ad</string>
     <string name="ad_privacy_choices">Ad privacy choices</string>
+    <string name="remove_ads_title">Remove ads</string>
+    <string name="remove_ads_pitch">Pay once and Curbox never shows ads again. It stays with your Google account, so a new phone has no ads either. Every feature stays free for everyone.</string>
+    <string name="remove_ads_button">Remove ads</string>
+    <string name="remove_ads_button_price">Remove ads for %1$s</string>
+    <string name="remove_ads_owned_title">Ads are off</string>
+    <string name="remove_ads_owned_pitch">Thank you for supporting Curbox! Ads stay off on every phone signed in to this Google account.</string>
+    <string name="remove_ads_unavailable">Google Play can\'t sell this right now. Check your internet and try again.</string>
+    <string name="remove_ads_pending">Your payment is still going through. Ads will go away once it\'s done.</string>
     <string name="community_prompt_label">Stay in touch</string>
     <string name="community_prompt_title">We can\'t send you alerts</string>
     <string name="community_prompt_body">Curbox never connects to the internet. That keeps your data private, but it also means we can\'t warn you when something urgent happens, like a phone update that breaks blocking.</string>

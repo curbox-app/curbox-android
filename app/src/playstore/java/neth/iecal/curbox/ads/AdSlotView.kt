@@ -18,14 +18,15 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.material.color.MaterialColors
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 
 /**
  * One banner inside a screen's content. It takes no space until an ad has loaded,
- * so a phone that is offline or gets no ad sees nothing at all.
+ * so a phone that is offline or gets no ad sees nothing at all. It empties itself the moment
+ * the user buys [Premium].
  *
  * Keep it away from buttons, so nobody taps it by accident. One slot per screen.
  */
@@ -62,8 +63,9 @@ class AdSlotView @JvmOverloads constructor(
         lifecycle = owner.lifecycle
         owner.lifecycle.addObserver(this)
         owner.lifecycleScope.launch {
-            Ads.ready.first { it }
-            doOnLayout { load() }
+            combine(Ads.ready, Premium.adFree) { ready, adFree -> ready && !adFree }.collect { show ->
+                if (show) doOnLayout { load() } else clear()
+            }
         }
     }
 
@@ -74,8 +76,7 @@ class AdSlotView @JvmOverloads constructor(
             Lifecycle.Event.ON_DESTROY -> {
                 source.lifecycle.removeObserver(this)
                 lifecycle = null
-                adView?.destroy()
-                adView = null
+                clear()
             }
             else -> Unit
         }
@@ -111,6 +112,14 @@ class AdSlotView @JvmOverloads constructor(
         ad.isVisible = true
         alpha = 0f
         animate().alpha(1f).setDuration(250L).start()
+    }
+
+    private fun clear() {
+        val ad = adView ?: return
+        adView = null
+        removeView(ad)
+        ad.destroy()
+        label.isVisible = false
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()

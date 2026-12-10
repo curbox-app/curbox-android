@@ -26,7 +26,7 @@ import kotlin.concurrent.thread
 /**
  * Ads for the Play Store build: banners in [AdSlotView] and a full screen ad at natural breaks.
  * Nothing loads until Google's consent form, which only shows where the law asks for it, says
- * ads may be requested.
+ * ads may be requested. Nothing loads at all once the user owns [Premium].
  *
  * Ad requests carry no targeting from Curbox. Screen time, app lists and anything the
  * accessibility service sees never reach the ad SDK, as Play's accessibility policy requires.
@@ -73,6 +73,9 @@ object Ads {
     /** Refreshes consent and shows Google's form when it is needed. Call each time the main screen opens. */
     fun start(activity: Activity) {
         val appContext = activity.applicationContext
+        Premium.refresh(appContext)
+        // An ad free user never sees the consent form either, since no ad is ever requested.
+        if (Premium.adFree.value) return
         try {
             UserMessagingPlatform.getConsentInformation(activity).requestConsentInfoUpdate(
                 activity,
@@ -111,7 +114,7 @@ object Ads {
     fun showBreakAd(activity: Activity, then: () -> Unit = {}) {
         val ad = breakAd
         val now = System.currentTimeMillis()
-        if (ad == null || now - breakAdLoadedAt > BREAK_AD_LIFETIME_MS ||
+        if (ad == null || Premium.adFree.value || now - breakAdLoadedAt > BREAK_AD_LIFETIME_MS ||
             !breakAdAllowed(activity, now) || activity.isFinishing || activity.isDestroyed
         ) {
             then()
@@ -152,7 +155,7 @@ object Ads {
     /** Loads the full screen ad ahead of time, so a break never waits on the network. */
     private fun preloadBreakAd(context: Context) {
         val now = System.currentTimeMillis()
-        if (!_ready.value || breakAdLoading || !breakAdAllowed(context, now)) return
+        if (!_ready.value || Premium.adFree.value || breakAdLoading || !breakAdAllowed(context, now)) return
         if (breakAd != null && now - breakAdLoadedAt <= BREAK_AD_LIFETIME_MS) return
         breakAd = null
         breakAdLoading = true

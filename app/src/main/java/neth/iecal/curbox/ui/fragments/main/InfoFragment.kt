@@ -23,6 +23,7 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -30,6 +31,7 @@ import kotlinx.coroutines.withContext
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 import neth.iecal.curbox.ads.Ads
+import neth.iecal.curbox.ads.Premium
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.databinding.FragmentInfoBinding
@@ -113,6 +115,7 @@ class InfoFragment : Fragment() {
         setupClickListeners()
         setupBackup()
         setupAdPrivacy()
+        setupRemoveAds()
         LanguageUtils.bindLanguageSelector(binding.languageSelector, binding.textCurrentLanguage)
     }
 
@@ -121,6 +124,27 @@ class InfoFragment : Fragment() {
         binding.btnAdPrivacy.setOnClickListener { Ads.showPrivacyOptions(requireActivity()) }
         viewLifecycleOwner.lifecycleScope.launch {
             Ads.privacyOptionsRequired.collect { binding.btnAdPrivacy.isVisible = it }
+        }
+    }
+
+    private fun setupRemoveAds() {
+        if (!BuildConfig.SHOWS_ADS) return
+        binding.cardRemoveAds.isVisible = true
+        // Also restores a purchase made before a reinstall or on another phone.
+        Premium.refresh(requireContext())
+        binding.btnRemoveAds.setOnClickListener {
+            if (!Premium.buy(requireActivity())) {
+                Toast.makeText(requireContext(), R.string.remove_ads_unavailable, Toast.LENGTH_LONG).show()
+            }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            combine(Premium.adFree, Premium.price) { adFree, price -> adFree to price }.collect { (adFree, price) ->
+                binding.textRemoveAdsTitle.setText(if (adFree) R.string.remove_ads_owned_title else R.string.remove_ads_title)
+                binding.textRemoveAdsPitch.setText(if (adFree) R.string.remove_ads_owned_pitch else R.string.remove_ads_pitch)
+                binding.btnRemoveAds.isVisible = !adFree
+                binding.btnRemoveAds.text =
+                    if (price != null) getString(R.string.remove_ads_button_price, price) else getString(R.string.remove_ads_button)
+            }
         }
     }
 
