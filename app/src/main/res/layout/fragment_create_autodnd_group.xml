@@ -78,6 +78,11 @@
                 app:icon="@drawable/ic_timer_aesthetic"
                 app:iconTint="?attr/colorOnSurfaceVariant" />
 
+            <!-- The form is short, so this stays well above the floating Done button. -->
+            <neth.iecal.curbox.ads.AdSlotView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
         </LinearLayout>
     </ScrollView>
 

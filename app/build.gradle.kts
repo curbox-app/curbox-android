@@ -6,9 +6,9 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// AdMob IDs for the Play Store build. Debug builds always use Google's sample ad
-// units, which only serve test ads, so clicking around while testing never counts
-// as invalid traffic.
+// AdMob IDs for the Play Store build. Debug builds always use Google's sample app
+// and ad units, which only serve test ads, so clicking around while testing never
+// counts as invalid traffic.
 val ADMOB_SAMPLE_APP_ID = "ca-app-pub-3940256099942544~3347511713"
 val ADMOB_SAMPLE_BANNER_ID = "ca-app-pub-3940256099942544/9214589741"
 val ADMOB_SAMPLE_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
@@ -181,6 +181,8 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // Google's sample ad units fail to load under Curbox's real app ID.
+            manifestPlaceholders["admobAppId"] = ADMOB_SAMPLE_APP_ID
 
             resValue("string", "app_name", "Debug Curbox")
         }
