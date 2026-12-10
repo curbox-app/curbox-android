@@ -1,0 +1,65 @@
+Curbox ist ein kostenloser Open-Source App-Blocker, Website-Blocker und Bildschirmzeit-Tracker. Sperre Apps, Websites, Reels und Shorts, setze Tageslimits, starte den Fokusmodus und sieh, wohin deine Zeit geht. Komplett offline: kein Internet, kein Konto, keine Werbung.
+
+Für digitales Wohlbefinden, einen Digital Detox, zum Lernen oder gegen Doomscrolling und Handysucht.
+
+<b>Apps und Websites sperren</b>
+
+• <b>App-Sperre</b>: Sperre eine App ganz, nach Zeitplan oder nach einem Tageslimit. Zum Beispiel 1 Stunde Spiele von 18 bis 21 Uhr
+• <b>Website-Sperre</b>: Sperre eine ganze Seite oder nur einen Teil wie m.youtube.com/shorts. Der Rest funktioniert weiter
+• <b>Stichwort-Sperre</b>: Sperre Websites per Stichwort, etwa Seiten für Erwachsene, und importiere fertige Listen
+• <b>Kurzvideo-Sperre</b>: Stoppt Instagram Reels, YouTube Shorts, Facebook Reels, TikTok und Snapchat Spotlight, der Rest der App geht weiter. Erlaube ein paar Videos oder Minuten täglich, Reels aus Instagram-Chats bleiben
+• <b>UI ausblenden</b>: Blende nur den ablenkenden Teil einer App aus, etwa den YouTube-Startfeed, aber nicht die Suche
+• <b>Apps pausieren</b>: Gesperrte Apps werden grau und öffnen sich nicht, selbst wenn Curbox geschlossen ist. Braucht Shizuku oder Curbox Anti Uninstall
+• Neu installierte Apps können automatisch einer Sperre beitreten
+
+<b>Fokussiert bleiben</b>
+
+• <b>Fokusmodus</b>: Sperrt gewählte Apps und Websites, bis der Timer abläuft, oder alles außer dem Nötigen. Mit Pomodoro-Runden
+• <b>Fokus-Zeitraffer</b>: Nimm beim Arbeiten Schreibtisch oder Bildschirm auf und teile danach eine Fokuskarte
+• <b>Auto „Nicht stören“</b>: Schaltet „Nicht stören“ zu festen Zeiten ein
+• <b>Geplante Benachrichtigungen</b>: Sammelt sie und liefert sie zu festen Zeiten
+• <b>Graustufen</b>: Macht nur die gewählten Apps schwarz-weiß
+
+<b>Nachgeben schwerer machen</b>
+
+Ist deine Zeit um, wählst du, was es braucht, um wieder reinzukommen:
+
+• Gar kein Weg zurück
+• Eine kurze Freischaltung mit fester oder jedes Mal gewählter Länge
+• Einen QR-Code oder Barcode scannen, etwa auf einer Müslipackung im Nebenzimmer
+• Einen langen Satz exakt abtippen
+• Aufschreiben, warum du die App öffnen willst, und es später nachlesen
+• Einen NFC-Tag antippen
+• Immer schwerere Matheaufgaben lösen
+• Einen Freund um einen Freischaltsatz aus 4 Wörtern bitten. Klappt offline
+• Erst die Fokuszeit des Tages schaffen
+• Begrenzen, wie oft du alle paar Stunden freischalten darfst
+
+<b>Sanfte Denkanstöße</b>
+
+• <b>Achtsame Nachrichten</b>: Eine kleine Notiz über einer App, mit deinen Worten, Bildern und Live-Zahlen wie der heutigen Nutzung
+• <b>Denkanstöße</b>: Ein Hinweis, wenn du zu lange am Handy bist
+• <b>Trinken und Strecken</b>: Eine Pause zum Trinken und Strecken nach langer Nutzung
+• <b>Urge Surfing</b>: Eine kurze Übung, um starkes Verlangen auszusitzen
+
+<b>Deine Bildschirmzeit sehen</b>
+
+• App- und Website-Nutzung nach Tag, Woche und Stunde. Der ganze Verlauf bleibt auf deinem Handy
+• Schon am ersten Tag die Nutzung der letzten ein, zwei Wochen sehen
+• Kurzvideozähler mit deiner Aufmerksamkeitsspanne pro Video
+• Smarte Gruppen erkennen deine Gewohnheiten und schlagen Limits vor
+• Rückblicke für jeden Tag, jede Woche und jeden Monat
+• Fokusstatistik, Karten zum Teilen und Widgets
+
+<b>Schwer rückgängig zu machen</b>
+
+• <b>Änderungsverzögerung</b>: Lockerere Regeln gelten erst nach einer Wartezeit, die du wählst, etwa einem Tag. Strengere gelten sofort
+• <b>Curbox Anti Uninstall</b>: Eine kostenlose Hilfs-App, die das Deinstallieren von Curbox verhindert
+
+<b>Privat und leicht</b>
+
+Ohne Internetberechtigung bleiben deine Daten auf deinem Handy. Curbox ist etwa 3 MB groß und schont den Akku. Sichere Regeln und Verlauf in einer Datei, wähle eins von 8 Farbthemen und halte Curbox mit Shizuku am Laufen.
+
+<b>Für Entwickler</b>
+
+Mit der Curbox API können Apps, die du erlaubst, den Fokusmodus starten, Einstellungen ändern und Nutzungsdaten lesen.

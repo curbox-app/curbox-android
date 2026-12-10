@@ -1,0 +1,65 @@
+Curbox là ứng dụng chặn ứng dụng, chặn trang web và theo dõi thời gian dùng màn hình, miễn phí và mã nguồn mở. Chặn các ứng dụng, trang web, reels và shorts gây xao nhãng, đặt giới hạn thời gian mỗi ngày, bật chế độ tập trung và xem thời gian của bạn đã đi đâu. Hoạt động hoàn toàn ngoại tuyến: không internet, không tài khoản, không quảng cáo.
+
+Dùng Curbox để chăm sóc sức khỏe số, cai nghiện điện thoại, tập trung học tập, hoặc ngừng lướt vô thức.
+
+<b>Chặn ứng dụng và trang web</b>
+
+• <b>Chặn ứng dụng</b>: chặn hẳn một ứng dụng, theo lịch, hoặc sau khi hết giới hạn mỗi ngày. Ví dụ, cho phép chơi game 1 giờ từ 18:00 đến 21:00
+• <b>Chặn trang web</b>: chặn cả trang hoặc chỉ một phần, như m.youtube.com/shorts, phần còn lại vẫn dùng được
+• <b>Chặn từ khóa</b>: chặn trang web theo từ khóa, như trang người lớn, và nhập danh sách từ khóa có sẵn
+• <b>Chặn video ngắn</b>: dừng Instagram Reels, YouTube Shorts, Facebook Reels, TikTok và Snapchat Spotlight mà phần còn lại của ứng dụng vẫn chạy. Cho phép vài video hoặc vài phút mỗi ngày, và giữ lại reels được gửi qua tin nhắn Instagram
+• <b>UI Hider</b>: chỉ ẩn phần gây xao nhãng của ứng dụng. Ẩn bảng tin trang chủ YouTube nhưng vẫn giữ tìm kiếm
+• <b>Tạm dừng ứng dụng</b>: ứng dụng bị chặn chuyển sang màu xám và không mở được, kể cả khi Curbox đã đóng. Cần Shizuku hoặc Curbox Anti Uninstall
+• Ứng dụng cài sau này có thể tự động vào nhóm chặn
+
+<b>Giữ tập trung</b>
+
+• <b>Chế độ tập trung</b>: chặn các ứng dụng và trang web bạn chọn đến khi hết giờ, hoặc chặn mọi thứ trừ những gì bạn cần. Có cả các vòng Pomodoro
+• <b>Timelapse tập trung</b>: quay bàn làm việc hoặc màn hình khi bạn làm việc, rồi chia sẻ thẻ tập trung
+• <b>Tự động Không làm phiền</b>: bật Không làm phiền vào giờ bạn đặt
+• <b>Thông báo theo lịch</b>: giữ thông báo lại và gửi tất cả cùng lúc vào giờ cố định
+• <b>Thang độ xám</b>: chỉ chuyển các ứng dụng bạn chọn sang đen trắng
+
+<b>Khó chiều theo cơn thèm hơn</b>
+
+Khi hết giờ, hãy chọn điều bạn phải làm để vào lại:
+
+• Không có cách nào vào lại
+• Mở khóa ngắn với thời lượng cố định, hoặc thời lượng bạn chọn mỗi lần
+• Quét mã QR hoặc mã vạch, như mã trên hộp ngũ cốc để ở phòng khác
+• Gõ chính xác một câu dài
+• Viết lý do bạn muốn mở ứng dụng, rồi đọc lại các lý do sau
+• Chạm vào thẻ NFC
+• Giải các bài toán ngày càng khó
+• Nhờ bạn bè đưa một cụm từ mở khóa gồm 4 từ. Hoạt động ngoại tuyến
+• Hoàn thành thời gian tập trung trong ngày trước
+• Giới hạn số lần mở khóa trong mỗi vài giờ
+
+<b>Lời nhắc nhẹ nhàng</b>
+
+• <b>Tin nhắn chánh niệm</b>: một ghi chú nhỏ trên ứng dụng, với lời của chính bạn, hình ảnh và số liệu trực tiếp như thời gian đã dùng hôm nay
+• <b>Lời nhắc khéo</b>: nhắc bạn khi đã dùng điện thoại quá lâu
+• <b>Uống nước và vươn vai</b>: nghỉ giải lao để uống nước và vươn vai sau khi dùng lâu
+• <b>Lướt cơn thèm</b>: một bài tập ngắn để vượt qua cơn thèm mạnh
+
+<b>Xem thời gian dùng màn hình</b>
+
+• Thời gian dùng ứng dụng và trang web theo ngày, tuần và giờ. Toàn bộ lịch sử nằm trên điện thoại
+• Xem mức sử dụng một hai tuần trước ngay từ ngày đầu
+• Bộ đếm video ngắn cho biết thời gian tập trung của bạn cho mỗi video
+• Nhóm thông minh xem thói quen của bạn và gợi ý giới hạn
+• Tóm tắt thời gian dùng màn hình theo ngày, tuần và tháng
+• Thống kê tập trung, thẻ để chia sẻ và tiện ích màn hình chính
+
+<b>Khó hoàn tác</b>
+
+• <b>Thời gian chờ thay đổi</b>: thay đổi làm lỏng quy tắc sẽ phải chờ lâu như bạn chọn, ví dụ cả một ngày. Thay đổi chặt hơn có hiệu lực ngay
+• <b>Curbox Anti Uninstall</b>: ứng dụng hỗ trợ miễn phí giúp ngăn gỡ cài đặt Curbox
+
+<b>Riêng tư và nhẹ</b>
+
+Curbox không có quyền truy cập internet, nên dữ liệu của bạn không bao giờ rời khỏi điện thoại. Ứng dụng chỉ khoảng 3 MB và tiết kiệm pin. Sao lưu quy tắc và lịch sử sử dụng ra tệp, chọn một trong 8 chủ đề màu, và dùng Shizuku để Curbox luôn chạy.
+
+<b>Dành cho nhà phát triển</b>
+
+Curbox API cho phép các ứng dụng bạn chấp thuận bật chế độ tập trung, thay đổi cài đặt và đọc thống kê sử dụng.
