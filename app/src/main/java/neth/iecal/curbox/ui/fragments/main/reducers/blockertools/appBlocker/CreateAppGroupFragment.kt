@@ -19,7 +19,6 @@ import neth.iecal.curbox.CrashLogger
 import kotlinx.coroutines.flow.collectLatest
 import neth.iecal.curbox.Constants
 import neth.iecal.curbox.R
-import neth.iecal.curbox.ads.Ads
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.AppGroupConfig
@@ -229,13 +228,7 @@ class CreateAppGroupFragment : Fragment() {
                 if (!viewModel.hasWaitingChange(newGroupId)) {
                     Toast.makeText(requireContext(), getString(R.string.group_saved_successfully), Toast.LENGTH_SHORT).show()
                 }
-                val activity = requireActivity()
-                if (isEditingRecord && targetExistingGroup != null) {
-                    activity.finish()
-                } else {
-                    // A new group is a finished task, a natural break for a full screen ad.
-                    Ads.showBreakAd(activity) { activity.finish() }
-                }
+                requireActivity().finish()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

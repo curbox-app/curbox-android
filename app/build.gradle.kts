@@ -6,15 +6,15 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// AdMob IDs for the Play Store build. These are Google's sample IDs, which only
-// serve test ads. Debug builds always use the sample ad units, so clicking around
-// while testing never counts as invalid traffic.
+// AdMob IDs for the Play Store build. Debug builds always use Google's sample ad
+// units, which only serve test ads, so clicking around while testing never counts
+// as invalid traffic.
 val ADMOB_SAMPLE_APP_ID = "ca-app-pub-3940256099942544~3347511713"
 val ADMOB_SAMPLE_BANNER_ID = "ca-app-pub-3940256099942544/9214589741"
 val ADMOB_SAMPLE_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
-val ADMOB_APP_ID = ADMOB_SAMPLE_APP_ID
-val ADMOB_BANNER_ID = ADMOB_SAMPLE_BANNER_ID
-val ADMOB_INTERSTITIAL_ID = ADMOB_SAMPLE_INTERSTITIAL_ID
+val ADMOB_APP_ID = "ca-app-pub-1160468992268907~6291786925"
+val ADMOB_BANNER_ID = "ca-app-pub-1160468992268907/7437347630"
+val ADMOB_INTERSTITIAL_ID = "ca-app-pub-1160468992268907/2562239566"
 
 // The fastlane changelogs are the single source of truth: the store listings, the
 // GitHub release body and the in-app "what's new" dialog all read the same files.
