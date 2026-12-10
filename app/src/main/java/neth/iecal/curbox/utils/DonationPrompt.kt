@@ -4,10 +4,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
+import android.widget.TextView
+import androidx.annotation.ArrayRes
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.FragmentActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
+import neth.iecal.curbox.tipjar.TipJarSheet
 
 /**
  * Periodic donation prompt.
@@ -23,6 +28,9 @@ import neth.iecal.curbox.R
  * The usage screen also shows a small card now and then (see [pickCard]). It shares
  * this state, so the card and the dialog never ask on the same day, and a donate tap
  * from anywhere calms both down.
+ *
+ * The Play Store build cannot link to the donation page, so every ask there opens the
+ * tip jar instead, and says tip rather than donate.
  *
  * State lives in the existing "AppPreferences" SharedPreferences, matching the rest
  * of the app's lightweight flags.
@@ -49,12 +57,35 @@ object DonationPrompt {
     private const val MAX_COOLDOWN_DAYS = 60L
     private const val COMMUNITY_GAP_DAYS = 2L
 
+    /** True when the user has a way to give: the donation page, or the Play Store tip jar. */
+    val canGive: Boolean
+        get() = BuildConfig.SUPPORTS_DONATIONS || BuildConfig.SUPPORTS_TIP_JAR
+
+    /** Picks the copy that says tip in the Play Store build, and donate everywhere else. */
+    @StringRes
+    fun giveText(@StringRes donate: Int, @StringRes tip: Int) = if (BuildConfig.SUPPORTS_TIP_JAR) tip else donate
+
+    @ArrayRes
+    private fun giveArray(@ArrayRes donate: Int, @ArrayRes tip: Int) = if (BuildConfig.SUPPORTS_TIP_JAR) tip else donate
+
+    /** Opens the tip jar in the Play Store build, or the donation page everywhere else. */
+    fun give(activity: FragmentActivity) {
+        if (BuildConfig.SUPPORTS_TIP_JAR) {
+            // The tip jar records a tip once Google Play confirms it, not on this tap.
+            TipJarSheet.show(activity)
+        } else if (BuildConfig.SUPPORTS_DONATIONS) {
+            // Nothing tells us whether a donation went through, so the tap counts.
+            recordGiven(activity)
+            openUrl(activity, DONATE_URL)
+        }
+    }
+
     /**
      * Records this app open and, when the timing is right, shows the prompt.
      * Safe to call on every main screen launch.
      */
     fun maybeShow(activity: AppCompatActivity) {
-        if (!BuildConfig.SUPPORTS_DONATIONS) return
+        if (!canGive) return
         val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
         if (prefs.getBoolean(KEY_OPTED_OUT, false)) return
@@ -88,14 +119,16 @@ object DonationPrompt {
             .apply()
 
         val view = activity.layoutInflater.inflate(R.layout.dialog_donation, null)
+        view.findViewById<TextView>(R.id.text_donate_pitch).setText(giveText(R.string.donate_pitch, R.string.tip_jar_pitch))
+        view.findViewById<TextView>(R.id.text_donate_footer)
+            .setText(giveText(R.string.donate_prompt_footer, R.string.tip_prompt_footer))
 
         MaterialAlertDialogBuilder(activity)
             .setView(view)
             // Acting once is enough. Once the user has helped, we stop asking and they
             // can still donate any time from the Info screen.
-            .setPositiveButton(R.string.donate_prompt_give) { _, _ ->
-                recordDonateClick(activity)
-                openUrl(activity, DONATE_URL)
+            .setPositiveButton(giveText(R.string.donate_prompt_give, R.string.btn_tip)) { _, _ ->
+                give(activity)
             }
             .setNeutralButton(R.string.donate_prompt_share) { _, _ ->
                 prefs.edit().putBoolean(KEY_OPTED_OUT, true).apply()
@@ -105,17 +138,12 @@ object DonationPrompt {
             .show()
     }
 
-    /** Call from every donate button so both the dialog and the card know the user already helped. */
-    fun recordDonateClick(context: Context) {
+    /** Call once the user gives, so both the dialog and the card know the user already helped. */
+    fun recordGiven(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean(KEY_OPTED_OUT, true)
             .putLong(KEY_DONATE_CLICKED, System.currentTimeMillis())
             .apply()
-    }
-
-    fun openDonatePage(context: Context) {
-        recordDonateClick(context)
-        openUrl(context, DONATE_URL)
     }
 
     // ---- Usage screen card ----
@@ -187,14 +215,14 @@ object DonationPrompt {
 
         if (Math.random() >= CARD_CHANCE) return null
 
-        val kind = if (!BuildConfig.SUPPORTS_DONATIONS || donatedAt > 0L || Math.random() < SHARE_CHANCE) {
+        val kind = if (!canGive || donatedAt > 0L || Math.random() < SHARE_CHANCE) {
             CardKind.SHARE
         } else {
             CardKind.DONATE
         }
         val res = context.resources
         val titles = res.getStringArray(if (kind == CardKind.DONATE) R.array.donate_card_titles else R.array.share_card_titles)
-        val bodies = res.getStringArray(if (kind == CardKind.DONATE) R.array.donate_card_bodies else R.array.share_card_bodies)
+        val bodies = res.getStringArray(if (kind == CardKind.DONATE) donateCardBodies() else R.array.share_card_bodies)
 
         // Skip the message seen last time so it always feels fresh.
         val lastKey = prefs.getString(KEY_CARD_LAST_MESSAGE, null)
@@ -211,12 +239,14 @@ object DonationPrompt {
 
     private var debugIndex = 0
 
+    private fun donateCardBodies() = giveArray(R.array.donate_card_bodies, R.array.tip_card_bodies)
+
     /** Debug builds only. Steps through every card in order; pass 1 for the next one. */
     fun debugCard(context: Context, step: Int): Card {
         val res = context.resources
-        val donateCards = if (BuildConfig.SUPPORTS_DONATIONS) {
+        val donateCards = if (canGive) {
             res.getStringArray(R.array.donate_card_titles)
-                .zip(res.getStringArray(R.array.donate_card_bodies))
+                .zip(res.getStringArray(donateCardBodies()))
                 .map { Card(CardKind.DONATE, it.first, it.second) }
         } else {
             emptyList()
@@ -236,19 +266,16 @@ object DonationPrompt {
         prefs.edit().putInt(KEY_CARD_TIMES_DISMISSED, prefs.getInt(KEY_CARD_TIMES_DISMISSED, 0) + 1).apply()
     }
 
-    fun onCardAction(context: Context, card: Card) {
+    fun onCardAction(activity: FragmentActivity, card: Card) {
         sessionCard = null
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         // Acting is a yes, so undo the back off from earlier closes.
         prefs.edit().putInt(KEY_CARD_TIMES_DISMISSED, 0).apply()
         when (card.kind) {
-            CardKind.DONATE -> {
-                recordDonateClick(context)
-                openUrl(context, DONATE_URL)
-            }
+            CardKind.DONATE -> give(activity)
             CardKind.SHARE -> {
                 prefs.edit().putBoolean(KEY_OPTED_OUT, true).apply()
-                shareProject(context)
+                shareProject(activity)
             }
         }
     }

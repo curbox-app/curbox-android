@@ -4,6 +4,12 @@
      manifest here so this build never holds the device admin capability. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- The tip jar talks to the Google Play app on the phone, which takes the payment.
+         Curbox itself never goes online, so no library may bring internet access. -->
+    <uses-permission
+        android:name="android.permission.INTERNET"
+        tools:node="remove" />
+
     <!-- Play Store builds keep the per toggle Shizuku path for grayscale and never
          request the secure settings permission. -->
     <uses-permission

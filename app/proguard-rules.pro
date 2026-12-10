@@ -9,6 +9,10 @@
 -keepclassmembers class kotlin.Pair { <fields>; }
 -keepclassmembers class kotlin.Triple { <fields>; }
 
+# The Play Store build leaves out Google Play billing's usage logging, which needs the internet.
+# Billing checks for it at run time and skips logging when it is missing.
+-dontwarn com.google.android.datatransport.**
+
 # MPAndroidChart animates through ObjectAnimator property names.
 -keep class com.github.mikephil.charting.animation.ChartAnimator { *; }
 

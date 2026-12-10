@@ -297,6 +297,53 @@
     </string-array>
     <string name="share_curbox_message">I\'ve been using Curbox to cut down my screen time. It\'s free and has no ads: https://curbox.app</string>
     <string name="share_curbox_message_ads">I\'ve been using Curbox to cut down my screen time. It\'s free: https://curbox.app</string>
+    <!-- The Play Store build takes tips through Google Play instead of donations, so its copy says tip. -->
+    <string name="tip_jar_title">Tip jar</string>
+    <string name="tip_jar_pitch">I\'ve spent over 1,500 hours building Curbox alongside school and exams. It\'s free, has no ads, and never sells your data. Tips help me keep working on it.</string>
+    <string name="btn_tip">Leave a tip</string>
+    <string name="cannot_tip_share">Can\'t tip? Sharing Curbox helps too.</string>
+    <string name="tip_prompt_footer">Curbox stays free whether you tip or not.</string>
+    <string name="usage_footer_tip">Curbox is free and has no ads. Tips keep it going.</string>
+    <!-- donate_card_bodies for the tip jar. Keep the order of donate_card_titles. -->
+    <string-array name="tip_card_bodies">
+        <item>Curbox doesn\'t show ads or sell your data. It runs on tips from the people who use it.</item>
+        <item>I build Curbox alongside school and exams. Tips let me spend more time on it.</item>
+        <item>That\'s how long Curbox has taken to build. A small tip helps me keep going.</item>
+        <item>Anyone can use Curbox for free. If it helps you, a small tip helps keep it that way.</item>
+        <item>If it has saved you some time, think about a small tip. Even the smallest one helps.</item>
+        <item>Bug fixes and new features take time. Tips give me that time.</item>
+    </string-array>
+    <string name="tip_jar_body">If Curbox helps you, you can leave a tip. Pick one below.</string>
+    <string name="tip_jar_one_time">One time</string>
+    <string name="tip_jar_monthly">Monthly</string>
+    <string name="tip_tier_cookie">Cookie</string>
+    <string name="tip_tier_coffee">Coffee</string>
+    <string name="tip_tier_lunch">Lunch</string>
+    <string name="tip_tier_pizza">Pizza night</string>
+    <string name="tip_tier_sprout">Sprout</string>
+    <string name="tip_tier_flower">Flower</string>
+    <string name="tip_tier_tree">Tree</string>
+    <string name="tip_jar_price_monthly">%1$s a month</string>
+    <string name="tip_jar_your_plan">Your plan</string>
+    <string name="tip_jar_button_price">Tip %1$s</string>
+    <string name="tip_jar_join_price">Tip %1$s a month</string>
+    <string name="tip_jar_switch_price">Switch to %1$s a month</string>
+    <string name="tip_jar_manage">Manage in Google Play</string>
+    <string name="tip_jar_footer">A tip doesn\'t unlock anything. Every feature stays free for everyone. Google Play takes the payment, so Curbox never sees your card.</string>
+    <string name="tip_jar_footer_monthly">A monthly tip doesn\'t unlock anything either. Google Play takes it once a month, and you can stop it any time in Google Play.</string>
+    <string name="tip_jar_unavailable_note">Google Play isn\'t answering, so prices can\'t load. Check your connection and try again.</string>
+    <string name="tip_jar_unavailable">Google Play can\'t take tips right now. Check your connection and try again.</string>
+    <string name="tip_jar_pending">Your tip is still going through. Google Play will finish it on its own.</string>
+    <string name="tip_jar_thanks_title">Thank you!</string>
+    <string name="tip_jar_thanks_body">Your tip means a lot. It helps me keep Curbox free for everyone.</string>
+    <string name="tip_jar_thanks_body_monthly">You now give to Curbox every month. It helps me keep Curbox free for everyone. You can stop any time in Google Play.</string>
+    <string name="tip_jar_thanks_close">Close</string>
+    <string name="tip_jar_thanks_toast">Your tip went through. Thank you!</string>
+    <string name="tip_jar_monthly_supporter">You give to Curbox every month. Thank you!</string>
+    <plurals name="tip_jar_tips_given">
+        <item quantity="one">You\'ve left %d tip. Thank you!</item>
+        <item quantity="other">You\'ve left %d tips. Thank you!</item>
+    </plurals>
     <string name="extension_promo_label">New</string>
     <string name="extension_promo_title">Curbox is on your computer too</string>
     <string name="extension_promo_body">The Curbox browser extension works in Chrome and Firefox. It shows how long you spend on each website, blocks the ones that distract you, and helps you focus.</string>

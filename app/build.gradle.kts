@@ -96,6 +96,8 @@ android {
         // Links to the donation page. Play only allows donations to tax exempt charities
         // outside its own billing.
         buildConfigField("Boolean", "SUPPORTS_DONATIONS", "true")
+        // One time and monthly tips through Google Play, in place of the donation page.
+        buildConfigField("Boolean", "SUPPORTS_TIP_JAR", "false")
     }
 
     productFlavors {
@@ -115,7 +117,8 @@ android {
 
         // Play Store policy build: offline, strips the UI hider, anti
         // uninstall (no device admin), Shizuku app pausing, Shizuku self heal
-        // and donation links, see src/playstore/AndroidManifest.xml.
+        // and donation links, see src/playstore/AndroidManifest.xml. It takes
+        // tips through the Google Play app on the phone instead.
         create("playstore") {
             dimension = "version"
             versionNameSuffix = "-playstore"
@@ -126,6 +129,7 @@ android {
             buildConfigField("Boolean", "SUPPORTS_SHIZUKU_SUSPENSION", "false")
             buildConfigField("Boolean", "SUPPORTS_SHIZUKU_SELF_HEAL", "false")
             buildConfigField("Boolean", "SUPPORTS_DONATIONS", "false")
+            buildConfigField("Boolean", "SUPPORTS_TIP_JAR", "true")
         }
     }
 
@@ -133,6 +137,9 @@ android {
         // The app pausing watchdog script, left out of the Play Store build.
         getByName("fdroid").assets.srcDir("src/shizukuSuspension/assets")
         getByName("full").assets.srcDir("src/shizukuSuspension/assets")
+        // An empty stand in for the Play Store tip jar, so these builds hold no billing library.
+        getByName("fdroid").java.srcDir("src/noTipJar/java")
+        getByName("full").java.srcDir("src/noTipJar/java")
     }
 
     buildTypes {
@@ -212,6 +219,12 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
 
     implementation(libs.mpandroidchart)
+
+    // The tip jar. Play Store build only. Billing brings Google's usage logging, which uploads
+    // over the internet. Billing catches its absence and works without it, so the build stays offline.
+    "playstoreImplementation"(libs.billing) {
+        exclude(group = "com.google.android.datatransport")
+    }
 }
 androidComponents {
     onVariants { variant ->

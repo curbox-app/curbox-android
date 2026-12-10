@@ -110,15 +110,16 @@ Store large or growing records in Room. Store configuration in DataStore.
 
 Gate optional behavior at every entry point: UI, shortcuts and intents, service setup and cleanup, manifests, and API responses.
 
-| Flavor | `SUPPORTS_UI_HIDER` | `SUPPORTS_ANTI_UNINSTALL` | `SUPPORTS_WRITE_SECURE_SETTINGS` | `SUPPORTS_SHIZUKU_SUSPENSION` | `SUPPORTS_SHIZUKU_SELF_HEAL` | `SUPPORTS_DONATIONS` |
-| --- | --- | --- | --- | --- | --- | --- |
-| `full` | Yes | Yes | Yes | Yes | Yes | Yes |
-| `fdroid` | Yes | Yes | Yes | Yes | Yes | Yes |
-| `playstore` | No | No | No | No | No | No |
+| Flavor | `SUPPORTS_UI_HIDER` | `SUPPORTS_ANTI_UNINSTALL` | `SUPPORTS_WRITE_SECURE_SETTINGS` | `SUPPORTS_SHIZUKU_SUSPENSION` | `SUPPORTS_SHIZUKU_SELF_HEAL` | `SUPPORTS_DONATIONS` | `SUPPORTS_TIP_JAR` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `full` | Yes | Yes | Yes | Yes | Yes | Yes | No |
+| `fdroid` | Yes | Yes | Yes | Yes | Yes | Yes | No |
+| `playstore` | No | No | No | No | No | No | Yes |
 
 - The flags live in `app/build.gradle.kts`. `FDROID_VARIANT` is true in every flavor, so do not use it to detect F-Droid.
 - The Play Store manifest removes `AdminReceiver`, `NodePickerService`, and two sensitive permissions. Do not expose those features through another route.
-- Play Store builds never link to a donation page, since Play counts that as taking payment outside its billing. Gate any new donate button with `SUPPORTS_DONATIONS`.
+- Play Store builds never link to a donation page, since Play counts that as taking payment outside its billing. They open the tip jar instead. Show any new donate button when `DonationPrompt.canGive`, send its tap to `DonationPrompt.give`, and pick its copy with `DonationPrompt.giveText`, which says tip in the Play Store build.
+- The tip jar (`tipjar/TipJarSheet.kt`) sells one time tips and monthly tips through Google Play Billing. Billing lives in `app/src/playstore/java/.../tipjar/TipJar.kt`, with an empty stand in in `app/src/noTipJar` for the other flavors. Tiers and their product IDs are in `tipjar/TipTier.kt`: one time tips are consumable in app products, monthly tips are subscriptions with a monthly base plan. Never rename a product ID, since Google Play keeps purchases under it. A tip unlocks nothing: never put a feature behind one. Curbox talks only to the Google Play app on the phone, so the build stays offline: the billing dependency excludes Google's `datatransport` logging, and the Play Store manifest strips INTERNET. Unfinished purchases are consumed or acknowledged on each main screen launch, since Google Play refunds them after three days.
 - Play Store builds never link to the Curbox Anti Uninstall download either. `SUPPORTS_ANTI_UNINSTALL` is false there because Curbox itself is not a device admin, but the tamper protection screen still shows the anti uninstall switch.
 - Every flavor is offline. Never add the INTERNET permission or a networking dependency without approval.
 - Sync was removed from this app. `data/sync` keeps only leftover interfaces and a no-op provider. Do not build on it. Companion apps such as Curbox Sync connect through the API and are kept alive by `api/CompanionHost.kt`.

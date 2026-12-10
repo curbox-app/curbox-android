@@ -23,6 +23,7 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -33,12 +34,14 @@ import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.databinding.FragmentInfoBinding
 import neth.iecal.curbox.databinding.ItemThemeOptionBinding
+import neth.iecal.curbox.tipjar.TipJar
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.fragments.BackupViewModel
 import neth.iecal.curbox.ui.views.dots.DotMotion
 import neth.iecal.curbox.utils.AppThemes
 import neth.iecal.curbox.utils.CrashLogPreview
 import neth.iecal.curbox.utils.DataStoreManager
+import neth.iecal.curbox.utils.DonationPrompt
 import neth.iecal.curbox.utils.LanguageUtils
 import neth.iecal.curbox.utils.AntiUninstallBridge
 import neth.iecal.curbox.utils.PermissionUtils
@@ -110,7 +113,31 @@ class InfoFragment : Fragment() {
         setupGhostApps()
         setupClickListeners()
         setupBackup()
+        setupGiving()
         LanguageUtils.bindLanguageSelector(binding.languageSelector, binding.textCurrentLanguage)
+    }
+
+    private fun setupGiving() {
+        binding.cardDonate.isVisible = DonationPrompt.canGive
+        if (!DonationPrompt.canGive) return
+        binding.textDonateTitle.setText(DonationPrompt.giveText(R.string.donate_title, R.string.tip_jar_title))
+        binding.textDonatePitch.setText(DonationPrompt.giveText(R.string.donate_pitch, R.string.tip_jar_pitch))
+        binding.btnDonate.setText(DonationPrompt.giveText(R.string.btn_donate, R.string.btn_tip))
+        binding.btnShare.setText(DonationPrompt.giveText(R.string.cannot_donate_share, R.string.cannot_tip_share))
+        binding.btnDonate.setOnClickListener { DonationPrompt.give(requireActivity()) }
+        if (!BuildConfig.SUPPORTS_TIP_JAR) return
+
+        TipJar.refresh(requireContext())
+        viewLifecycleOwner.lifecycleScope.launch {
+            combine(TipJar.tipsGiven, TipJar.monthly) { tips, monthly -> tips to monthly }.collect { (tips, monthly) ->
+                binding.textTipsGiven.isVisible = tips > 0 || monthly != null
+                binding.textTipsGiven.text = if (monthly != null) {
+                    getString(R.string.tip_jar_monthly_supporter)
+                } else {
+                    resources.getQuantityString(R.plurals.tip_jar_tips_given, tips, tips)
+                }
+            }
+        }
     }
 
     private fun setupBackup() {
@@ -414,12 +441,6 @@ class InfoFragment : Fragment() {
 
         binding.cardContributors.setOnClickListener {
             parentFragmentManager.openScreen(ContributorsFragment())
-        }
-
-        binding.cardDonate.isVisible = BuildConfig.SUPPORTS_DONATIONS
-        binding.btnDonate.setOnClickListener {
-            neth.iecal.curbox.utils.DonationPrompt.recordDonateClick(requireContext())
-            openUrl("https://curbox.app/donate")
         }
 
         binding.btnShare.setOnClickListener {

@@ -248,9 +248,11 @@ class AllAppsUsageFragment : Fragment() {
             header.missedUsageCard.btnMissedUsageNo.setOnClickListener { viewModel.dismissMissedUsage() }
             setupDonateCard()
 
-            footer.btnFooterDonate.setOnClickListener { DonationPrompt.openDonatePage(requireContext()) }
-            footer.textFooterDonate.isVisible = BuildConfig.SUPPORTS_DONATIONS
-            footer.btnFooterDonate.isVisible = BuildConfig.SUPPORTS_DONATIONS
+            footer.btnFooterDonate.setOnClickListener { DonationPrompt.give(requireActivity()) }
+            footer.textFooterDonate.isVisible = DonationPrompt.canGive
+            footer.btnFooterDonate.isVisible = DonationPrompt.canGive
+            footer.textFooterDonate.setText(DonationPrompt.giveText(R.string.usage_footer_donate, R.string.usage_footer_tip))
+            footer.btnFooterDonate.setText(DonationPrompt.giveText(R.string.btn_donate, R.string.btn_tip))
 
             observeViewModel(adapter)
             setupSmartGroupsButton()
@@ -495,7 +497,7 @@ class AllAppsUsageFragment : Fragment() {
             donateCard.tvDonateCardTitle.text = card.title
             donateCard.tvDonateCardBody.text = card.body
             donateCard.btnDonateCardAction.setText(
-                if (card.kind == DonationPrompt.CardKind.DONATE) R.string.donate_card_donate
+                if (card.kind == DonationPrompt.CardKind.DONATE) DonationPrompt.giveText(R.string.donate_card_donate, R.string.btn_tip)
                 else R.string.donate_card_share
             )
             donateCard.btnDonateCardAction.setOnClickListener {

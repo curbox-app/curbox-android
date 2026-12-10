@@ -92,6 +92,7 @@
                 android:padding="20dp">
 
                 <TextView
+                    android:id="@+id/text_donate_title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/donate_title"
@@ -99,6 +100,7 @@
                     android:textColor="?attr/colorOnPrimaryContainer"/>
 
                 <TextView
+                    android:id="@+id/text_donate_pitch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -106,6 +108,16 @@
                     android:textColor="?attr/colorOnPrimaryContainer"
                     android:lineSpacingExtra="4dp"
                     android:text="@string/donate_pitch"/>
+
+                <!-- Play Store build only: thanks people who left a tip or give monthly. -->
+                <TextView
+                    android:id="@+id/text_tips_given"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    style="@style/TextAppearance.Material3.LabelLarge"
+                    android:textColor="?attr/colorOnPrimaryContainer"
+                    android:visibility="gone"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_donate"

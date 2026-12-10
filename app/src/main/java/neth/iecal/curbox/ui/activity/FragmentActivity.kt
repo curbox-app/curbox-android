@@ -6,6 +6,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import neth.iecal.curbox.R
+import neth.iecal.curbox.tipjar.TipJar
 import neth.iecal.curbox.ui.fragments.installation.AccessibilityGuide
 import neth.iecal.curbox.ui.fragments.installation.onboarding.OnboardingFragment
 import neth.iecal.curbox.ui.fragments.main.focus.FocusFragment
@@ -168,6 +169,10 @@ class FragmentActivity : AppCompatActivity() {
                         setIcon(R.drawable.baseline_settings_24)
                     }
                 }
+
+                // Finishes tips whose payment went through while Curbox was closed. Google Play
+                // refunds any it is not told about within three days.
+                if (savedInstanceState == null) TipJar.refresh(this)
 
                 // A rotation or a theme change recreates the activity but is not a new launch.
                 if (!showedAnnouncement && savedInstanceState == null) {
