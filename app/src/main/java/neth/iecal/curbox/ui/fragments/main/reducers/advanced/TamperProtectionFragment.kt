@@ -43,8 +43,9 @@ import neth.iecal.curbox.utils.ViewUtils
 
 /**
  * Everything that makes Curbox harder to undo: the Curbox Anti Uninstall app that keeps it
- * installed, when a weaker settings change starts, and the changes waiting right now. The wait goes
- * through the same gate, so shortening it has to wait too. Since a stray tap could hold changes
+ * installed, when a weaker settings change starts, and the changes waiting right now. A weaker
+ * change can wait out a delay or that app's lock, which the user sees as one choice. That choice
+ * goes through the same gate, so weakening it has to wait too. Since a stray tap could hold changes
  * back for days, a tapped choice is only a preview until it is saved.
  */
 class TamperProtectionFragment : Fragment() {
@@ -58,6 +59,10 @@ class TamperProtectionFragment : Fragment() {
     private lateinit var dataStore: DataStoreManager
 
     private var waitClock = WaitClock()
+    /** The delay that is enforced right now. */
+    private var liveDelay = SettingsChangeDelayConfig()
+    /** Whether the Curbox Anti Uninstall app is locked. It can only change in that app, so it is read on resume. */
+    private var isLocked = false
     /** The delay as the user last asked for it, including changes that are still waiting. */
     private var requestedDelay: SettingsChangeDelayConfig? = null
     private var pendingChanges: List<PendingSettingsChange> = emptyList()
@@ -102,8 +107,7 @@ class TamperProtectionFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         dataStore = DataStoreManager(requireContext())
-
-        binding.cardAntiUninstall.isVisible = BuildConfig.SUPPORTS_ANTI_UNINSTALL
+        isLocked = AntiUninstallBridge.isLocked(requireContext())
 
         binding.btnBack.setOnClickListener {
             requireActivity().onBackPressedDispatcher.onBackPressed()
@@ -121,6 +125,7 @@ class TamperProtectionFragment : Fragment() {
                 launch {
                     dataStore.settings.collect { settings ->
                         waitClock = settings.waitClock
+                        liveDelay = settings.settingsChangeDelayConfig2
                         render()
                     }
                 }
@@ -141,9 +146,10 @@ class TamperProtectionFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        ticker.post(tickRunnable)
         // The user may be back from the Curbox Anti Uninstall app, so check it again.
+        isLocked = AntiUninstallBridge.isLocked(requireContext())
         renderAntiUninstall()
+        ticker.post(tickRunnable)
     }
 
     override fun onPause() {
@@ -176,9 +182,13 @@ class TamperProtectionFragment : Fragment() {
         )
 
         if (shownChip != View.NO_ID) binding.chipsLoosen.check(shownChip) else binding.chipsLoosen.clearCheck()
-        val wait = chipText(shownChip)
-            ?: SettingsChangeDelayUtils.formatRemaining(requireContext(), delay.delayMinutes * 60_000L)
-        binding.textLoosenResult.text = getString(R.string.tamper_loosen_result_wait, wait)
+        binding.textLoosenResult.text = if (shownChip == R.id.chip_unlock) {
+            getString(R.string.tamper_loosen_result_unlock)
+        } else {
+            val wait = chipText(shownChip)
+                ?: SettingsChangeDelayUtils.formatRemaining(requireContext(), delay.delayMinutes * 60_000L)
+            getString(R.string.tamper_loosen_result_wait, wait)
+        }
         renderPending()
     }
 
@@ -187,16 +197,18 @@ class TamperProtectionFragment : Fragment() {
      * since that app is where it is turned on and off.
      */
     private fun renderAntiUninstall() {
-        if (!BuildConfig.SUPPORTS_ANTI_UNINSTALL) return
-        val locked = AntiUninstallBridge.isLocked(requireContext())
-        binding.switchAntiUninstall.isChecked = locked
+        binding.switchAntiUninstall.isChecked = isLocked
         binding.textAntiUninstallStatus.setText(
-            if (locked) R.string.tamper_anti_uninstall_on else R.string.tamper_anti_uninstall_off
+            if (isLocked) R.string.tamper_anti_uninstall_on else R.string.tamper_anti_uninstall_off
         )
     }
 
-    /** The chip that matches the saved settings, or [View.NO_ID] for a wait that has no chip. */
+    /**
+     * The chip that matches the saved settings, or [View.NO_ID] for a wait that has no chip. While
+     * unlocked, "After I unlock" holds nothing, so the delay underneath it shows instead.
+     */
     private fun savedChip(delay: SettingsChangeDelayConfig): Int = when {
+        delay.isHeldByLock(isLocked) -> R.id.chip_unlock
         delay.isEnabled && delay.delayMinutes > 0 ->
             chipMinutes.entries.find { it.value == delay.delayMinutes }?.key ?: View.NO_ID
         else -> R.id.chip_now
@@ -236,17 +248,22 @@ class TamperProtectionFragment : Fragment() {
         }
 
         val now = waitNowMs()
+        val heldByLock = liveDelay.isHeldByLock(isLocked)
         pendingChanges.forEach { change ->
-            countdownViews[change.field]?.text = getString(
-                R.string.change_delay_applies_in,
-                SettingsChangeDelayUtils.formatRemaining(requireContext(), change.appliesAtMs - now)
-            )
+            countdownViews[change.field]?.text = if (heldByLock) {
+                getString(R.string.change_delay_held_by_lock)
+            } else {
+                getString(
+                    R.string.change_delay_applies_in,
+                    SettingsChangeDelayUtils.formatRemaining(requireContext(), change.appliesAtMs - now)
+                )
+            }
         }
     }
 
     private fun applyDueChanges() {
         val now = waitNowMs()
-        if (pendingChanges.none { it.appliesAtMs <= now }) return
+        if (liveDelay.isHeldByLock(isLocked) || pendingChanges.none { it.appliesAtMs <= now }) return
         viewLifecycleOwner.lifecycleScope.launch { dataStore.applyDuePendingChanges() }
     }
 
@@ -269,13 +286,25 @@ class TamperProtectionFragment : Fragment() {
      */
     private fun saveChoice(onSaved: () -> Unit = {}) {
         val requested = requestedDelay ?: return
+        // "After I unlock" means nothing until there is a lock, so the user locks first.
+        if (unsavedChip == R.id.chip_unlock && !isLocked) {
+            showAntiUninstallDialog(introRes = R.string.tamper_unlock_needs_lock)
+            return
+        }
         val delay = when (unsavedChip) {
             View.NO_ID -> return
-            R.id.chip_now -> requested.copy(isEnabled = false)
-            else -> requested.copy(isEnabled = true, delayMinutes = chipMinutes.getValue(unsavedChip))
+            R.id.chip_now -> requested.copy(isEnabled = false, requireTamperProtectionOff = false)
+            // The live delay is kept, so this is only ever stricter and applies right away. It also
+            // means the delay takes over again once the user unlocks.
+            R.id.chip_unlock -> liveDelay.copy(requireTamperProtectionOff = true)
+            else -> requested.copy(
+                isEnabled = true,
+                delayMinutes = chipMinutes.getValue(unsavedChip),
+                requireTamperProtectionOff = false
+            )
         }
         viewLifecycleOwner.lifecycleScope.launch {
-            dataStore.updateSettingsChangeDelay(delay.isEnabled, delay.delayMinutes)
+            dataStore.updateSettingsChangeDelay(delay.isEnabled, delay.delayMinutes, delay.requireTamperProtectionOff)
             onSaved()
         }
     }
@@ -299,16 +328,33 @@ class TamperProtectionFragment : Fragment() {
     /** Points to the Curbox Anti Uninstall app, since the switch can't change it from here. */
     private fun onAntiUninstallClicked() {
         renderAntiUninstall()
+        showAntiUninstallDialog()
+    }
+
+    /** Says how to get, lock or unlock the Curbox Anti Uninstall app, after [introRes] if given. */
+    private fun showAntiUninstallDialog(introRes: Int? = null) {
         val context = requireContext()
         val openApp = AntiUninstallBridge.launchIntent(context)
+        fun withIntro(message: String) = if (introRes == null) message else getString(introRes) + "\n\n" + message
+        // The Play Store build may not link to an app from outside the store, so it only says what to search for.
+        if (openApp == null && !BuildConfig.SUPPORTS_ANTI_UNINSTALL) {
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.tamper_anti_uninstall_title)
+                .setMessage(withIntro(
+                    getString(R.string.anti_uninstall_search_message, getString(R.string.anti_uninstall_search_query))
+                ))
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
+        }
         val message = when {
             openApp == null -> R.string.anti_uninstall_get_message
-            AntiUninstallBridge.isLocked(context) -> R.string.anti_uninstall_unlock_message
+            isLocked -> R.string.anti_uninstall_unlock_message
             else -> R.string.anti_uninstall_set_up_message
         }
         MaterialAlertDialogBuilder(context)
             .setTitle(R.string.anti_uninstall_app_name)
-            .setMessage(message)
+            .setMessage(withIntro(getString(message)))
             .setNegativeButton(R.string.anti_uninstall_cancel, null)
             .setPositiveButton(if (openApp == null) R.string.anti_uninstall_download else R.string.anti_uninstall_open) { _, _ ->
                 try {
@@ -321,18 +367,12 @@ class TamperProtectionFragment : Fragment() {
     }
 
     private fun showHelp(anchor: View) {
-        if (BuildConfig.SUPPORTS_ANTI_UNINSTALL) {
-            ViewUtils.showHelpPopup(
-                anchor,
-                getString(R.string.tamper_help_popup),
-                "https://curbox.app/docs/reducers/tamper-protection/"
-            )
-        } else {
-            ViewUtils.showHelpPopup(
-                anchor,
-                getString(R.string.change_delay_help_popup),
-                "https://curbox.app/docs/reducers/settings-change-delay/"
-            )
-        }
+        // The tamper protection page covers getting Curbox Anti Uninstall, so Play Store builds keep the delay page.
+        ViewUtils.showHelpPopup(
+            anchor,
+            getString(R.string.tamper_help_popup),
+            if (BuildConfig.SUPPORTS_ANTI_UNINSTALL) "https://curbox.app/docs/reducers/tamper-protection/"
+            else "https://curbox.app/docs/reducers/settings-change-delay/"
+        )
     }
 }

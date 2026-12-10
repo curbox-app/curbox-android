@@ -706,7 +706,7 @@ class AllAppsUsageFragment : Fragment() {
                 card.btnSmartGroupsLater.setOnClickListener { hideSmartGroupsCard() }
                 card.btnSmartGroupsOpen.setOnClickListener {
                     hideSmartGroupsCard()
-                    openSmartGroups()
+                    openSmartGroups(fromIntro = true)
                 }
                 card.root.alpha = 0f
                 card.root.visibility = View.VISIBLE
@@ -728,9 +728,10 @@ class AllAppsUsageFragment : Fragment() {
             }
         }
 
-        private fun openSmartGroups() {
+        private fun openSmartGroups(fromIntro: Boolean = false) {
             if (childFragmentManager.findFragmentByTag(SmartGroupsBottomSheet.TAG) == null) {
-                SmartGroupsBottomSheet().show(childFragmentManager, SmartGroupsBottomSheet.TAG)
+                val sheet = if (fromIntro) SmartGroupsBottomSheet.forIntro() else SmartGroupsBottomSheet()
+                sheet.show(childFragmentManager, SmartGroupsBottomSheet.TAG)
             }
         }
 

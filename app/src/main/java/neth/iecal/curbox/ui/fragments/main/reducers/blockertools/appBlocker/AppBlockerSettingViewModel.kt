@@ -22,6 +22,7 @@ import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.AppTimeConfig
 import neth.iecal.curbox.data.models.AppUsageConfig
 import neth.iecal.curbox.data.models.holdsWeakerChanges
+import neth.iecal.curbox.utils.AntiUninstallBridge
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.GroupUsage
 import neth.iecal.curbox.utils.KeywordMatcher
@@ -88,7 +89,8 @@ class AppBlockerSettingViewModel(application: Application) : AndroidViewModel(ap
         viewModelScope.launch {
             // This escape hatch must not become usable while enabling it is still pending.
             dataStoreManager.settings.collectLatest { settings ->
-                _temporaryDisableAvailable.value = !settings.holdsWeakerChanges
+                _temporaryDisableAvailable.value =
+                    !settings.holdsWeakerChanges(AntiUninstallBridge.isLocked(getApplication()))
             }
         }
     }

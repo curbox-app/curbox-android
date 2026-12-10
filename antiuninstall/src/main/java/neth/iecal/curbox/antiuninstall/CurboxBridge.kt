@@ -22,6 +22,7 @@ import android.util.Log
  */
 object CurboxBridge {
     private const val TAG = "CurboxAntiUninstall"
+    private const val ACTION_LOCK_CHANGED = "neth.iecal.curbox.antiuninstall.LOCK_CHANGED"
     private val SCOPES = listOf(DevicePolicyManager.DELEGATION_PACKAGE_ACCESS)
 
     private fun dpm(context: Context) = context.getSystemService(DevicePolicyManager::class.java)
@@ -46,6 +47,26 @@ object CurboxBridge {
         runCatching {
             if (dpm.getShortSupportMessage(admin)?.toString() != message) {
                 dpm.setShortSupportMessage(admin, message)
+            }
+        }
+    }
+
+    /**
+     * Tells every installed Curbox that the lock opened or closed, so the changes it holds for
+     * "After I unlock" start right away. Curbox checks the lock itself, so this carries nothing.
+     * Curbox's `utils/AntiUninstallBridge.kt` holds the same action, so change both together.
+     */
+    fun tellCurboxLockChanged(context: Context) {
+        Protection.installedCurbox(context).forEach { pkg ->
+            try {
+                context.sendBroadcast(
+                    Intent(ACTION_LOCK_CHANGED)
+                        .setPackage(pkg)
+                        // Curbox may be stopped while unlocked, and would miss it otherwise.
+                        .addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not tell $pkg the lock changed", e)
             }
         }
     }

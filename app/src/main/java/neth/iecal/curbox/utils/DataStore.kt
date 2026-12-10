@@ -170,7 +170,13 @@ class DataStoreManager(private val context: Context) {
 
     /** For screens that show what works right now together with what is still waiting. */
     val liveAndRequested = settings
-        .map { LiveAndRequested(live = it, requested = overlayPendingChanges(it)) }
+        .map {
+            LiveAndRequested(
+                live = it,
+                requested = overlayPendingChanges(it),
+                isLocked = AntiUninstallBridge.isLocked(context)
+            )
+        }
         .flowOn(Dispatchers.Default)
 
     suspend fun restoreSettingsDuringOnboarding(backup: Settings) {
@@ -283,6 +289,8 @@ class DataStoreManager(private val context: Context) {
         settingsDataStore.updateData { current ->
             val delayConfig = current.settingsChangeDelayConfig2
             val timeGateActive = delayConfig.isEnabled && delayConfig.delayMinutes > 0
+            val isLocked = AntiUninstallBridge.isLocked(context)
+            val lockGated = delayConfig.isHeldByLock(isLocked)
 
             val remoteWithLocalRuntime = remote.copy(
                 blockedAppGroups = remote.blockedAppGroups.map { group ->
@@ -337,8 +345,8 @@ class DataStoreManager(private val context: Context) {
                 if (existingPending?.newValueJson == newValueJson) continue
 
                 val proposed = withFieldValue(updated, field, newValueJson) ?: continue
-                if (!timeGateActive ||
-                    RestrictionComparator.isSameOrStricter(field, current, proposed)
+                if ((!timeGateActive && !lockGated) ||
+                    RestrictionComparator.isSameOrStricter(field, current, proposed, isLocked)
                 ) {
                     updated = proposed.copy(
                         settingsChangeDelayConfig2 = proposed.settingsChangeDelayConfig2.copy(
@@ -352,8 +360,10 @@ class DataStoreManager(private val context: Context) {
                         0,
                         SettingsChangeDelayConfig.MAX_DELAY_MINUTES,
                     )
-                    val kept = keepablePendingTimer(field, current, existingPending, proposed)
-                    val appliesAt = kept?.appliesAtMs ?: (now + delayMinutes * 60_000L)
+                    val kept = keepablePendingTimer(field, current, existingPending, proposed, isLocked)
+                    // Held only by the lock, it starts the moment the lock opens
+                    val appliesAt = kept?.appliesAtMs
+                        ?: if (timeGateActive) now + delayMinutes * 60_000L else now
                     val pending = PendingSettingsChange(
                         field = field.name,
                         newValueJson = newValueJson,
@@ -650,9 +660,15 @@ class DataStoreManager(private val context: Context) {
         settingsDataStore.updateData { it.copy(serviceProtectionConfig = transform(it.serviceProtectionConfig)) }
     }
 
-    suspend fun updateSettingsChangeDelay(isEnabled: Boolean, delayMinutes: Int) {
+    suspend fun updateSettingsChangeDelay(
+        isEnabled: Boolean,
+        delayMinutes: Int,
+        requireTamperProtectionOff: Boolean
+    ) {
         val clamped = delayMinutes.coerceIn(0, SettingsChangeDelayConfig.MAX_DELAY_MINUTES)
-        updateGated(GatedSettingsField.CHANGE_DELAY) { SettingsChangeDelayPrefs(isEnabled, clamped) }
+        updateGated(GatedSettingsField.CHANGE_DELAY) {
+            SettingsChangeDelayPrefs(isEnabled, clamped, requireTamperProtectionOff)
+        }
     }
 
     suspend fun temporarilyDisableAppGroup(groupId: String, durationMinutes: Long): Boolean {
@@ -660,7 +676,7 @@ class DataStoreManager(private val context: Context) {
         var changed = false
         var nextDeadline: Long? = null
         settingsDataStore.updateData { current ->
-            if (current.holdsWeakerChanges) return@updateData current
+            if (current.holdsWeakerChanges(AntiUninstallBridge.isLocked(context))) return@updateData current
             val groups = current.blockedAppGroups.map { group ->
                 if (group.id == groupId && group.isActive) {
                     changed = true
@@ -684,7 +700,9 @@ class DataStoreManager(private val context: Context) {
         var changed = false
         var nextDeadline: Long? = null
         settingsDataStore.updateData { current ->
-            if (current.holdsWeakerChanges || !current.reelBlockerConfig.isActive) return@updateData current
+            if (current.holdsWeakerChanges(AntiUninstallBridge.isLocked(context)) ||
+                !current.reelBlockerConfig.isActive
+            ) return@updateData current
             changed = true
             val updated = current.copy(
                 reelBlockerConfig = current.reelBlockerConfig.copy(
@@ -752,8 +770,9 @@ class DataStoreManager(private val context: Context) {
 
     /**
      * Writes any pending settings change whose countdown has run out into the live settings.
-     * Called from the blocking service heartbeat, app start and the tamper protection screen, so
-     * a due change lands no matter which process is alive. Returns true if anything applied.
+     * Called from the blocking service heartbeat, app start, the tamper protection screen and the
+     * Curbox Anti Uninstall app when its lock changes, so a due change lands no matter which
+     * process is alive. Returns true if anything applied.
      */
     suspend fun applyDuePendingChanges(): Boolean {
         var appliedAny = false
@@ -761,7 +780,9 @@ class DataStoreManager(private val context: Context) {
             val current = saved.withWaitClockSaved()
             val now = current.waitClock.now().timeMs
             val delayConfig = current.settingsChangeDelayConfig2
-            val (due, waiting) = delayConfig.pendingChanges.partition { it.appliesAtMs <= now }
+            // "After I unlock" holds every waiting change back, however long its own timer has run
+            val heldByLock = delayConfig.isHeldByLock(AntiUninstallBridge.isLocked(context))
+            val (due, waiting) = delayConfig.pendingChanges.partition { it.appliesAtMs <= now && !heldByLock }
             appliedAny = due.isNotEmpty()
             if (due.isEmpty()) {
                 current
@@ -794,13 +815,14 @@ class DataStoreManager(private val context: Context) {
     /**
      * The settings change delay gate. Changes that keep every restriction at least as strong
      * apply right away; anything else is parked as a [PendingSettingsChange] until the
-     * countdown ends. A stricter instant write also drops the field's pending change, because
+     * countdown ends, and with "After I unlock", until the Curbox Anti Uninstall app is unlocked. A stricter instant write also drops the field's pending change, because
      * that pending snapshot no longer matches what the user sees. In a list of groups, the groups
      * that only got stricter apply right away even when the rest of the list has to wait.
      */
     private suspend fun updateGated(field: GatedSettingsField, computeNewValue: (Settings) -> Any): Unit = withContext(Dispatchers.Default) {
         var waitMs: Long? = null
         var restartedTimer = false
+        var lockGated = false
         var keptTimer = false
         settingsDataStore.updateData { current ->
             waitMs = null
@@ -810,14 +832,18 @@ class DataStoreManager(private val context: Context) {
             val proposed = withFieldValue(current, field, newValueJson) ?: return@updateData current
             val delayConfig = current.settingsChangeDelayConfig2
             val existingPending = delayConfig.pendingChanges.find { it.field == field.name }
-            val isGateOpen = !(delayConfig.isEnabled && delayConfig.delayMinutes > 0)
+            val isLocked = AntiUninstallBridge.isLocked(context)
+            lockGated = delayConfig.isHeldByLock(isLocked)
+            val timeGateActive = delayConfig.isEnabled && delayConfig.delayMinutes > 0
+            val isGateOpen = !timeGateActive && !lockGated
             val clock = current.waitClock.now()
             if (!isGateOpen && existingPending != null && existingPending.newValueJson == newValueJson) {
                 // Asking again for something that already waits only repeats when it starts.
                 waitMs = existingPending.appliesAtMs - clock.timeMs
                 return@updateData current
             }
-            if (isGateOpen || RestrictionComparator.isSameOrStricter(field, current, proposed)) {
+            if (isGateOpen || RestrictionComparator.isSameOrStricter(field, current, proposed, isLocked)) {
+                lockGated = false
                 val proposedDelayConfig = proposed.settingsChangeDelayConfig2
                 proposed.copy(settingsChangeDelayConfig2 = proposedDelayConfig.copy(
                     pendingChanges = proposedDelayConfig.pendingChanges.filterNot { it.field == field.name }
@@ -825,10 +851,12 @@ class DataStoreManager(private val context: Context) {
             } else {
                 val now = clock.timeMs
                 val delayMinutes = delayConfig.delayMinutes.coerceIn(0, SettingsChangeDelayConfig.MAX_DELAY_MINUTES)
-                val kept = keepablePendingTimer(field, current, existingPending, proposed)
+                val kept = keepablePendingTimer(field, current, existingPending, proposed, isLocked)
                 keptTimer = kept != null
                 restartedTimer = existingPending != null && kept == null
-                val appliesAtMs = kept?.appliesAtMs ?: (now + delayMinutes * 60_000L)
+                // Held only by the lock, it starts the moment the lock opens
+                val appliesAtMs = kept?.appliesAtMs
+                    ?: if (timeGateActive) now + delayMinutes * 60_000L else now
                 waitMs = appliesAtMs - now
                 val pending = PendingSettingsChange(
                     field = field.name,
@@ -846,7 +874,7 @@ class DataStoreManager(private val context: Context) {
         }
         schedulePendingChanges()
         // An edit that keeps the timer makes nothing new wait, so there is nothing to announce.
-        waitMs?.takeIf { !keptTimer }?.let { notifyChangeDeferred(it, restartedTimer) }
+        waitMs?.takeIf { !keptTimer }?.let { notifyChangeDeferred(it, restartedTimer, lockGated) }
     }
 
     /**
@@ -859,11 +887,12 @@ class DataStoreManager(private val context: Context) {
         field: GatedSettingsField,
         current: Settings,
         existing: PendingSettingsChange?,
-        proposed: Settings
+        proposed: Settings,
+        isLocked: Boolean
     ): PendingSettingsChange? {
         existing ?: return null
         val waiting = withFieldValue(current, field, existing.newValueJson) ?: return null
-        return existing.takeIf { RestrictionComparator.isSameOrStricter(field, waiting, proposed) }
+        return existing.takeIf { RestrictionComparator.isSameOrStricter(field, waiting, proposed, isLocked) }
     }
 
     private fun applyPendingValue(settings: Settings, change: PendingSettingsChange): Settings? {
@@ -939,7 +968,8 @@ class DataStoreManager(private val context: Context) {
                     val prefs = gson.fromJson(valueJson, SettingsChangeDelayPrefs::class.java)
                     settings.copy(settingsChangeDelayConfig2 = settings.settingsChangeDelayConfig2.copy(
                         isEnabled = prefs.isEnabled,
-                        delayMinutes = prefs.delayMinutes.coerceIn(0, SettingsChangeDelayConfig.MAX_DELAY_MINUTES)
+                        delayMinutes = prefs.delayMinutes.coerceIn(0, SettingsChangeDelayConfig.MAX_DELAY_MINUTES),
+                        requireTamperProtectionOff = prefs.requireTamperProtectionOff
                     ))
                 }
             }
@@ -968,18 +998,20 @@ class DataStoreManager(private val context: Context) {
                         0,
                         SettingsChangeDelayConfig.MAX_DELAY_MINUTES,
                     ),
+                    requireTamperProtectionOff = settings.settingsChangeDelayConfig2.requireTamperProtectionOff,
                 )
             }
             gson.toJson(value)
         }.getOrNull()
 
     /** Says when a held back change starts. The screens keep showing it until then. */
-    private fun notifyChangeDeferred(waitMs: Long, restartedTimer: Boolean) {
+    private fun notifyChangeDeferred(waitMs: Long, restartedTimer: Boolean, lockGated: Boolean) {
         val appContext = context.applicationContext
         Handler(Looper.getMainLooper()).post {
             try {
                 val wait = SettingsChangeDelayUtils.formatWait(waitMs)
                 val message = when {
+                    lockGated -> appContext.getString(R.string.change_delay_lock_gated_toast)
                     restartedTimer -> appContext.getString(R.string.change_delay_restarted_toast, wait)
                     else -> appContext.getString(R.string.change_delay_deferred_toast, wait)
                 }

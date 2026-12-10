@@ -39,7 +39,16 @@ object RestrictionComparator {
 
     private val gson = Gson()
 
-    fun isSameOrStricter(field: GatedSettingsField, current: Settings, proposed: Settings): Boolean {
+    /**
+     * [isLocked] says whether the Curbox Anti Uninstall app is locked. Leaving it out counts the lock
+     * as on, so dropping "After I unlock" always waits.
+     */
+    fun isSameOrStricter(
+        field: GatedSettingsField,
+        current: Settings,
+        proposed: Settings,
+        isLocked: Boolean = true
+    ): Boolean {
         return try {
             when (field) {
                 GatedSettingsField.APP_GROUPS ->
@@ -71,8 +80,14 @@ object RestrictionComparator {
                     !current.isAppUsageTrackingEnabled || proposed.isAppUsageTrackingEnabled
                 GatedSettingsField.WEBSITE_USAGE_TRACKING ->
                     !current.isWebsiteUsageTrackingEnabled || proposed.isWebsiteUsageTrackingEnabled
-                GatedSettingsField.CHANGE_DELAY ->
-                    changeDelay(current.settingsChangeDelayConfig2, proposed.settingsChangeDelayConfig2)
+                GatedSettingsField.CHANGE_DELAY -> {
+                    // While unlocked, "After I unlock" holds nothing, so dropping it is not weaker
+                    val old = current.settingsChangeDelayConfig2
+                    changeDelay(
+                        old.copy(requireTamperProtectionOff = old.isHeldByLock(isLocked)),
+                        proposed.settingsChangeDelayConfig2
+                    )
+                }
             }
         } catch (e: Exception) {
             false
@@ -122,8 +137,11 @@ object RestrictionComparator {
 
     fun changeDelay(old: SettingsChangeDelayConfig, new: SettingsChangeDelayConfig): Boolean {
         // Off or set to no wait means the timer holds nothing, so any change to it passes
-        return !old.isEnabled || old.delayMinutes <= 0 ||
+        val timeOk = !old.isEnabled || old.delayMinutes <= 0 ||
             (new.isEnabled && new.delayMinutes >= old.delayMinutes)
+        // Dropping "After I unlock" is a reduction of its own, so it has to wait too
+        val lockOk = !old.requireTamperProtectionOff || new.requireTamperProtectionOff
+        return timeOk && lockOk
     }
 
     fun appGroups(old: List<AppGroup>, new: List<AppGroup>): Boolean {

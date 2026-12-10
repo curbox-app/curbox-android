@@ -20,6 +20,7 @@ import neth.iecal.curbox.data.models.ReelBlockerConfig
 import neth.iecal.curbox.data.models.holdsWeakerChanges
 import neth.iecal.curbox.data.models.upgradeLegacyConfig
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
+import neth.iecal.curbox.utils.AntiUninstallBridge
 import neth.iecal.curbox.utils.DataStoreManager
 
 class ReelBlockerViewModel(application: Application) : AndroidViewModel(application) {
@@ -36,7 +37,8 @@ class ReelBlockerViewModel(application: Application) : AndroidViewModel(applicat
     init {
         viewModelScope.launch {
             dataStoreManager.settings.collectLatest { settings ->
-                _temporaryDisableAvailable.value = !settings.holdsWeakerChanges
+                _temporaryDisableAvailable.value =
+                    !settings.holdsWeakerChanges(AntiUninstallBridge.isLocked(getApplication()))
             }
         }
         viewModelScope.launch {

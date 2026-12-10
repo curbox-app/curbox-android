@@ -802,7 +802,7 @@
     <string name="anti_uninstall_title">Tamper protection</string>
     <string name="tamper_card_subtitle">Make it harder to undo your rules</string>
     <string name="tamper_subtitle">Make it harder to undo your rules in a weak moment.</string>
-    <string name="tamper_help_popup">Curbox Anti Uninstall stops Curbox from being removed or switched off. The wait gives you time to think before a looser rule starts. You can use one or both.</string>
+    <string name="tamper_help_popup">Anti uninstall stops Curbox from being removed or switched off. The wait gives you time to think before a looser rule starts. You can use one or both.</string>
 
     <!-- Tamper protection: anti uninstall -->
     <string name="tamper_anti_uninstall_title">Anti uninstall</string>
@@ -810,6 +810,9 @@
     <string name="tamper_anti_uninstall_on">On. Curbox can\'t be removed or switched off.</string>
     <string name="anti_uninstall_app_name">Curbox Anti Uninstall</string>
     <string name="anti_uninstall_get_message">To stop Curbox from being removed or switched off, get the free Curbox Anti Uninstall app.\n\nOnce you lock it, Curbox can\'t be uninstalled, force stopped or turned off until you unlock it again.</string>
+    <!-- Play Store builds may not link to the app, so they say what to search for instead. -->
+    <string name="anti_uninstall_search_message">Anti uninstall is free, but it needs a few more steps to set up. To find them, search Google for \"%1$s\".\n\nOnce it is locked, Curbox can\'t be uninstalled, force stopped or turned off until you unlock it.</string>
+    <string name="anti_uninstall_search_query">how to set up Curbox anti uninstall</string>
     <string name="anti_uninstall_set_up_message">Open Curbox Anti Uninstall to set it up and lock it.</string>
     <string name="anti_uninstall_unlock_message">Curbox Anti Uninstall is keeping Curbox on your phone. To turn it off, open it and unlock it.</string>
     <string name="anti_uninstall_download">Download</string>
@@ -822,6 +825,9 @@
     <!-- Tamper protection: when looser rules start -->
     <string name="tamper_loosen_title">When should a looser rule start?</string>
     <string name="tamper_loosen_now">Right away</string>
+    <string name="tamper_loosen_unlock">After I unlock</string>
+    <string name="tamper_loosen_result_unlock">Looser rules start after you unlock anti uninstall. Stricter rules start right away. You also need to unlock to change this.</string>
+    <string name="tamper_unlock_needs_lock">To make looser rules wait until you unlock, lock anti uninstall first.</string>
     <string name="tamper_loosen_desc">Like giving Instagram more time, or turning a block off.</string>
     <string name="tamper_loosen_result_wait">Looser rules start after %1$s. Stricter rules start right away. Picking a shorter wait later takes %1$s too.</string>
     <string name="tamper_unsaved">Not saved yet. Nothing changes until you save.</string>
@@ -839,6 +845,8 @@
     <!-- Tamper protection: waiting changes -->
     <string name="change_delay_pending_header">Changes waiting to apply</string>
     <string name="change_delay_applies_in">Starts working in %1$s</string>
+    <string name="change_delay_held_by_lock">Waiting for you to unlock anti uninstall</string>
+    <string name="change_delay_lock_gated_toast">Saved. This change happens after you unlock anti uninstall.</string>
     <string name="change_delay_deferred_toast">Saved. This change happens in %1$s.</string>
     <string name="change_delay_restarted_toast">Saved. All waiting changes here now happen in %1$s.</string>
     <string name="change_delay_cancelled_toast">The waiting change was cancelled. Nothing changed.</string>
@@ -854,6 +862,9 @@
     <string name="waiting_turn_off">Still on. Turns off in %1$s.</string>
     <string name="waiting_delete">Still on. Gets deleted in %1$s.</string>
     <string name="waiting_edit">Your edits start in %1$s.</string>
+    <string name="waiting_turn_off_lock">Still on. Turns off after you unlock anti uninstall.</string>
+    <string name="waiting_delete_lock">Still on. Gets deleted after you unlock anti uninstall.</string>
+    <string name="waiting_edit_lock">Your edits start after you unlock anti uninstall.</string>
     <string name="waiting_keep_on">Keep on</string>
     <string name="waiting_keep">Keep it</string>
     <string name="waiting_undo">Undo</string>
@@ -1760,6 +1771,16 @@
         <item quantity="one">Done. You can change or turn it off anytime.</item>
         <item quantity="other">Done. You can change or turn them off anytime.</item>
     </plurals>
+    <!-- Ends the ideas offered after the first import. It only tells about tamper protection. -->
+    <plurals name="smart_groups_tamper_title">
+        <item quantity="one">Your pick is on</item>
+        <item quantity="other">Your picks are on</item>
+    </plurals>
+    <string name="smart_groups_tamper_body">For now, any rule is easy to undo. Tamper protection can make Curbox wait before a looser rule starts. It stays off unless you turn it on.</string>
+    <string name="smart_groups_tamper_how">How it works</string>
+    <string name="smart_groups_tamper_details">A looser rule gives you more time, like more minutes on Instagram or turning a block off. With a 1 hour wait, that change starts an hour later. Stricter rules always start right away. You pick the wait, from 10 minutes to 2 days.</string>
+    <string name="smart_groups_tamper_anti_uninstall">Tamper protection can also stop Curbox from being removed or switched off. It is free, but needs a few more steps to set up.</string>
+    <string name="smart_groups_tamper_open">Show me</string>
     <!-- Shown on the warning screen of groups made by smart groups. -->
     <string-array name="smart_group_messages_limit">
         <item>You set this limit for a reason. Future you will be glad you kept it.</item>

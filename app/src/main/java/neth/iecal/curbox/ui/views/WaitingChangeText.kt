@@ -71,7 +71,11 @@ class WaitingChangeText(private val context: Context) {
             }
             GatedSettingsField.UI_HIDER -> uiHider(before.uiHiderConfig, after.uiHiderConfig)
             GatedSettingsField.CHANGE_DELAY -> buildList {
-                addValue(R.string.waiting_looser_rules, looserRulesStart(before), looserRulesStart(after))
+                addValue(
+                    R.string.waiting_looser_rules,
+                    looserRulesStart(before, settings.isLocked),
+                    looserRulesStart(after, settings.isLocked)
+                )
             }
             GatedSettingsField.APP_GROUPS,
             GatedSettingsField.AUTO_DND_GROUPS,
@@ -200,9 +204,10 @@ class WaitingChangeText(private val context: Context) {
         addNames(R.string.waiting_scripts_added, newScripts.values.filter { it.id !in oldIds }.map(::nameOf))
     }
 
-    private fun looserRulesStart(settings: Settings): String {
+    private fun looserRulesStart(settings: Settings, isLocked: Boolean): String {
         val config = settings.settingsChangeDelayConfig2
         return when {
+            config.isHeldByLock(isLocked) -> context.getString(R.string.tamper_loosen_unlock)
             config.isEnabled && config.delayMinutes > 0 -> context.getString(
                 R.string.waiting_after_time,
                 SettingsChangeDelayUtils.formatWait(config.delayMinutes * 60_000L)

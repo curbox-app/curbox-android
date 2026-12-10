@@ -66,6 +66,9 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
     val currentIdea get() = if (step < roundEnd) ideas[step] else null
     val hasMoreIdeas get() = roundEnd < ideas.size
 
+    /** True once the picks are saved and the last note shows, so they cannot be saved twice. */
+    var showsTamperNote = false
+
     fun startIdeas(newIdeas: List<SmartGroupSuggestion>) {
         if (ideas.isNotEmpty()) return
         ideas = newIdeas

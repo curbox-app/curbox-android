@@ -40,13 +40,20 @@ data class PendingSettingsChange(
  */
 data class SettingsChangeDelayPrefs(
     val isEnabled: Boolean = false,
-    val delayMinutes: Int = SettingsChangeDelayConfig.DEFAULT_DELAY_MINUTES
+    val delayMinutes: Int = SettingsChangeDelayConfig.DEFAULT_DELAY_MINUTES,
+    val requireTamperProtectionOff: Boolean = false
 )
 
 data class SettingsChangeDelayConfig(
     val isEnabled: Boolean = false,
     val delayMinutes: Int = DEFAULT_DELAY_MINUTES,
-    val pendingChanges: List<PendingSettingsChange> = emptyList()
+    val pendingChanges: List<PendingSettingsChange> = emptyList(),
+    /**
+     * "After I unlock": while the Curbox Anti Uninstall app is locked, a weaker change waits until
+     * it is unlocked, on top of [delayMinutes]. The name is from when Curbox had its own lock, and
+     * stays so the choice saved back then still loads.
+     */
+    val requireTamperProtectionOff: Boolean = false
 ) {
     companion object {
         /** No wait by default; the gate only defers changes once the user picks a duration. */
@@ -55,10 +62,26 @@ data class SettingsChangeDelayConfig(
         const val MAX_DELAY_MINUTES = 2880
     }
 
-    fun nextCheckAtMs(nowMs: Long): Long? =
-        pendingChanges.minOfOrNull { it.appliesAtMs }?.coerceAtLeast(nowMs)
+    /** Whether the lock holds every waiting change back right now, however long it has waited. */
+    fun isHeldByLock(isLocked: Boolean): Boolean = requireTamperProtectionOff && isLocked
+
+    /**
+     * When the next waiting change could start. Changes the lock holds back are left out, since
+     * only unlocking can start them, and checking again right away would never end.
+     */
+    fun nextCheckAtMs(nowMs: Long, isLocked: Boolean): Long? {
+        val held = isHeldByLock(isLocked)
+        return pendingChanges.asSequence()
+            .map { it.appliesAtMs }
+            .filter { !held || it > nowMs }
+            .minOrNull()?.coerceAtLeast(nowMs)
+    }
 }
 
-/** Whether a change that weakens a rule would be held back right now. */
-val Settings.holdsWeakerChanges: Boolean
-    get() = settingsChangeDelayConfig2.isEnabled && settingsChangeDelayConfig2.delayMinutes > 0
+/**
+ * Whether a change that weakens a rule would be held back right now, by the delay or by the lock.
+ * [isLocked] comes from [neth.iecal.curbox.utils.AntiUninstallBridge.isLocked].
+ */
+fun Settings.holdsWeakerChanges(isLocked: Boolean): Boolean =
+    (settingsChangeDelayConfig2.isEnabled && settingsChangeDelayConfig2.delayMinutes > 0) ||
+        settingsChangeDelayConfig2.isHeldByLock(isLocked)

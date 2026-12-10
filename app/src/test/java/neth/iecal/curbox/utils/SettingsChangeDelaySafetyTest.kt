@@ -113,6 +113,6 @@ class SettingsChangeDelaySafetyTest {
             PendingSettingsChange(appliesAtMs = 100L),
             PendingSettingsChange(appliesAtMs = 500L)
         ))
-        assertEquals(200L, config.nextCheckAtMs(200L))
+        assertEquals(200L, config.nextCheckAtMs(200L, isLocked = false))
     }
 }

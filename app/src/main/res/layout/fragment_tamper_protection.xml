@@ -55,7 +55,7 @@
             android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <!-- Anti uninstall, through the Curbox Anti Uninstall app. Hidden in flavors without it -->
+        <!-- Anti uninstall, through the Curbox Anti Uninstall app -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_anti_uninstall"
             android:layout_width="match_parent"
@@ -200,6 +200,13 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/change_delay_2d" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_unlock"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/tamper_loosen_unlock" />
                 </com.google.android.material.chip.ChipGroup>
 
                 <TextView

@@ -11,6 +11,8 @@ import neth.iecal.curbox.data.models.WaitClock
 data class WaitingChange(
     val effect: Effect,
     val appliesAtMs: Long,
+    /** True while "After I unlock" holds it until the Curbox Anti Uninstall app is unlocked. */
+    val heldByLock: Boolean,
     private val clock: WaitClock
 ) {
     enum class Effect { TURN_OFF, DELETE, EDIT }
@@ -28,7 +30,7 @@ data class ListedGroup<T>(val group: T, val next: T?, val waiting: WaitingChange
  * The settings that are enforced right now next to the ones the user asked for. Switches and lists
  * show [live], so they never claim a rule is off while it still blocks.
  */
-class LiveAndRequested(val live: Settings, val requested: Settings) {
+class LiveAndRequested(val live: Settings, val requested: Settings, val isLocked: Boolean) {
 
     fun waitingChange(field: GatedSettingsField): WaitingChange? = waitingChange(
         field,
@@ -72,8 +74,9 @@ class LiveAndRequested(val live: Settings, val requested: Settings) {
     }
 
     private fun waitingChange(field: GatedSettingsField, effect: WaitingChange.Effect): WaitingChange? {
-        val pending = live.settingsChangeDelayConfig2.pendingChanges.find { it.field == field.name } ?: return null
-        return WaitingChange(effect, pending.appliesAtMs, clock = live.waitClock)
+        val config = live.settingsChangeDelayConfig2
+        val pending = config.pendingChanges.find { it.field == field.name } ?: return null
+        return WaitingChange(effect, pending.appliesAtMs, config.isHeldByLock(isLocked), live.waitClock)
     }
 
     private fun Settings.isOn(field: GatedSettingsField): Boolean = when (field) {

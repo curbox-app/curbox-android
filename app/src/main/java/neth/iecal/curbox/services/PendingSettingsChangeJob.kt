@@ -17,6 +17,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.data.models.Settings
+import neth.iecal.curbox.utils.AntiUninstallBridge
 import neth.iecal.curbox.utils.DataStoreManager
 
 /**
@@ -64,7 +65,8 @@ class PendingSettingsChangeJob : JobService() {
                 appContext.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
             scheduler.cancel(JOB_ID)
             val now = settings.waitClock.now().timeMs
-            val nextDeadline = settings.settingsChangeDelayConfig2.nextCheckAtMs(now) ?: return
+            val isLocked = AntiUninstallBridge.isLocked(appContext)
+            val nextDeadline = settings.settingsChangeDelayConfig2.nextCheckAtMs(now, isLocked) ?: return
             val delayMs = nextDeadline - now
             scheduler.schedule(
                 JobInfo.Builder(

@@ -1,5 +1,6 @@
 package neth.iecal.curbox.ui.fragments.main.usage
 
+import android.content.Intent
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.Gravity
@@ -21,10 +22,14 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.holdsWeakerChanges
 import neth.iecal.curbox.databinding.BottomSheetSmartGroupsBinding
 import neth.iecal.curbox.databinding.ItemSmartGroupPickBinding
 import neth.iecal.curbox.ui.PermissionDisclosure
+import neth.iecal.curbox.ui.activity.FragmentActivity
+import neth.iecal.curbox.ui.fragments.main.reducers.advanced.TamperProtectionFragment
 import neth.iecal.curbox.ui.views.dots.DotIdeaView
+import neth.iecal.curbox.utils.AntiUninstallBridge
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.DndHelper
 import neth.iecal.curbox.utils.GrayscaleControl
@@ -40,14 +45,21 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
 
     companion object {
         const val TAG = "smart_groups"
+        private const val ARG_FROM_INTRO = "from_intro"
         private const val MAX_ICONS = 6
         private const val ICON_SIZE_DP = 32
         private const val DAYS_PER_MONTH = 30
+
+        /** The ideas offered after the first import. They end by pointing to tamper protection. */
+        fun forIntro() = SmartGroupsBottomSheet().apply {
+            arguments = Bundle().apply { putBoolean(ARG_FROM_INTRO, true) }
+        }
     }
 
     private var _binding: BottomSheetSmartGroupsBinding? = null
     private val binding get() = _binding!!
     private val viewModel: SmartGroupsViewModel by viewModels()
+    private val fromIntro get() = arguments?.getBoolean(ARG_FROM_INTRO) == true
 
     /** True while one idea makes room for the next, so a double tap cannot answer an unseen one. */
     private var isChanging = false
@@ -87,7 +99,7 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
                 is SmartGroupsViewModel.State.Ready -> {
                     // Ideas that work right away come first. The order is kept once it is set.
                     viewModel.startIdeas(state.suggestions.sortedBy { isWaitingForAccess(it.kind) })
-                    goTo(viewModel.step)
+                    if (viewModel.showsTamperNote) showTamperNote() else goTo(viewModel.step)
                 }
             }
         }
@@ -123,7 +135,6 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
     /** Fades the current step out, then shows the one at [step]. */
     private fun goTo(step: Int) {
         if (isChanging) return
-        isChanging = true
         val forward = step >= viewModel.step
         viewModel.step = step
         val idea = viewModel.currentIdea
@@ -134,12 +145,18 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
                 if (viewModel.picked.isEmpty()) DotIdeaView.Picture.MOON else DotIdeaView.Picture.CHECK
             )
         }
+        fadeTo(forward) { if (idea != null) showIdea(idea) else showReview() }
+    }
+
+    /** Fades the content out, lets [show] fill it in, then fades it back. */
+    private fun fadeTo(forward: Boolean, show: () -> Unit) {
+        isChanging = true
         val shift = 28f * resources.displayMetrics.density * if (forward) 1f else -1f
         binding.content.animate().alpha(0f).translationX(-shift).setDuration(120L).withEndAction {
             val b = _binding ?: return@withEndAction
             isChanging = false
             animateSheet()
-            if (idea != null) showIdea(idea) else showReview()
+            show()
             b.content.translationX = shift
             b.content.animate().alpha(1f).translationX(0f).setDuration(260L).withEndAction(null)
         }
@@ -240,6 +257,50 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
             if (isChanging) return@setOnClickListener
             if (isEmpty) dismiss() else addPickedIdeas()
         }
+    }
+
+    /**
+     * After the first picks are on, says that tamper protection exists. It only points the way,
+     * since a wait the user did not choose would make their new rules feel like a trap.
+     */
+    private fun showTamperNote() {
+        viewModel.showsTamperNote = true
+        binding.picture.show(DotIdeaView.Picture.LOCK)
+        fadeTo(forward = true) { bindTamperNote() }
+    }
+
+    private fun bindTamperNote() {
+        val b = binding
+        b.btnBack.visibility = View.INVISIBLE
+        b.tvProgress.setText(R.string.smart_groups_title)
+        b.tvName.visibility = View.GONE
+        b.tvRule.text = resources.getQuantityString(
+            R.plurals.smart_groups_tamper_title, viewModel.picked.size
+        )
+        b.tvRule.visibility = View.VISIBLE
+        b.tvNow.setText(R.string.smart_groups_tamper_body)
+        b.iconsRow.visibility = View.GONE
+        b.tvAccess.visibility = View.GONE
+        b.picks.visibility = View.GONE
+        b.tvReason.text = getString(R.string.smart_groups_tamper_details) + "\n\n" +
+            getString(R.string.smart_groups_tamper_anti_uninstall)
+        b.tvReason.visibility = View.GONE
+        b.btnWhy.setText(R.string.smart_groups_tamper_how)
+        b.btnWhy.visibility = View.VISIBLE
+
+        b.actions.visibility = View.VISIBLE
+        b.btnSecondary.isEnabled = true
+        b.btnSecondary.visibility = View.VISIBLE
+        b.btnSecondary.setText(R.string.smart_groups_tamper_open)
+        b.btnSecondary.setOnClickListener {
+            startActivity(Intent(requireContext(), FragmentActivity::class.java).apply {
+                putExtra("fragment", TamperProtectionFragment.FRAGMENT_ID)
+            })
+            dismiss()
+        }
+        b.btnPrimary.isEnabled = true
+        b.btnPrimary.setText(R.string.done)
+        b.btnPrimary.setOnClickListener { dismiss() }
     }
 
     private fun pictureFor(idea: SmartGroupSuggestion): DotIdeaView.Picture = when (idea.kind) {
@@ -435,6 +496,12 @@ class SmartGroupsBottomSheet : BottomSheetDialogFragment() {
             val saved = viewModel.applySuggestions(groups, edits, tools)
             val activity = activity ?: return@launch
             if (saved) {
+                val holdsWeakerChanges = DataStoreManager(activity.applicationContext).settings.first()
+                    .holdsWeakerChanges(AntiUninstallBridge.isLocked(activity))
+                if (fromIntro && !holdsWeakerChanges) {
+                    showTamperNote()
+                    return@launch
+                }
                 Toast.makeText(
                     activity,
                     resources.getQuantityString(R.plurals.smart_groups_added, chosen.size, chosen.size),

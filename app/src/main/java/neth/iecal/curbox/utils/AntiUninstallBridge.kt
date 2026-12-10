@@ -22,11 +22,16 @@ import java.util.concurrent.Executors
  * Grayscale and accessibility need WRITE_SECURE_SETTINGS, which only the anti uninstall app holds,
  * so Curbox asks its bridge provider. `CurboxBridge.kt` in that module holds the same names, so
  * change both together.
+ *
+ * The other way round, that app sends [ACTION_LOCK_CHANGED] when its lock opens or closes, so the
+ * changes waiting for "After I unlock" start right away.
  */
 object AntiUninstallBridge {
     private const val TAG = "AntiUninstallBridge"
     private const val PACKAGE = "neth.iecal.curbox.antiuninstall"
     const val DOWNLOAD_URL = "https://curbox.app/anti-uninstall"
+    /** Also in the manifest, for `receivers/AntiUninstallLockReceiver`. */
+    const val ACTION_LOCK_CHANGED = "$PACKAGE.LOCK_CHANGED"
     private val BRIDGE_URI = Uri.parse("content://$PACKAGE.bridge")
     private const val METHOD_GRAYSCALE = "grayscale"
     private const val METHOD_ACCESSIBILITY = "accessibility"

@@ -45,6 +45,7 @@ object Lock {
             .commit()
         ReleaseTimer(context).cancel()
         Protection.apply(context)
+        CurboxBridge.tellCurboxLockChanged(context)
     }
 
     /** Turning off USB debugging is stricter, so it needs no unlock. Turning it back on does. */
@@ -78,6 +79,7 @@ object Lock {
         prefs(context).edit().putBoolean(KEY_LOCKED, false).commit()
         ReleaseTimer(context).cancel()
         Protection.apply(context)
+        CurboxBridge.tellCurboxLockChanged(context)
     }
 
     private fun hash(password: String): String =

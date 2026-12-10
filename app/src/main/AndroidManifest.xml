@@ -191,6 +191,15 @@
             </intent-filter>
         </receiver>
 
+        <!-- The Curbox Anti Uninstall app says when its lock changes. It only makes Curbox check again. -->
+        <receiver
+            android:name=".receivers.AntiUninstallLockReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="neth.iecal.curbox.antiuninstall.LOCK_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".receivers.AdminReceiver"
             android:description="@string/admin_permission_desc"

@@ -90,6 +90,17 @@ class WaitingChangeView @JvmOverloads constructor(
     private fun renderText() {
         removeCallbacks(tick)
         val waiting = change ?: return
+        if (waiting.heldByLock) {
+            // Only unlocking starts it, so there is no countdown to show.
+            binding.textWaiting.setText(
+                when (waiting.effect) {
+                    WaitingChange.Effect.TURN_OFF -> R.string.waiting_turn_off_lock
+                    WaitingChange.Effect.DELETE -> R.string.waiting_delete_lock
+                    WaitingChange.Effect.EDIT -> R.string.waiting_edit_lock
+                }
+            )
+            return
+        }
         val remaining = waiting.remainingMs()
         binding.textWaiting.text = context.getString(
             when (waiting.effect) {
