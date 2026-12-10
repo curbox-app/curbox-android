@@ -138,6 +138,8 @@
     <string name="focus_beats_noise_hint">A deep, steady hush, like far away waves. It covers the noise around you.</string>
     <string name="focus_beats_upbeat">Upbeat</string>
     <string name="focus_beats_upbeat_hint">A quicker, brighter beat to wake you up. Good for dull, easy tasks.</string>
+    <string name="focus_beats_jazz">Café jazz</string>
+    <string name="focus_beats_jazz_hint">Quiet jazz like in a café, with soft brushes and a walking bass. Good for creative work.</string>
     <string name="focus_beats_piano">Soft piano</string>
     <string name="focus_beats_piano_hint">Slow, quiet piano, like someone playing softly in the next room.</string>
     <string name="focus_beats_rain">Rain</string>

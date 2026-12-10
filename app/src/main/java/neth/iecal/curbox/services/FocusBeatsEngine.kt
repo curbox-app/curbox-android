@@ -1,6 +1,7 @@
 package neth.iecal.curbox.services
 
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.pow
@@ -8,7 +9,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /** Stored by name in preferences, so do not rename entries. */
-enum class FocusBeatsStyle { SOFT_BEATS, UPBEAT, CALM_DRIFT, SOFT_PIANO, RAIN, OCEAN, BROWN_NOISE }
+enum class FocusBeatsStyle { SOFT_BEATS, UPBEAT, JAZZ, CALM_DRIFT, SOFT_PIANO, RAIN, OCEAN, BROWN_NOISE }
 
 /**
  * Makes endless focus music, one block of samples at a time. Nothing is recorded: chords, tunes and drums
@@ -24,6 +25,8 @@ enum class FocusBeatsStyle { SOFT_BEATS, UPBEAT, CALM_DRIFT, SOFT_PIANO, RAIN, O
  * - A fast, gentle 16 Hz pulse in the volume of the chords. Music with this pulse helped people stay
  *   on task for longer, most of all people who find it hard to focus.
  * - Quiet noise underneath, which covers sudden sounds such as people talking nearby.
+ * - Quiet café jazz for creative work. A little background chatter and clatter, as in a café, helps people
+ *   think of new ideas.
  * - Nature sounds for those who find music too much. Rain and waves help people relax and recover
  *   attention, and the waves roll in about six times a minute, the pace of slow, calm breathing.
  * - Fades in slowly and never gets loud, so it does not startle.
@@ -56,6 +59,7 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
     private val bpm = when (style) {
         FocusBeatsStyle.SOFT_BEATS -> 66 + random.nextInt(9)
         FocusBeatsStyle.UPBEAT -> 100 + random.nextInt(9)
+        FocusBeatsStyle.JAZZ -> 84 + random.nextInt(11)
         FocusBeatsStyle.CALM_DRIFT -> 58 + random.nextInt(6)
         FocusBeatsStyle.SOFT_PIANO -> 60 + random.nextInt(9)
         else -> 60
@@ -68,6 +72,16 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
     private val arpPattern = ARP_PATTERNS[random.nextInt(ARP_PATTERNS.size)]
     private val leftHandPattern = LEFT_HAND_PATTERNS[random.nextInt(LEFT_HAND_PATTERNS.size)]
     private var chordTones = IntArray(0)
+
+    // Jazz
+    private var compSteps = COMP_PATTERNS[0]
+    private var bassNote = placeInWindow(keyRoot, WALK_LOW)
+    private var walkTarget = bassNote
+    private var swirlPhase = 0f
+    private val swirlInc = bpm / 120f / sr
+    private var swirlGain = 0f
+    private var swirlLowL = 0f
+    private var swirlLowR = 0f
 
     private var untilNextStep = 0.0
     private var step = 0
@@ -228,12 +242,13 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         if (swellPhase >= 1f) swellPhase -= 1f
         val swell = 1f + 0.15f * Wave.sin(swellPhase)
         when (style) {
-            FocusBeatsStyle.SOFT_BEATS, FocusBeatsStyle.UPBEAT -> {
+            FocusBeatsStyle.SOFT_BEATS, FocusBeatsStyle.UPBEAT, FocusBeatsStyle.JAZZ -> {
                 // A soft tape hiss, rounded off so it does not sound sharp.
                 noiseToneL += (pinkL.next(noise.white()) - noiseToneL) * 0.5f
                 noiseToneR += (pinkR.next(noiseRight.white()) - noiseToneR) * 0.5f
                 noiseOutL = noiseToneL * 0.012f
                 noiseOutR = noiseToneR * 0.012f
+                if (style == FocusBeatsStyle.JAZZ) brushSwirl()
             }
             FocusBeatsStyle.CALM_DRIFT, FocusBeatsStyle.SOFT_PIANO -> {
                 brownL = brown(brownL, noise.white())
@@ -257,6 +272,18 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
                 noiseOutR = ((brownR * 0.75f + brownL * 0.25f) * 1.5f + noiseToneR * 0.05f) * swell
             }
         }
+    }
+
+    // A brush circling on the snare, one slow sweep every two beats.
+    private fun brushSwirl() {
+        swirlPhase += swirlInc
+        if (swirlPhase >= 1f) swirlPhase -= 1f
+        swirlGain += ((if (drumsOn) 1f else 0f) - swirlGain) * 0.0002f
+        val sweep = (0.5f - 0.5f * Wave.sin(swirlPhase + 0.25f)) * swirlGain
+        swirlLowL += (noiseToneL - swirlLowL) * 0.08f
+        swirlLowR += (noiseToneR - swirlLowR) * 0.08f
+        noiseOutL += (noiseToneL - swirlLowL) * sweep * 0.05f
+        noiseOutR += (noiseToneR - swirlLowR) * sweep * 0.05f
     }
 
     private fun rain() {
@@ -358,6 +385,7 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         when (style) {
             FocusBeatsStyle.SOFT_BEATS -> softBeatsStep(stepInBar)
             FocusBeatsStyle.UPBEAT -> upbeatStep(stepInBar)
+            FocusBeatsStyle.JAZZ -> jazzStep(stepInBar)
             FocusBeatsStyle.CALM_DRIFT -> calmDriftStep(stepInBar)
             FocusBeatsStyle.SOFT_PIANO -> pianoStep(stepInBar)
             else -> Unit
@@ -374,6 +402,12 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
             if (chordIndex >= LOOP_LENGTH) {
                 chordIndex = 0
                 loopPlays++
+                // Picked a chord ahead, as a new section starts, so the jazz bass already knows where it goes.
+                val sectionNext = (bar + barsPerChord) % SECTION_BARS == 0
+                if (sectionNext && loopPlays >= 2 && random.nextFloat() < 0.6f) {
+                    loop = newLoop(from = currentChord, startOnHome = false)
+                    loopPlays = 0
+                }
             }
             when (style) {
                 FocusBeatsStyle.SOFT_BEATS -> {
@@ -401,26 +435,23 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
     }
 
     private fun newSection() {
-        if (bar > 0 && loopPlays >= 2 && random.nextFloat() < 0.6f) {
-            loop = newLoop(from = loop[LOOP_LENGTH - 1], startOnHome = false)
-            loopPlays = 0
-            chordIndex = 0
-        }
         // Mostly the same groove, with a rare quieter section so it does not wear thin.
         drumsOn = bar < SECTION_BARS || random.nextFloat() > 0.12f
         hatsOn = random.nextFloat() > 0.2f
         val density = when (style) {
             FocusBeatsStyle.SOFT_BEATS -> floatArrayOf(0f, 0.14f, 0.22f)[weightedIndex(floatArrayOf(0.25f, 0.45f, 0.3f))]
             FocusBeatsStyle.UPBEAT -> floatArrayOf(0f, 0.08f, 0.12f)[weightedIndex(floatArrayOf(0.35f, 0.4f, 0.25f))]
+            FocusBeatsStyle.JAZZ -> floatArrayOf(0f, 0.1f, 0.16f)[weightedIndex(floatArrayOf(0.3f, 0.4f, 0.3f))]
             FocusBeatsStyle.SOFT_PIANO -> floatArrayOf(0f, 0.14f, 0.2f)[weightedIndex(floatArrayOf(0.15f, 0.5f, 0.35f))]
             else -> floatArrayOf(0.04f, 0.08f)[random.nextInt(2)]
         }
         if (bar == 0 || random.nextFloat() < 0.7f) newMotif(density) else varyMotif()
+        if (style == FocusBeatsStyle.JAZZ) compSteps = COMP_PATTERNS[random.nextInt(COMP_PATTERNS.size)]
     }
 
     private fun softBeatsStep(stepInBar: Int) {
         // Off beats land a little late, the lazy swing of lo-fi.
-        val swing = if (stepInBar % 4 == 2) (samplesPerStep * 2 * SWING).toInt() else 0
+        val swing = swingDelay(stepInBar)
         if (drumsOn) {
             if (kickSteps[stepInBar]) add(Kick(0.42f + jitter(0.04f)), pan = 0f, level = 1f, start = humanize())
             if (stepInBar == 4 || stepInBar == 12) {
@@ -475,6 +506,98 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         keyVoices.add(piano)
     }
 
+    private fun jazzStep(stepInBar: Int) {
+        val swing = swingDelay(stepInBar)
+        if (drumsOn) {
+            // The ride cymbal's ding, ding a ding.
+            if (stepInBar % 4 == 0 || (hatsOn && (stepInBar == 6 || stepInBar == 14))) {
+                val strong = stepInBar == 4 || stepInBar == 12
+                add(Ride(if (strong) 0.9f else 0.6f + jitter(0.05f)), pan = 0.35f, level = 0.035f,
+                    start = swing + humanize(), send = 0.2f)
+            }
+            // Brushes tap the snare on two and four, as a foot closes the hi hat.
+            if (stepInBar == 4 || stepInBar == 12) {
+                add(Brush(0.6f + jitter(0.1f)), pan = -0.15f, level = 0.12f, start = humanize(), send = 0.25f)
+                add(Shaker(0.6f), pan = -0.3f, level = 0.03f, start = humanize())
+            }
+            if (stepInBar == 0 || stepInBar == 8) add(Kick(0.16f), pan = 0f, level = 1f, start = humanize())
+        }
+        if (stepInBar % 4 == 0) walkBass(stepInBar / 4)
+        if (stepInBar in compSteps) {
+            playKeys(velocity = if (stepInBar == compSteps[0]) 0.7f else 0.55f + jitter(0.05f), start = swing)
+        }
+    }
+
+    // One note a beat: the chord's root, a note from the chord, a step of the scale, then a note a half step
+    // from the next chord's root that leads straight into it.
+    private fun walkBass(beat: Int) {
+        val nextRoot = rootOf(loop[chordIndex])
+        val note = when (beat) {
+            0 -> {
+                val root = closest(rootOf(currentChord), bassNote)
+                walkTarget = towardMiddle(closest(nextRoot, root))
+                root
+            }
+            1 -> {
+                val third = (keyRoot + MAJOR[(currentChord + 2) % 7]) % 12
+                val fifth = (keyRoot + MAJOR[(currentChord + 4) % 7]) % 12
+                val middle = (bassNote + walkTarget) / 2
+                val picked = if (random.nextBoolean()) third else fifth
+                val other = if (picked == third) fifth else third
+                // Never the next root yet, so arriving on it still feels new, and no leap wider than a fifth.
+                val pickedNote = closest(picked, middle)
+                if (picked == nextRoot || abs(pickedNote - bassNote) > 7) closest(other, middle) else pickedNote
+            }
+            2 -> {
+                val up = walkTarget > bassNote
+                val step = scaleStep(bassNote, up)
+                if (step == walkTarget) scaleStep(bassNote, !up) else step
+            }
+            else -> {
+                val approach = if (bassNote < walkTarget) walkTarget - 1 else walkTarget + 1
+                if (approach == bassNote) 2 * walkTarget - approach else approach
+            }
+        }
+        bassNote = note
+        bass?.release()
+        val voice = Bass(midiToHz(note), (if (beat == 0) 0.85f else 0.72f) + jitter(0.05f))
+        add(voice, pan = 0f, level = 0.24f, start = humanize())
+        bass = voice
+    }
+
+    // Keeps the line from wandering off the top or bottom of the bass.
+    private fun towardMiddle(note: Int) = when {
+        note > WALK_HIGH - 4 -> note - 12
+        note < WALK_LOW + 4 -> note + 12
+        else -> note
+    }
+
+    /** The note of [pitchClass] nearest [near], kept where a bass walks. */
+    private fun closest(pitchClass: Int, near: Int): Int {
+        var note = near + (((pitchClass - near) % 12 + 18) % 12 - 6)
+        while (note < WALK_LOW) note += 12
+        while (note > WALK_HIGH) note -= 12
+        return note
+    }
+
+    private fun scaleStep(from: Int, up: Boolean): Int {
+        var note = from
+        do {
+            note += if (up) 1 else -1
+        } while (((note - keyRoot) % 12 + 12) % 12 !in MAJOR)
+        return note.coerceIn(WALK_LOW, WALK_HIGH)
+    }
+
+    // Off beats land late: a lazy lilt for lo-fi, and the long, short feel of swing for jazz.
+    private fun swingDelay(stepInBar: Int): Int {
+        if (stepInBar % 4 != 2) return 0
+        return when (style) {
+            FocusBeatsStyle.SOFT_BEATS -> (samplesPerStep * 2 * SWING).toInt()
+            FocusBeatsStyle.JAZZ -> (samplesPerStep * JAZZ_SWING).toInt()
+            else -> 0
+        }
+    }
+
     private fun calmDriftStep(stepInBar: Int) {
         // A soft low note every other bar keeps a slow sense of time without any drums.
         if (stepInBar == 0 && bar % 2 == 1 && random.nextFloat() < 0.4f) {
@@ -495,15 +618,16 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
             keyVoices.add(piano)
             return
         }
-        val swing = if (style == FocusBeatsStyle.SOFT_BEATS && step % 4 == 2) (samplesPerStep * 2 * SWING).toInt() else 0
         val calm = style == FocusBeatsStyle.CALM_DRIFT
+        val jazz = style == FocusBeatsStyle.JAZZ
         add(
-            Bell(freq, motifVelocity[index], decaySeconds = if (calm) 2.6f else 1.3f),
+            // Jazz gets a longer ring, like a vibraphone.
+            Bell(freq, motifVelocity[index], decaySeconds = if (calm) 2.6f else if (jazz) 1.8f else 1.3f),
             pan = jitter(0.45f),
-            level = if (calm) 0.07f else 0.075f,
-            start = swing + humanize(),
+            level = if (calm) 0.07f else if (jazz) 0.065f else 0.075f,
+            start = swingDelay(step % STEPS_PER_BAR) + humanize(),
             send = if (calm) 0.55f else 0.3f,
-            echo = if (calm) 0.35f else 0.18f
+            echo = if (calm) 0.35f else if (jazz) 0.1f else 0.18f
         )
     }
 
@@ -609,9 +733,11 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
     // The fifth chord is played suspended, which keeps its pull home without the tension of a dominant
     // seventh. The third chord skips its ninth, which would clash with its root.
     private fun chordNotes(degree: Int): List<Int> {
-        val steps = when (degree) {
-            4 -> intArrayOf(3, 4, 6, 8)
-            2 -> intArrayOf(2, 4, 6, 7)
+        val steps = when {
+            // Jazz plays the fifth chord as a full dominant: its third, seventh, ninth and thirteenth.
+            degree == 4 && style == FocusBeatsStyle.JAZZ -> intArrayOf(2, 6, 8, 12)
+            degree == 4 -> intArrayOf(3, 4, 6, 8)
+            degree == 2 -> intArrayOf(2, 4, 6, 7)
             else -> intArrayOf(2, 4, 6, 8)
         }
         return steps.map { (keyRoot + MAJOR[(degree + it) % 7]) % 12 }
@@ -629,7 +755,8 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         return chords
     }
 
-    private fun nextChord(from: Int) = weightedIndex(CHORD_MOVES[from])
+    private fun nextChord(from: Int) =
+        weightedIndex((if (style == FocusBeatsStyle.JAZZ) JAZZ_CHORD_MOVES else CHORD_MOVES)[from])
 
     private fun weightedIndex(weights: FloatArray): Int {
         var pick = random.nextFloat() * weights.sum()
@@ -967,6 +1094,34 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         }
     }
 
+    /** A ride cymbal struck lightly: a few clashing high tones over a short hiss. */
+    private inner class Ride(private val velocity: Float) : Voice() {
+        private val source = Noise(random.nextInt())
+        private val incs = FloatArray(RIDE_PARTS.size) { RIDE_HZ * RIDE_PARTS[it] / sr }
+        private val phases = FloatArray(RIDE_PARTS.size)
+        private var low = 0f
+        private var env = 1f
+        private val decay = decayPerSample(0.45f)
+        private var tick = 1f
+        private val tickDecay = decayPerSample(0.03f)
+
+        override fun sample(): Float {
+            env *= decay
+            // The tail is far below everything else long before it ends, so it stops early.
+            if (env < RIDE_DONE_LEVEL) done = true
+            tick *= tickDecay
+            var tones = 0f
+            for (n in phases.indices) {
+                phases[n] += incs[n]
+                if (phases[n] >= 1f) phases[n] -= 1f
+                tones += Wave.sin(phases[n])
+            }
+            val white = source.white()
+            low += (white - low) * 0.45f
+            return (tones * 0.15f + (white - low) * (0.3f + tick)) * env * velocity
+        }
+    }
+
     /** A drop landing in a puddle: a tiny tone that slides up as the bubble under it closes. */
     private inner class Drop(freq: Float) : Voice() {
         private var inc = freq / sr
@@ -1163,10 +1318,29 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         const val RAIN_TICKS_PER_SECOND = 90f
         const val SQRT_2 = 1.4142135f
         const val PIANO_STRETCH = 0.0002f
+        // How late a swung off beat lands, in sixteenths. A full triplet feel would be about 0.67.
+        const val JAZZ_SWING = 0.6
+        const val WALK_LOW = 38
+        const val WALK_HIGH = 55
+        const val RIDE_HZ = 3100f
+        const val RIDE_DONE_LEVEL = 0.02f
+
+        // A cymbal's tones do not line up like a note's, which is what makes it sound like metal.
+        val RIDE_PARTS = floatArrayOf(1f, 1.34f, 1.79f, 2.21f, 2.67f)
+
+        // Where the jazz piano plays its chords in a bar, in sixteenths. Each section keeps one, so the
+        // rhythm settles in.
+        val COMP_PATTERNS = arrayOf(
+            intArrayOf(0, 6),
+            intArrayOf(0, 10),
+            intArrayOf(2, 10),
+            intArrayOf(4, 12)
+        )
 
         val MUSIC_STYLES = setOf(
             FocusBeatsStyle.SOFT_BEATS,
             FocusBeatsStyle.UPBEAT,
+            FocusBeatsStyle.JAZZ,
             FocusBeatsStyle.CALM_DRIFT,
             FocusBeatsStyle.SOFT_PIANO
         )
@@ -1210,6 +1384,17 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
             floatArrayOf(0.25f, 0.15f, 0.2f, 0f, 0.25f, 0.15f),
             floatArrayOf(0.55f, 0f, 0f, 0.15f, 0f, 0.3f),
             floatArrayOf(0f, 0.35f, 0.15f, 0.35f, 0.15f, 0f)
+        )
+
+        // Jazz moves chords mostly by fourths: two goes to five, five goes home, six goes to two. These make
+        // the familiar turnarounds, such as one, six, two, five.
+        val JAZZ_CHORD_MOVES = arrayOf(
+            floatArrayOf(0f, 0.35f, 0.1f, 0.25f, 0f, 0.3f),
+            floatArrayOf(0.1f, 0f, 0.05f, 0f, 0.85f, 0f),
+            floatArrayOf(0f, 0f, 0f, 0.2f, 0f, 0.8f),
+            floatArrayOf(0.25f, 0.15f, 0.3f, 0f, 0.3f, 0f),
+            floatArrayOf(0.75f, 0f, 0f, 0f, 0f, 0.25f),
+            floatArrayOf(0f, 0.8f, 0f, 0.2f, 0f, 0f)
         )
 
         fun midiToHz(midi: Int) = 440f * 2f.pow((midi - 69) / 12f)

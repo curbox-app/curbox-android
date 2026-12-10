@@ -98,6 +98,7 @@ class FocusBeatsService : Service() {
         fun labelOf(style: FocusBeatsStyle): Int = when (style) {
             FocusBeatsStyle.SOFT_BEATS -> R.string.focus_beats_soft
             FocusBeatsStyle.UPBEAT -> R.string.focus_beats_upbeat
+            FocusBeatsStyle.JAZZ -> R.string.focus_beats_jazz
             FocusBeatsStyle.CALM_DRIFT -> R.string.focus_beats_calm
             FocusBeatsStyle.SOFT_PIANO -> R.string.focus_beats_piano
             FocusBeatsStyle.RAIN -> R.string.focus_beats_rain
@@ -108,6 +109,7 @@ class FocusBeatsService : Service() {
         fun iconOf(style: FocusBeatsStyle): Int = when (style) {
             FocusBeatsStyle.SOFT_BEATS -> R.drawable.ic_beats_headphones
             FocusBeatsStyle.UPBEAT -> R.drawable.ic_beats_bolt
+            FocusBeatsStyle.JAZZ -> R.drawable.ic_beats_coffee
             FocusBeatsStyle.CALM_DRIFT -> R.drawable.ic_beats_cloud
             FocusBeatsStyle.SOFT_PIANO -> R.drawable.ic_beats_piano
             FocusBeatsStyle.RAIN -> R.drawable.ic_water_drop
@@ -118,6 +120,7 @@ class FocusBeatsService : Service() {
         fun hintOf(style: FocusBeatsStyle): Int = when (style) {
             FocusBeatsStyle.SOFT_BEATS -> R.string.focus_beats_soft_hint
             FocusBeatsStyle.UPBEAT -> R.string.focus_beats_upbeat_hint
+            FocusBeatsStyle.JAZZ -> R.string.focus_beats_jazz_hint
             FocusBeatsStyle.CALM_DRIFT -> R.string.focus_beats_calm_hint
             FocusBeatsStyle.SOFT_PIANO -> R.string.focus_beats_piano_hint
             FocusBeatsStyle.RAIN -> R.string.focus_beats_rain_hint
