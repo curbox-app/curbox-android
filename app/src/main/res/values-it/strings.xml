@@ -1,28 +1,161 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="focus_mode">Modalità Focus</string>
+    <string name="focus_mode">Modalità concentrazione</string>
     <string name="add">Aggiungi</string>
     <string name="save">Salva</string>
     <string name="write_down_a_keyword">Scrivi una parola chiave</string>
-    <string name="app_icon">app_icon</string>
-
-    <string name="admin_permission_desc">Protezione anti-disinstallazione di Curbox</string>
+    <string name="app_icon">Icona dell\'app</string>
+    <string name="accessibility_permission_app_blocker">Questa funzione richiede il permesso «Mostra sopra altre app». Attivalo prima, poi attiva questa. Se qualcosa smette di funzionare, riavvia l\'app.\n\nAttivandola, Curbox può fare queste cose per te:\n1. Bloccare le app\n2. Bloccare i video brevi\n3. Bloccare siti e parole chiave\n4. Modalità concentrazione\n5. Nascondere le parti di un\'app che ti distraggono\n6. Vedere quanto tempo passi in ogni app\n7. Contare quanti video brevi scorri e mostrare il numero in un riquadro mobile\n8. Vedere quali siti visiti e per quanto tempo\n\nCurbox ha bisogno dell\'accesso all\'Accessibilità per capire in quale app, sito o schermata ti trovi. Così può bloccare ciò che hai scelto e tenere le tue statistiche di utilizzo. Senza questo accesso, niente di tutto ciò funziona.\n\nCurbox non condivide mai nulla senza il tuo permesso.</string>
+    <string name="admin_permission_desc">Protezione dalle modifiche di Curbox</string>
     <string name="close">Chiudi</string>
     <string name="proceed">Continua</string>
     <string name="cancel">Annulla</string>
     <string name="proceed_in">Attendi %1$d secondi prima di premere continua</string>
+    <string name="warning_breathe_in">Inspira</string>
+    <string name="warning_breathe_out">Espira</string>
+    <string name="warning_seconds_short">%1$d s</string>
+    <string name="warning_time_step_title">Di quanti minuti hai bisogno?</string>
+    <string name="warning_picker_add_minute">Aggiungi un minuto</string>
+    <string name="warning_picker_remove_minute">Togli un minuto</string>
+    <string name="warning_picker_hint">Tieni premuto + per aggiungere tempo. Ogni minuto costa più fatica del precedente.</string>
+    <string name="warning_picker_hint_heavy">Hai sbloccato %1$d volte di fila, quindi ora + è più lento. Tienilo premuto per aggiungere tempo.</string>
     <string name="select_all">Seleziona tutto</string>
     <string name="clear_all">Deseleziona tutto</string>
     <string name="focus_start">Fammi concentrare</string>
-    <string name="focus_create_group">Crea gruppo Focus</string>
+    <string name="focus_create_group">Crea gruppo di concentrazione</string>
     <string name="focus_end_session">Termina sessione</string>
-    <string name="focus_group">Gruppo Focus</string>
+    <string name="focus_end_pomodoro">Termina Pomodoro</string>
+    <string name="focus_add_time">Aggiungi tempo</string>
+    <string name="focus_add_time_title">Resta concentrato più a lungo</string>
+    <string name="focus_add_break_time_title">Allunga la pausa</string>
+    <string name="focus_add_time_option">Aggiungi %1$s</string>
+    <string name="focus_group">Gruppo di concentrazione</string>
     <string name="focus_new_group">Crea nuovo gruppo</string>
-    <string name="focus_stats">Statistiche Focus</string>
+    <string name="focus_stats">Statistiche di concentrazione</string>
     <string name="focus_sessions_label">Sessioni</string>
     <string name="focus_total_time_label">Tempo totale</string>
     <string name="focus_avg_duration">Durata media sessione</string>
     <string name="focus_completion_rate">Completate</string>
+    <string name="focus_duration_minutes_short">%1$d min</string>
+    <string name="focus_duration_hours_short">%1$d h</string>
+    <string name="focus_duration_hours_minutes_short">%1$d h %2$d min</string>
+    <string name="focus_stats_today">Concentrazione di oggi</string>
+    <string name="focus_stats_focused_on">Concentrazione di %1$s</string>
+    <string name="focus_stats_streak">%1$s di fila. Il tuo record è %2$s.</string>
+    <string name="focus_stats_best_streak">La tua serie migliore è di %1$s.</string>
+    <string name="focus_stats_overview">Panoramica</string>
+    <string name="focus_stats_daily_average">Media giornaliera</string>
+    <string name="focus_stats_empty">Ancora nessuna sessione di concentrazione. Iniziane una e qui vedrai le tue statistiche.</string>
+    <string name="focus_stats_longest">La più lunga</string>
+    <string name="focus_stats_pomodoro_title">Pomodoro</string>
+    <string name="focus_stats_pomodoro_hint">Ogni Pomodoro conta come una sessione. Le pause non contano come tempo di concentrazione.</string>
+    <string name="focus_stats_pomodoros">Pomodori</string>
+    <string name="focus_stats_rounds">Round completati</string>
+    <string name="focus_stats_focus_time">Tempo di concentrazione</string>
+    <string name="focus_stats_time_of_day">Quando ti concentri</string>
+    <string name="focus_stats_groups">Gruppi</string>
+    <string name="focus_stats_recent">Sessioni recenti</string>
+    <string name="focus_stats_finished">Completata</string>
+    <string name="focus_stats_ended_early">Interrotta prima</string>
+    <string name="focus_stats_running">In corso</string>
+    <string name="focus_pomodoro">Timer Pomodoro</string>
+    <string name="focus_pomodoro_summary">Ripeti il tempo di concentrazione scelto con una breve pausa tra un round e l\'altro.</string>
+    <string name="focus_pomodoro_break_minutes">Minuti di pausa</string>
+    <string name="focus_pomodoro_intervals">Round di concentrazione</string>
+    <string name="focus_pomodoro_focus_progress">%1$s • Round %2$d di %3$d</string>
+    <string name="focus_pomodoro_break_progress">%1$s • Pausa dopo il round %2$d di %3$d</string>
+    <plurals name="focus_stats_days">
+        <item quantity="one">%d giorno</item>
+        <item quantity="many">%d giorni</item>
+        <item quantity="other">%d giorni</item>
+    </plurals>
+    <plurals name="focus_stats_group_detail">
+        <item quantity="one">%1$d sessione</item>
+        <item quantity="many">%1$d sessioni</item>
+        <item quantity="other">%1$d sessioni</item>
+    </plurals>
+    <plurals name="focus_stats_pomodoro_rounds">
+        <item quantity="one">Pomodoro, %1$d round</item>
+        <item quantity="many">Pomodoro, %1$d round</item>
+        <item quantity="other">Pomodoro, %1$d round</item>
+    </plurals>
+    <string name="focus_card_theme_mono">Mono</string>
+    <string name="focus_card_edit">Modifica scheda</string>
+    <string name="focus_card_rotate">Ruota video</string>
+    <string name="focus_card_format_story">Storia 9:16</string>
+    <string name="focus_card_format_post">Post 4:5</string>
+    <string name="focus_card_format_square">Quadrato 1:1</string>
+    <string name="focus_card_making_video">Creazione del video</string>
+    <string name="focus_card_making_video_hint">Ci vuole qualche secondo.</string>
+    <string name="focus_card_percent">%1$d%%</string>
+    <string name="focus_card_save">Salva scheda</string>
+    <string name="focus_card_saved">Salvata. La trovi in Statistiche di concentrazione, sotto Schede salvate.</string>
+    <string name="focus_card_save_gallery">Salva nella galleria</string>
+    <string name="focus_card_saved_gallery">Salvato nella tua galleria.</string>
+    <string name="focus_card_save_failed">Impossibile salvare la scheda. Riprova.</string>
+    <string name="focus_card_storage_denied">Curbox ha bisogno dell\'accesso alla memoria per salvare nella galleria.</string>
+    <string name="focus_card_leave_title">Vuoi tenere questo timelapse?</string>
+    <string name="focus_card_leave_message">Se esci ora, questo timelapse verrà eliminato. Salvalo per guardarlo o condividerlo più tardi.</string>
+    <string name="focus_card_leave_save">Salva</string>
+    <string name="focus_card_leave_discard">Esci</string>
+    <string name="focus_saved_cards">Schede salvate</string>
+    <string name="focus_saved_cards_empty">Qui trovi le schede che salvi. Tocca Salva su una scheda di concentrazione per tenerla.</string>
+    <string name="focus_saved_card_delete_title">Eliminare questa scheda?</string>
+    <string name="focus_saved_card_delete_message">Verrà rimossa da Curbox. Le copie nella galleria restano.</string>
+    <string name="focus_card_phase_focus">mi sto concentrando…</string>
+    <string name="focus_card_phase_break">in pausa</string>
+    <string name="focus_timelapse_breaks">Registra anche le pause</string>
+    <string name="focus_timelapse">Registra timelapse</string>
+    <string name="focus_timelapse_summary">Curbox scatta una foto con la fotocamera, o un\'immagine dello schermo, ogni pochi secondi. Alla fine avrai un video di 10 secondi da condividere.</string>
+    <string name="focus_timelapse_camera_denied">Curbox ha bisogno della fotocamera per registrare un timelapse.</string>
+    <string name="focus_timelapse_channel">Timelapse di concentrazione</string>
+    <string name="focus_timelapse_notif_title">Registrazione del timelapse in corso</string>
+    <string name="focus_timelapse_notif_text">Metti il telefono in piedi così la fotocamera inquadra te o la scrivania.</string>
+    <string name="focus_timelapse_back_camera">Fotocamera posteriore</string>
+    <string name="focus_timelapse_front_camera">Fotocamera anteriore</string>
+    <string name="focus_timelapse_stop">Spegni fotocamera</string>
+    <string name="focus_timelapse_notif_ready">La fotocamera è accesa per il timelapse</string>
+    <string name="focus_timelapse_shortcut">Fotocamera timelapse</string>
+    <string name="focus_timelapse_off">Spento</string>
+    <string name="focus_timelapse_screen">Schermo</string>
+    <string name="focus_timelapse_screen_denied">Curbox deve registrare lo schermo per creare un timelapse dello schermo.</string>
+    <string name="focus_timelapse_notif_screen_text">Curbox salva una piccola immagine dello schermo ogni pochi secondi. Niente lascia il telefono, a meno che tu non lo condivida.</string>
+    <string name="focus_timelapse_stop_screen">Interrompi registrazione</string>
+    <string name="focus_card_theme_ink">Inchiostro</string>
+    <string name="focus_card_theme_photo">Foto</string>
+    <string name="focus_card_theme_polaroid">Polaroid</string>
+    <string name="focus_card_caption">%1$s di concentrazione</string>
+    <string name="focus_card_photo_take">Scatta una foto</string>
+    <string name="focus_card_photo_pick">Scegli dalla galleria</string>
+    <string name="focus_card_photo_timelapse">Usa il tuo timelapse</string>
+    <string name="focus_card_background_add">Aggiungi sfondo</string>
+    <string name="focus_card_background_change">Cambia sfondo</string>
+    <string name="focus_card_background_none">Nessuno sfondo</string>
+    <string name="focus_card_background_title">Scegli uno sfondo</string>
+    <string name="focus_card_photo_title">Aggiungi una foto della tua scrivania</string>
+    <string name="focus_card_photo_change">Cambia foto</string>
+    <string name="focus_card_photo_failed">Impossibile caricare la foto.</string>
+    <string name="focus_card_camera_denied">Curbox ha bisogno della fotocamera per scattare la foto.</string>
+    <string name="focus_card_minutes">%1$d min</string>
+    <string name="focus_card_minutes_seconds">%1$d min %2$02d s</string>
+    <string name="focus_card_hours">%1$d h</string>
+    <string name="focus_card_hours_minutes">%1$d h %2$d min</string>
+    <string name="focus_card_unit_focused">di concentrazione</string>
+    <string name="focus_card_share">Condividi</string>
+    <string name="focus_card_done">Fatto</string>
+    <string name="focus_card_share_title">Condividi la tua scheda di concentrazione</string>
+    <string name="focus_card_share_text">Ho appena fatto %1$s di concentrazione con Curbox. curbox.app</string>
+    <string name="focus_card_share_failed">Impossibile condividere la scheda. Riprova.</string>
+    <plurals name="focus_card_streak">
+        <item quantity="one">%d giorno di fila</item>
+        <item quantity="many">%d giorni di fila</item>
+        <item quantity="other">%d giorni di fila</item>
+    </plurals>
+    <plurals name="focus_card_minutes_word">
+        <item quantity="one">minuto di concentrazione</item>
+        <item quantity="many">minuti di concentrazione</item>
+        <item quantity="other">minuti di concentrazione</item>
+    </plurals>
     <string name="quick_setup_guide">Guida rapida alla configurazione</string>
     <string name="curbox_needs_accessibility_permissions_to_help">
         Curbox necessita dei permessi di accessibilità per aiutarti a monitorare il tempo trascorso sullo schermo. Il processo di configurazione varia in base a come hai installato l\'app.
@@ -43,64 +176,174 @@
     <string name="value_zero">0</string>
     <string name="label_add_plus">+</string>
     <string name="value_zero_time">0h 0m</string>
-    <string name="reels_today">Reel oggi</string>
+    <string name="reels_today">Video brevi oggi</string>
     <string name="sample_reels_count">1.3k</string>
     <string name="sample_percentage_increase">+100%</string>
-    <string name="blocker_tools">Confini della concentrazione</string>
-    <string name="app_blocker">App</string>
-    <string name="restrict_access_to_distracting_apps">Silenzia temporaneamente le app</string>
-    <string name="reels_blocker">Contenuti video brevi</string>
-    <string name="disable_shortform_video_feeds">
-        Nascondi i video brevi per aiutarti a mantenere la capacità di attenzione.
-    </string>
-    <string name="auto_dnd">DND automatico</string>
+    <string name="blocker_tools">Limiti per la concentrazione</string>
+    <string name="app_blocker">App e siti</string>
+    <string name="restrict_access_to_distracting_apps">Limita app e siti</string>
+    <string name="reels_blocker">Video brevi</string>
+    <string name="disable_shortform_video_feeds">Nascondi Reels e Shorts</string>
+    <string name="auto_dnd">Non disturbare automatico</string>
+    <string name="auto_dnd_card_desc">Silenzia il telefono a orari stabiliti</string>
+    <string name="autodnd_help_popup">Silenzia automaticamente le notifiche durante le sessioni di concentrazione.</string>
     <string name="blocked_keywords">Parole chiave e siti web</string>
     <string name="filter_specific_words_across_apps">
         Mantieni il tuo spazio digitale più sereno filtrando argomenti specifici.
     </string>
     <string name="stimulation_reducers">Promemoria consapevoli</string>
     <string name="on_screen_reminder">Suggerimenti delicati</string>
-    <string name="put_in_messages_and_counters_floating">
-        Piccoli segnali a schermo per aiutarti a rimanere presente e concentrato.
-    </string>
+    <string name="put_in_messages_and_counters_floating">Mostra promemoria delicati sullo schermo</string>
     <string name="reel_counter">Contatore video brevi</string>
-    <string name="reel_checkpoints">Mostra solo ai traguardi</string>
-    <string name="reel_checkpoints_hint">Il contatore appare dopo ogni numero impostato di video brevi.</string>
-    <string name="reel_checkpoint_interval_default">Mostra ogni 10 video</string>
-    <string name="reel_checkpoint_interval_value">Mostra ogni %d video</string>
-    <string name="track_the_number_of_reels_consumed">
-        Monitora e analizza il numero di contenuti brevi visualizzati
-    </string>
+    <string name="track_the_number_of_reels_consumed">Conta i video brevi che guardi</string>
     <string name="grayscale_filter">Filtro scala di grigi</string>
-    <string name="reduce_visual_stimulation">Riduci la stimolazione visiva</string>
-    <string name="hello_this_is_nethical_the_creator">
-        Ciao, sono Nethical, il creatore di Curbox. Ho 17 anni e frequento il liceo, con una grande passione per la tecnologia e i computer. Qualche anno fa non riuscivo a trovare una soluzione gratuita per bloccare le app che soddisfacesse davvero le mie esigenze, quindi ho deciso di crearne una io stesso. Se trovi Curbox utile, considera anche una piccola donazione per supportarne lo sviluppo continuo. Grazie!
-    </string>
+    <string name="reduce_visual_stimulation">Metti lo schermo in bianco e nero</string>
+    <string name="hello_this_is_nethical_the_creator">Ciao, sono Nethical, la persona dietro Curbox. Ho 18 anni, ho appena finito il liceo e sono un po\' fissato con la tecnologia, l\'arte e il costruire cose belle da zero. Tempo fa cercavo un blocco app gratuito che facesse davvero quello che volevo. Non ho trovato niente di simile, così ho creato il mio. Curbox è quell\'app, e ci lavoro quasi ogni giorno da più di due anni. Sono felice che tu sia qui. Spero che ti aiuti a riprenderti il tuo tempo.</string>
     <string name="join_the_focus_pack">Unisciti al Focus Pack 🐾</string>
     <string name="dont_fix_your_screen_time_alone">
         Non affrontare da solo il problema del tempo sullo schermo. Unisciti al nostro Discord di persone con gli stessi obiettivi, che si aiutano a vicenda e condividono strategie per migliorare la concentrazione.
     </string>
     <string name="join_the_discord">Unisciti a Discord</string>
+    <string name="curboxapp">\@curb.me</string>
+    <string name="follow_curbox">Segui Curbox</string>
+    <string name="label_instagram">Instagram</string>
+    <string name="label_github">GitHub</string>
+    <string name="developer_follow_label">Segui \@nethical6 su</string>
+    <string name="curbox_github_repo">curbox-android</string>
+    <string name="curbox_also_on">Curbox anche su</string>
+    <string name="label_browser_extension">Estensione del browser</string>
+    <string name="curbox_extension_repo">curbox-extension</string>
+    <string name="about_the_developer">Lo sviluppatore</string>
+    <string name="contributors_title">Collaboratori</string>
+    <string name="contributors_row_hint">Conosci chi costruisce Curbox</string>
+    <string name="contributors_intro">Queste persone aiutano a costruire Curbox. I nomi più grandi hanno fatto più modifiche.</string>
+    <string name="contributors_cloud_description">Nomi di chi aiuta a costruire Curbox: %1$s</string>
+    <string name="view_on_github">Vedi su GitHub ↗</string>
+    <string name="donate_title">Dona</string>
+    <string name="donate_pitch">Ho passato più di 1.500 ore a costruire Curbox tra scuola ed esami. È gratis, senza pubblicità e non vende mai i tuoi dati. Le donazioni mi aiutano a continuare a lavorarci.</string>
+    <string name="btn_donate">Dona</string>
+    <string name="cannot_donate_share">Non puoi donare? Anche condividere Curbox aiuta.</string>
+    <string name="donate_prompt_title">Sostieni Curbox</string>
+    <string name="donate_prompt_value">Usi Curbox da un po\' ormai. Spero che ti stia aiutando.</string>
+    <string name="donate_prompt_footer">Curbox resta gratis, che tu doni o no.</string>
+    <string name="donate_prompt_give">Dona</string>
+    <string name="donate_prompt_share">Condividi invece</string>
+    <string name="donate_prompt_later">Magari più tardi</string>
+    <string name="donate_card_donate">Dona</string>
+    <string name="donate_card_share">Condividi Curbox</string>
+    <string name="donate_card_debug_next">Scheda successiva</string>
+    <string-array name="donate_card_titles">
+        <item>Niente pubblicità, niente vendita di dati</item>
+        <item>Fatto da uno studente</item>
+        <item>Già più di 1.500 ore</item>
+        <item>Gratis per tutti</item>
+        <item>Curbox ti ha aiutato?</item>
+        <item>Da dove arrivano gli aggiornamenti</item>
+    </string-array>
+    <string-array name="donate_card_bodies">
+        <item>Curbox non mostra pubblicità e non vende i tuoi dati. Va avanti grazie alle donazioni di chi lo usa.</item>
+        <item>Costruisco Curbox tra scuola ed esami. Le donazioni mi permettono di dedicarci più tempo.</item>
+        <item>È il tempo che ci è voluto per costruire Curbox. Una piccola donazione mi aiuta ad andare avanti.</item>
+        <item>Chiunque può usare Curbox gratis. Se ti aiuta, una piccola donazione aiuta a farlo restare così.</item>
+        <item>Se ti ha fatto risparmiare un po\' di tempo, pensa a una piccola donazione. Anche pochi euro aiutano.</item>
+        <item>Correggere bug e creare nuove funzioni richiede tempo. Le donazioni mi danno quel tempo.</item>
+    </string-array>
+    <string-array name="share_card_titles">
+        <item>Conosci qualcuno a cui piacerebbe Curbox?</item>
+        <item>Un altro modo per aiutare</item>
+        <item>Curbox cresce col passaparola</item>
+        <item>Più facile con un amico</item>
+    </string-array>
+    <string-array name="share_card_bodies">
+        <item>Mandaglielo. È gratis, funziona offline e non ha pubblicità.</item>
+        <item>Parlare di Curbox a un amico lo aiuta a crescere, e non costa nulla.</item>
+        <item>Non ci sono pubblicità, quindi quasi tutti trovano Curbox perché qualcuno gliene ha parlato.</item>
+        <item>Ridurre il tempo davanti allo schermo è più facile se lo fa anche un amico. Mandagli Curbox.</item>
+    </string-array>
+    <string-array name="share_card_bodies_ads">
+        <item>Mandaglielo. È gratis per tutti.</item>
+        <item>Parlare di Curbox a un amico lo aiuta a crescere, e non costa nulla.</item>
+        <item>Quasi tutti trovano Curbox perché qualcuno gliene ha parlato.</item>
+        <item>Ridurre il tempo davanti allo schermo è più facile se lo fa anche un amico. Mandagli Curbox.</item>
+    </string-array>
+    <string name="share_curbox_message">Sto usando Curbox per passare meno tempo sul telefono. È gratis e senza pubblicità: https://curbox.app</string>
+    <string name="share_curbox_message_ads">Sto usando Curbox per passare meno tempo sul telefono. È gratis: https://curbox.app</string>
+    <string name="extension_promo_label">Novità</string>
+    <string name="extension_promo_title">Curbox è anche sul tuo computer</string>
+    <string name="extension_promo_body">L\'estensione di Curbox funziona su Chrome e Firefox. Mostra quanto tempo passi su ogni sito, blocca quelli che ti distraggono e ti aiuta a concentrarti.</string>
+    <string name="extension_promo_footer">È gratis e open source, proprio come questa app.</string>
+    <string name="extension_promo_get">Scarica l\'estensione</string>
+    <string name="extension_promo_share">Condividi link</string>
+    <string name="extension_promo_later">Magari più tardi</string>
+    <string name="extension_promo_share_message">Estensione di Curbox per Chrome e Firefox: %1$s</string>
+    <string name="ad_label">Annuncio</string>
+    <string name="ad_privacy_choices">Scelte sulla privacy degli annunci</string>
+    <string name="remove_ads_title">Rimuovi pubblicità</string>
+    <string name="remove_ads_pitch">Paghi una volta e Curbox non mostrerà più pubblicità. L\'acquisto resta legato al tuo account Google, quindi anche un nuovo telefono sarà senza pubblicità. Tutte le funzioni restano gratis per tutti.</string>
+    <string name="remove_ads_button">Rimuovi pubblicità</string>
+    <string name="remove_ads_button_price">Rimuovi pubblicità a %1$s</string>
+    <string name="remove_ads_owned_title">Pubblicità disattivata</string>
+    <string name="remove_ads_owned_pitch">Grazie per aver sostenuto Curbox! La pubblicità resta disattivata su ogni telefono con questo account Google.</string>
+    <string name="remove_ads_unavailable">Google Play non può completare l\'acquisto ora. Controlla la connessione a internet e riprova.</string>
+    <string name="remove_ads_pending">Il pagamento è ancora in corso. La pubblicità sparirà quando sarà completato.</string>
+    <string name="community_prompt_label">Restiamo in contatto</string>
+    <string name="community_prompt_title">Non possiamo mandarti avvisi</string>
+    <string name="community_prompt_body">Curbox non si collega mai a internet. Così i tuoi dati restano privati, ma non possiamo avvisarti se succede qualcosa di urgente, come un aggiornamento del telefono che rompe i blocchi.</string>
+    <string name="community_prompt_body_ads">Curbox va online solo per mostrare la pubblicità. Non può mandarti notizie, quindi non possiamo avvisarti se succede qualcosa di urgente, come un aggiornamento del telefono che rompe i blocchi.</string>
+    <string name="community_prompt_footer">Le nostre community sono l\'unico modo per farti arrivare notizie urgenti. Unisciti a una che usi già.</string>
+    <string name="community_prompt_discord">Unisciti su Discord</string>
+    <string name="community_prompt_telegram">Unisciti su Telegram</string>
+    <string name="community_prompt_reddit">Unisciti su Reddit</string>
+    <string name="community_prompt_dismiss">No, grazie</string>
     <string name="system_diagnostics">Diagnostica di sistema</string>
     <string name="view_and_share_application_crash_logs">
         Visualizza e condividi i log di crash dell\'applicazione per aiutare a migliorare Curbox.
     </string>
     <string name="view_crash_logs">Visualizza log di crash</string>
-
-    <!-- Units -->
-    <string name="unit_minutes">Minuti</string>
-    <string name="unit_hours">Ore</string>
-    <string name="unit_days">Giorni</string>
+    <string name="group_name">Nome</string>
     <string name="group_name_required">Inserisci un nome per il gruppo</string>
+    <string name="desc_10_apps_usage_based">10 app • In base all\'uso</string>
+    <string name="no_app_groups_yet_create_one">Ancora nessun gruppo di app. Creane uno!</string>
+    <string name="apps_to_block">APP DA BLOCCARE</string>
+    <string name="select_apps_0">Seleziona app (0)</string>
+    <string name="blocking_configuration">IMPOSTAZIONI DI BLOCCO</string>
     <string name="group_limits">LIMITI</string>
     <string name="configure_group_schedule">Ore attive</string>
     <string name="configure_group_usage">Limite di utilizzo durante le ore attive</string>
-    <string name="configure_reel_count_limit">Configura il limite di video brevi</string>
+    <string name="configure_reel_count_limit">Video consentiti nelle ore attive</string>
     <string name="schedule_section_title">ORARIO</string>
     <string name="schedule_mode_title">Ore attive</string>
+    <string name="schedule_mode_description">Quando vuoi che questo blocco sia attivo?</string>
     <string name="schedule_mode_all_day">Tutto il giorno</string>
     <string name="schedule_mode_daily">Ogni giorno</string>
     <string name="schedule_mode_custom">Personalizzato</string>
+    <string name="usage_limit_title">Limite di utilizzo</string>
+    <string name="usage_limit_description">Quanto tempo puoi passarci durante le ore attive? Quando il tempo finisce, resta bloccato fino alla fine delle ore attive.</string>
+    <string name="usage_limit_same_every_day">Uguale ogni giorno</string>
+    <string name="usage_limit_per_day">Diverso ogni giorno</string>
+    <string name="usage_limit_summary_uniform">Hai %1$s ogni giorno.</string>
+    <string name="usage_limit_summary_zero">Nessun tempo consentito. Resta bloccato durante le ore attive.</string>
+    <string name="usage_limit_summary_per_day">Un giorno impostato a 0 resta bloccato durante le sue ore attive.</string>
+    <plurals name="usage_limit_hours">
+        <item quantity="one">%d ora</item>
+        <item quantity="many">%d ore</item>
+        <item quantity="other">%d ore</item>
+    </plurals>
+    <plurals name="usage_limit_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="many">%d minuti</item>
+        <item quantity="other">%d minuti</item>
+    </plurals>
+    <string name="video_limit_title">Video consentiti</string>
+    <string name="video_limit_description">Quanti video brevi puoi guardare durante le ore attive? Dopo, restano bloccati fino alla fine delle ore attive.</string>
+    <string name="video_limit_hint">Video</string>
+    <plurals name="video_limit_summary_uniform">
+        <item quantity="one">Puoi guardare %d video ogni giorno.</item>
+        <item quantity="many">Puoi guardare %d video ogni giorno.</item>
+        <item quantity="other">Puoi guardare %d video ogni giorno.</item>
+    </plurals>
+    <string name="video_limit_summary_zero">Con 0 non c\'è un limite di video. Conta solo il limite di tempo.</string>
+    <string name="video_limit_summary_per_day">Un giorno impostato a 0 non ha limite di video. Conta solo il limite di tempo.</string>
     <string name="schedule_summary_all_day">Tutto il giorno, ogni giorno</string>
     <string name="schedule_summary_daily">Ogni giorno, dalle %1$s alle %2$s</string>
     <string name="schedule_summary_weekdays">Da lunedì a venerdì, dalle %1$s alle %2$s</string>
@@ -117,4 +360,1595 @@
     <string name="warning_section_title">QUANDO SI ATTIVA IL BLOCCO</string>
     <string name="select_start_time">Seleziona l’ora di inizio</string>
     <string name="select_end_time">Seleziona l’ora di fine</string>
+    <string name="configure_warning_screen_1">Configura la schermata di avviso</string>
+    <string name="done">Fatto</string>
+    <string name="hours">Ore</string>
+    <string name="minutes_1">Minuti</string>
+    <string name="apply_to_every_day">Applica a tutti i giorni</string>
+    <string name="add_time_range">Aggiungi fascia oraria</string>
+    <string name="monday">Lunedì</string>
+    <string name="sample_start_time">09:00</string>
+    <string name="to">a</string>
+    <string name="sample_end_time">17:00</string>
+    <string name="all_groups">Tutti i gruppi</string>
+    <string name="value_zero_minutes">0 min</string>
+    <string name="value_zero_percent">0%</string>
+    <string name="a_few_final_steps">Ultimi passaggi</string>
+    <string name="create_a_new_group">Nuovo gruppo di concentrazione</string>
+    <string name="use_a_focus_group_to_instantly">Salva le app e i siti che vuoi far sparire, così inizi a concentrarti con un tocco.</string>
+    <string name="enter_group_name">Nome del gruppo</string>
+    <string name="select_apps">Seleziona app</string>
+    <string name="selected_0">Selezionate: 0</string>
+    <string name="what_action_would_you_like_to">Cosa vuoi bloccare?</string>
+    <string name="block_selected">Solo quelli che ho scelto</string>
+    <string name="block_all_except_selected">Tutto tranne quelli che ho scelto</string>
+    <string name="let_me_quit_midsessions">Fammi uscire prima</string>
+    <string name="save_group">Salva gruppo</string>
+    <string name="reel_limits">Limiti dei video brevi</string>
+    <string name="apply_same_limit_to_every_day">Applica lo stesso limite ogni giorno</string>
+    <string name="maximum_reels_allowed">Massimo di video brevi consentiti</string>
+    <string name="save_limits">Salva limiti</string>
+    <string name="enter_a_keyword">Inserisci una parola chiave o un sito</string>
+    <string name="block_all_browsers_except_supported_ones">Blocca browser non supportati</string>
+    <string name="select_ignored_apps">Seleziona app ignorate</string>
+    <string name="total_today">TOTALE DI OGGI</string>
+    <string name="total_this_week">TOTALE DI QUESTA SETTIMANA</string>
+    <string name="total_for_period">TOTALE · %1$s</string>
+    <string name="usage_date_range">da %1$s a %2$s</string>
+    <string name="usage_weekly_usage">Utilizzo settimanale</string>
+    <string name="usage_daily_chart_description">Grafico di utilizzo giornaliero delle app</string>
+    <string name="usage_weekly_chart_description">Grafico di utilizzo settimanale delle app</string>
+    <string name="crunching_numbers">Sto facendo i calcoli...</string>
+    <string name="usage_welcome_title">Ciao, caro utente</string>
+    <string name="usage_welcome_message">Le statistiche delle tue app compariranno qui. Ho iniziato a contare dal momento in cui mi hai installato.</string>
+    <string name="usage_welcome_link_docs">Guida</string>
+    <string name="usage_welcome_link_github">GitHub</string>
+    <string name="usage_welcome_link_discord">Discord</string>
+    <string name="usage_welcome_import">Importa il mio tempo di utilizzo passato</string>
+    <string name="usage_welcome_import_note">Curbox copia gli ultimi giorni da Benessere digitale e ti suggerisce regole adatte a te. È una novità, quindi alcuni numeri potrebbero essere un po\' imprecisi.</string>
+    <string name="usage_welcome_read_docs">Leggi la guida</string>
+    <string name="usage_welcome_star_repo">Metti una stella al nostro repository</string>
+    <string name="whats_new_title">Novità</string>
+    <string name="whats_new_dismiss">Ho capito</string>
+    <string name="no_auto_dnd_groups_yet_create">Ancora nessun gruppo di Non disturbare automatico. Creane uno!</string>
+    <string name="desc_10_apps_included">10 app • Incluse</string>
+    <string name="create_autodnd_group">Crea gruppo Non disturbare automatico</string>
+    <string name="configure_schedule">Configura orario</string>
+    <string name="active_hours">Ore attive</string>
+    <string name="track_the_number_of_short_videos">Conta quanti video brevi scorri</string>
+    <string name="grayscale_filter_setup">Configurazione filtro scala di grigi</string>
+    <string name="no_grayscale_groups_yet_create_one">Ancora nessun gruppo scala di grigi. Creane uno!</string>
+    <string name="desc_10_apps">10 app</string>
+    <string name="create_grayscale_group">Crea gruppo scala di grigi</string>
+    <string name="apps_to_greyscale">APP IN SCALA DI GRIGI</string>
+    <string name="apps_to_keep_in_color">APP CHE RESTANO A COLORI</string>
+    <string name="grayscale_exclude_selected_title">Tutto grigio tranne le app scelte</string>
+    <string name="grayscale_exclude_selected_desc">Rendi grigie tutte le app, ma lascia a colori quelle che scegli. Per esempio, tieni Maps a colori e tutto il resto in grigio.</string>
+    <string name="group_details_all_apps_except">Tutte le app tranne %1$d</string>
+    <string name="your_phone_is_designed_to_be">Il tuo telefono è progettato per creare dipendenza</string>
+    <string name="you_arent_lazy_and_your_willpower">Non sei pigro e la tua forza di volontà non è rotta. Stai solo combattendo algoritmi creati da migliaia di psicologi per farti continuare a scorrere.</string>
+    <string name="lets_level_the_playing_field">Alleggerisci il peso sulla mia forza di volontà.</string>
+    <string name="how_many_hours_a_day_do">Quanto scorri al giorno?</string>
+    <string name="i_want_my_time_back">Rivoglio il mio tempo.</string>
+    <string name="limit_15_min">15 min</string>
+    <string name="limit_30_min">30 min</string>
+    <string name="limit_1_hour">1 ora</string>
+    <string name="limit_2_hours">2 ore</string>
+    <string name="onboarding_year_caption">Ogni quadrato è una settimana del tuo anno</string>
+    <string name="onboarding_pause_title">Ferma lo scroll.</string>
+    <string name="onboarding_pause_hold">Tieni premuto</string>
+    <string name="onboarding_pause_hold_longer">Tieni ancora un po\'</string>
+    <string name="onboarding_pause_done_title">Ecco cosa fa Curbox.</string>
+    <string name="onboarding_pause_done_body">Ti dà una breve pausa quando apri un\'app che ti distrae. Poi scegli tu cosa fare.</string>
+    <string name="give_us_the_keys">Dacci le chiavi.</string>
+    <string name="to_create_friction_and_give_you">Per creare un po\' di attrito e restituirti il tuo tempo, ci serve un accesso profondo al sistema.</string>
+    <string name="display_over_other_apps">Mostra sopra altre app</string>
+    <string name="send_notifications">Invia notifiche</string>
+    <string name="app_blocker_accessibility">Blocco app (Accessibilità)</string>
+    <string name="restore_backup">Ripristina backup</string>
+    <string name="add_widget_to_homescreen">Aggiungi widget alla schermata Home</string>
+    <string name="refresh_usage_stats">Aggiorna</string>
+    <string name="export_data_as_csv">Esporta dati in CSV</string>
+    <string name="usage">Utilizzo</string>
+    <string name="focus">Concentrazione</string>
+    <string name="reducers">Strumenti</string>
+    <string name="info">Info</string>
+    <string name="app_version">Versione %1$s</string>
+    <string name="info_section_blocking_tracking">Blocco e monitoraggio</string>
+    <string name="info_section_look">Aspetto</string>
+    <string name="info_section_data">I tuoi dati</string>
+    <string name="info_section_about">Informazioni</string>
+    <string name="discord_row_hint">Chatta con chi sta riducendo il tempo davanti allo schermo come te</string>
+    <string name="docs_row_hint">Scopri come funziona ogni funzione</string>
+    <string name="browser_extension_row_hint">Curbox per Chrome e Firefox</string>
+    <string name="settings">Impostazioni</string>
+    <string name="log_in">Accedi</string>
+    <string name="sync_across_devices">Sincronizza tra i miei dispositivi</string>
+    <string name="sync_across_devices_pitch">Tengo le tue impostazioni e le statistiche del tempo allineate su ogni telefono e browser, protette da una chiave che hai solo tu.</string>
+    <string name="please_provide_draw_over_other_apps">Concedi il permesso «Mostra sopra altre app» per far funzionare bene questo servizio.</string>
+    <string name="added_successfully">Aggiunto</string>
+    <string name="package_already_exists">Il pacchetto esiste già</string>
+    <string name="data_exported_successfully">Dati esportati</string>
+    <string name="failed_to_export_data">Impossibile esportare i dati</string>
+    <string name="pinning_widgets_is_not_supported_on">Questo launcher non permette di fissare i widget</string>
+    <string name="generating_analysis_csv">Creazione del CSV di analisi...</string>
+    <string name="crash_logs_cleared">Log dei crash cancellati</string>
+    <string name="nothing_to_share">Niente da condividere.</string>
+    <string name="unable_to_share_crash_logs">Impossibile condividere i log dei crash.</string>
+    <string name="group_deleted">Gruppo eliminato</string>
+    <string name="please_select_at_least_one_app">Seleziona almeno un\'app</string>
+    <string name="group_saved_successfully">Gruppo salvato</string>
+    <string name="settings_save_failed">Impossibile salvare le modifiche. Riprova.</string>
+    <string name="settings_saving">Salvataggio</string>
+    <string name="active_reducers">Strumenti attivi</string>
+    <string name="add_a_reducer">Aggiungi strumento</string>
+    <string name="mindful_messages">Messaggi consapevoli</string>
+    <string name="enable_mindful_messages">Attiva i messaggi consapevoli</string>
+    <string name="target_apps">APP INTERESSATE</string>
+    <string name="messages_label">MESSAGGI</string>
+    <string name="messages_hint">Variabili: {app_name}, {app_usage_today}, {app_usage_yesterday}, {app_opens_today}, {screentime_today}, {screentime_yesterday}, {mindful_apps_usage_today}, {live_session_duration}, {reel_count}, {remaining_usage}, {reels_left}. {remaining_usage} mostra il tempo che resta prima che l\'app venga bloccata. {reels_left} mostra quanto puoi ancora guardare prima che i video brevi vengano bloccati. Per un gruppo di blocco chiamato Social, usa {group_usage_today:Social} o {group_usage_yesterday:Social}.</string>
+    <string name="appearance">Aspetto</string>
+    <string name="mindful_no_usage_limit">Nessun limite</string>
+    <string name="mindful_switch">Mostra messaggi consapevoli</string>
+    <string name="mindful_intro">Una piccola nota compare sopra le app che scegli. Ti dice quanto tempo ci hai passato, così puoi fermarti a pensare.</string>
+    <string name="mindful_where_title">Mostrala su queste app</string>
+    <string name="mindful_message_title">Il tuo messaggio</string>
+    <string name="mindful_preview_caption">Anteprima. I numeri sono solo esempi.</string>
+    <string name="mindful_message_placeholder">Scrivi cosa vuoi vedere. Per esempio: Vale il mio tempo?</string>
+    <string name="mindful_add_info">Aggiungi info in tempo reale</string>
+    <string name="mindful_add_info_hint">Le info in tempo reale, come il tempo di utilizzo, si compilano da sole e restano aggiornate.</string>
+    <string name="mindful_look_title">Cambia l\'aspetto</string>
+    <string name="mindful_text_size">Dimensione del testo</string>
+    <string name="mindful_text_color">Colore del testo</string>
+    <string name="mindful_text_strength">Intensità del testo</string>
+    <string name="mindful_background_color">Colore dello sfondo</string>
+    <string name="mindful_background_strength">Intensità dello sfondo</string>
+    <string name="mindful_small">Piccolo</string>
+    <string name="mindful_big">Grande</string>
+    <string name="mindful_see_through">Trasparente</string>
+    <string name="mindful_solid">Pieno</string>
+    <string name="mindful_tap_to_change">Tocca per cambiare</string>
+    <string name="mindful_move_title">Dove appare sullo schermo</string>
+    <string name="mindful_move_button">Spostalo</string>
+    <string name="mindful_sample_app_name">questa app</string>
+    <string name="mindful_info_example">Per esempio: %1$s</string>
+    <string name="mindful_info_section_app">Sull\'app in cui ti trovi</string>
+    <string name="mindful_info_section_phone">Su tutto il telefono</string>
+    <string name="mindful_info_section_videos">Video brevi</string>
+    <string name="mindful_info_section_groups">I tuoi gruppi di blocco</string>
+    <string name="mindful_info_app_name">Nome dell\'app</string>
+    <string name="mindful_info_app_today">Tempo nell\'app oggi</string>
+    <string name="mindful_info_app_yesterday">Tempo nell\'app ieri</string>
+    <string name="mindful_info_app_opens">Aperture di oggi</string>
+    <string name="mindful_info_this_visit">Tempo di questa visita</string>
+    <string name="mindful_info_time_left">Tempo rimasto prima del blocco</string>
+    <string name="mindful_info_screen_today">Tempo di utilizzo oggi</string>
+    <string name="mindful_info_screen_yesterday">Tempo di utilizzo ieri</string>
+    <string name="mindful_info_picked_apps_today">Tempo in tutte le app scelte oggi</string>
+    <string name="mindful_info_videos_today">Video brevi visti oggi</string>
+    <string name="mindful_info_videos_left">Video brevi rimasti</string>
+    <string name="mindful_info_group_today">Tempo in %1$s oggi</string>
+    <string name="mindful_info_group_yesterday">Tempo in %1$s ieri</string>
+    <string name="mindful_pictures_title">Immagini</string>
+    <string name="mindful_pictures_hint">Aggiungi una foto che ti ricordi cosa conta, come la tua famiglia o un obiettivo. Se ne aggiungi più di una, ogni volta ne compare una diversa.</string>
+    <string name="mindful_add_picture">Aggiungi immagine</string>
+    <string name="mindful_remove_picture">Rimuovi immagine</string>
+    <string name="mindful_picture_removed">Immagine rimossa</string>
+    <string name="mindful_picture_failed">Impossibile aggiungere l\'immagine. Provane un\'altra.</string>
+    <string name="mindful_picture_size">Dimensione dell\'immagine</string>
+    <string name="mindful_picture_strength">Intensità dell\'immagine</string>
+    <string name="undo">Annulla</string>
+    <plurals name="mindful_videos_left">
+        <item quantity="one">%d video</item>
+        <item quantity="many">%d video</item>
+        <item quantity="other">%d video</item>
+    </plurals>
+    <string name="mindful_time_or_videos_left">%1$s o %2$s</string>
+    <string name="reel_counter_appearance">Aspetto del contatore</string>
+    <string name="reel_checkpoints">Mostra solo ai traguardi</string>
+    <string name="reel_checkpoints_hint">Se è spento, il contatore resta visibile. Se è acceso, appare dopo ogni numero di video impostato.</string>
+    <string name="reel_checkpoint_interval_default">Intervallo: ogni 10 video</string>
+    <string name="reel_checkpoint_interval_value">Intervallo: ogni %d video</string>
+    <string name="reel_counter_text">Testo del contatore</string>
+    <string name="reel_counter_text_size_default">Dimensione del testo: 96sp</string>
+    <string name="reel_counter_text_size_value">Dimensione del testo: %dsp</string>
+    <string name="reel_counter_text_opacity_default">Opacità del testo: 80%</string>
+    <string name="reel_counter_text_opacity_value">Opacità del testo: %d%%</string>
+    <string name="reel_counter_text_color">Colore del testo del contatore</string>
+    <string name="reel_counter_background">Sfondo del contatore</string>
+    <string name="reel_counter_background_color">Colore di sfondo del contatore</string>
+    <string name="reel_counter_background_opacity_default">Opacità dello sfondo: 0%</string>
+    <string name="reel_counter_background_opacity_value">Opacità dello sfondo: %d%%</string>
+    <string name="reel_counter_position">Posizione del contatore</string>
+    <string name="reel_counter_position_hint">Trascina il contatore per scegliere dove appare.</string>
+    <string name="set_reel_counter_position">Imposta la posizione del contatore</string>
+    <string name="btn_set_position">Imposta posizione</string>
+    <string name="text_size_label">Dimensione del testo: 14sp</string>
+    <string name="text_size_value">Dimensione del testo: %dsp</string>
+    <string name="background_color">Colore di sfondo</string>
+    <string name="text_color">Colore del testo</string>
+    <string name="color_wheel">Ruota dei colori</string>
+    <string name="color_brightness">Luminosità del colore</string>
+    <string name="hex_color">Colore esadecimale</string>
+    <string name="invalid_hex_color">Inserisci 6 cifre esadecimali</string>
+    <string name="opacity_label">Opacità: 37%</string>
+    <string name="opacity_value">Opacità: %d%%</string>
+    <string name="text_opacity_label">Opacità del testo: 100%</string>
+    <string name="text_opacity_value">Opacità del testo: %d%%</string>
+    <string name="position_label">Posizione</string>
+    <string name="position_hint">Trascinalo dove vuoi, poi tocca OK.</string>
+    <string name="blocking_service_channel_name">Servizio di blocco</string>
+    <string name="blocking_service_channel_description">Funziona in background per proteggerti</string>
+    <string name="blocking_service_notification_title">Curbox %1$s è attivo</string>
+    <string name="blocking_service_notification_text">Protegge il tuo benessere digitale</string>
+    <string name="dialog_title_select_date_range">Seleziona intervallo di date</string>
+    <string name="dialog_title_select_export_range">Seleziona intervallo da esportare</string>
+    <string name="toast_unsupported_browser">Browser non supportato</string>
+    <string name="notification_title_remaining_usage">Utilizzo rimasto prima del blocco</string>
+    <string name="notification_title_focus_mode_on">La modalità concentrazione è attiva</string>
+    <string name="notification_title_pomodoro_break">Pausa Pomodoro</string>
+    <string name="nfc_focus_started">Concentrazione avviata: %1$s (%2$d min)</string>
+    <string name="nfc_focus_stopped">Concentrazione interrotta</string>
+    <string name="nfc_focus_no_group">Nessun gruppo di concentrazione da avviare</string>
+    <string name="nfc_focus_not_exitable">Questa sessione di concentrazione non si può terminare prima</string>
+    <string name="nfc_tag_unrecognized">Tag NFC di Curbox non riconosciuto</string>
+    <string name="onboarding_non_session_title">Android ti ha detto di no?</string>
+    <string name="onboarding_restricted_settings_desc">Hai installato Curbox fuori da uno store, quindi Android potrebbe bloccare un passaggio. Apri le informazioni dell\'app di Curbox, tocca i tre puntini in alto e consenti le impostazioni con restrizioni. Poi riprova.</string>
+    <string name="onboarding_show_tutorial">Mostrami come</string>
+    <string name="onboarding_shizuku_grant">Concedi tutti i permessi con Shizuku</string>
+    <string name="dnd_access_dialog_title">Non disturbare</string>
+    <string name="dialog_add_websites">Siti</string>
+    <string name="dialog_selected_count">Selezionati: %1$d</string>
+    <string name="dialog_turn_on_dnd">Attiva Non disturbare</string>
+    <string name="reel_blocker_title">Blocca i video brevi</string>
+    <string name="reel_blocker_allowed_apps_zero">App consentite (0)</string>
+    <string name="reel_blocker_allowed_apps_count">App consentite (%1$d)</string>
+    <string name="allow_instagram_reels_from_dm_inbox">Consenti i Reels di Instagram aperti dai messaggi diretti</string>
+    <string name="label_show_more">Mostra altro</string>
+    <string name="label_all_time">Tutto il periodo</string>
+    <string name="btn_clear_filters">Cancella filtri</string>
+    <string name="empty_intents_title">Nessun motivo trovato.</string>
+    <string name="empty_intents_desc">Prova a cambiare i filtri o a sbloccare un\'app.</string>
+    <string name="grayscale_shizuku_title">Serve il permesso di Shizuku</string>
+    <string name="grayscale_shizuku_desc">Questa funzione ha bisogno del permesso di Shizuku per applicare bene il filtro in scala di grigi.</string>
+    <string name="grayscale_secure_settings_desc">Curbox ha bisogno di un permesso una tantum per cambiare i colori dello schermo. Concedilo una volta con Shizuku. Dopo, la scala di grigi funziona da sola, anche dopo il riavvio del telefono.</string>
+    <string name="grayscale_upgrade_title">Vuoi la scala di grigi completa? (facoltativo)</string>
+    <string name="grayscale_upgrade_desc">La scala di grigi funziona già. Ora Curbox attenua i colori con uno strato grigio. Per un vero bianco e nero, imposta una di queste opzioni.</string>
+    <string name="grayscale_upgrade_shortcut">Non serve un\'altra app. Apri le impostazioni di Accessibilità, poi Correzione del colore. Scegli Scala di grigi e attiva la sua scorciatoia. Lascia Correzione del colore come unica funzione su quella scorciatoia.</string>
+    <string name="grayscale_upgrade_shizuku">Oppure usa Shizuku, se ce l\'hai già.</string>
+    <string name="grayscale_open_accessibility_settings">Apri impostazioni</string>
+    <string name="grayscale_use_shizuku">Usa Shizuku</string>
+    <string name="btn_grant_permission">Concedi permesso</string>
+    <string name="label_group_name">Nome del gruppo</string>
+    <string name="label_app_blocker">Blocco app</string>
+    <string name="default_focus_duration_value">25</string>
+    <string name="label_mins">min</string>
+    <string name="create_keyword_group_title">Crea gruppo di parole chiave</string>
+    <string name="label_keywords_to_block">Parole chiave da bloccare</string>
+    <string name="label_keyword_blocker_title">Blocco parole chiave</string>
+    <string name="label_no_keyword_groups">Ancora nessun gruppo di parole chiave. Creane uno!</string>
+    <string name="label_loading">Caricamento</string>
+    <string name="warning_config_title">Schermata di avviso</string>
+    <string name="warning_config_desc">Questa schermata appare solo quando apri un\'app fuori dal tuo programma. Scegli cosa succede dopo.</string>
+    <string name="label_wait_desc">Una breve pausa ti dà un momento per cambiare idea.</string>
+    <string name="label_qr_auth">I tuoi codici</string>
+    <string name="btn_generate_new">Genera nuovo</string>
+    <string name="btn_scan_existing">Scansiona esistente</string>
+    <string name="label_configured_qr">Codici salvati</string>
+    <string name="label_nfc_auth">I tuoi tag NFC</string>
+    <string name="label_configured_nfc">Tag salvati</string>
+    <string name="label_typing_auth">La tua frase</string>
+    <string name="label_typing_desc">Dovrai scriverla esattamente, lettera per lettera, per entrare.</string>
+    <string name="label_intent_auth">Il tuo motivo</string>
+    <string name="label_intent_min_desc">Scegli quante lettere deve avere il tuo motivo prima di poter entrare.</string>
+    <plurals name="warning_intent_chars_needed">
+        <item quantity="one">Scrivi almeno %1$d carattere (mancano: %2$d)</item>
+        <item quantity="many">Scrivi almeno %1$d caratteri (mancano: %2$d)</item>
+        <item quantity="other">Scrivi almeno %1$d caratteri (mancano: %2$d)</item>
+    </plurals>
+    <string name="label_limit_unlock_frequency">Limita quanto spesso posso sbloccare</string>
+    <string name="label_vibrate_brightness">Vibra e porta lo schermo alla massima luminosità</string>
+    <string name="label_reducer_analytics">Statistiche degli strumenti</string>
+    <string name="label_logged_intents_desc">Rivedi i motivi dei tuoi sblocchi passati</string>
+    <string name="label_app_pause">Pausa app</string>
+    <string name="label_recommended">Consigliato</string>
+    <string name="crash_title">Ops! Curbox si è bloccato</string>
+    <string name="crash_desc">Qualcosa è andato storto. Condividi questi log con lo sviluppatore per aiutare a risolvere il problema.</string>
+    <string name="btn_clear">Cancella</string>
+    <string name="btn_restart">Riavvia</string>
+    <string name="btn_share">Condividi</string>
+    <string name="focus_add_websites_desc">Inserisci siti specifici (per esempio facebook.com/*) o usa parole chiave per bloccarli o consentirli durante questa sessione di concentrazione.</string>
+    <string name="create_app_group_title">Crea gruppo di app</string>
+    <string name="hint_type_sentence">Scrivi esattamente la frase qui sopra</string>
+    <string name="hint_unlock_reason">Perché hai bisogno di usare questa app?</string>
+    <string name="hint_search_intents">Cerca motivi o app...</string>
+    <string name="hint_unlock_challenge">Sfida di sblocco</string>
+    <string name="hint_unlock_method">Metodo di sblocco</string>
+    <string name="hint_required_sentence">Frase da scrivere</string>
+    <string name="hint_custom_warning">Il tuo messaggio</string>
+    <string name="helper_custom_warning">Metti una virgola tra i messaggi per aggiungerne più di uno. Ogni volta ne viene scelto uno. Per mostrare una vera virgola, scrivi \\, al suo posto.</string>
+    <string name="hint_add_website">Aggiungi sito o parola chiave</string>
+    <string name="desc_previous_week">Settimana precedente</string>
+    <string name="desc_next_week">Settimana successiva</string>
+    <string name="desc_earlier_weeks">Settimane precedenti</string>
+    <string name="desc_later_weeks">Settimane successive</string>
+    <string name="desc_edit_group">Modifica gruppo</string>
+    <string name="desc_delete_group">Elimina gruppo</string>
+    <string name="desc_refresh_stats">Aggiorna statistiche</string>
+    <string name="desc_delete">Elimina</string>
+    <string name="desc_add_group">Aggiungi gruppo</string>
+    <string name="desc_remove">Rimuovi</string>
+    <string name="desc_remove_interval">Rimuovi intervallo</string>
+    <string name="learn_more">Scopri di più</string>
+    <string name="help">Aiuto</string>
+    <string name="more_options">Altre opzioni</string>
+    <string name="import_keywords">Importa parole chiave</string>
+    <string name="export_keywords">Esporta parole chiave</string>
+    <string name="download_keyword_list">Scarica un elenco di parole chiave</string>
+    <string name="keyword_action_import">Importa</string>
+    <string name="keyword_action_export">Esporta</string>
+    <string name="keyword_action_get_lists">Trova elenchi</string>
+    <string name="delete_group">Elimina gruppo</string>
+    <string name="self_awareness">Consapevolezza di sé</string>
+    <string name="reducer_logs">Registri degli strumenti</string>
+    <string name="intent_log">Registro dei motivi</string>
+    <string name="advanced">Avanzate</string>
+    <string name="delete">Elimina</string>
+    <string name="ui_hider_title">Nascondi interfaccia (script)</string>
+    <string name="ui_hider_card_desc">Nascondi le parti che distraggono in qualsiasi app</string>
+    <string name="ui_hider_desc">Scrivi piccoli script che leggono l\'interfaccia di un\'app e disegnano sovrapposizioni, premono Indietro o tornano alla Home. Funzione avanzata, per chi se la cava con script semplici e sviluppo Android.\nTi consigliamo di entrare nel nostro Discord per scoprire e chiedere altri script.</string>
+    <string name="enable_ui_hider">Attiva Nascondi interfaccia</string>
+    <string name="ui_hider_enable_subtitle">Esegui i tuoi script nelle app supportate</string>
+    <string name="ui_hider_scripts">Script</string>
+    <string name="ui_hider_add_script">Aggiungi script</string>
+    <string name="ui_hider_editor_title">Modifica script</string>
+    <string name="ui_hider_package_hint">Pacchetto dell\'app (es. com.instagram.android)</string>
+    <string name="ui_hider_label_hint">Etichetta (facoltativa)</string>
+    <string name="ui_hider_script_label">SCRIPT</string>
+    <string name="ui_hider_source_hint">if app != \"com.instagram.android\" { return }\n…</string>
+    <string name="ui_hider_preset_note">Questo preset è incluso nell\'app. Puoi leggerlo qui e accenderlo o spegnerlo, ma non puoi modificarlo.</string>
+    <string name="node_picker_start">Avvia selettore di elementi</string>
+    <string name="node_picker_channel_name">Selettore di elementi</string>
+    <string name="node_picker_notif_title">Selettore di elementi</string>
+    <string name="node_picker_notif_text">Tocca per aprire il selettore</string>
+    <string name="node_picker_stop">Ferma</string>
+    <string name="node_picker_started_hint">Sono pronto. Apri l\'app che vuoi esaminare, poi tocca la mia notifica per iniziare a scegliere.</string>
+    <string name="node_picker_hint">Tocca un elemento sullo schermo per esaminarlo</string>
+    <string name="node_picker_copied">Copiato negli appunti</string>
+    <string name="node_picker_up">Sali</string>
+    <string name="node_picker_deeper">Scendi</string>
+    <string name="node_picker_move">Sposta</string>
+    <string name="node_picker_info">Info</string>
+    <string name="node_picker_copy">Copia</string>
+    <string name="node_picker_hide">Nascondi</string>
+    <string name="node_picker_show">Mostra pannello</string>
+    <string name="node_picker_close">Chiudi</string>
+    <string name="terms_consent_title">Una cosa veloce</string>
+    <string name="terms_consent_body">Prima di iniziare, leggi i nostri Termini e condizioni e l\'Informativa sulla privacy.</string>
+    <string name="terms_consent_footer">Toccando «Accetto» accetti entrambi.</string>
+    <string name="terms_consent_terms_link">Leggi i Termini e condizioni</string>
+    <string name="terms_consent_privacy_link">Leggi l\'Informativa sulla privacy</string>
+    <string name="terms_consent_agree">Accetto</string>
+    <string name="terms_consent_exit">Non ora</string>
+    <string name="api_screen_title">API di Curbox</string>
+    <string name="api_card_subtitle">Permetti ad altre app di controllare Curbox</string>
+    <string name="api_screen_subtitle">Altre app possono chiedere di avviare la modalità concentrazione, accendere o spegnere i blocchi e leggere le tue statistiche. Decidi tu chi entra.</string>
+    <string name="api_enable_title">Consenti altre app</string>
+    <string name="api_enable_subtitle">Quando è spento, nessuna app può controllare Curbox, nemmeno quelle che hai già consentito.</string>
+    <string name="api_connected_title">App collegate</string>
+    <string name="api_no_apps">Nessuna app collegata. Quando un\'app chiede l\'accesso, Curbox ti chiede il permesso e poi mostra qui le app approvate.</string>
+    <string name="api_revoke">Rimuovi</string>
+    <string name="api_how_title">Come funziona</string>
+    <string name="api_how_body">Quando un\'altra app chiede l\'accesso, Curbox ne mostra il nome e ti chiede il permesso. Un\'app approvata può eseguire comandi finché non la rimuovi. Rimuovere un\'app ne blocca subito l\'accesso.</string>
+    <string name="api_help_popup">Altre app possono chiedere di controllare Curbox. Tu consenti o rifiuti ognuna e puoi togliere l\'accesso quando vuoi.</string>
+    <string name="service_protection_title">Mantieni Curbox attivo</string>
+    <string name="service_protection_card_subtitle">Aiuta i blocchi di Curbox a restare attivi</string>
+    <string name="service_protection_subtitle">Alcuni telefoni fermano Curbox in background per risparmiare batteria. Queste opzioni aiutano a tenere attivi i blocchi e a riavviarli se si fermano. Nessuna opzione può garantire che Curbox funzioni sempre.</string>
+    <string name="service_protection_master_title">Protezione</string>
+    <string name="service_protection_master_desc">Attiva tutti i livelli qui sotto</string>
+    <string name="service_protection_status_header">Cosa funziona ora</string>
+    <string name="service_protection_row_services_title">Blocchi di Curbox</string>
+    <string name="service_protection_services_on">I blocchi sono attivi</string>
+    <string name="service_protection_services_off">I blocchi non sono attivi</string>
+    <string name="service_protection_row_battery_title">Nessun limite della batteria</string>
+    <string name="service_protection_battery_ok">Le impostazioni della batteria permettono a Curbox di restare attivo</string>
+    <string name="service_protection_battery_bad">Le impostazioni della batteria potrebbero fermare Curbox per risparmiare energia</string>
+    <string name="service_protection_row_autostart_title">Avvio automatico</string>
+    <string name="service_protection_row_autostart_desc">Alcuni telefoni richiedono un\'impostazione a parte per far partire Curbox da solo. Consenti l\'avvio automatico.</string>
+    <string name="service_protection_row_shizuku_title">Riparazione automatica</string>
+    <string name="service_protection_shizuku_on">Curbox può riavviare i suoi blocchi da solo</string>
+    <string name="service_protection_shizuku_off">Configura Shizuku perché Curbox possa riavviare i blocchi</string>
+    <string name="service_protection_fix">Correggi</string>
+    <string name="service_protection_open">Apri</string>
+    <string name="service_protection_setup">Configura</string>
+    <string name="service_protection_shizuku_not_installed">Shizuku non è attivo. Apro il suo sito.</string>
+    <string name="service_protection_repair_now">Ripara ora</string>
+    <string name="service_protection_repair_started">Provo a riavviare i blocchi di Curbox</string>
+    <string name="service_protection_no_screen">Questa schermata delle impostazioni non è disponibile su questo telefono</string>
+    <string name="service_protection_autostart_manual">Apri le impostazioni del telefono e consenti a Curbox l\'avvio automatico.</string>
+    <string name="service_protection_advanced_header">Avanzate</string>
+    <string name="service_protection_device_owner">Rendi Curbox proprietario del dispositivo</string>
+    <string name="service_protection_device_owner_warning">Questa è l\'opzione più forte. Resta attiva anche dopo un arresto forzato e blocca del tutto la disinstallazione. Funziona solo su un telefono senza account aggiunti ed è difficile da annullare dopo. Fallo solo se sei sicuro.</string>
+    <string name="service_protection_remove_device_admin">Disattiva amministratore del dispositivo</string>
+    <string name="service_protection_remove_device_admin_warning">Curbox non sarà più proprietario o amministratore del dispositivo. Il telefono potrebbe fermare o rimuovere Curbox più facilmente.</string>
+    <string name="service_protection_remove">Disattiva</string>
+    <string name="service_protection_admin_removal_started">Disattivazione dell\'amministratore del dispositivo</string>
+    <string name="service_protection_admin_removal_failed">Impossibile disattivare l\'amministratore del dispositivo. Riprova.</string>
+    <string name="service_protection_cancel">Annulla</string>
+    <string name="service_protection_continue">Continua</string>
+    <string name="service_protection_help_popup">I telefoni spesso fermano le app in background per risparmiare batteria. Questa schermata aiuta Curbox a restare attivo con l\'accesso alla batteria, l\'avvio automatico, controlli regolari e il ripristino facoltativo tramite Shizuku. Queste opzioni rendono più difficile fermare Curbox, ma non possono garantire che funzioni sempre.</string>
+    <string name="service_protection_channel_name">Protezione del servizio</string>
+    <string name="service_protection_down_title">I blocchi di Curbox si sono fermati</string>
+    <string name="service_protection_down_text">Tocca per riattivarli, così i tuoi blocchi continuano a funzionare.</string>
+    <string name="anti_uninstall_title">Protezione dalle modifiche</string>
+    <string name="tamper_card_subtitle">Rendi più difficile annullare le tue regole</string>
+    <string name="tamper_subtitle">Rendi più difficile annullare le tue regole in un momento di debolezza.</string>
+    <string name="tamper_help_popup">Anti disinstallazione impedisce che Curbox venga rimosso o spento. L\'attesa ti dà tempo per pensare prima che parta una regola più leggera. Puoi usarne una o entrambe.</string>
+    <string name="tamper_anti_uninstall_title">Anti disinstallazione</string>
+    <string name="tamper_anti_uninstall_off">Impedisci che Curbox venga rimosso o spento.</string>
+    <string name="tamper_anti_uninstall_on">Attivo. Curbox non può essere rimosso o spento.</string>
+    <string name="anti_uninstall_app_name">Curbox Anti Uninstall</string>
+    <string name="anti_uninstall_get_message">Per impedire che Curbox venga rimosso o spento, scarica l\'app gratuita Curbox Anti Uninstall.\n\nUna volta bloccata, Curbox non può essere disinstallato, arrestato forzatamente o spento finché non la sblocchi.</string>
+    <string name="anti_uninstall_search_message">Anti disinstallazione è gratis, ma serve qualche passaggio in più per configurarla. Per trovarli, cerca su Google «%1$s».\n\nUna volta bloccata, Curbox non può essere disinstallato, arrestato forzatamente o spento finché non la sblocchi.</string>
+    <string name="anti_uninstall_search_query">come configurare Curbox anti uninstall</string>
+    <string name="anti_uninstall_set_up_message">Apri Curbox Anti Uninstall per configurarla e bloccarla.</string>
+    <string name="anti_uninstall_unlock_message">Curbox Anti Uninstall tiene Curbox sul tuo telefono. Per disattivarla, aprila e sbloccala.</string>
+    <string name="anti_uninstall_download">Scarica</string>
+    <string name="anti_uninstall_open">Apri</string>
+    <string name="anti_uninstall_cannot_open">Nessuna app su questo telefono può aprirlo.</string>
+    <string name="anti_uninstall_cancel">Annulla</string>
+    <string name="anti_uninstall_remaining">%1$dh %2$dm %3$ds</string>
+    <string name="anti_uninstall_remaining_with_days">%1$dg %2$dh %3$dm %4$ds</string>
+    <string name="tamper_loosen_title">Quando deve partire una regola più leggera?</string>
+    <string name="tamper_loosen_now">Subito</string>
+    <string name="tamper_loosen_unlock">Dopo che sblocco</string>
+    <string name="tamper_loosen_result_unlock">Le regole più leggere partono dopo che sblocchi Anti disinstallazione. Quelle più severe partono subito. Devi sbloccare anche per cambiare questa scelta.</string>
+    <string name="tamper_unlock_needs_lock">Per far aspettare le regole più leggere fino allo sblocco, blocca prima Anti disinstallazione.</string>
+    <string name="tamper_loosen_desc">Come dare più tempo a Instagram o spegnere un blocco.</string>
+    <string name="tamper_loosen_result_wait">Le regole più leggere partono dopo %1$s. Quelle più severe partono subito. Anche scegliere poi un\'attesa più breve richiede %1$s.</string>
+    <string name="tamper_unsaved">Non ancora salvato. Non cambia nulla finché non salvi.</string>
+    <string name="tamper_unsaved_title">Salvare la tua scelta?</string>
+    <string name="tamper_unsaved_message">Hai scelto «%1$s» ma non l\'hai salvato.</string>
+    <string name="tamper_unsaved_leave">Esci senza salvare</string>
+    <string name="change_delay_10m">10 minuti</string>
+    <string name="change_delay_1h">1 ora</string>
+    <string name="change_delay_4h">4 ore</string>
+    <string name="change_delay_12h">12 ore</string>
+    <string name="change_delay_1d">1 giorno</string>
+    <string name="change_delay_2d">2 giorni</string>
+    <string name="change_delay_help_popup">Se è attivo, le modifiche che indeboliscono una regola aspettano prima di valere. Così hai tempo per ripensarci.</string>
+    <string name="change_delay_pending_header">Modifiche in attesa</string>
+    <string name="change_delay_applies_in">Entra in vigore tra %1$s</string>
+    <string name="change_delay_held_by_lock">In attesa che sblocchi Anti disinstallazione</string>
+    <string name="change_delay_lock_gated_toast">Salvato. Questa modifica avverrà dopo che sblocchi Anti disinstallazione.</string>
+    <string name="change_delay_deferred_toast">Salvato. Questa modifica avverrà tra %1$s.</string>
+    <string name="change_delay_restarted_toast">Salvato. Tutte le modifiche in attesa qui ora avverranno tra %1$s.</string>
+    <string name="change_delay_cancelled_toast">La modifica in attesa è stata annullata. Non è cambiato nulla.</string>
+    <string name="change_delay_field_app_groups">App e siti</string>
+    <string name="change_delay_field_auto_dnd">Non disturbare automatico</string>
+    <string name="change_delay_field_reel_blocker">Blocco video brevi</string>
+    <string name="change_delay_field_keyword_blocker">Browser non supportati</string>
+    <string name="change_delay_field_reel_counter">Contatore video brevi</string>
+    <string name="change_delay_field_grayscale">Scala di grigi</string>
+    <string name="change_delay_field_mindful_messages">Messaggi consapevoli</string>
+    <string name="change_delay_field_ui_hider">Nascondi interfaccia</string>
+    <string name="change_delay_field_change_delay">Protezione dalle modifiche</string>
+    <string name="waiting_turn_off">Ancora attivo. Si spegne tra %1$s.</string>
+    <string name="waiting_delete">Ancora attivo. Verrà eliminato tra %1$s.</string>
+    <string name="waiting_edit">Le tue modifiche partono tra %1$s.</string>
+    <string name="waiting_turn_off_lock">Ancora attivo. Si spegne dopo che sblocchi Anti disinstallazione.</string>
+    <string name="waiting_delete_lock">Ancora attivo. Verrà eliminato dopo che sblocchi Anti disinstallazione.</string>
+    <string name="waiting_edit_lock">Le tue modifiche partono dopo che sblocchi Anti disinstallazione.</string>
+    <string name="waiting_keep_on">Lascia attivo</string>
+    <string name="waiting_keep">Tienilo</string>
+    <string name="waiting_undo">Annulla</string>
+    <string name="waiting_value_change">%1$s: %2$s → %3$s</string>
+    <string name="waiting_label_on_days">%1$s (%2$s)</string>
+    <string name="waiting_script_line">%1$s: %2$s</string>
+    <string name="waiting_effect_turn_off">Si spegne</string>
+    <string name="waiting_effect_turn_on">Si accende</string>
+    <string name="waiting_effect_delete">Viene eliminato</string>
+    <string name="waiting_small_details">Cambiano alcuni piccoli dettagli</string>
+    <string name="waiting_apps_removed">App rimosse: %1$s</string>
+    <string name="waiting_apps_added">App aggiunte: %1$s</string>
+    <string name="waiting_websites_removed">Siti rimossi: %1$s</string>
+    <string name="waiting_websites_added">Siti aggiunti: %1$s</string>
+    <string name="waiting_exceptions_removed">Eccezioni rimosse: %1$s</string>
+    <string name="waiting_exceptions_added">Eccezioni aggiunte: %1$s</string>
+    <string name="waiting_times_removed">Orari di consegna rimossi: %1$s</string>
+    <string name="waiting_times_added">Orari di consegna aggiunti: %1$s</string>
+    <string name="waiting_scripts_added">Script aggiunti: %1$s</string>
+    <string name="waiting_script_edited">Script modificato</string>
+    <string name="waiting_and_more">%1$s e altri %2$d</string>
+    <string name="waiting_auto_add">Aggiungi le app appena installate</string>
+    <string name="waiting_way_in">Come rientrare</string>
+    <string name="waiting_friend_changed">Un altro amico dà le frasi di sblocco</string>
+    <string name="waiting_warning_screen">Schermata di avviso modificata</string>
+    <string name="waiting_unlock_limit">%1$d ogni %2$s</string>
+    <string name="waiting_looser_rules">Inizio delle regole più leggere</string>
+    <string name="waiting_after_time">Dopo %1$s</string>
+    <string name="waiting_seconds">%1$d s</string>
+    <string name="waiting_time_range">dalle %1$s alle %2$s</string>
+    <string name="waiting_blocked">Bloccato</string>
+    <string name="waiting_no_limit">Nessun limite</string>
+    <string name="waiting_no_hours">Nessun orario</string>
+    <string name="waiting_on">Attivo</string>
+    <string name="waiting_off">Disattivo</string>
+    <string name="temporary_disable_title">Disattiva %1$s temporaneamente</string>
+    <string name="temporary_disable_5m">5 minuti</string>
+    <string name="temporary_disable_15m">15 minuti</string>
+    <string name="temporary_disable_1h">1 ora</string>
+    <string name="temporary_disable_until_enabled">Finché non lo riattivi</string>
+    <string name="temporary_disable_custom">Minuti personalizzati</string>
+    <string name="temporary_disable_custom_hint">Minuti</string>
+    <string name="temporary_disable_action">Disattiva temporaneamente</string>
+    <string name="temporary_disable_invalid">Inserisci una durata da 1 a 43.200 minuti.</string>
+    <string name="temporary_disable_until">Disattivato temporaneamente per %1$s</string>
+    <string name="temporary_disable_until_manually_enabled">Disattivato finché non lo riattivi</string>
+    <string name="api_permission_title">Consentire l\'accesso?</string>
+    <string name="api_permission_message">%1$s (%2$s) vuole controllare Curbox. Può avviare sessioni di concentrazione, modificare i gruppi di concentrazione, accendere o spegnere i blocchi, leggere il tempo di utilizzo e la cronologia d\'uso e stabilire requisiti per lo sblocco. Puoi revocarlo quando vuoi.</string>
+    <string name="api_permission_allow">Consenti</string>
+    <string name="api_permission_deny">Rifiuta</string>
+    <string name="common_mins">min</string>
+    <string name="common_continue">Continua</string>
+    <string name="okay">Ok</string>
+    <string name="share">Condividi</string>
+    <string name="clear">Cancella</string>
+    <string name="percent_value">%1$d%%</string>
+    <string name="selected_count">Selezionati: %1$d</string>
+    <string name="select_apps_count">Seleziona app (%1$d)</string>
+    <string name="select_apps_count_plus_new">Seleziona app (%1$d + nuove installazioni)</string>
+    <string name="auto_add_new_apps">Aggiungi automaticamente le nuove app</string>
+    <string name="group_details_apps">%1$d app • %2$s</string>
+    <string name="group_details_keywords_only">%1$d parole chiave</string>
+    <string name="group_details_apps_only">%1$d app</string>
+    <string name="group_details_apps_and_websites">%1$d app, %2$d siti</string>
+    <string name="group_details_with_schedule">%1$s • %2$s</string>
+    <string name="add_websites_and_keywords">Aggiungi siti e parole chiave</string>
+    <string name="websites_and_keywords_count">Siti e parole chiave (%1$d)</string>
+    <string name="websites_and_keywords_title">Siti e parole chiave</string>
+    <string name="websites_and_keywords_hint">Aggiungi un sito come youtube.com. Il tempo passato lì conta per il limite di questo gruppo, insieme alle sue app.\n\nVuoi bloccare un intero argomento, come siti per adulti o di scommesse? Tocca «Trova elenchi» per trovare un elenco pronto. Salvalo, poi tocca «Importa» per aggiungerlo qui.</string>
+    <string name="please_select_at_least_one_app_or_website">Scegli almeno un\'app o un sito</string>
+    <string name="group_no_usage_left">Non resta tempo in questo programma</string>
+    <string name="group_usage_left">Restano %1$s in questo programma</string>
+    <string name="warning_show_on_each_open">Mostra ogni volta che apro queste app</string>
+    <string name="warning_current_app_session">Sessione attuale dell\'app</string>
+    <string name="language">Lingua</string>
+    <string name="info_official_documentation">Documentazione ufficiale</string>
+    <string name="crash_logs_title">Log dei crash</string>
+    <string name="crash_logs_none_available">Nessun log dei crash disponibile.</string>
+    <string name="crash_logs_read_error">Impossibile leggere i log dei crash.</string>
+    <string name="onboarding_perm_overlay_title">Sovrapposizione allo schermo</string>
+    <string name="onboarding_perm_overlay_rationale">Curbox ne ha bisogno per mostrare una schermata di pausa tranquilla sopra le app che distraggono quando le apri. Senza, Curbox non può mettere nulla sopra quelle app per aiutarti a fermarti e pensare.</string>
+    <string name="onboarding_perm_overlay_opensource">🛡️ Open source: pensa a Curbox come a un ristorante con la cucina a vista. Tutto il codice è pubblico, quindi chiunque può controllare che Curbox non faccia nulla di nascosto. Qui non ci sono porte chiuse.</string>
+    <string name="onboarding_perm_notif_title">Notifiche</string>
+    <string name="onboarding_perm_notif_rationale">Curbox ne ha bisogno per restare attivo in background, così i tuoi blocchi continuano a funzionare, e per ricordarti con gentilezza i tuoi obiettivi. Senza, Android può fermare Curbox e i tuoi blocchi potrebbero non funzionare.</string>
+    <string name="onboarding_perm_notif_opensource">🛡️ Non vende dati: molte app nascondono il loro codice perché guadagnano raccogliendo i tuoi dati. Curbox tiene tutto il suo codice pubblico, così puoi controllare tu stesso che nulla invii di nascosto le tue informazioni.</string>
+    <string name="onboarding_perm_accessibility_title">Blocco app (API di accessibilità)</string>
+    <string name="onboarding_perm_accessibility_rationale">Curbox ne ha bisogno per accorgersi quando apri un\'app bloccata e mostrare la schermata di blocco. Lo usa anche per contare il tempo di utilizzo e quanti video brevi scorri. Nel browser legge l\'indirizzo del sito in cui ti trovi, così può bloccare i siti e mostrare quanto tempo passi su ciascuno. Senza, Curbox non può funzionare.</string>
+    <string name="onboarding_perm_accessibility_opensource">🛡️ Trasparenza per un accesso profondo: è un permesso potente, ed è per questo che essere open source conta così tanto. Non devi credere a Curbox sulla parola. La comunità di tutto il mondo ha esaminato il suo codice pubblico e confermato che blocca solo le app e registra l\'utilizzo.</string>
+    <string name="guide_step">%1$d. %2$s</string>
+    <string name="guide_screen_accessibility">Accessibilità</string>
+    <string name="guide_screen_app_info">Informazioni app</string>
+    <string name="guide_downloaded_apps">App scaricate</string>
+    <string name="guide_downloaded_services">Servizi scaricati</string>
+    <string name="guide_installed_apps">App installate</string>
+    <string name="guide_installed_services">Servizi installati</string>
+    <string name="guide_use_service">Usa %1$s</string>
+    <string name="guide_allow_overlay">Consenti la visualizzazione sopra altre app</string>
+    <string name="guide_allow">Consenti</string>
+    <string name="guide_allow_restricted">Consenti impostazioni con restrizioni</string>
+    <string name="guide_tap">Tocca %1$s</string>
+    <string name="guide_tap_in_section">In %1$s, tocca %2$s</string>
+    <string name="guide_scroll_and_tap">Scorri in basso e tocca %1$s</string>
+    <string name="guide_find_in_list">Trova %1$s nell\'elenco e toccalo</string>
+    <string name="guide_turn_on_switch">Attiva l\'interruttore</string>
+    <string name="guide_wait_and_tap">Se vedi un timer, aspetta che finisca. Poi tocca %1$s</string>
+    <string name="guide_tap_three_dots">Tocca i tre puntini in alto</string>
+    <string name="guide_comes_back">Curbox si riapre da solo appena è attivo.</string>
+    <string name="guide_restricted_why">Hai installato Curbox fuori da uno store, quindi Android potrebbe bloccare il passaggio dell\'accessibilità. Puoi consentirlo in Informazioni app.</string>
+    <string name="guide_restricted_try_first">Non vedi i tre puntini? Prova prima ad attivare l\'accessibilità per Curbox. Android li mostra solo dopo aver detto di no una volta.</string>
+    <string name="guide_open_app_info">Apri Informazioni app</string>
+    <string name="guide_find_video">Cerca un video</string>
+    <string name="guide_while_using">Mentre usi l\'app</string>
+    <string name="guide_only_while_using">Consenti solo mentre l\'app è in uso</string>
+    <string name="guide_permissions">Autorizzazioni</string>
+    <string name="guide_all_notifications">Tutte le notifiche di %1$s</string>
+    <string name="guide_allow_dnd">Consenti Non disturbare</string>
+    <string name="guide_screen_notification_access">Accesso alle notifiche</string>
+    <string name="guide_allow_notification_access">Consenti accesso alle notifiche</string>
+    <string name="guide_screen_usage">Accesso ai dati di utilizzo</string>
+    <string name="guide_allow_usage">Consenti l\'accesso ai dati di utilizzo</string>
+    <string name="guide_screen_battery">Utilizzo batteria</string>
+    <string name="guide_background_usage">Consenti utilizzo in background</string>
+    <string name="guide_unrestricted">Senza restrizioni</string>
+    <string name="guide_do_not_optimize">Non ottimizzare</string>
+    <string name="guide_activate_admin">Attiva questa app di amministrazione del dispositivo</string>
+    <string name="guide_start_now">Avvia ora</string>
+    <string name="guide_entire_screen">Schermo intero</string>
+    <string name="guide_share_screen">Condividi schermo</string>
+    <string name="guide_start">Avvia</string>
+    <string name="guide_single_app">Una singola app</string>
+    <string name="guide_share_one_app">Condividi un\'app</string>
+    <string name="guide_share_entire_screen">Condividi schermo intero</string>
+    <string name="guide_open_choices">Tocca %1$s per vedere le opzioni</string>
+    <string name="guide_pick">Scegli %1$s</string>
+    <string name="disclosure_blocked">%1$s\n\nHai già detto di no, quindi Android non lo chiederà più. Puoi comunque attivarlo nelle impostazioni.</string>
+    <string name="disclosure_dnd_reason">Curbox ne ha bisogno per attivare Non disturbare al posto tuo, così può silenziare chiamate e avvisi mentre ti concentri. Senza, Curbox non può zittire le distrazioni da solo.</string>
+    <string name="disclosure_dnd_privacy">🔒 Curbox lo usa solo per attivare e disattivare Non disturbare quando glielo chiedi.</string>
+    <string name="disclosure_notification_access_reason">Curbox ha bisogno dell\'accesso alle notifiche per trattenerle fino agli orari che scegli. Così Curbox vede le notifiche di tutte le tue app quando arrivano.</string>
+    <string name="disclosure_notification_access_privacy">🔒 Curbox non salva il contenuto delle notifiche e non le invia da nessuna parte. È il telefono a tenerle e poi a restituirle.</string>
+    <string name="disclosure_usage_import_reason">Curbox ha bisogno dell\'accesso ai dati di utilizzo per leggere dal telefono il tuo tempo di utilizzo passato. Legge quali app hai aperto e per quanto tempo, poi lo aggiunge alle tue statistiche.</string>
+    <string name="disclosure_usage_missed_reason">Curbox ha bisogno dell\'accesso ai dati di utilizzo per recuperare il tempo di utilizzo che ha perso mentre era spento. Legge quali app hai aperto e per quanto tempo, poi lo aggiunge alle tue statistiche.</string>
+    <string name="disclosure_usage_privacy">🔒 Il tuo tempo di utilizzo resta salvato sul telefono. Curbox non lo invia da nessuna parte senza il tuo permesso.</string>
+    <string name="disclosure_battery_title">Funzionare in background</string>
+    <string name="disclosure_battery_reason">I telefoni fermano le app in background per risparmiare batteria. Se Curbox si ferma, si fermano anche i tuoi blocchi. Così chiedi al telefono di lasciare Curbox attivo.</string>
+    <string name="disclosure_battery_privacy">🔋 Curbox potrebbe consumare un po\' più di batteria. Questo non dà a Curbox nessuno dei tuoi dati.</string>
+    <string name="disclosure_admin_title">Amministratore del dispositivo</string>
+    <string name="disclosure_admin_reason">Curbox deve essere un\'app di amministrazione del dispositivo per impedire la propria disinstallazione mentre è bloccato. Quando sblocchi Curbox, puoi di nuovo disinstallarlo.</string>
+    <string name="disclosure_admin_privacy">🔒 Curbox non chiede altri poteri di amministratore. Con questo non può cancellare il telefono, cambiare il blocco schermo o leggere i tuoi dati.</string>
+    <string name="disclosure_camera_title">Fotocamera</string>
+    <string name="disclosure_camera_timelapse_reason">Curbox ha bisogno della fotocamera per registrare il timelapse della tua concentrazione. Scatta una foto ogni pochi secondi mentre ti concentri, anche a schermo spento, e le trasforma in un breve video.</string>
+    <string name="disclosure_camera_timelapse_privacy">🔒 Le foto restano sul telefono, a meno che tu non condivida il video. Vedi una notifica per tutto il tempo in cui la fotocamera è in uso, e da lì puoi spegnerla.</string>
+    <string name="disclosure_camera_photo_reason">Curbox ha bisogno della fotocamera per farti scattare una foto per la tua scheda di concentrazione. Apre l\'app della fotocamera e scegli tu quando scattare.</string>
+    <string name="disclosure_camera_photo_privacy">🔒 La foto resta sul telefono, a meno che tu non condivida la scheda.</string>
+    <string name="disclosure_camera_scan_reason">Curbox ha bisogno della fotocamera per scansionare il tuo codice. Viene usata solo mentre lo scanner è aperto.</string>
+    <string name="disclosure_camera_scan_privacy">🔒 Ciò che vede la fotocamera resta sul telefono.</string>
+    <string name="disclosure_screen_title">Registrazione dello schermo</string>
+    <string name="disclosure_screen_reason">Curbox deve registrare lo schermo per creare un timelapse dello schermo. Salva una piccola immagine dello schermo ogni pochi secondi mentre ti concentri. Può includere messaggi, nomi e qualsiasi altra cosa tu apra.</string>
+    <string name="disclosure_screen_privacy">🔒 Le immagini restano sul telefono, a meno che tu non condivida il video. Curbox non registra l\'audio. Puoi fermarti quando vuoi dalla notifica. Android te lo chiede di nuovo a ogni nuova registrazione.</string>
+    <string name="disclosure_storage_title">Spazio di archiviazione</string>
+    <string name="disclosure_storage_reason">Curbox ha bisogno dell\'accesso allo spazio di archiviazione per salvare questa scheda nella galleria.</string>
+    <string name="disclosure_storage_privacy">🔒 Curbox lo usa solo per salvare le tue schede. Non guarda i tuoi file.</string>
+    <string name="onboarding_permission_on">Attivo</string>
+    <string name="onboarding_permission_off">Disattivo</string>
+    <string name="onboarding_restore_backup">Hai un backup? Puoi ripristinarlo solo adesso.</string>
+    <string name="onboarding_read_documentation">Leggi la documentazione</string>
+    <string name="onboarding_privacy_note">\n\n🔒 Curbox non raccoglie, invia o salva nessuno dei tuoi dati su un server senza il tuo permesso. Tutto resta sul tuo telefono.\n\n</string>
+    <string name="onboarding_privacy_note_ads">\n\n🔒 Il tuo tempo di utilizzo, le tue app e ciò che Curbox vede sullo schermo restano sul telefono. Curbox non li invia mai da nessuna parte. Gli annunci arrivano da Google, che riceve dati di base come l\'ID pubblicità del telefono per sceglierli.\n\n</string>
+    <string name="onboarding_granting_permissions">Concessione dei permessi…</string>
+    <string name="onboarding_permissions_granted">Permessi concessi!</string>
+    <string name="onboarding_error_tap_retry">Errore, tocca per riprovare</string>
+    <string name="onboarding_curb_me">Frenami!</string>
+    <string name="screen_time_hours">%1$d ore</string>
+    <string name="screen_time_reality">Sono %1$d settimane intere della tua vita all\'anno passate a fissare uno schermo.</string>
+    <string name="focus_unknown_group">Gruppo sconosciuto</string>
+    <string name="focus_setup_title">Tutto pronto per concentrarti?</string>
+    <string name="focus_setup_subtitle">Scegli un gruppo. Curbox lo bloccherà per %1$s.</string>
+    <string name="focus_setup_subtitle_pomodoro">Scegli un gruppo. Curbox lo bloccherà in round da %1$s.</string>
+    <string name="focus_edit_group_title">Modifica gruppo di concentrazione</string>
+    <string name="focus_apps_row">App</string>
+    <string name="focus_nothing_picked">Tocca per scegliere</string>
+    <string name="focus_mode_hint_selected">Vengono bloccati solo le app e i siti che scegli. Tutto il resto funziona come sempre.</string>
+    <string name="focus_mode_hint_all_except">Viene bloccato tutto tranne le app e i siti che scegli. Per esempio, lascia aperta solo l\'app delle note.</string>
+    <string name="focus_exitable_summary">Spegnilo così non puoi terminare la sessione prima che finisca il timer.</string>
+    <string name="focus_dnd_summary">Silenzia chiamate e avvisi mentre ti concentri.</string>
+    <string name="focus_group_name_error">Dai un nome al tuo gruppo</string>
+    <string name="focus_group_pick_error">Scegli almeno un\'app o un sito da bloccare</string>
+    <string name="focus_group_untitled">Gruppo senza nome</string>
+    <string name="focus_group_blocks">Blocca %1$s</string>
+    <string name="focus_group_blocks_all_except">Blocca tutto tranne %1$s</string>
+    <string name="focus_group_blocks_everything">Blocca tutte le app</string>
+    <string name="focus_group_blocks_nothing">Non hai ancora scelto nulla</string>
+    <string name="focus_group_and">%1$s e %2$s</string>
+    <string name="focus_group_can_quit">Puoi uscire prima</string>
+    <string name="focus_group_locked">Bloccato finché il tempo non finisce</string>
+    <string name="focus_group_dnd_on">Si attiva Non disturbare</string>
+    <string name="desc_back_to_groups">Indietro</string>
+    <plurals name="focus_group_apps">
+        <item quantity="one">%d app</item>
+        <item quantity="many">%d app</item>
+        <item quantity="other">%d app</item>
+    </plurals>
+    <plurals name="focus_group_websites">
+        <item quantity="one">%d sito</item>
+        <item quantity="many">%d siti</item>
+        <item quantity="other">%d siti</item>
+    </plurals>
+    <string name="focus_grayscale_row">Schermo grigio</string>
+    <string name="focus_ui_hider_row">Nascondi parti delle app</string>
+    <string name="focus_grayscale_pick_title">Schermo grigio mentre ti concentri</string>
+    <string name="focus_ui_hider_pick_title">Nascondi mentre ti concentri</string>
+    <string name="focus_grayscale_none">Non hai ancora gruppi in scala di grigi. Creane uno prima in Filtro scala di grigi.</string>
+    <string name="focus_ui_hider_none">Non hai ancora script per nascondere l\'interfaccia. Aggiungine uno prima in Nascondi interfaccia.</string>
+    <string name="focus_group_grayscale_on">Lo schermo diventa grigio</string>
+    <string name="focus_group_ui_hider_on">Nasconde parti delle app</string>
+    <plurals name="focus_group_grayscale_groups">
+        <item quantity="one">%d gruppo in scala di grigi</item>
+        <item quantity="many">%d gruppi in scala di grigi</item>
+        <item quantity="other">%d gruppi in scala di grigi</item>
+    </plurals>
+    <plurals name="focus_group_ui_hider_scripts">
+        <item quantity="one">%d script</item>
+        <item quantity="many">%d script</item>
+        <item quantity="other">%d script</item>
+    </plurals>
+    <string name="focus_delete_group_title">Elimina gruppo di concentrazione</string>
+    <string name="focus_delete_group_message">Vuoi davvero eliminare questo gruppo? Verranno eliminate anche tutte le sue statistiche di concentrazione.</string>
+    <string name="focus_no_browser_title">Nessun browser selezionato</string>
+    <string name="focus_no_browser_allow_message">Hai consentito alcuni siti, ma nella tua lista \'App consentite\' non c\'è nessun browser supportato.\n\nPer aprire questi siti, aggiungi un browser (come Chrome o Firefox) alle app selezionate.</string>
+    <string name="focus_add_browser">Aggiungi browser</string>
+    <string name="focus_save_anyway">Salva comunque</string>
+    <string name="focus_block_notice_title">Avviso sul blocco dei siti</string>
+    <string name="focus_block_notice_message">Hai bloccato alcuni siti, ma nella tua lista \'App bloccate\' non c\'è nessun browser.\n\nIl blocco dei siti funziona solo nei browser supportati (come Chrome o Firefox). Gli altri browser possono ancora aprire questi siti. Se serve, blocca anche i browser non supportati.</string>
+    <string name="focus_add_websites_title">Aggiungi siti/parole chiave</string>
+    <string name="warning_fixed_unlock_duration_lower">Durata fissa dello sblocco: %1$d min</string>
+    <string name="warning_fixed_unlock_duration_input">Tempo che ottieni</string>
+    <string name="warning_wait_before_unlock_input">Attesa prima di entrare</string>
+    <string name="warning_intent_min_length_input">Lettere minime</string>
+    <string name="warning_math_question_count_input">Risposte giuste necessarie</string>
+    <string name="warning_math_starting_level_input">Livello iniziale</string>
+    <string name="warning_focus_goal_minutes_input">Tempo di concentrazione necessario</string>
+    <string name="warning_allowed_proceeds_input">Sblocchi consentiti</string>
+    <string name="warning_time_window_input">Ogni</string>
+    <string name="warning_numeric_value_minimum">Inserisci %1$d o più.</string>
+    <string name="warning_numeric_value_too_large">Questo numero è troppo grande.</string>
+    <string name="unit_seconds">Secondi</string>
+    <string name="warning_qr_generated_title">QR/codice a barre creato</string>
+    <string name="warning_qr_generated_message">Salva o stampa questo QR/codice a barre. Ti servirà per sbloccare.</string>
+    <string name="warning_save_to_gallery">Salva nella galleria</string>
+    <string name="warning_qr_generate_failed">Impossibile creare l\'immagine QR</string>
+    <string name="warning_saved_to_gallery">Salvato nella galleria!</string>
+    <string name="warning_save_image_failed">Impossibile salvare l\'immagine</string>
+    <string name="warning_mediastore_failed">Impossibile creare la voce MediaStore</string>
+    <string name="warning_qr_timing_title">Quanto tempo deve darti?</string>
+    <string name="warning_qr_timing_message">Scegli per quanto tempo l\'app resta aperta dopo che lo usi.</string>
+    <string name="warning_qr_saved">Codice QR salvato!</string>
+    <string name="warning_scan_cancelled">Scansione annullata</string>
+    <string name="warning_cancelled">Annullato</string>
+    <string name="warning_invalid_qr">Codice QR non valido, non corrisponde</string>
+    <string name="warning_proceed_limit_reached">Hai raggiunto il limite di %1$d sblocchi ogni %2$d minuti. Riprova tra %3$d minuti.</string>
+    <string name="warning_proceeds_left">Ti restano %1$d aperture su %2$d</string>
+    <string name="warning_typing_quote">«%1$s»</string>
+    <string name="warning_scan_qr_code">Scansiona codice QR</string>
+    <string name="scanner_flashlight_on">Accendi torcia</string>
+    <string name="scanner_flashlight_off">Spegni torcia</string>
+    <string name="warning_scan_nfc_tag">Scansiona tag NFC</string>
+    <string name="warning_lost_unlock_method">Ho perso la chiave di sblocco</string>
+    <string name="warning_lost_unlock_method_title">Hai perso la chiave di sblocco?</string>
+    <string name="warning_lost_unlock_method_message">Usalo solo se hai perso il codice QR, il tag NFC o l\'app con cui sblocchi, o se non riesci a contattare il tuo amico. Aspetterai 5 minuti. Poi potrai disattivarlo anche senza.</string>
+    <string name="warning_lost_unlock_method_confirm">Inizia ad aspettare</string>
+    <string name="warning_lost_unlock_method_wait">Potrai continuare tra %1$d:%2$02d</string>
+    <string name="warning_math_progress">%1$d di %2$d risolti</string>
+    <string name="warning_math_answer_hint">Risposta</string>
+    <string name="warning_math_check_answer">Controlla risposta</string>
+    <string name="warning_math_answer_required">Inserisci un numero</string>
+    <string name="warning_math_incorrect">Risposta sbagliata. Aspetta prima di riprovare.</string>
+    <plurals name="warning_math_retry_in">
+        <item quantity="one">Riprova tra %1$d secondo</item>
+        <item quantity="many">Riprova tra %1$d secondi</item>
+        <item quantity="other">Riprova tra %1$d secondi</item>
+    </plurals>
+    <string name="warning_option_never_unlock">Non farmi mai entrare</string>
+    <string name="warning_option_never_unlock_desc">L\'app resta bloccata. Non c\'è modo di aggirarlo.</string>
+    <string name="warning_option_require_effort">Fammi fare prima un\'attività</string>
+    <string name="warning_option_require_effort_desc">Una piccola attività rompe l\'abitudine di aprire le app senza pensarci.</string>
+    <string name="warning_option_wait">Fammi entrare senza attività</string>
+    <string name="warning_option_wait_desc">Entri con un tocco. Puoi comunque aggiungere una breve attesa.</string>
+    <string name="warning_option_qr">Scansiona un codice</string>
+    <string name="warning_option_qr_desc">Scansiona un codice QR o a barre, come quello di una scatola di cereali. Tienilo in un\'altra stanza.</string>
+    <string name="warning_option_typing">Scrivi una frase</string>
+    <string name="warning_option_typing_desc">Copia esattamente una frase lunga.</string>
+    <string name="warning_option_intent">Spiega perché la apri</string>
+    <string name="warning_option_intent_desc">Scrivi un breve motivo prima di entrare.</string>
+    <string name="warning_option_nfc">Avvicina un tag NFC</string>
+    <string name="warning_option_nfc_desc">Avvicina il telefono a un piccolo adesivo NFC che possiedi.</string>
+    <string name="warning_option_adaptive_math">Risolvi problemi di matematica</string>
+    <string name="warning_option_adaptive_math_desc">Rispondi a domande che diventano sempre più difficili.</string>
+    <string name="label_adaptive_math">Problemi di matematica</string>
+    <string name="label_adaptive_math_desc">Scegli quante risposte giuste ti servono per entrare.</string>
+    <string name="label_adaptive_math_level_desc">Il livello 1 sono semplici addizioni. Il livello 10 usa frazioni, potenze e radici.</string>
+    <string name="label_focus_goal_unlock">Prima concentrati</string>
+    <string name="label_focus_goal_unlock_desc">Puoi sbloccare solo dopo aver completato questo tempo di concentrazione oggi.</string>
+    <string name="hint_focus_group">Gruppo di concentrazione</string>
+    <string name="warning_focus_goal_group_required">Scegli un gruppo di concentrazione</string>
+    <string name="warning_focus_goal_checking">Controllo dei progressi di concentrazione</string>
+    <string name="warning_focus_goal_complete">Obiettivo di concentrazione raggiunto per %1$s.</string>
+    <string name="warning_focus_goal_not_met">Obiettivo non raggiunto. Mancano %1$d minuti per %2$s.</string>
+    <string name="warning_focus_goal_unavailable">Il gruppo di concentrazione scelto non è disponibile. Lo sblocco è limitato.</string>
+    <string name="warning_focus_goal_check_failed">Impossibile controllare i progressi di concentrazione. Lo sblocco è limitato.</string>
+    <string name="warning_option_choose_time">Chiedimelo ogni volta</string>
+    <string name="warning_option_choose_time_desc">Scegli quanto tempo ti serve ogni volta che sblocchi.</string>
+    <string name="warning_option_fixed_time">Dammi un tempo fisso</string>
+    <string name="warning_option_fixed_time_desc">L\'app si blocca di nuovo quando il tempo finisce.</string>
+    <string name="warning_section_unlock">Come rientri?</string>
+    <string name="warning_section_task">Scegli un\'attività</string>
+    <string name="warning_section_task_desc">Devi finirla prima che l\'app si apra.</string>
+    <string name="warning_section_time">Quanto tempo hai?</string>
+    <string name="warning_section_extra">Regole extra</string>
+    <string name="warning_section_more">Altre opzioni</string>
+    <string name="warning_on_each_open_desc">Se è disattivato, compare solo fuori dal tuo programma.</string>
+    <string name="warning_qr_setup_desc">Crea un nuovo codice da stampare o scansionane uno che hai già. Qualsiasi codice salvato sblocca l\'app.</string>
+    <string name="warning_nfc_setup_desc">Scrivi un nuovo tag o aggiungine uno che hai già. Qualsiasi tag salvato sblocca l\'app.</string>
+    <string name="warning_btn_make_code">Crea nuovo</string>
+    <string name="warning_btn_scan_code">Scansiona uno che ho</string>
+    <string name="warning_btn_write_tag">Scrivi nuovo</string>
+    <string name="warning_btn_add_tag">Aggiungi uno che ho</string>
+    <string name="warning_unlock_none_saved">Ancora niente di salvato.</string>
+    <string name="warning_saved_code_label">Codice %1$d</string>
+    <string name="warning_saved_tag_label">Tag %1$d</string>
+    <string name="warning_timing_desc">L\'app si blocca di nuovo quando finisce questo tempo.</string>
+    <string name="warning_limit_desc">Per esempio, 3 sblocchi ogni ora.</string>
+    <string name="warning_pick_option_error">Scegline una per continuare.</string>
+    <string name="warning_pick_task_error">Scegli un\'attività per continuare.</string>
+    <string name="warning_invalid_nfc">Questo tag NFC non è registrato</string>
+    <string name="nfc_tap_title">Avvicina il tuo tag NFC</string>
+    <string name="nfc_tap_message">Tieni il tag NFC contro il retro del telefono.</string>
+    <string name="nfc_unavailable">L\'NFC è disattivato o non disponibile su questo dispositivo</string>
+    <string name="nfc_tag_saved">Tag NFC registrato</string>
+    <string name="nfc_write_failed">Impossibile scrivere sul tag. Usa un tag NFC scrivibile.</string>
+    <string name="nfc_write_success">Tag scritto e registrato</string>
+    <string name="nfc_already_registered">Questo tag è già registrato</string>
+    <string name="focus_nfc_write_title">Scrivi tag NFC di concentrazione</string>
+    <string name="focus_nfc_write_button">Scrivi tag</string>
+    <string name="focus_nfc_no_groups">Crea prima un gruppo di concentrazione</string>
+    <string name="focus_nfc_pick_group">Gruppo di concentrazione</string>
+    <string name="focus_nfc_pick_action">Al tocco</string>
+    <string name="focus_nfc_unnamed_group">Gruppo senza nome</string>
+    <string name="focus_nfc_action_toggle">Attiva o disattiva concentrazione</string>
+    <string name="focus_nfc_action_start">Avvia concentrazione</string>
+    <string name="focus_nfc_action_stop">Ferma concentrazione</string>
+    <string name="focus_nfc_duration_input_hint">Durata</string>
+    <string name="focus_nfc_load_button">Carica dal tag</string>
+    <string name="focus_nfc_load_title">Avvicina un tag per caricarlo</string>
+    <string name="focus_nfc_loaded">Valori caricati dal tag</string>
+    <string name="focus_nfc_load_invalid">Questo tag non è un tag di concentrazione di Curbox</string>
+    <string name="app_group_edit_title">Modifica gruppo di app</string>
+    <string name="grayscale_group_edit_title">Modifica gruppo in scala di grigi</string>
+    <string name="autodnd_group_edit_title">Modifica gruppo Non disturbare automatico</string>
+    <string name="keyword_group_edit_title">Modifica gruppo di parole chiave</string>
+    <string name="autodnd_scheduled">Programmato</string>
+    <string name="keyword_imported_count">%1$d parole chiave importate</string>
+    <string name="keyword_no_new_import">Nessuna nuova parola chiave da importare</string>
+    <string name="keyword_import_failed">Impossibile importare le parole chiave</string>
+    <string name="keyword_export_success">Parole chiave esportate</string>
+    <string name="keyword_export_failed">Impossibile esportare le parole chiave</string>
+    <string name="keyword_add_at_least_one">Aggiungi almeno una parola chiave</string>
+    <string name="time_disable_everyday_granular">Disattiva \"ogni giorno\" per impostare orari più precisi</string>
+    <string name="time_overnight_split">Gli orari che passano la mezzanotte vengono divisi in due (fino a mezzanotte e da mezzanotte)</string>
+    <string name="uihider_enter_package">Inserisci un nome di pacchetto</string>
+    <string name="intent_unlocked_for">Sbloccato per %1$d min</string>
+    <string name="usage_disable_everyday_granular">Disattiva \"ogni giorno\" per aggiungere modifiche più precise</string>
+    <string name="usage_export_daily_breakdown">Dettaglio giornaliero (serie temporale)</string>
+    <string name="usage_export_total_summary">Riepilogo totale</string>
+    <string name="usage_export_both">Entrambi</string>
+    <string name="usage_export_format_title">Scegli il formato dei dati</string>
+    <string name="usage_widget_screentime">Statistiche tempo di utilizzo</string>
+    <string name="usage_widget_reels">Statistiche reel</string>
+    <string name="usage_short_form_videos_scrolled">Video brevi scorsi • %1$d</string>
+    <string name="usage_short_form_video_duration">Durata • %1$s</string>
+    <string name="usage_short_form_video_average_attention">Attenzione media • %1$s</string>
+    <string name="usage_see_more_websites">Vedi altri siti…</string>
+    <string name="usage_widget_pin_title">Scegli il widget da fissare</string>
+    <string name="usage_ignore_title">Aggiungere ai pacchetti ignorati?</string>
+    <string name="usage_ignore_message">Dopo non vedrai più nessuna statistica di questa app.</string>
+    <string name="rule_type_app_blocker">Blocco app</string>
+    <string name="rule_type_grayscale">Scala di grigi</string>
+    <string name="create_new_rule_title">Crea nuova regola</string>
+    <string name="synced_browsing">Navigazione sincronizzata</string>
+    <string name="synced_other_devices">ALTRI DISPOSITIVI</string>
+    <string name="app_category_audio">Audio</string>
+    <string name="app_category_games">Giochi</string>
+    <string name="app_category_images">Immagini</string>
+    <string name="app_category_maps">Mappe</string>
+    <string name="app_category_news">Notizie</string>
+    <string name="app_category_productivity">Produttività</string>
+    <string name="app_category_social">Social</string>
+    <string name="app_category_video">Video</string>
+    <string name="app_category_undefined">Senza categoria</string>
+    <string name="select_apps_auto_select">Seleziona automaticamente %1$s</string>
+    <string name="select_apps_category_fallback">Categoria %1$d</string>
+    <string name="select_apps_add_custom_menu">Aggiungi un pacchetto Android personalizzato</string>
+    <string name="select_apps_show_all">Mostra tutte le app</string>
+    <string name="select_apps_import_from_group">── Importa da gruppo ──</string>
+    <string name="select_apps_custom_hint">com.real.android.app</string>
+    <string name="select_apps_add_custom_title">Aggiungi un pacchetto personalizzato</string>
+    <string name="notification_remaining_usage_lockdown">Utilizzo rimanente prima del blocco</string>
+    <string name="notification_remaining_usage_reels_lockdown">Utilizzo rimanente prima del blocco dei reel</string>
+    <string name="usage_tracking_settings">Monitoraggio dell\'utilizzo</string>
+    <string name="usage_tracking_settings_description">Scegli quali dati di utilizzo il servizio di accessibilità salva su questo dispositivo.</string>
+    <string name="app_usage_tracking">Monitoraggio dell\'uso delle app</string>
+    <string name="website_usage_tracking">Monitoraggio dell\'uso dei siti</string>
+    <string name="clear_usage_history">Cancella cronologia di utilizzo</string>
+    <string name="clear_app_usage_history">Uso delle app</string>
+    <string name="clear_website_usage_history">Uso dei siti</string>
+    <string name="usage_history_cleared">Cronologia di utilizzo cancellata. L\'uso di oggi è stato tenuto, così i tuoi limiti di tempo continuano a funzionare.</string>
+    <string name="ghost_apps_title">App fantasma</string>
+    <string name="ghost_apps_description">Alcune app compaiono per una frazione di secondo, come una bolla di chat o un rapido controllo di sistema. Curbox può pensare che tu abbia lasciato la tua app. Allora la scala di grigi può sfarfallare, o un\'app può chiederti di sbloccarla di nuovo. Curbox impara queste app mentre lo usi e poi ignora le loro brevi comparse. Più lo usi, meglio funziona.</string>
+    <string name="ghost_apps_empty">Nessuna app fantasma trovata finora.</string>
+    <string name="ghost_apps_choose">Scegli app fantasma</string>
+    <string name="ghost_apps_remove">Rimuovi %1$s</string>
+    <string name="ghost_apps_tip_title">Info sulle app fantasma</string>
+    <string name="ghost_apps_tip_message">Alcune app compaiono per una frazione di secondo, come una bolla di chat o un rapido controllo di sistema. Le chiamiamo app fantasma.\n\nQuando ne compare una, Curbox può pensare che tu abbia lasciato la tua app. La scala di grigi può sfarfallare, o un\'app può chiederti di sbloccarla di nuovo.\n\nCurbox impara quali app sono fantasma mentre lo usi. Le prime volte potresti ancora vedere uno sfarfallio o uno sblocco in più. Dopo, Curbox riconosce l\'app fantasma e la ignora. Più usi questa funzione, meglio funziona.\n\nPuoi vedere o cambiare l\'elenco nella pagina Info.</string>
+    <string name="never_show_again">Non mostrare più</string>
+    <string name="usage_tracking_disabled_warning">I limiti di tempo non funzionano per app o siti finché il loro monitoraggio è spento.</string>
+    <string name="launcher_suspension_title">Modalità pausa app</string>
+    <string name="launcher_suspension_description">Le app bloccate diventano grigie nella schermata Home e il telefono non le apre, anche quando Curbox è chiuso. Funziona con la modalità di concentrazione e il blocco app. Serve Shizuku o l\'app Curbox Anti Uninstall.</string>
+    <string name="launcher_suspension_checkbox">Metti in pausa le app bloccate</string>
+    <string name="launcher_suspension_warning">Le app in pausa si riattivano da sole quando disinstalli Curbox o riavvii il telefono, anche se Shizuku si è fermato.</string>
+    <string name="launcher_suspension_warning_device_owner">Curbox Anti Uninstall tiene le app in pausa, anche dopo il riavvio del telefono. Si riattivano quando disinstalli Curbox.</string>
+    <string name="launcher_suspension_needs_shizuku">Avvia Shizuku o configura prima l\'app Curbox Anti Uninstall, poi riprova.</string>
+    <string name="launcher_suspension_dialog_message">Curbox sta bloccando %1$s in questo momento.</string>
+    <string name="unit_minutes">Minuti</string>
+    <string name="unit_hours">Ore</string>
+    <string name="unit_days">Giorni</string>
+    <string name="usage_footer_donate">Curbox è gratis e senza pubblicità. Le donazioni lo tengono in vita.</string>
+    <string name="backup_settings_title">Backup delle impostazioni</string>
+    <string name="backup_settings_description">Salva impostazioni, regole e cronologia di utilizzo in un file. Puoi ripristinare un backup solo durante la configurazione. La cronologia di utilizzo viene salvata come tabelle che puoi aprire anche in un\'app per fogli di calcolo.</string>
+    <string name="backup_save">Salva backup</string>
+    <string name="backup_choices_title">Cosa vuoi salvare?</string>
+    <string name="backup_choice_settings">Impostazioni e regole</string>
+    <string name="backup_choice_usage_history">Tutta la cronologia di utilizzo</string>
+    <string name="backup_saved">Backup salvato.</string>
+    <string name="backup_save_failed">Impossibile salvare il backup. Scegli un file e riprova.</string>
+    <string name="backup_restore_confirmation">Le impostazioni e le regole del backup sostituiranno le tue. La cronologia di utilizzo del backup verrà aggiunta di nuovo. Dovrai riattivare l\'anti disinstallazione.</string>
+    <string name="backup_restored">Backup ripristinato.</string>
+    <string name="backup_restore_failed">Impossibile ripristinare questo file. Scegli un backup di Curbox e riprova.</string>
+    <string name="onboarding_finish_failed">Impossibile completare la configurazione. Riprova.</string>
+    <string name="usage_select_background_art">Scegli lo sfondo</string>
+    <string name="usage_background_art_random">Casuale</string>
+    <string name="theme_title">Tema</string>
+    <string name="theme_description">Scegli i colori che ti piacciono.</string>
+    <string name="theme_wallpaper">Sfondo</string>
+    <string name="theme_paper">Carta</string>
+    <string name="theme_ink">Inchiostro</string>
+    <string name="theme_sage">Salvia</string>
+    <string name="theme_sky">Cielo</string>
+    <string name="theme_lavender">Lavanda</string>
+    <string name="theme_blush">Cipria</string>
+    <string name="theme_clay">Argilla</string>
+    <string name="art_animations_title">Animazioni dell\'arte</string>
+    <string name="art_animations_description">L\'arte dietro le tue statistiche si muove e reagisce al tocco. Disattivala se Curbox ti sembra lento o vuoi risparmiare batteria. L\'arte resterà visibile.</string>
+    <string name="art_animations_checkbox">Disattiva animazioni dell\'arte</string>
+    <string name="art_animations_slow">Curbox le ha disattivate perché erano troppo pesanti per il tuo telefono. Togli la spunta per usarle comunque.</string>
+    <string name="usage_art_god">Dio</string>
+    <string name="usage_art_black_hole">Buco nero</string>
+    <string name="usage_art_galaxy">Galassia</string>
+    <string name="usage_art_saturn">Saturno</string>
+    <string name="usage_art_flower">Fiore</string>
+    <string name="usage_art_lilies">Gigli</string>
+    <string name="usage_art_lotus">Loto</string>
+    <string name="usage_art_tulips">Tulipani</string>
+    <string name="usage_art_jellyfish">Medusa</string>
+    <string name="usage_import_wellbeing_title">Importa il tuo tempo di utilizzo passato</string>
+    <string name="usage_import_wellbeing_beta">Beta</string>
+    <string name="usage_import_wellbeing_body">Copia l\'uso delle app degli ultimi giorni da Benessere digitale. I grafici si riempiono e Curbox può suggerirti regole adatte a te.</string>
+    <string name="usage_import_wellbeing_skip">Non ora</string>
+    <string name="usage_import_wellbeing_accuracy">Le statistiche importate potrebbero essere un po\' imprecise.</string>
+    <string name="usage_import_wellbeing_button">Importa</string>
+    <string name="usage_import_wellbeing_importing">Importazione…</string>
+    <string name="usage_import_wellbeing_access_title">Consenti l\'accesso ai dati di utilizzo</string>
+    <string name="usage_import_wellbeing_nothing">Non è stato trovato nessun tempo di utilizzo passato da importare.</string>
+    <string name="usage_import_wellbeing_failed">Impossibile importare il tempo di utilizzo passato. Riprova.</string>
+    <string name="usage_missed_import_title">Recupera il tempo di utilizzo perso</string>
+    <string name="usage_missed_import_message">Curbox è rimasto spento per circa %1$s, quindi non ha potuto contare il tuo tempo di utilizzo in quel periodo. Il telefono ha tenuto un suo registro di quel tempo. Vuoi aggiungerlo alle tue statistiche?</string>
+    <string name="usage_missed_import_yes">Sì</string>
+    <string name="usage_missed_import_no">No</string>
+    <string name="usage_missed_import_done">Il tempo di utilizzo perso è stato aggiunto alle tue statistiche.</string>
+    <string name="usage_missed_import_nothing">Non è stato trovato tempo di utilizzo per il periodo in cui Curbox era spento.</string>
+    <string name="usage_missed_import_failed">Impossibile aggiungere il tempo di utilizzo perso. Riprova.</string>
+    <plurals name="usage_import_wellbeing_done">
+        <item quantity="one">Importato %d giorno di tempo di utilizzo passato</item>
+        <item quantity="many">Importati %d giorni di tempo di utilizzo passato</item>
+        <item quantity="other">Importati %d giorni di tempo di utilizzo passato</item>
+    </plurals>
+    <string name="warning_option_external">Completa un obiettivo in un\'altra app</string>
+    <string name="warning_option_external_desc">Un\'altra app controlla prima il tuo obiettivo, come una corsa o una sessione di studio.</string>
+    <string name="warning_option_friend">Chiedi a un amico</string>
+    <string name="warning_option_friend_desc">Il tuo amico ti manda una frase di 4 parole e sceglie quanto tempo ti dà.</string>
+    <string name="warning_friend_setup_title">Il tuo amico</string>
+    <string name="warning_friend_setup_desc">Manda il link al tuo amico. Lì sceglie un segreto e ti manda un codice di configurazione. Incolla il codice qui sotto.</string>
+    <string name="warning_friend_send_link">Manda il link a un amico</string>
+    <string name="warning_friend_setup_code">Codice di configurazione</string>
+    <string name="warning_friend_setup_invalid">Questo codice di configurazione non è completo. Copialo tutto e riprova.</string>
+    <string name="warning_friend_invite_message">Mi aiuti a usare meno il telefono? Apri questa pagina, scegli un segreto che conosci solo tu e mandami il codice di configurazione. %1$s</string>
+    <string name="warning_friend_phrase_hint">Frase di sblocco</string>
+    <string name="warning_friend_phrase_help">Scrivi le 4 parole del tuo amico.</string>
+    <string name="warning_friend_ask">Chiedi al mio amico</string>
+    <string name="warning_friend_check">Controlla frase</string>
+    <string name="warning_friend_accepted">Il tuo amico ti ha dato %1$s.</string>
+    <string name="warning_friend_accepted_until_leaving">Il tuo amico ti ha dato %1$s. Finisce prima se esci dall\'app.</string>
+    <string name="warning_friend_wrong">Questa frase non è giusta. Controlla le parole.</string>
+    <string name="warning_friend_expired">Questa frase è troppo vecchia. Chiedine una nuova.</string>
+    <string name="warning_friend_used">Hai già usato questa frase. Chiedine una nuova.</string>
+    <string name="warning_friend_ask_message">Mi fai usare %1$s? Puoi creare una frase di sblocco qui: %2$s</string>
+    <string name="warning_friend_ask_turn_off_message">Mi fai disattivare un blocco in Curbox? Scegli \"Turn the block off\" qui: %1$s</string>
+    <string name="warning_friend_not_for_turning_off">Questa frase apre l\'app per un po\'. Chiedine una che disattivi il blocco.</string>
+    <string name="warning_friend_only_for_turning_off">Questa frase serve a disattivare il blocco. Chiedine una che ti dia tempo.</string>
+    <string name="warning_friend_blocked_app">un\'app bloccata</string>
+    <string name="warning_external_condition">Obiettivo da completare</string>
+    <string name="warning_external_help">Collega un\'app supportata con l\'API di Curbox. Quell\'app controlla il tuo obiettivo, come raggiungere un luogo. Poi ottieni il tempo qui sotto.</string>
+    <string name="warning_external_select">Scegli un requisito. Collega un\'app supportata se l\'elenco è vuoto.</string>
+    <string name="warning_external_check">Controlla requisito</string>
+    <string name="warning_external_unavailable">Questo requisito non è disponibile. Controlla che l\'app sia installata e abbia accesso all\'API di Curbox.</string>
+    <string name="warning_external_denied">Il requisito non è stato approvato. Puoi riprovare.</string>
+    <string name="advanced_analytics">Analisi avanzate</string>
+    <string name="advanced_analytics_desc">Guarda dove va il tuo tempo, ora per ora</string>
+    <string name="analytics_range_7">7 giorni</string>
+    <string name="analytics_range_14">14 giorni</string>
+    <string name="analytics_range_30">30 giorni</string>
+    <string name="analytics_range_90">90 giorni</string>
+    <string name="analytics_range_label">da %1$s a %2$s</string>
+    <string name="analytics_empty_title">Ancora niente da mostrare</string>
+    <string name="analytics_empty_desc">Usa il telefono per un po\' e torna qui. Le tue abitudini compariranno qui.</string>
+    <string name="analytics_footer">Questi numeri vengono dall\'uso registrato su questo telefono.</string>
+    <string name="analytics_under_minute">Meno di 1 min</string>
+    <string name="analytics_none">Nessuno</string>
+    <string name="analytics_category_other">Altro</string>
+    <string name="analytics_detail_separator">\" · \"</string>
+    <string name="analytics_section_overview">In breve</string>
+    <string name="analytics_section_days">Giorno per giorno</string>
+    <string name="analytics_section_hours">Ora per ora</string>
+    <string name="analytics_section_week">La tua settimana</string>
+    <string name="analytics_section_categories">Tipi di app</string>
+    <string name="analytics_section_apps">Tutte le app</string>
+    <string name="analytics_section_websites">Siti</string>
+    <string name="analytics_section_reels">Video brevi</string>
+    <string name="analytics_section_focus">Concentrazione e pause consapevoli</string>
+    <string name="analytics_total_time">Tempo di utilizzo totale</string>
+    <string name="analytics_daily_average">Media giornaliera</string>
+    <string name="analytics_change">Rispetto a prima</string>
+    <string name="analytics_active_days">Giorni di utilizzo</string>
+    <string name="analytics_app_opens">Aperture delle app</string>
+    <string name="analytics_average_visit">Visita media</string>
+    <string name="analytics_peak_hour">Ora di punta</string>
+    <string name="analytics_apps_used">App usate</string>
+    <string name="analytics_change_up">%1$s in più</string>
+    <string name="analytics_change_down">%1$s in meno</string>
+    <string name="analytics_change_detail">Rispetto ai %1$d giorni prima</string>
+    <string name="analytics_change_none">Nessun dato precedente</string>
+    <string name="analytics_days_of">%1$d su %2$d</string>
+    <string name="analytics_per_day">%1$s al giorno</string>
+    <string name="analytics_percent">%1$d%%</string>
+    <string name="analytics_summary_total">Hai passato %1$s al telefono. Sono circa %2$s al giorno, cioè il %3$d%% di ogni giornata.</string>
+    <string name="analytics_summary_top_three">Le tue 3 app più usate occupano il %1$d%% del tuo tempo.</string>
+    <string name="analytics_summary_peak">Usi di più il telefono verso le %1$s.</string>
+    <string name="analytics_summary_weekend_more">Nel weekend lo usi %1$s in più al giorno rispetto ai giorni feriali.</string>
+    <string name="analytics_summary_weekend_less">Nel weekend lo usi %1$s in meno al giorno rispetto ai giorni feriali.</string>
+    <string name="analytics_summary_night">%1$s del tuo tempo è stato tra mezzanotte e le 6 del mattino.</string>
+    <string name="analytics_days_hint">Tocca una barra per vedere quel giorno. La linea tratteggiata è la tua media giornaliera.</string>
+    <string name="analytics_day_selected">%1$s: %2$s</string>
+    <string name="analytics_busiest_day">Giorno con più uso</string>
+    <string name="analytics_quietest_day">Giorno con meno uso</string>
+    <string name="analytics_weekday_average">Media nei giorni feriali</string>
+    <string name="analytics_weekend_average">Media nel weekend</string>
+    <string name="analytics_hours_hint">Tempo totale in ogni ora del giorno. Tocca una barra per i dettagli.</string>
+    <string name="analytics_hour_selected">%1$s: %2$s in totale, circa %3$s al giorno</string>
+    <string name="analytics_part_night">Notte, da mezzanotte alle 6</string>
+    <string name="analytics_part_morning">Mattina, dalle 6 a mezzogiorno</string>
+    <string name="analytics_part_afternoon">Pomeriggio, da mezzogiorno alle 18</string>
+    <string name="analytics_part_evening">Sera, dalle 18 a mezzanotte</string>
+    <string name="analytics_share_of_time">Il %1$d%% del tuo tempo</string>
+    <string name="analytics_week_hint">Ogni quadrato è un\'ora. I quadrati più scuri indicano più tempo. Toccane uno per i dettagli.</string>
+    <string name="analytics_week_selected">%1$s verso le %2$s: circa %3$s in media</string>
+    <string name="analytics_show_all_apps">Mostra tutte le app</string>
+    <string name="analytics_show_fewer_apps">Mostra meno app</string>
+    <string name="analytics_each_visit">Circa %1$s per visita</string>
+    <string name="analytics_busiest_around">Più uso verso le %1$s</string>
+    <string name="analytics_used_on_days">Usata in %1$d giorni su %2$d</string>
+    <string name="analytics_longest_day">Di più il %1$s, con %2$s</string>
+    <string name="analytics_trend_up">%1$s in più di prima</string>
+    <string name="analytics_trend_down">%1$s in meno di prima</string>
+    <string name="analytics_trend_new">Non usata prima</string>
+    <string name="analytics_share_of_browsing">Il %1$d%% della navigazione</string>
+    <string name="analytics_visited_on_days">Visitato in %1$d giorni su %2$d</string>
+    <string name="analytics_no_websites">Nessun sito registrato in questo periodo.</string>
+    <string name="analytics_reels_watched">Video guardati</string>
+    <string name="analytics_reels_time">Tempo di visione</string>
+    <string name="analytics_reels_average">Tempo per video</string>
+    <string name="analytics_seconds">%1$d s</string>
+    <string name="analytics_no_reels">Nessun video breve registrato in questo periodo.</string>
+    <string name="analytics_focus_sessions">Sessioni di concentrazione</string>
+    <string name="analytics_focus_time">Tempo di concentrazione</string>
+    <string name="analytics_focus_finished">Completate</string>
+    <string name="analytics_focus_ended_early">Terminate prima</string>
+    <string name="analytics_mindful_pauses">Pause consapevoli</string>
+    <string name="analytics_time_unlocked">Tempo sbloccato dopo</string>
+    <string name="analytics_no_intents">Nessuna pausa consapevole in questo periodo.</string>
+    <plurals name="analytics_opens">
+        <item quantity="one">Aperta %d volta</item>
+        <item quantity="many">Aperta %d volte</item>
+        <item quantity="other">Aperta %d volte</item>
+    </plurals>
+    <plurals name="analytics_apps_count">
+        <item quantity="one">%d app</item>
+        <item quantity="many">%d app</item>
+        <item quantity="other">%d app</item>
+    </plurals>
+    <plurals name="analytics_videos_count">
+        <item quantity="one">%d video</item>
+        <item quantity="many">%d video</item>
+        <item quantity="other">%d video</item>
+    </plurals>
+    <plurals name="analytics_pauses_count">
+        <item quantity="one">%d pausa</item>
+        <item quantity="many">%d pause</item>
+        <item quantity="other">%d pause</item>
+    </plurals>
+    <string name="sip_stretch">Bevi e sgranchisciti</string>
+    <string name="sip_stretch_card_desc">Fai pause per bere acqua e sgranchirti</string>
+    <string name="enable_sip_stretch">Attiva Bevi e sgranchisciti</string>
+    <string name="sip_stretch_intro">Quando passi troppo tempo nelle app che scegli, il telefono fa una breve pausa. Tutte le app restano bloccate fino alla fine della pausa, così puoi bere acqua, alzarti e sgranchirti.</string>
+    <string name="sip_stretch_rest_note">Il tempo lontano da queste app conta come riposo. Se ne stai lontano quanto dura una pausa, il timer riparte da zero.</string>
+    <string name="sip_stretch_usage_limit">Pausa dopo</string>
+    <string name="sip_stretch_break_length">Durata della pausa</string>
+    <string name="sip_stretch_minutes_value">%d min</string>
+    <string name="change_delay_field_sip_stretch">Bevi e sgranchisciti</string>
+    <string name="sip_stretch_break_title">È ora di una pausa</string>
+    <string name="sip_stretch_break_body">Le tue app si riapriranno alla fine del timer.</string>
+    <string name="sip_stretch_go_home">Vai alla schermata Home</string>
+    <string-array name="sip_stretch_tips">
+        <item>Bevi un bicchiere d\'acqua pieno.</item>
+        <item>Alzati e allunga le braccia verso il cielo.</item>
+        <item>Ruota le spalle all\'indietro cinque volte.</item>
+        <item>Guarda fuori dalla finestra qualcosa di lontano.</item>
+        <item>Fai una breve passeggiata per la stanza.</item>
+        <item>Inspira lentamente, poi butta fuori tutta l\'aria.</item>
+        <item>Gira la testa piano da un lato all\'altro.</item>
+        <item>Scuoti mani e polsi.</item>
+    </string-array>
+    <string name="urge_surf">Cavalcare l\'impulso</string>
+    <string name="urge_surf_card_desc">Supera un forte impulso senza cedere</string>
+    <string name="urge_surf_intro">Un impulso è come un\'onda. Sale, raggiunge il picco e svanisce, di solito in pochi minuti. Cavalcare l\'impulso ti aiuta ad aspettare che passi. Dai un voto all\'impulso, ci pensi un momento, poi fai un puzzle tranquillo o muovi il corpo per 3 minuti. Poi gli dai di nuovo un voto e vedi quanto è sceso.</string>
+    <string name="urge_surf_enable_button">Mostra \"Sto facendo fatica\" quando un\'app è bloccata</string>
+    <string name="urge_surf_enable_auto_offer">Offri aiuto dopo 3 sblocchi di fila</string>
+    <string name="urge_surf_auto_offer_note">Superare il blocco più e più volte è segno di un forte impulso. Dopo 3 sblocchi di fila, il blocco offre aiuto anche se il pulsante qui sopra è spento. Toccando Annulla il conteggio riparte.</string>
+    <string name="urge_surf_stats_title">I tuoi impulsi</string>
+    <string name="urge_surf_stats_empty">Ancora niente qui. I tuoi risultati compariranno dopo che avrai superato un impulso.</string>
+    <plurals name="urge_surf_stats_sessions">
+        <item quantity="one">Hai superato %d impulso.</item>
+        <item quantity="many">Hai superato %d impulsi.</item>
+        <item quantity="other">Hai superato %d impulsi.</item>
+    </plurals>
+    <string name="urge_surf_stats_average">In media il tuo impulso è passato da %1$s a %2$s.</string>
+    <plurals name="urge_surf_stats_went_down">
+        <item quantity="one">È sceso %1$d volta su %2$d.</item>
+        <item quantity="many">È sceso %1$d volte su %2$d.</item>
+        <item quantity="other">È sceso %1$d volte su %2$d.</item>
+    </plurals>
+    <string name="urge_surf_clear_history">Cancella cronologia</string>
+    <string name="urge_surf_clear_history_confirm">Eliminare tutti i tuoi risultati? Non si può annullare.</string>
+    <string name="urge_surf_clear">Elimina</string>
+    <string name="urge_surf_struggling">Sto facendo fatica</string>
+    <string name="urge_surf_repeated_blocks">Hai sbloccato app bloccate qualche volta di fila. Può essere un forte impulso. Vuoi aiuto per superarlo?</string>
+    <string name="urge_surf_close">Chiudi</string>
+    <string name="urge_surf_rate_before_title">Quanto è forte l\'impulso?</string>
+    <string name="urge_surf_rate_before_body">Tocca un numero. 0 vuol dire per niente. 10 vuol dire che non pensi ad altro.</string>
+    <string name="urge_surf_rate_after_title">Quanto è forte adesso?</string>
+    <string name="urge_surf_rate_after_body">Sii sincero. Va bene qualsiasi numero.</string>
+    <string name="urge_surf_rate_low">Per niente</string>
+    <string name="urge_surf_rate_high">Fortissimo</string>
+    <string name="urge_surf_rating_description">Voto %d</string>
+    <string-array name="urge_surf_reflect_prompts">
+        <item>Come ti sentirai a riguardo tra un\'ora?</item>
+        <item>Cosa stavi per fare invece?</item>
+        <item>Cosa diresti a un amico che si sente così?</item>
+    </string-array>
+    <string name="urge_surf_reflect_body">Prenditi un momento per pensarci davvero.</string>
+    <string name="urge_surf_continue">Continua</string>
+    <string name="urge_surf_continue_in">Continua tra %d</string>
+    <string name="urge_surf_choose_title">Resisti per 3 minuti</string>
+    <string name="urge_surf_choose_body">Scegline una. Quando il tempo finisce, darai di nuovo un voto all\'impulso.</string>
+    <string name="urge_surf_puzzle_title">Fai un puzzle tranquillo</string>
+    <string name="urge_surf_puzzle_desc">Trascina i blocchi sulla griglia. Nessun punteggio.</string>
+    <string name="urge_surf_puzzle_hint">Trascina un blocco sulla griglia. Riempi una riga o una colonna per eliminarla.</string>
+    <string name="urge_surf_move_title">Muovi il corpo</string>
+    <string name="urge_surf_move_desc">Squat, scale o una camminata veloce.</string>
+    <string name="urge_surf_move_options">Fai 30 squat\no sali e scendi le scale\no fai una camminata veloce</string>
+    <string name="urge_surf_move_effort">Muoviti abbastanza da respirare più veloce. Lo stretching non conta. Il telefono vibrerà quando il tempo finisce.</string>
+    <string name="urge_surf_result_scores">%1$d → %2$d</string>
+    <plurals name="urge_surf_result_down">
+        <item quantity="one">Il tuo impulso è sceso di %d punto. Gli impulsi svaniscono se aspetti che passino.</item>
+        <item quantity="many">Il tuo impulso è sceso di %d punti. Gli impulsi svaniscono se aspetti che passino.</item>
+        <item quantity="other">Il tuo impulso è sceso di %d punti. Gli impulsi svaniscono se aspetti che passino.</item>
+    </plurals>
+    <string name="urge_surf_result_same">Il tuo impulso è rimasto uguale, ma non hai ceduto. Questo conta.</string>
+    <string name="urge_surf_result_up">Alcuni impulsi ci mettono di più a svanire. Hai comunque resistito senza cedere.</string>
+    <plurals name="urge_surf_result_usual_drop">
+        <item quantity="one">Di solito i tuoi impulsi scendono di %d punto in 3 minuti.</item>
+        <item quantity="many">Di solito i tuoi impulsi scendono di %d punti in 3 minuti.</item>
+        <item quantity="other">Di solito i tuoi impulsi scendono di %d punti in 3 minuti.</item>
+    </plurals>
+    <string name="urge_surf_go_home">Vai alla schermata Home</string>
+    <string name="scheduled_notifications">Notifiche programmate</string>
+    <string name="scheduled_notifications_card_desc">Ricevi le notifiche a orari fissi</string>
+    <string name="enable_scheduled_notifications">Attiva notifiche programmate</string>
+    <string name="scheduled_notifications_intro">Le notifiche ti riportano al telefono tutto il giorno. Con questa opzione attiva, Curbox le trattiene quando arrivano e te le restituisce tutte insieme agli orari che scegli. Per esempio alle 9 di mattina, alle 13 e alle 18.</string>
+    <string name="scheduled_notifications_delivery_times">ORARI DI CONSEGNA</string>
+    <string name="scheduled_notifications_add_time">Aggiungi un orario</string>
+    <string name="scheduled_notifications_pick_time">Scegli un orario di consegna</string>
+    <string name="scheduled_notifications_allowed_apps">APP CHE POSSONO SEMPRE NOTIFICARE</string>
+    <string name="scheduled_notifications_note">Chiamate, sveglie e notifiche continue come musica o mappe arrivano sempre. Una notifica può fare un breve suono prima che Curbox la trattenga. Se disattivi questa opzione, le notifiche già trattenute tornano comunque al prossimo orario di consegna.</string>
+    <string name="scheduled_notifications_access_title">Consenti accesso alle notifiche</string>
+    <string name="scheduled_notifications_access_missing">L\'accesso alle notifiche è disattivato, quindi non viene trattenuto nulla.</string>
+    <string name="scheduled_notifications_allow_access">Consenti accesso</string>
+    <string name="scheduled_notifications_ping_title">Ecco le tue notifiche</string>
+    <plurals name="scheduled_notifications_ping_body">
+        <item quantity="one">%d notifica ha aspettato fino a ora.</item>
+        <item quantity="many">%d notifiche hanno aspettato fino a ora.</item>
+        <item quantity="other">%d notifiche hanno aspettato fino a ora.</item>
+    </plurals>
+    <string name="help_reducers">I blocchi e gli strumenti contro gli stimoli ti aiutano a ritrovare la concentrazione.</string>
+    <string name="help_focus">La modalità di concentrazione ti tiene lontano dalle distrazioni per un tempo stabilito.</string>
+    <string name="help_usage">Tieni traccia dell\'uso delle app per capire meglio le tue abitudini digitali.</string>
+    <string name="help_app_blocker">Blocca app e siti che ti distraggono e riprendi il controllo del tuo tempo di utilizzo.</string>
+    <string name="help_ui_hider">Nascondi parti specifiche delle app con script personalizzati.</string>
+    <string name="help_reel_counter">Conta quanti video brevi guardi per costruire abitudini digitali migliori.</string>
+    <string name="help_grayscale">Riduci gli stimoli visivi mettendo lo schermo in scala di grigi per certe app.</string>
+    <string name="warning_scan_qr_code_prompt">Scansiona un codice QR o a barre per sbloccare più tardi. Va bene quasi qualsiasi codice, anche quello di una confezione che hai in casa, quindi non serve stamparne uno nuovo.</string>
+    <plurals name="website_usage_show_more">
+        <item quantity="one">Mostra altro (%d)</item>
+        <item quantity="many">Mostra altro (%d)</item>
+        <item quantity="other">Mostra altro (%d)</item>
+    </plurals>
+    <string name="website_usage_show_less">Mostra meno</string>
+    <string name="warning_unlock_dynamic_time">Chiede ogni volta</string>
+    <string name="warning_unlock_minutes">%d min</string>
+    <string name="warning_unlock_remove">Rimuovi</string>
+    <string name="mindful_message_default">Messaggio consapevole</string>
+    <string name="app_blocker_service_label">Blocco app di Curbox</string>
+    <string name="reels_widget_label">Statistiche reel</string>
+    <string name="screentime_widget_label">Statistiche tempo di utilizzo</string>
+    <string name="art_widget_label">Arte a punti</string>
+    <string name="art_widget_description">Un\'immagine tranquilla a punti, con davanti il tuo tempo di utilizzo di oggi.</string>
+    <string name="art_widget_pick_title">Scegli un\'immagine</string>
+    <string name="art_widget_show_screen_time">Mostra il tempo di utilizzo di oggi</string>
+    <string name="timer_notification_channel_name">Timer del blocco app</string>
+    <string name="timer_notification_channel_description">Conti alla rovescia attivi per le app bloccate</string>
+    <string-array name="days_of_week_monday_first">
+        <item>Lunedì</item>
+        <item>Martedì</item>
+        <item>Mercoledì</item>
+        <item>Giovedì</item>
+        <item>Venerdì</item>
+        <item>Sabato</item>
+        <item>Domenica</item>
+    </string-array>
+    <string-array name="days_of_week_sunday_first">
+        <item>Domenica</item>
+        <item>Lunedì</item>
+        <item>Martedì</item>
+        <item>Mercoledì</item>
+        <item>Giovedì</item>
+        <item>Venerdì</item>
+        <item>Sabato</item>
+    </string-array>
+    <string-array name="usage_days_of_week">
+        <item>Stesso limite ogni giorno</item>
+        <item>Lunedì</item>
+        <item>Martedì</item>
+        <item>Mercoledì</item>
+        <item>Giovedì</item>
+        <item>Venerdì</item>
+        <item>Sabato</item>
+        <item>Domenica</item>
+    </string-array>
+    <string name="app_groups_empty_title">Ancora nessun gruppo</string>
+    <string name="app_groups_empty_body">Non sai da dove iniziare? Curbox può guardare come usi il telefono e suggerirti gruppi adatti alle tue abitudini.</string>
+    <string name="app_groups_empty_smart">Mostra suggerimenti intelligenti</string>
+    <string name="app_groups_empty_create">Lo creo io</string>
+    <string name="smart_groups_button">Gruppi intelligenti</string>
+    <string name="smart_groups_title">Gruppi intelligenti</string>
+    <string name="smart_groups_offer_title">Vuoi qualche idea?</string>
+    <string name="smart_groups_offer_body">I tuoi giorni passati sono stati caricati. Curbox ha trovato piccoli cambiamenti che potrebbero fare per te.</string>
+    <string name="smart_groups_offer_open">Dai un\'occhiata</string>
+    <string name="smart_groups_progress">%1$d di %2$d</string>
+    <string name="smart_groups_why">Perché questo?</string>
+    <string name="smart_groups_skip">Salta</string>
+    <string name="smart_groups_pick">Usa questo</string>
+    <string name="smart_groups_review_title">Pronto a iniziare?</string>
+    <string name="smart_groups_review_body">Non è ancora attivo niente. Prima controlla le tue scelte.</string>
+    <string name="smart_groups_review_empty_title">Nessuna scelta</string>
+    <string name="smart_groups_review_empty_body">Va bene così. Puoi tornare quando vuoi.</string>
+    <string name="smart_groups_more">Altre idee</string>
+    <string name="smart_groups_turn_on">Attiva</string>
+    <string name="smart_groups_remove">Rimuovi %1$s</string>
+    <string name="smart_groups_loading">Sto guardando le tue abitudini…</string>
+    <string name="smart_groups_not_enough_data">Curbox ha bisogno di almeno 3 giorni di utilizzo per creare buoni gruppi. Torna tra qualche giorno.</string>
+    <string name="smart_groups_nothing">Il tuo utilizzo sembra equilibrato. Per ora non c\'è niente da suggerire.</string>
+    <string name="smart_group_name_social">Social</string>
+    <string name="smart_group_name_video">Video</string>
+    <string name="smart_group_name_games">Giochi</string>
+    <string name="smart_group_name_news">Notizie</string>
+    <string name="smart_group_name_websites">Siti web</string>
+    <string name="smart_group_name_pause">Pausa prima di aprire</string>
+    <string name="smart_group_name_bedtime">Ora di andare a letto</string>
+    <string name="smart_group_name_morning">Mattine tranquille</string>
+    <string name="smart_group_name_tighten">Prossimo passo: %1$s</string>
+    <string name="smart_group_name_add_to">Aggiungi a %1$s</string>
+    <string name="smart_group_name_grayscale">Schermi grigi</string>
+    <string name="smart_group_name_quiet_nights">Notti tranquille</string>
+    <string name="smart_group_name_batch_notifications">Notifiche raggruppate</string>
+    <string name="smart_group_rule_limit">%1$s al giorno</string>
+    <string name="smart_group_rule_split">%1$s nei giorni feriali, %2$s nel weekend</string>
+    <string name="smart_group_rule_pause">Prima aspetta %1$d secondi</string>
+    <string name="smart_group_rule_window">Bloccate del tutto dalle %1$s alle %2$s</string>
+    <string name="smart_group_rule_tighten">%1$s al giorno, prima %2$s</string>
+    <string name="smart_group_rule_add_to_limit">Condivide il suo limite di %1$s al giorno</string>
+    <string name="smart_group_rule_add_to_limit_split">Condivide i suoi limiti giornalieri</string>
+    <string name="smart_group_rule_add_to_block">Bloccate negli stessi orari</string>
+    <string name="smart_group_rule_add_to_pause">Pausa prima di aprire, come le altre</string>
+    <string name="smart_group_rule_grayscale">Queste app diventano grigie mentre le usi</string>
+    <string name="smart_group_rule_quiet_nights">Non disturbare dalle %1$s alle %2$s</string>
+    <plurals name="smart_group_rule_batch_notifications">
+        <item quantity="one">Notifiche una volta al giorno</item>
+        <item quantity="many">Notifiche %d volte al giorno</item>
+        <item quantity="other">Notifiche %d volte al giorno</item>
+    </plurals>
+    <string name="smart_group_batch_times">Arrivano alle %1$s.</string>
+    <string name="smart_group_now_daily">Ora passi qui circa %1$s al giorno.</string>
+    <string name="smart_group_now_opens">Le apri circa %1$d volte al giorno.</string>
+    <string name="smart_group_now_all_opens">Apri le app circa %1$d volte al giorno.</string>
+    <string name="smart_group_now_night">Le usi circa %1$s ogni notte.</string>
+    <string name="smart_group_now_phone_night">Usi il telefono circa %1$s ogni notte.</string>
+    <string name="smart_group_now_morning">Passi qui circa %1$s dopo esserti svegliato.</string>
+    <string name="smart_group_now_kept">Hai rispettato il limite in %1$d degli ultimi %2$d giorni.</string>
+    <string name="smart_group_now_gap">In quegli orari le usi ancora circa %1$s al giorno.</string>
+    <string name="smart_group_reason_limit">In un giorno normale passi qui %1$s. Il limite è un piccolo passo più in basso. I piccoli passi sono più facili da mantenere, e dopo puoi scendere ancora.</string>
+    <string name="smart_group_reason_split">In un normale giorno feriale passi qui %1$s, e %2$s in un giorno del weekend. Ogni parte della settimana ha un limite un po\' più basso, così si adatta alle tue giornate vere.</string>
+    <string name="smart_group_reason_pause">Le apri circa %1$d volte al giorno, e la maggior parte delle visite dura circa %2$s. Aperture rapide come queste sono spesso un\'abitudine, non una scelta. Una breve pausa in cui scrivi perché sei qui e scegli quanto tempo ti serve ti dà un momento per decidere. Quando il tempo finisce, Curbox te lo chiede di nuovo.</string>
+    <string name="smart_group_reason_bedtime">Usi queste app circa %1$s ogni notte. Scorrere fino a tardi sposta il sonno più in là. Un blocco dalle %2$s alle %3$s si adatta alle tue notti e ti lascia tempo per rilassarti. Queste app restano chiuse per tutto il tempo, perché è difficile fermarsi dopo pochi minuti quando sei stanco.</string>
+    <string name="smart_group_reason_morning">Passi circa %1$s su queste app nella prima ora dopo il risveglio. Iniziare la giornata con i tuoi piani, invece che con un feed, rende il resto del giorno più tranquillo. Queste app restano chiuse finché l\'ora non è passata.</string>
+    <string name="smart_group_reason_tighten">Sei rimasto sotto questo limite in %1$d degli ultimi %2$d giorni. Ottimo lavoro. Sei pronto per il prossimo piccolo passo.</string>
+    <string name="smart_group_reason_add_to_limit">Passi circa %1$s al giorno su queste app, e non hanno ancora un limite. Sono simili alle app già in %2$s, quindi possono condividerne il limite invece di creare un nuovo gruppo.</string>
+    <string name="smart_group_reason_add_to_block">%2$s blocca altre app in questi orari, ma tu usi ancora queste per circa %1$s al giorno in quel tempo. Aggiungerle chiude il buco.</string>
+    <string name="smart_group_reason_add_to_pause">Le apri circa %1$d volte al giorno, e la maggior parte delle visite dura circa %2$s. %3$s ti chiede già di fare una pausa prima, quindi ci stanno benissimo.</string>
+    <string name="smart_group_reason_grayscale">Passi circa %1$s al giorno su queste app. I colori vivaci rendono i feed più attraenti, e questo ti fa tornare continuamente. Il grigio toglie quel fascino senza bloccare niente.</string>
+    <string name="smart_group_reason_quiet_nights">Usi ancora il telefono circa %1$s ogni notte. Non disturbare impedisce a vibrazioni e luci di svegliarti o di riattirarti dentro.</string>
+    <string name="smart_group_reason_batch_notifications">Apri le app circa %1$d volte al giorno. Ogni notifica ti riporta un po\' al telefono. Riceverle poche volte al giorno vuol dire meno richiami e meno stress.</string>
+    <string name="smart_group_reason_batch_instant">Chat e chiamate arrivano comunque subito.</string>
+    <string name="smart_group_needs_access">Curbox ha prima bisogno del tuo consenso. Tocca Consenti, attiva Curbox e poi torna qui.</string>
+    <string name="smart_group_grayscale_optional">Funziona subito attenuando i colori. Per un grigio completo, puoi completare più tardi una configurazione facoltativa in Scala di grigi.</string>
+    <string name="smart_group_allow_access">Consenti</string>
+    <string name="smart_group_seconds">%1$d secondi</string>
+    <string name="smart_group_saves_month">Ti restituisce circa %1$s al mese</string>
+    <string name="smart_group_more_items">+%1$d</string>
+    <plurals name="smart_groups_added">
+        <item quantity="one">Fatto. Puoi modificarlo o disattivarlo quando vuoi.</item>
+        <item quantity="many">Fatto. Puoi modificarli o disattivarli quando vuoi.</item>
+        <item quantity="other">Fatto. Puoi modificarli o disattivarli quando vuoi.</item>
+    </plurals>
+    <plurals name="smart_groups_tamper_title">
+        <item quantity="one">La tua scelta è attiva</item>
+        <item quantity="many">Le tue scelte sono attive</item>
+        <item quantity="other">Le tue scelte sono attive</item>
+    </plurals>
+    <string name="smart_groups_tamper_body">Per ora ogni regola è facile da annullare. La protezione dalle modifiche può far aspettare Curbox prima che inizi una regola più morbida. Resta spenta finché non la attivi.</string>
+    <string name="smart_groups_tamper_how">Come funziona</string>
+    <string name="smart_groups_tamper_details">Una regola più morbida ti dà più tempo, come più minuti su Instagram o un blocco spento. Con un\'attesa di 1 ora, quella modifica parte un\'ora dopo. Le regole più severe partono sempre subito. Scegli tu l\'attesa, da 10 minuti a 2 giorni.</string>
+    <string name="smart_groups_tamper_anti_uninstall">La protezione dalle modifiche può anche impedire che Curbox venga rimosso o spento. È gratis, ma richiede qualche passaggio in più per configurarla.</string>
+    <string name="smart_groups_tamper_open">Fammi vedere</string>
+    <string-array name="smart_group_messages_limit">
+        <item>Hai messo questo limite per un motivo. Il te del futuro sarà contento che tu l\'abbia rispettato.</item>
+        <item>Il feed non finisce mai. Decidi tu quando fermarti.</item>
+        <item>È questo che vuoi fare adesso?</item>
+        <item>Fai tre respiri lenti. La voglia passa in un minuto o due.</item>
+    </string-array>
+    <string-array name="smart_group_messages_pause">
+        <item>Cosa sei venuto a fare qui?</item>
+        <item>È una scelta o un\'abitudine?</item>
+        <item>Nota la voglia. Non devi seguirla.</item>
+    </string-array>
+    <string-array name="smart_group_messages_bedtime">
+        <item>Niente qui conta quanto una bella dormita.</item>
+        <item>Domani ti sentirai meglio se riposi di più.</item>
+        <item>Metti giù il telefono e lascia che la mente rallenti.</item>
+    </string-array>
+    <string-array name="smart_group_messages_morning">
+        <item>Inizia la giornata con i tuoi piani, non con il feed di qualcun altro.</item>
+        <item>La tua mattina dà il tono alla giornata. Dalle qualcosa di buono.</item>
+    </string-array>
+    <string name="breakdown_section_daily">Giorno per giorno</string>
+    <string name="breakdown_section_hours">Ora del giorno</string>
+    <string name="breakdown_section_short_videos">Video brevi</string>
+    <string name="breakdown_section_websites">Siti più visitati</string>
+    <string name="breakdown_see_all_websites">Vedi tutti i siti</string>
+    <string name="breakdown_daily_average">Media giornaliera</string>
+    <string name="breakdown_trend_more">Il %1$d%% in più rispetto ai %2$d giorni prima</string>
+    <string name="breakdown_trend_less">Il %1$d%% in meno rispetto ai %2$d giorni prima</string>
+    <string name="breakdown_trend_same">Più o meno come nei %1$d giorni prima</string>
+    <string name="breakdown_day_selected">%1$s • %2$s</string>
+    <string name="breakdown_hours_peak">La usi di più verso le %1$s.</string>
+    <string name="breakdown_hours_selected">Dalle %1$s alle %2$s • %3$s</string>
+    <string name="breakdown_tile_opens">Aperture</string>
+    <string name="breakdown_tile_per_open">Per apertura</string>
+    <string name="breakdown_tile_peak_hour">Ora con più uso</string>
+    <string name="breakdown_tile_videos">Video</string>
+    <string name="breakdown_tile_video_time">Tempo trascorso</string>
+    <string name="breakdown_tile_per_video">Soglia di attenzione</string>
+    <string name="breakdown_none">Nessuna</string>
+    <string name="breakdown_no_rules">Questa app non ha ancora regole. Aggiungine una per usarla meno.</string>
+    <string name="breakdown_total">TOTALE</string>
+    <string name="usage_recap_settings">Riepiloghi del tempo di utilizzo</string>
+    <string name="usage_recap_daily_option">Ogni sera</string>
+    <string name="usage_recap_weekly_option">Alla fine di ogni settimana</string>
+    <string name="usage_recap_monthly_option">Alla fine di ogni mese</string>
+    <string name="usage_recap_channel_name">Riepiloghi del tempo di utilizzo</string>
+    <string name="usage_recap_daily_title">Oggi: %1$s di tempo di utilizzo</string>
+    <string name="usage_recap_yesterday_title">Ieri: %1$s di tempo di utilizzo</string>
+    <string name="usage_recap_weekly_title">La tua settimana: %1$s di tempo di utilizzo</string>
+    <string name="usage_recap_monthly_title">%1$s: %2$s di tempo di utilizzo</string>
+    <string name="usage_recap_less_than_usual_day">%1$s in meno di un giorno normale</string>
+    <string name="usage_recap_more_than_usual_day">%1$s in più di un giorno normale</string>
+    <string name="usage_recap_same_as_usual_day">Più o meno come un giorno normale</string>
+    <string name="usage_recap_daily_average">Circa %1$s al giorno</string>
+    <string name="usage_recap_daily_average_with_change">Circa %1$s al giorno, %2$s</string>
+    <string name="usage_recap_less_than_last_week">il %1$d%% in meno della settimana scorsa</string>
+    <string name="usage_recap_more_than_last_week">il %1$d%% in più della settimana scorsa</string>
+    <string name="usage_recap_same_as_last_week">più o meno come la settimana scorsa</string>
+    <string name="usage_recap_less_than_last_month">il %1$d%% in meno del mese scorso</string>
+    <string name="usage_recap_more_than_last_month">il %1$d%% in più del mese scorso</string>
+    <string name="usage_recap_same_as_last_month">più o meno come il mese scorso</string>
+    <string name="usage_recap_busiest_hour">Ora con più uso: %1$s</string>
+    <string name="usage_recap_busiest_day">Giorno con più uso: %1$s (%2$s)</string>
+    <string name="usage_recap_top_apps">Le più usate: %1$s</string>
+    <string name="usage_recap_app_and_time">%1$s %2$s</string>
+    <string name="nudges">Spintarelle</string>
+    <string name="nudges_card_desc">Un avviso quando sei al telefono da troppo tempo</string>
+    <string name="nudges_intro">Curbox si accorge quando vai in pilota automatico, come quando scorri a lungo, guardi tanti video brevi o apri sempre le stesse app. Allora ti manda un avviso veloce e gentile, così puoi scegliere cosa fare dopo.</string>
+    <string name="nudges_enable">Mandami spintarelle</string>
+    <string name="nudges_intensity">QUANTO SPESSO</string>
+    <string name="nudges_intensity_chill">Rilassato</string>
+    <string name="nudges_intensity_balanced">Equilibrato</string>
+    <string name="nudges_intensity_strict">Rigido</string>
+    <string name="nudges_intensity_chill_desc">Interviene solo quando le cose si accumulano davvero. Circa 30 minuti di scorrimento o 40 video brevi. Al massimo 4 spintarelle al giorno.</string>
+    <string name="nudges_intensity_balanced_desc">Una spintarella dopo circa 20 minuti di scorrimento o 25 video brevi. Al massimo 6 al giorno.</string>
+    <string name="nudges_intensity_strict_desc">Interviene presto. Circa 12 minuti di scorrimento o 15 video brevi. Al massimo 10 spintarelle al giorno.</string>
+    <string name="nudges_late_night">Spintarelle prima di dormire</string>
+    <string name="nudges_late_night_desc">Un promemoria gentile se stai ancora scorrendo all\'ora di andare a letto.</string>
+    <string name="nudges_bedtime">Ora di andare a letto: %1$s</string>
+    <string name="nudges_pick_bedtime">A che ora vuoi andare a letto?</string>
+    <string name="nudges_preview">Mostrami un esempio</string>
+    <string name="nudges_preview_app">Instagram</string>
+    <string name="nudges_notifications_off">Le notifiche di Curbox sono disattivate. Attivale per ricevere le spintarelle.</string>
+    <string name="nudges_how_it_works">Le spintarelle tengono d\'occhio le app social, video, giochi e notizie, più le app nei tuoi gruppi di blocco attivi. Chat ed email non contano mai, e nemmeno il tempo che passi a scrivere. Curbox aspetta il momento giusto, come quando passi al post successivo. Video lunghi e giochi hanno più tempo. Curbox resta in silenzio durante le chiamate e quando Non disturbare è attivo. Se un tipo di spintarella non ti aiuta mai, Curbox la manda meno spesso.</string>
+    <string name="nudges_ignored_apps">App escluse (%1$d)</string>
+    <string name="nudges_ignored_apps_0">App escluse (0)</string>
+    <string name="nudges_ignored_apps_desc">Curbox non ti manda mai spintarelle in queste app. Utile per le app che usi per lavoro, studio o lettura.</string>
+    <string name="nudges_reason_title">Il tuo perché</string>
+    <string name="nudges_reason_desc">Perché vuoi usare meno il telefono? Quando continui a scorrere, Curbox te lo ricorderà con le tue parole. Le tue parole funzionano meglio delle nostre.</string>
+    <string name="nudges_reason_hint">Per esempio: leggere più libri</string>
+    <string name="nudge_channel_name">Spintarelle</string>
+    <string name="nudge_channel_desc">Avvisi gentili quando sei al telefono da un po\'</string>
+    <string name="nudge_action_done">Chiudi app</string>
+    <string name="nudge_action_snooze">Altri 5 min</string>
+    <string name="nudge_action_snooze_reels">Altri 5 video</string>
+    <string name="nudge_action_help">Aiutami a smettere</string>
+    <plurals name="nudge_seconds">
+        <item quantity="one">%d secondo</item>
+        <item quantity="many">%d secondi</item>
+        <item quantity="other">%d secondi</item>
+    </plurals>
+    <plurals name="nudge_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="many">%d minuti</item>
+        <item quantity="other">%d minuti</item>
+    </plurals>
+    <string name="nudge_two_apps">%1$s e %2$s</string>
+    <string name="nudge_many_apps">%1$s, %2$s e altre</string>
+    <string-array name="nudge_session">
+        <item>%3$s su %1$s|Ti stai ancora divertendo o sei pronto a smettere?</item>
+        <item>%3$s su %1$s|Hai trovato quello che cercavi?</item>
+        <item>%3$s su %1$s|Vuoi continuare o fare una pausa?</item>
+        <item>%3$s su %1$s|È un buon momento per fermarti?</item>
+    </string-array>
+    <string-array name="nudge_session_again">
+        <item>Ancora su %1$s|Sono già %3$s. È ora di una pausa?</item>
+        <item>Ora %3$s su %1$s|Sarà ancora lì più tardi. Ti fermi qui?</item>
+        <item>Ora %3$s su %1$s|Alza lo sguardo e riposa un po\' gli occhi.</item>
+        <item>Ancora su %1$s|%3$s finora. Vuoi fare qualcos\'altro?</item>
+    </string-array>
+    <string-array name="nudge_session_video">
+        <item>%3$s su %1$s|Vuoi fermarti prima del prossimo video?</item>
+        <item>%3$s su %1$s|Guardi ancora o per ora basta così?</item>
+        <item>%3$s su %1$s|Buon momento per alzarti e sgranchirti.</item>
+    </string-array>
+    <string-array name="nudge_session_game">
+        <item>%3$s su %1$s|Vuoi smettere dopo questa partita?</item>
+        <item>%3$s su %1$s|Finisci e poi fai una pausa?</item>
+        <item>%3$s su %1$s|Buon momento per riposare gli occhi.</item>
+    </string-array>
+    <string-array name="nudge_reels">
+        <item>Hai guardato %2$d video brevi|Vuoi che sia l\'ultimo?</item>
+        <item>%2$d video brevi finora|È un buon momento per fermarti?</item>
+        <item>%2$d video brevi di fila|Ti ricordi il primo?</item>
+    </string-array>
+    <string-array name="nudge_reels_again">
+        <item>Sei già a %2$d video brevi|Stai ancora scorrendo. È ora di una pausa?</item>
+        <item>%2$d video brevi finora|Metti giù il telefono per 2 minuti?</item>
+        <item>Sono %2$d video brevi|Sono tanti in una volta. Ti fermi qui?</item>
+    </string-array>
+    <string-array name="nudge_reason">
+        <item>%3$s su %1$s|Il tuo motivo per fermarti: \"%5$s\"</item>
+        <item>Perché vuoi meno tempo al telefono|Hai scritto: \"%5$s\"</item>
+    </string-array>
+    <string-array name="nudge_reopen">
+        <item>%2$d visite nell\'ultima ora|Continui ad aprire %1$s.</item>
+        <item>Solo un\'altra occhiata?|%2$d volte nell\'ultima ora su %1$s.</item>
+    </string-array>
+    <string-array name="nudge_over_usual">
+        <item>Più scorrimento del solito|%3$s oggi, di solito circa %5$s. Contano app come %1$s.</item>
+        <item>Più del tuo tempo solito|%3$s oggi. Quasi sempre sono %5$s. Contano app come %1$s.</item>
+    </string-array>
+    <string-array name="nudge_bedtime_soon">
+        <item>Si va a letto tra %3$s|Buon momento per chiudere con %1$s.</item>
+        <item>%3$s all\'ora di andare a letto|Finisci questo e poi metti via il telefono?</item>
+    </string-array>
+    <string-array name="nudge_late_night">
+        <item>È passata l\'ora di andare a letto|Sono le %4$s. Di solito vai a letto alle %5$s.</item>
+        <item>Sono le %4$s|Hai superato l\'ora di andare a letto, le %5$s. A nanna?</item>
+    </string-array>
+    <string-array name="nudge_late_night_again">
+        <item>Sono già le %4$s|Chiudi %1$s e vai a dormire?</item>
+        <item>Ancora sveglio alle %4$s?|%1$s può aspettare fino a domattina.</item>
+    </string-array>
+    <string-array name="nudge_snooze_over">
+        <item>I tuoi 5 minuti sono finiti|Pronto a chiudere %1$s?</item>
+        <item>Erano altri 5 minuti|Ora chiudi %1$s, come avevi deciso?</item>
+    </string-array>
+    <string-array name="nudge_snooze_over_reels">
+        <item>Erano altri %2$d video|Pronto a chiudere %1$s?</item>
+        <item>I tuoi %2$d video sono finiti|Ora chiudi %1$s, come avevi deciso?</item>
+    </string-array>
+    <string-array name="nudge_win_listened">
+        <item>Hai chiuso %1$s|Ottimo. Goditi la pausa.</item>
+        <item>Bene, ti sei fermato|Chiudere %1$s è la parte difficile.</item>
+        <item>Ottimo stop|%1$s è chiusa. Goditi la pausa.</item>
+    </string-array>
+    <string-array name="nudge_win_progress">
+        <item>Hai chiuso %1$s|Oggi ti sei già fermato %2$d volte. Bravo.</item>
+        <item>Bene, ti sei fermato di nuovo|Sono %2$d volte oggi.</item>
+    </string-array>
+    <string-array name="nudge_win_milestone">
+        <item>%2$d buoni stop in tutto|Finora hai ascoltato %2$d spintarelle. Ottimo lavoro.</item>
+    </string-array>
+    <string-array name="nudge_win_kept_word">
+        <item>Hai mantenuto la parola|Altri 5, poi hai chiuso %1$s. Bravo.</item>
+        <item>Ti sei fermato quando avevi detto|%1$s è chiusa. Ben fatto.</item>
+    </string-array>
+    <string-array name="nudge_win_goodnight">
+        <item>Buonanotte|%1$s è chiusa. Dormi bene.</item>
+        <item>È ora di dormire|Hai chiuso %1$s. A domani.</item>
+    </string-array>
+    <string-array name="nudge_win_comeback">
+        <item>L\'hai chiusa di nuovo|Bene. Anche fermarsi due volte conta.</item>
+        <item>Bene, %1$s è chiusa|Ci sono voluti due tentativi, e va bene così.</item>
+    </string-array>
+    <string-array name="nudge_relapse">
+        <item>Di nuovo su %1$s?|La tua pausa è durata %3$s. La richiudi?</item>
+        <item>Hai riaperto %1$s|Vuoi ancora quella pausa?</item>
+    </string-array>
+    <string-array name="nudge_relapse_other_app">
+        <item>Adesso su %1$s?|Hai appena chiuso %5$s per fare una pausa.</item>
+        <item>Da %5$s a %1$s|Vuoi ancora quella pausa?</item>
+    </string-array>
+    <string-array name="nudge_relapse_late_night">
+        <item>Sono le %4$s|Stavi per dormire. Chiudi %1$s?</item>
+        <item>Di nuovo su %1$s alle %4$s?|Può aspettare fino a domattina.</item>
+    </string-array>
+    <string name="story_card_open">Condividi il tuo tempo di utilizzo</string>
+    <string name="story_card_screen_time">Tempo di utilizzo</string>
+    <string name="story_card_description">Card per le storie. %1$s, %2$s</string>
+    <string name="story_card_summary">%1$s: %2$s</string>
+    <string name="story_card_attention_on">La mia soglia di attenzione su %1$s</string>
+    <string name="story_card_attention">La mia soglia di attenzione</string>
+    <string name="story_card_short_videos">Video brevi</string>
+    <string name="story_card_attention_label">soglia di attenzione per video</string>
+    <string name="story_card_videos">Video guardati</string>
+    <string name="story_card_video_time">Tempo sui video</string>
+    <string name="story_card_seconds">%1$ds</string>
+    <string name="story_card_detail_total">Totale</string>
+    <string name="story_card_detail_top_apps">Le 3 app più usate</string>
+    <string name="story_card_detail_top_sites">I 3 siti più visitati</string>
+    <string name="story_card_detail_three_days">Ultimi 3 giorni</string>
+    <string name="story_card_detail_week">Ultimi 7 giorni</string>
+    <string name="story_card_color_milk">Latte</string>
+    <string name="story_card_color_blush">Cipria</string>
+    <string name="story_card_color_butter">Burro</string>
+    <string name="story_card_color_sage">Salvia</string>
+    <string name="story_card_color_sky">Cielo</string>
+    <string name="story_card_color_night">Notte</string>
+    <string name="story_card_no_time">0m</string>
+    <string name="story_card_share_title">Condividi la card per le storie</string>
+    <string name="story_card_share_text">%1$s. Fatto con curbox.app</string>
 </resources>
