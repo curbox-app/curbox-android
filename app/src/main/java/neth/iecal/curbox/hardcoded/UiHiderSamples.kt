@@ -4,6 +4,45 @@ import neth.iecal.curbox.data.models.UiHiderConfig
 import neth.iecal.curbox.data.models.UiHiderScript
 
 /**
+ * Instagram tests different layouts on different accounts, and each one renames some views. These
+ * helpers find what every known layout shares, so the Instagram scripts work on all of them.
+ */
+private val INSTAGRAM_HELPERS = """
+    fn isOnScreen(node) {
+        if node == null or not node.visible { return false }
+        return node.right > 0 and node.left < screen.width
+    }
+
+    # Other tabs stay in the tree off screen, so only take the copy that is showing.
+    fn findOnScreen(viewId) {
+        for node in findAll(id="com.instagram.android:id/" + viewId) {
+            if isOnScreen(node) { return node }
+        }
+        return null
+    }
+
+    # The Home tab is renamed in some layouts, so measure the bar from tabs every layout has.
+    # Screens opened on top of a tab hide the bar, which also ends the scripts there.
+    fn findBottomBar() {
+        for tabId in ["profile_tab", "search_tab", "direct_tab"] {
+            barTab = findOnScreen(tabId)
+            if barTab != null { return barTab }
+        }
+        return null
+    }
+
+    # The stories row has had an id in some layouts and only a description in others.
+    fn findStoriesRow() {
+        row = findOnScreen("reels_tray_container")
+        if row != null { return row }
+        for node in findAll(desc="reels tray container") {
+            if isOnScreen(node) { return node }
+        }
+        return null
+    }
+""".trimIndent()
+
+/**
  * Starter scripts shipped (disabled) with UIHider, including a worked Instagram example. View-id
  * selectors may need adjusting as target apps update their layouts.
  *
@@ -20,34 +59,56 @@ val DEFAULT_UIHIDER_SCRIPTS: List<UiHiderScript> = listOf(
         packageName = "com.instagram.android",
         label = "Instagram: hide home feed except following tab",
         isEnabled = false,
-        source = """
+        source = INSTAGRAM_HELPERS + "\n\n" + """
+            fn isHomeShowing() {
+                # One layout gives Home its own pager with a feed picker and a For you tab.
+                if findOnScreen("merged_feed_view_pager") != null { return true }
+                # The classic layout selects either the Home tab or only its icon.
+                for homeId in ["feed_tab", "feed_switcher"] {
+                    homeTab = findOnScreen(homeId)
+                    if homeTab != null {
+                        if homeTab.selected { return true }
+                        homeIcon = homeTab.find(id="com.instagram.android:id/tab_icon", selected=true)
+                        if homeIcon != null and homeIcon.visible { return true }
+                    }
+                }
+                return false
+            }
+
             if app != "com.instagram.android" {
                 return
             }
 
-            top = find(id="com.instagram.android:id/reels_tray_container")
-            nav = find(id="com.instagram.android:id/feed_tab")
-            if nav == null or not nav.visible {
+            nav = findBottomBar()
+            stories = findStoriesRow()
+            if nav == null or (stories == null and not isHomeShowing()) {
                 return
             }
 
-            # Instagram may select either the Home container or only its icon.
-            homeIcon = nav.find(id="com.instagram.android:id/tab_icon", selected=true)
-            homeSelected = nav.selected or (homeIcon != null and homeIcon.visible)
-            if not homeSelected {
-                return
-            }
-
-            y = load("feed_top")
-            if top != null and top.visible {
-                y = top.bottom
-                save("feed_top", y)
-            }
-            if y != null {
-                height = nav.top - y
-                if height > 0 {
-                    draw(0, y, screen.width, height, key="instagram-home-feed")
+            # The layout with a feed picker keeps Following inside Home, so only the picked
+            # label tells them apart. Instagram has no named string for it, so this is English.
+            for picked in findAll(id="com.instagram.android:id/tab_title", selected=true) {
+                if isOnScreen(picked) and picked.text == "Following" {
+                    return
                 }
+            }
+
+            # Keep the top bar and stories. Once they scroll away, hide the whole tab.
+            pager = findOnScreen("swipeable_tab_view_pager")
+            if pager == null {
+                return
+            }
+            y = pager.top
+            topBar = findOnScreen("news_tab")
+            if topBar != null {
+                y = max(y, topBar.bottom)
+            }
+            if stories != null {
+                y = max(y, stories.bottom)
+            }
+            height = nav.top - y
+            if height > 0 {
+                draw(0, y, screen.width, height, key="instagram-home-feed")
             }
         """.trimIndent()
     ),
@@ -57,19 +118,27 @@ val DEFAULT_UIHIDER_SCRIPTS: List<UiHiderScript> = listOf(
         packageName = "com.instagram.android",
         label = "Instagram: hide explore feed",
         isEnabled = false,
-        source = """
-            # The the first grid item
-            view = find(id="com.instagram.android:id/grid_card_layout_container")
-            nav = find(id="com.instagram.android:id/feed_tab")
+        source = INSTAGRAM_HELPERS + "\n\n" + """
+            if app != "com.instagram.android" {
+                return
+            }
 
-            if view != null and view.visible and nav != null and nav.visible {
-                # Ensure anchors are within the visible screen bounds
-                    y = view.top
-                    height = nav.top - y
-                    if height > 0 {
-                        draw(0, y, screen.width, height)
-                    }
-                
+            nav = findBottomBar()
+            search = findOnScreen("action_bar_search_edit_text")
+            if nav == null or search == null {
+                return
+            }
+
+            # The grid mixes two kinds of tiles, so either one shows it is up.
+            if findOnScreen("grid_card_layout_container") == null and findOnScreen("image_preview") == null {
+                return
+            }
+
+            # Keep the search bar so searching still works.
+            y = search.bottom
+            height = nav.top - y
+            if height > 0 {
+                draw(0, y, screen.width, height, key="instagram-explore")
             }
         """.trimIndent()
     ),
