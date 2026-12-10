@@ -15,16 +15,12 @@ import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import neth.iecal.curbox.R
 import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.ui.fragments.main.usage.AppUsageStat
 import neth.iecal.curbox.ui.fragments.main.usage.AllAppsUsageFragment
-import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.TimeTools
-import neth.iecal.curbox.utils.UsageStatsHelper
-import neth.iecal.curbox.utils.getDefaultLauncherPackageName
 import java.time.LocalDate
 
 class ScreentimeWidgetProvider : AppWidgetProvider() {
@@ -134,26 +130,13 @@ class ScreentimeWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         widgetId: Int
     ) {
-        val usageStatsHelper = UsageStatsHelper(context)
-        val ignoredPackages = mutableSetOf<String>()
-        getDefaultLauncherPackageName(context.packageManager)?.let { ignoredPackages.add(it) }
-
-        val ignoredApps = runBlocking {
-            DataStoreManager(context).settings.first().usageTrackerIgnoredApps
-        }
-        ignoredPackages.addAll(ignoredApps)
-
-        val localList = runBlocking { usageStatsHelper.getForegroundStatsByRelativeDay(0) }.filter {
-            it.totalTime >= 1_000 && it.packageName !in ignoredPackages
-        }
-
-        val list = localList.sortedByDescending { it.totalTime }
+        val list = runBlocking { WidgetUsage.today(context) }
 
         val totalScreentime = list.sumOf { it.totalTime }
 
         try {
             val views = RemoteViews(context.packageName, R.layout.widget_app_stats_v2).apply {
-                setTextViewText(R.id.screentime_widget, formatTime(totalScreentime))
+                setTextViewText(R.id.screentime_widget, WidgetUsage.formatTotal(totalScreentime))
 
                 val visibleAppCount = getVisibleAppCount(appWidgetManager, widgetId, list.size)
                 APP_ROW_IDS.indices.forEach { index ->
@@ -286,18 +269,6 @@ class ScreentimeWidgetProvider : AppWidgetProvider() {
             action = ACTION_WIDGET_REFRESH
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
         }
-    }
-
-    private fun formatTime(timeInMillis: Long): String {
-        val hours = timeInMillis / (1000 * 60 * 60)
-        val minutes = (timeInMillis % (1000 * 60 * 60)) / (1000 * 60)
-
-        if (hours == 0L && minutes == 0L) return "0m"
-
-        return buildString {
-            if (hours > 0) append("${hours}h")
-            if (minutes > 0) append(" ${minutes}m")
-        }.trim()
     }
 
     private data class WidgetAppMetadata(

@@ -61,6 +61,7 @@ import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.fragments.installation.onboarding.OnboardingFragment
 import neth.iecal.curbox.ui.fragments.main.usage.story.StoryCard
 import neth.iecal.curbox.ui.fragments.main.usage.story.StoryCardDialog
+import neth.iecal.curbox.ui.widgets.ArtWidgetProvider
 import neth.iecal.curbox.ui.widgets.ReelsWidgetProvider
 import neth.iecal.curbox.ui.widgets.ScreentimeWidgetProvider
 import neth.iecal.curbox.ui.views.WeeklyBarGraphView
@@ -373,21 +374,20 @@ class AllAppsUsageFragment : Fragment() {
                             val appWidgetManager = AppWidgetManager.getInstance(requireContext())
 
                             if (appWidgetManager.isRequestPinAppWidgetSupported) {
-                                val options = arrayOf(getString(R.string.usage_widget_screentime), getString(R.string.usage_widget_reels))
+                                val options = arrayOf(
+                                    getString(R.string.usage_widget_screentime),
+                                    getString(R.string.usage_widget_reels),
+                                    getString(R.string.art_widget_label)
+                                )
                                 MaterialAlertDialogBuilder(requireContext())
                                     .setTitle(R.string.usage_widget_pin_title)
                                     .setItems(options) { dialog, which ->
-                                        val myProvider = if (which == 0) {
-                                            ComponentName(
-                                                requireContext(),
-                                                ScreentimeWidgetProvider::class.java
-                                            )
-                                        } else {
-                                            ComponentName(
-                                                requireContext(),
-                                                ReelsWidgetProvider::class.java
-                                            )
+                                        val provider = when (which) {
+                                            0 -> ScreentimeWidgetProvider::class.java
+                                            1 -> ReelsWidgetProvider::class.java
+                                            else -> ArtWidgetProvider::class.java
                                         }
+                                        val myProvider = ComponentName(requireContext(), provider)
                                         appWidgetManager.requestPinAppWidget(myProvider, null, null)
                                         dialog.dismiss()
                                     }

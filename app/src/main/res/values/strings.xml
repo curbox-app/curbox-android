@@ -1595,6 +1595,10 @@
     <string name="ui_hider_service_description">Accessibility node inspection for building UI hider scripts</string>
     <string name="reels_widget_label">Reel Stats</string>
     <string name="screentime_widget_label">ScreenTime Stats</string>
+    <string name="art_widget_label">Dot Art</string>
+    <string name="art_widget_description">A calm dot picture, with your screen time today in front.</string>
+    <string name="art_widget_pick_title">Pick a picture</string>
+    <string name="art_widget_show_screen_time">Show screen time today</string>
     <string name="timer_notification_channel_name">App Blocker Timers</string>
     <string name="timer_notification_channel_description">Active countdowns for blocked apps</string>
     <string-array name="days_of_week_monday_first">
