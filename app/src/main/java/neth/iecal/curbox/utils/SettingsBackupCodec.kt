@@ -80,7 +80,9 @@ object SettingsBackupCodec {
         missedUsageGaps = emptyList(),
         serviceProtectionConfig = settings.serviceProtectionConfig.copy(appBlockerLastAliveMs = 0L),
         settingsChangeDelayConfig2 = settings.settingsChangeDelayConfig2.copy(pendingChanges = emptyList()),
-        waitClock = WaitClock()
+        waitClock = WaitClock(),
+        // The picture files stay on this phone and are not part of the backup.
+        mindfulMessageConfig = settings.mindfulMessageConfig.copy(pictures = emptyList())
         )
     }
 
@@ -165,6 +167,7 @@ object SettingsBackupCodec {
         settings.grayscaleGroups.forEach { schedule(it.timeConfig) }
         require(settings.settingsChangeDelayConfig2.delayMinutes in 0..SettingsChangeDelayConfig.MAX_DELAY_MINUTES)
         require(settings.mindfulMessageConfig.textSize.isFinite() && settings.mindfulMessageConfig.textSize > 0f)
+        require(settings.mindfulMessageConfig.pictureSize > 0)
         require(settings.reelCounterOverlayConfig.textSize.isFinite() && settings.reelCounterOverlayConfig.textSize > 0f)
         require(settings.mindfulMessageConfig.positionX.isFinite() && settings.mindfulMessageConfig.positionY.isFinite())
         require(settings.reelCounterOverlayConfig.positionX.isFinite() && settings.reelCounterOverlayConfig.positionY.isFinite())

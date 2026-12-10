@@ -262,9 +262,11 @@ object RestrictionComparator {
 
     fun mindfulMessages(old: MindfulMessageConfig, new: MindfulMessageConfig): Boolean {
         if (!old.isActive) return true
-        fun isReadable(config: MindfulMessageConfig) = config.messages.isNotBlank() && config.textOpacity > 0
+        fun isVisible(config: MindfulMessageConfig) =
+            (config.messages.isNotBlank() && config.textOpacity > 0) ||
+                (config.pictures.isNotEmpty() && config.pictureOpacity > 0)
         return new.isActive && new.selectedApps.containsAll(old.selectedApps) &&
-            (isReadable(new) || !isReadable(old))
+            (isVisible(new) || !isVisible(old))
     }
 
     fun sipStretch(old: SipStretchConfig, new: SipStretchConfig): Boolean {

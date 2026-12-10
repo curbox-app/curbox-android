@@ -203,7 +203,10 @@ class MindfulMessage(
 
         if (shouldShowOverlay) {
             val displayConfig = if (activeIntent != null) {
-                config.copy(messages = "Your Intent:\n${activeIntent.first}\n\nTime used today: {app_usage_today}")
+                config.copy(
+                    messages = "Your Intent:\n${activeIntent.first}\n\nTime used today: {app_usage_today}",
+                    pictures = emptyList()
+                )
             } else {
                 config
             }

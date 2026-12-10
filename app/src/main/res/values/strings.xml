@@ -499,6 +499,15 @@
     <string name="mindful_info_videos_left">Short videos left</string>
     <string name="mindful_info_group_today">Time in %1$s today</string>
     <string name="mindful_info_group_yesterday">Time in %1$s yesterday</string>
+    <string name="mindful_pictures_title">Pictures</string>
+    <string name="mindful_pictures_hint">Add a photo that reminds you what matters, like your family or a goal. If you add a few, a different one shows each time.</string>
+    <string name="mindful_add_picture">Add picture</string>
+    <string name="mindful_remove_picture">Remove picture</string>
+    <string name="mindful_picture_removed">Picture removed</string>
+    <string name="mindful_picture_failed">Could not add that picture. Try another one.</string>
+    <string name="mindful_picture_size">Picture size</string>
+    <string name="mindful_picture_strength">Picture strength</string>
+    <string name="undo">Undo</string>
     <plurals name="mindful_videos_left">
         <item quantity="one">%d video</item>
         <item quantity="other">%d videos</item>

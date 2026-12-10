@@ -11,5 +11,10 @@ data class MindfulMessageConfig(
     val bgColor: Int = 0x000000,
     val bgOpacity: Int = 37,
     val positionX: Float = 0.5f,
-    val positionY: Float = 0.05f
+    val positionY: Float = 0.05f,
+    /** File names kept by MindfulPictures on this phone. One shows at random each time. */
+    val pictures: List<String> = emptyList(),
+    /** The largest width or height of the picture, in dp. */
+    val pictureSize: Int = 140,
+    val pictureOpacity: Int = 100
 )

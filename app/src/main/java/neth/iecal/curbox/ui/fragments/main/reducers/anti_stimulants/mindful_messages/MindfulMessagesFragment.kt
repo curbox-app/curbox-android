@@ -1,6 +1,7 @@
 package neth.iecal.curbox.ui.fragments.main.reducers.anti_stimulants.mindful_messages
 
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -12,11 +13,14 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -24,14 +28,20 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.slider.Slider
+import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.data.models.MindfulMessageConfig
 import neth.iecal.curbox.databinding.FragmentMindfulMessagesBinding
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
+import neth.iecal.curbox.ui.overlay.MindfulMessageLook
 import neth.iecal.curbox.ui.overlay.OverlayDragHelper
 import neth.iecal.curbox.ui.views.ColorPickerDialog
+import neth.iecal.curbox.utils.MindfulPictures
 
 class MindfulMessagesFragment : Fragment() {
 
@@ -39,6 +49,11 @@ class MindfulMessagesFragment : Fragment() {
         const val FRAGMENT_ID = "MINDFUL_MESSAGES"
         private const val STATE_LOOK_EXPANDED = "look_expanded"
         private const val EXPAND_DURATION_MS = 220L
+        private const val THUMBNAIL_DP = 88
+        private const val PICTURE_SIZE_MIN = 64
+        private const val PICTURE_SIZE_MAX = 320
+        private const val PICTURE_SIZE_STEP = 4
+        private const val UNDO_DURATION_MS = 5000
     }
 
     private var _binding: FragmentMindfulMessagesBinding? = null
@@ -50,6 +65,17 @@ class MindfulMessagesFragment : Fragment() {
     private var isUpdatingFromViewModel = false
     private var isLookExpanded = false
     private var positionScrim: View? = null
+    private var renderedPictures: List<String>? = null
+    private val thumbnails = mutableMapOf<String, Bitmap>()
+    // The preview shows the first picture, loaded at the largest size it can be shown at.
+    private var previewPictureName: String? = null
+    private var previewPicture: Bitmap? = null
+
+    private val pickPicture = registerForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) viewModel.addPicture(uri)
+    }
 
     private val selectAppsLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -130,27 +156,40 @@ class MindfulMessagesFragment : Fragment() {
 
         binding.btnAddInfo.setOnClickListener { showInfoPicker() }
 
+        binding.btnAddPicture.setOnClickListener {
+            pickPicture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+
+        bindLookSlider(
+            binding.sliderPictureSize,
+            preview = { copy(pictureSize = it.toInt()) },
+            save = { viewModel.updatePictureSize(it.toInt()) }
+        )
+        bindLookSlider(
+            binding.sliderPictureOpacity,
+            preview = { copy(pictureOpacity = it.toInt()) },
+            save = { viewModel.updatePictureOpacity(it.toInt()) }
+        )
+
         binding.rowLookHeader.setOnClickListener {
             setLookExpanded(!isLookExpanded, animate = true)
         }
 
-        binding.sliderTextSize.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            renderPreview(viewModel.configState.value.copy(textSize = value))
-            viewModel.updateTextSize(value)
-        }
-
-        binding.sliderTextOpacity.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            renderPreview(viewModel.configState.value.copy(textOpacity = value.toInt()))
-            viewModel.updateTextOpacity(value.toInt())
-        }
-
-        binding.sliderBgOpacity.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            renderPreview(viewModel.configState.value.copy(bgOpacity = value.toInt()))
-            viewModel.updateBgOpacity(value.toInt())
-        }
+        bindLookSlider(
+            binding.sliderTextSize,
+            preview = { copy(textSize = it) },
+            save = viewModel::updateTextSize
+        )
+        bindLookSlider(
+            binding.sliderTextOpacity,
+            preview = { copy(textOpacity = it.toInt()) },
+            save = { viewModel.updateTextOpacity(it.toInt()) }
+        )
+        bindLookSlider(
+            binding.sliderBgOpacity,
+            preview = { copy(bgOpacity = it.toInt()) },
+            save = { viewModel.updateBgOpacity(it.toInt()) }
+        )
 
         binding.rowBackgroundColor.setOnClickListener {
             ColorPickerDialog.show(
@@ -209,6 +248,14 @@ class MindfulMessagesFragment : Fragment() {
                     if (binding.sliderBgOpacity.value != config.bgOpacity.toFloat()) {
                         binding.sliderBgOpacity.value = config.bgOpacity.toFloat().coerceIn(0f, 100f)
                     }
+                    val pictureSize = pictureSizeOnSlider(config.pictureSize)
+                    if (binding.sliderPictureSize.value != pictureSize) {
+                        binding.sliderPictureSize.value = pictureSize
+                    }
+                    if (binding.sliderPictureOpacity.value != config.pictureOpacity.toFloat()) {
+                        binding.sliderPictureOpacity.value = config.pictureOpacity.toFloat().coerceIn(0f, 100f)
+                    }
+                    renderPictures(config.pictures)
 
                     binding.backgroundColorPreview.setCardBackgroundColor(toOpaqueColor(config.bgColor))
                     binding.textColorPreview.setCardBackgroundColor(toOpaqueColor(config.textColor))
@@ -286,35 +333,129 @@ class MindfulMessagesFragment : Fragment() {
         dialog.show()
     }
 
-    private fun previewText(config: MindfulMessageConfig): String =
-        MessageInfo.fillSamples(requireContext(), config.messages, sampleAppName)
-            .ifBlank { getString(R.string.mindful_message_default) }
+    private fun renderPictures(pictures: List<String>) {
+        binding.pictureLookGroup.isVisible = pictures.isNotEmpty()
+        binding.btnAddPicture.isVisible = pictures.size < MindfulPictures.MAX_COUNT
+        loadPreviewPicture(pictures.firstOrNull())
+        if (pictures == renderedPictures) return
+        if (renderedPictures != null) {
+            TransitionManager.beginDelayedTransition(
+                binding.content,
+                AutoTransition().setDuration(EXPAND_DURATION_MS)
+            )
+        }
+        renderedPictures = pictures
 
-    /** The look settings get their own copy of the preview, since the top one scrolls away. */
-    private fun renderPreview(config: MindfulMessageConfig) {
-        val text = previewText(config)
-        for (preview in listOf(binding.tvPreview, binding.tvLookPreview)) {
-            styleLikeOverlay(preview, config)
-            preview.text = text
+        val row = binding.pictureRow
+        // The add tile stays last; everything before it is a picture.
+        row.removeViews(0, row.childCount - 1)
+        pictures.forEachIndexed { index, name ->
+            val item = layoutInflater.inflate(R.layout.item_mindful_picture, row, false)
+            item.findViewById<View>(R.id.btnRemovePicture).setOnClickListener {
+                removePicture(name, index)
+            }
+            row.addView(item, index)
+            loadThumbnail(name, item.findViewById(R.id.ivPicture))
         }
     }
 
-    /** Matches how MindfulMessageOverlayManager draws the real message. */
-    private fun styleLikeOverlay(textView: TextView, config: MindfulMessageConfig) {
-        textView.textSize = config.textSize
-        textView.setTextColor(Color.argb(
-            config.textOpacity * 255 / 100,
-            (config.textColor shr 16) and 0xFF,
-            (config.textColor shr 8) and 0xFF,
-            config.textColor and 0xFF
-        ))
-        textView.setBackgroundColor(Color.argb(
-            config.bgOpacity * 255 / 100,
-            (config.bgColor shr 16) and 0xFF,
-            (config.bgColor shr 8) and 0xFF,
-            config.bgColor and 0xFF
-        ))
-        textView.setPadding(32, 32, 32, 32)
+    private fun removePicture(name: String, index: Int) {
+        viewModel.removePicture(name)
+        Snackbar.make(binding.root, R.string.mindful_picture_removed, UNDO_DURATION_MS)
+            .setAction(R.string.undo) { viewModel.restorePicture(name, index) }
+            .show()
+    }
+
+    private fun loadThumbnail(name: String, into: ImageView) {
+        thumbnails[name]?.let {
+            into.setImageBitmap(it)
+            return
+        }
+        val context = requireContext().applicationContext
+        val sizePx = (THUMBNAIL_DP * resources.displayMetrics.density).toInt()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                runCatching { MindfulPictures.decode(context, name, sizePx) }.getOrNull()
+            } ?: return@launch
+            thumbnails[name] = bitmap
+            into.setImageBitmap(bitmap)
+        }
+    }
+
+    private fun loadPreviewPicture(name: String?) {
+        if (name == previewPictureName) return
+        previewPictureName = name
+        previewPicture = null
+        if (name == null) return
+        val context = requireContext().applicationContext
+        val sizePx = (PICTURE_SIZE_MAX * resources.displayMetrics.density).toInt()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                runCatching { MindfulPictures.decode(context, name, sizePx) }.getOrNull()
+            }
+            if (previewPictureName != name) return@launch
+            previewPicture = bitmap
+            renderPreview(viewModel.configState.value)
+        }
+    }
+
+    private fun previewPictureFor(config: MindfulMessageConfig): Bitmap? =
+        previewPicture.takeIf { config.pictures.firstOrNull() == previewPictureName }
+
+    private fun previewText(config: MindfulMessageConfig, hasPicture: Boolean): String {
+        val text = MessageInfo.fillSamples(requireContext(), config.messages, sampleAppName)
+        return if (text.isBlank() && !hasPicture) getString(R.string.mindful_message_default) else text
+    }
+
+    /** The look settings get their own copy of the preview, since the top one scrolls away. */
+    private fun renderPreview(config: MindfulMessageConfig) {
+        val picture = previewPictureFor(config)
+        val text = previewText(config, picture != null)
+        for (preview in listOf(binding.preview.root, binding.lookPreview.root)) {
+            MindfulMessageLook.style(preview, config)
+            MindfulMessageLook.show(preview, text, picture)
+        }
+    }
+
+    /**
+     * The preview follows the finger, but the value is saved once when it lifts.
+     * Saving every step sends old values back while dragging, and the change delay would park each one.
+     */
+    private fun bindLookSlider(
+        slider: Slider,
+        preview: MindfulMessageConfig.(Float) -> MindfulMessageConfig,
+        save: (Float) -> Unit
+    ) {
+        var dragging = false
+        slider.addOnChangeListener { _, value, fromUser ->
+            if (!fromUser) return@addOnChangeListener
+            keepInPlace(slider) { renderPreview(viewModel.configState.value.preview(value)) }
+            if (!dragging) save(value)
+        }
+        slider.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: Slider) {
+                dragging = true
+            }
+
+            override fun onStopTrackingTouch(slider: Slider) {
+                dragging = false
+                save(slider.value)
+            }
+        })
+    }
+
+    /** Both previews sit above [anchor], so without this it slides away under the finger as they resize. */
+    private fun keepInPlace(anchor: View, change: () -> Unit) {
+        val before = screenTop(anchor)
+        change()
+        anchor.doOnPreDraw { binding.scroll.scrollBy(0, screenTop(anchor) - before) }
+    }
+
+    private fun screenTop(view: View): Int = IntArray(2).also { view.getLocationOnScreen(it) }[1]
+
+    private fun pictureSizeOnSlider(pictureSize: Int): Float {
+        val size = pictureSize.coerceIn(PICTURE_SIZE_MIN, PICTURE_SIZE_MAX)
+        return (PICTURE_SIZE_MIN + (size - PICTURE_SIZE_MIN) / PICTURE_SIZE_STEP * PICTURE_SIZE_STEP).toFloat()
     }
 
     private fun showPositionDragOverlay() {
@@ -326,10 +467,9 @@ class MindfulMessagesFragment : Fragment() {
             positionX = config.positionX,
             positionY = config.positionY,
             setupWidget = { widget ->
-                widget.findViewById<TextView>(R.id.mindful_txt).apply {
-                    styleLikeOverlay(this, config)
-                    text = previewText(config)
-                }
+                val picture = previewPictureFor(config)
+                MindfulMessageLook.style(widget, config)
+                MindfulMessageLook.show(widget, previewText(config, picture != null), picture)
             },
             onPositionSaved = { x, y -> viewModel.updatePosition(x, y) },
             onDismiss = { positionScrim = null }
@@ -357,6 +497,8 @@ class MindfulMessagesFragment : Fragment() {
             (activity?.window?.decorView as? FrameLayout)?.removeView(it)
             positionScrim = null
         }
+        renderedPictures = null
+        previewPictureName = null
         super.onDestroyView()
         _binding = null
     }

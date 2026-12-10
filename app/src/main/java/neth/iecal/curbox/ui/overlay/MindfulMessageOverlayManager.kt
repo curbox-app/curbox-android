@@ -2,13 +2,11 @@ package neth.iecal.curbox.ui.overlay
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
-import android.widget.TextView
 import kotlinx.coroutines.*
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
@@ -18,6 +16,7 @@ import neth.iecal.curbox.blockers.ReelsLeft
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.MindfulMessageConfig
+import neth.iecal.curbox.utils.MindfulPictures
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.UsageStatsHelper
 
@@ -36,7 +35,6 @@ class MindfulMessageOverlayManager(
     private var updateJob: Job? = null
 
     private var sessionStartTime = 0L
-    private var textView: TextView? = null
 
     private val usageHelper = UsageStatsHelper(context)
     private val database = AppDatabase.getInstance(context.applicationContext)
@@ -56,24 +54,7 @@ class MindfulMessageOverlayManager(
     private fun setupView(config: MindfulMessageConfig) {
         sessionStartTime = System.currentTimeMillis()
         overlayView = LayoutInflater.from(context).inflate(R.layout.mindfulmsg_overlay, null)
-        textView = overlayView?.findViewById<TextView>(R.id.mindful_txt)
-
-        val r = (config.bgColor shr 16) and 0xFF
-        val g = (config.bgColor shr 8) and 0xFF
-        val b = config.bgColor and 0xFF
-        val alpha = (config.bgOpacity * 255 / 100)
-
-        textView?.apply {
-            textSize = config.textSize
-            setTextColor(Color.argb(
-                config.textOpacity * 255 / 100,
-                (config.textColor shr 16) and 0xFF,
-                (config.textColor shr 8) and 0xFF,
-                config.textColor and 0xFF
-            ))
-            setBackgroundColor(Color.argb(alpha, r, g, b))
-            setPadding(32, 32, 32, 32)
-        }
+        overlayView?.let { MindfulMessageLook.style(it, config) }
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -137,8 +118,15 @@ class MindfulMessageOverlayManager(
             context.packageManager.getApplicationLabel(appInfo).toString()
         }.getOrDefault(pkgName)
         val noUsageLimitText = context.getString(R.string.mindful_no_usage_limit)
+        val pictureSizePx = (config.pictureSize * context.resources.displayMetrics.density).toInt()
         updateJob = scope.launch {
             try {
+                // A different picture each time the message appears. A missing file is skipped.
+                val picture = withContext(Dispatchers.IO) {
+                    config.pictures.shuffled().firstNotNullOfOrNull { name ->
+                        runCatching { MindfulPictures.decode(context, name, pictureSizePx) }.getOrNull()
+                    }
+                }
                 while (isActive) {
                     val formatted = withContext(Dispatchers.IO) {
                         val todayStats =
@@ -198,7 +186,7 @@ class MindfulMessageOverlayManager(
                         )
                     }
 
-                    textView?.text = formatted
+                    overlayView?.let { MindfulMessageLook.show(it, formatted, picture) }
 
                     delay(1000)
                 }
