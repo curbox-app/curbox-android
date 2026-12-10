@@ -14,6 +14,7 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.annotation.StringRes
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.PathParser
 import neth.iecal.curbox.R
 import java.time.Instant
@@ -491,25 +492,33 @@ class FocusAchievementCardView @JvmOverloads constructor(
         canvas.drawText(value, drawX, y, text)
     }
 
+    /** A quiet "tracked with" in front of the logo and name, so the lockup itself stays whole. */
     private fun brand(canvas: Canvas, x: Float, baseline: Float, size: Float, color: Int, align: Paint.Align) {
+        val lead = str(R.string.card_brand_lead)
+        val leadSize = size * BRAND_LEAD_SIZE
+        text.typeface = sans
+        text.textSize = leadSize
+        text.letterSpacing = 0f
+        val leadWidth = text.measureText(lead)
         val label = str(R.string.focus_card_brand)
         text.typeface = display
         text.textSize = size
-        text.letterSpacing = 0f
         val textWidth = text.measureText(label)
         // The logo stroke spans x 266 to 533 and y 66 to 733 of its 800 unit box.
         val logoHeight = size * 1.2f
         val logoScale = logoHeight / 667f
         val logoWidth = 267f * logoScale
         val gap = size * 0.4f
-        val total = logoWidth + gap + textWidth
-        val left = when (align) {
+        val total = leadWidth + gap + logoWidth + gap + textWidth
+        val start = when (align) {
             Paint.Align.LEFT -> x
             Paint.Align.RIGHT -> x - total
             Paint.Align.CENTER -> x - total / 2
         }
         val centerY = baseline - size * 0.35f
 
+        drawText(canvas, lead, start, baseline, leadSize, sans, ColorUtils.setAlphaComponent(color, BRAND_LEAD_ALPHA), Paint.Align.LEFT, 0f)
+        val left = start + leadWidth + gap
         canvas.save()
         canvas.translate(left - 266f * logoScale, centerY - logoHeight / 2 - 66f * logoScale)
         canvas.scale(logoScale, logoScale)
@@ -704,6 +713,10 @@ class FocusAchievementCardView @JvmOverloads constructor(
 
         const val W = 1080f
         private const val CX = W / 2
+
+        // "tracked with" in front of the brand: a little smaller and softer than the name, so the name still leads.
+        const val BRAND_LEAD_SIZE = 0.8f
+        const val BRAND_LEAD_ALPHA = 0xB3
 
         // The stroke from res/drawable/logo.xml.
         const val LOGO_PATH =

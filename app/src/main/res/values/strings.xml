@@ -84,6 +84,8 @@
         <item quantity="other">Pomodoro, %1$d rounds</item>
     </plurals>
     <string name="focus_card_brand" translatable="false">curbox.app</string>
+    <!-- Shown small in front of the logo and "curbox.app" at the bottom of shared cards. -->
+    <string name="card_brand_lead">tracked with</string>
     <string name="focus_card_theme_mono">Mono</string>
     <string name="focus_card_edit">Edit card</string>
     <string name="focus_card_rotate">Rotate video</string>
@@ -2035,5 +2037,5 @@
     <string name="story_card_no_time">0m</string>
     <string name="story_card_share_title">Share your story card</string>
     <!-- %1$s is what the card says, like "YouTube: 47m" -->
-    <string name="story_card_share_text">%1$s. Made with curbox.app</string>
+    <string name="story_card_share_text">%1$s. Tracked with curbox.app</string>
 </resources>

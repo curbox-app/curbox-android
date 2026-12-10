@@ -326,19 +326,26 @@ class StoryCardView @JvmOverloads constructor(
         canvas.drawText(shown, x, y, text)
     }
 
+    /** A quiet "tracked with" in front of the logo and name, like on the focus card. */
     private fun drawBrand(canvas: Canvas, baseline: Float) {
         val size = 36f
+        val gap = size * 0.4f
+        val lead = context.getString(R.string.card_brand_lead)
+        val leadSize = size * FocusAchievementCardView.BRAND_LEAD_SIZE
+        drawText(canvas, lead, MARGIN, baseline, leadSize, sans,
+            ColorUtils.setAlphaComponent(palette.ink, FocusAchievementCardView.BRAND_LEAD_ALPHA), Paint.Align.LEFT)
+        val left = MARGIN + text.measureText(lead) + gap
         // The logo stroke spans x 266 to 533 and y 66 to 733 of its 800 unit box.
         val logoHeight = size * 1.2f
         val scale = logoHeight / 667f
         canvas.withSave {
-            translate(MARGIN - 266f * scale, baseline - size * 0.35f - logoHeight / 2 - 66f * scale)
+            translate(left - 266f * scale, baseline - size * 0.35f - logoHeight / 2 - 66f * scale)
             scale(scale, scale)
             line.color = palette.ink
             line.strokeWidth = 66.7f
             drawPath(logoPath, line)
         }
-        drawText(canvas, context.getString(R.string.focus_card_brand), MARGIN + 267f * scale + size * 0.4f, baseline, size,
+        drawText(canvas, context.getString(R.string.focus_card_brand), left + 267f * scale + gap, baseline, size,
             display, palette.ink, Paint.Align.LEFT)
     }
 
