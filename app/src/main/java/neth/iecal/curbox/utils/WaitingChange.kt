@@ -11,7 +11,6 @@ import neth.iecal.curbox.data.models.WaitClock
 data class WaitingChange(
     val effect: Effect,
     val appliesAtMs: Long,
-    val heldByLock: Boolean,
     private val clock: WaitClock
 ) {
     enum class Effect { TURN_OFF, DELETE, EDIT }
@@ -73,14 +72,8 @@ class LiveAndRequested(val live: Settings, val requested: Settings) {
     }
 
     private fun waitingChange(field: GatedSettingsField, effect: WaitingChange.Effect): WaitingChange? {
-        val config = live.settingsChangeDelayConfig2
-        val pending = config.pendingChanges.find { it.field == field.name } ?: return null
-        return WaitingChange(
-            effect,
-            pending.appliesAtMs,
-            heldByLock = config.requireTamperProtectionOff && live.antiUninstallConfig2.isEnabled,
-            clock = live.waitClock
-        )
+        val pending = live.settingsChangeDelayConfig2.pendingChanges.find { it.field == field.name } ?: return null
+        return WaitingChange(effect, pending.appliesAtMs, clock = live.waitClock)
     }
 
     private fun Settings.isOn(field: GatedSettingsField): Boolean = when (field) {

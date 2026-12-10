@@ -3,6 +3,7 @@ package neth.iecal.curbox.utils
 import android.Manifest
 import android.app.admin.DevicePolicyManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
@@ -25,6 +26,7 @@ import java.util.concurrent.Executors
 object AntiUninstallBridge {
     private const val TAG = "AntiUninstallBridge"
     private const val PACKAGE = "neth.iecal.curbox.antiuninstall"
+    const val DOWNLOAD_URL = "https://curbox.app/anti-uninstall"
     private val BRIDGE_URI = Uri.parse("content://$PACKAGE.bridge")
     private const val METHOD_GRAYSCALE = "grayscale"
     private const val METHOD_ACCESSIBILITY = "accessibility"
@@ -48,6 +50,16 @@ object AntiUninstallBridge {
     fun setPaused(context: Context, packages: Collection<String>, paused: Boolean): List<String> {
         if (packages.isEmpty()) return emptyList()
         return dpm(context).setPackagesSuspended(null, packages.toTypedArray(), paused).toList()
+    }
+
+    /** Opens the app, or null when it is not installed. */
+    fun launchIntent(context: Context): Intent? = context.packageManager.getLaunchIntentForPackage(PACKAGE)
+
+    /** True while the app is locked, since that is when it stops Curbox from being uninstalled. */
+    fun isLocked(context: Context): Boolean = try {
+        dpm(context).isUninstallBlocked(null, context.packageName)
+    } catch (e: Exception) {
+        false
     }
 
     fun isDeviceOwner(context: Context): Boolean = try {

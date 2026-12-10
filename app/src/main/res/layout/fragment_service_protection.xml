@@ -376,16 +376,6 @@
                 android:paddingVertical="12dp"
                 android:text="@string/service_protection_remove_device_admin"
                 android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/text_device_admin_locked"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/service_protection_admin_locked"
-                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:visibility="gone" />
         </LinearLayout>
 
     </LinearLayout>

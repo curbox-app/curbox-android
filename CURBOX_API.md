@@ -383,7 +383,7 @@ for commands with no arguments. Only include arguments relevant to the operation
 
 ### Delayed settings and retries
 
-Restriction weakening can be held by settings change delay or by tamper protection. Stricter
+Restriction weakening can be held by the settings change delay. Stricter
 changes generally apply immediately and remove the pending value for that settings field. These
 rules also apply to API changes, because commands use the normal settings update paths.
 
@@ -718,7 +718,7 @@ behavior. Otherwise, the configured unlock interval controls access. A provider 
 longer duration in its result. Other blocker groups covering the target still apply independently.
 
 Removing or switching an existing warning requirement is conservatively treated as a weakening
-and follows the normal settings change delay and tamper protection rules. Deleting a provider
+and follows the normal settings change delay rules. Deleting a provider
 registration does not remove the requirement from a saved group's warning settings.
 
 ### Declare the check activity
@@ -985,7 +985,7 @@ The sample checks no real location or practice data.
 | `FAILED` for a targeted toggle | Refresh its group list; verify that `target` is the correct kind of existing ID. |
 | `FAILED` for focus start/stop | A live session may disallow early exit, or the target group may be missing. |
 | `FAILED` when registering | Check field validation, exported/enabled activity, owning package, manifest permission, duplicate ID definition, signing certificates, and the 50 item limit. |
-| `OK` but a blocker stays enabled | The weaker change may be pending, tamper gated, or another group still blocks the target. |
+| `OK` but a blocker stays enabled | The weaker change may be pending, or another group still blocks the target. |
 | `OK` but no blocking occurs | Check accessibility service state, schedules, limits, group membership, and relevant global toggles. |
 | DND returns `OK` but does not change | Curbox lacks policy access, the filter was already changed, or Curbox did not record ownership of DND. |
 | Grayscale returns `OK` but has no effect | Check flavor capability and secure settings access; the command itself does not reject Play Store builds. |

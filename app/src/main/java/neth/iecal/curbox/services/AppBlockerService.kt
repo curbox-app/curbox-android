@@ -25,7 +25,6 @@ import neth.iecal.curbox.anti_stimulants.GrayScaleFilter
 import neth.iecal.curbox.anti_stimulants.MindfulMessage
 import neth.iecal.curbox.anti_stimulants.Nudges
 import neth.iecal.curbox.anti_stimulants.SipStretch
-import neth.iecal.curbox.blockers.AntiUninstallBlocker
 import neth.iecal.curbox.blockers.AppBlocker
 import neth.iecal.curbox.blockers.FocusModeBlocker
 import neth.iecal.curbox.blockers.KeywordBlocker
@@ -54,7 +53,6 @@ class AppBlockerService : BaseBlockingService() {
     private var keywordBlocker = KeywordBlocker()
     private val uiHider = UiHider()
     private val nodePicker = NodePicker()
-    private val antiUninstallBlocker = AntiUninstallBlocker()
 
     private var grayScaleFilter = GrayScaleFilter()
 
@@ -115,9 +113,6 @@ class AppBlockerService : BaseBlockingService() {
         super.onAccessibilityEvent(event)
 
         try {
-            if (BuildConfig.SUPPORTS_ANTI_UNINSTALL) {
-                antiUninstallBlocker.doAntiUninstallCheck(event)
-            }
             ghostAppDetector.onEvent(event)
             webAppResolver.onEvent(event)
             launcherSuspender.suspendedPackageFor(event)?.let(::onSuspendedAppOpened)
@@ -246,10 +241,6 @@ class AppBlockerService : BaseBlockingService() {
             uiHider.setupBlocker(this)
             nodePicker.setupBlocker(this)
         }
-        if (BuildConfig.SUPPORTS_ANTI_UNINSTALL) {
-            antiUninstallBlocker.setupBlocker(this)
-        }
-
         reelUsageTracker.setup(this)
         reelsCountTracker.setup(this, reelsOverlayManager) { packageName ->
             reelUsageTracker.onReelCounted(packageName)
@@ -317,9 +308,6 @@ class AppBlockerService : BaseBlockingService() {
         if (BuildConfig.SUPPORTS_UI_HIDER) {
             cleanupFeature("UI hider") { uiHider.removeReceivers() }
             cleanupFeature("node picker") { nodePicker.removeReceivers() }
-        }
-        if (BuildConfig.SUPPORTS_ANTI_UNINSTALL) {
-            cleanupFeature("anti uninstall") { antiUninstallBlocker.onDestroy() }
         }
         cleanupFeature("mindful messages") { mindfulMessage.onDestroy() }
         cleanupFeature("sip and stretch") { sipStretch.onDestroy() }

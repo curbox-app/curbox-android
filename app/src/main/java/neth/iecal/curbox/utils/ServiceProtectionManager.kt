@@ -10,7 +10,6 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.text.TextUtils
 import android.util.Log
-import kotlinx.coroutines.flow.first
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.receivers.AdminReceiver
 import neth.iecal.curbox.services.AppBlockerService
@@ -156,19 +155,37 @@ object ServiceProtectionManager {
         return dpm.isDeviceOwnerApp(context.packageName)
     }
 
-    /** Returns false when tamper protection still requires the device admin. */
-    @Suppress("DEPRECATION")
-    suspend fun removeDeviceAdmin(context: Context): Boolean {
-        if (!BuildConfig.SUPPORTS_ANTI_UNINSTALL) return false
-        if (DataStoreManager(context).settings.first().antiUninstallConfig2.isEnabled) return false
+    private fun adminComponent(context: Context) =
+        ComponentName(context.applicationContext, AdminReceiver::class.java)
 
+    fun isAdminActive(context: Context): Boolean {
+        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        return dpm.isAdminActive(adminComponent(context))
+    }
+
+    @Suppress("DEPRECATION")
+    fun removeDeviceAdmin(context: Context) {
+        if (!BuildConfig.SUPPORTS_ANTI_UNINSTALL) return
         val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         if (dpm.isDeviceOwnerApp(context.packageName)) {
             dpm.clearDeviceOwnerApp(context.packageName)
-        } else {
-            AntiUninstallManager.removeProtection(context)
+        } else if (dpm.isAdminActive(adminComponent(context))) {
+            dpm.removeActiveAdmin(adminComponent(context))
         }
-        return true
+    }
+
+    /**
+     * Older versions had a lock that made Curbox a device admin. The lock is now the Curbox Anti
+     * Uninstall app, so give that admin back. Device ownership stays, since the user set it up on
+     * the service protection screen and removes it there.
+     */
+    fun releaseOldLock(context: Context) {
+        if (!BuildConfig.SUPPORTS_ANTI_UNINSTALL) return
+        try {
+            if (!isDeviceOwner(context) && isAdminActive(context)) removeDeviceAdmin(context)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not release the old lock", e)
+        }
     }
 
     private fun runShell(command: String) {

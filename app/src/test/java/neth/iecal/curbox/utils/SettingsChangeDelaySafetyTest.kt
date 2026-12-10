@@ -11,7 +11,6 @@ import neth.iecal.curbox.data.models.SettingsChangeDelayConfig
 import neth.iecal.curbox.data.models.TimeInterval
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -114,25 +113,6 @@ class SettingsChangeDelaySafetyTest {
             PendingSettingsChange(appliesAtMs = 100L),
             PendingSettingsChange(appliesAtMs = 500L)
         ))
-        assertEquals(200L, config.nextCheckAtMs(200L, false))
-    }
-
-    @Test
-    fun tamperBlockedOverdueChangesDoNotCauseImmediateJobLoop() {
-        val config = SettingsChangeDelayConfig(
-            requireTamperProtectionOff = true,
-            pendingChanges = listOf(PendingSettingsChange(appliesAtMs = 100L))
-        )
-        assertNull(config.nextCheckAtMs(200L, true))
-        assertEquals(200L, config.nextCheckAtMs(200L, false))
-        assertEquals(500L, config.copy(pendingChanges = config.pendingChanges +
-            PendingSettingsChange(appliesAtMs = 500L)).nextCheckAtMs(200L, true))
-    }
-
-    @Test
-    fun disablingTimerCannotDisableIndependentTamperGateImmediately() {
-        val old = SettingsChangeDelayConfig(requireTamperProtectionOff = true)
-        assertFalse(RestrictionComparator.changeDelay(old, old.copy(requireTamperProtectionOff = false)))
-        assertTrue(RestrictionComparator.changeDelay(old, old.copy(isEnabled = true, delayMinutes = 60)))
+        assertEquals(200L, config.nextCheckAtMs(200L))
     }
 }

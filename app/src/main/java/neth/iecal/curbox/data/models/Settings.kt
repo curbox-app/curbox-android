@@ -44,8 +44,7 @@ data class Settings(
     val reelCounterOverlayConfig: ReelCounterOverlayConfig = ReelCounterOverlayConfig(),
     val nextWebsiteRecheckTime: Long = 0L,
     val serviceProtectionConfig: ServiceProtectionConfig = ServiceProtectionConfig(),
-    val antiUninstallConfig2: AntiUninstallConfig = AntiUninstallConfig(),
     val settingsChangeDelayConfig2: SettingsChangeDelayConfig = SettingsChangeDelayConfig(),
-    /** Measures the settings change delay and the wait to unlock Curbox. */
+    /** Measures the settings change delay. */
     val waitClock: WaitClock = WaitClock()
 )

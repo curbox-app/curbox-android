@@ -64,8 +64,7 @@ class PendingSettingsChangeJob : JobService() {
                 appContext.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
             scheduler.cancel(JOB_ID)
             val now = settings.waitClock.now().timeMs
-            val nextDeadline = settings.settingsChangeDelayConfig2
-                .nextCheckAtMs(now, settings.antiUninstallConfig2.isEnabled) ?: return
+            val nextDeadline = settings.settingsChangeDelayConfig2.nextCheckAtMs(now) ?: return
             val delayMs = nextDeadline - now
             scheduler.schedule(
                 JobInfo.Builder(

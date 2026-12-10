@@ -79,8 +79,6 @@ object SettingsBackupCodec {
         nextWebsiteRecheckTime = 0L,
         missedUsageGaps = emptyList(),
         serviceProtectionConfig = settings.serviceProtectionConfig.copy(appBlockerLastAliveMs = 0L),
-        // Device admin must be granted on this installation before protection can be enabled.
-        antiUninstallConfig2 = settings.antiUninstallConfig2.copy(isEnabled = false, unlockRequestedAtMs = 0L),
         settingsChangeDelayConfig2 = settings.settingsChangeDelayConfig2.copy(pendingChanges = emptyList()),
         waitClock = WaitClock()
         )
@@ -165,7 +163,6 @@ object SettingsBackupCodec {
         settings.manualFocusGroups.forEach { requireNotNull(it.blockMode) }
         settings.autoDndGroups.forEach { schedule(it.timeConfig) }
         settings.grayscaleGroups.forEach { schedule(it.timeConfig) }
-        requireNotNull(settings.antiUninstallConfig2.mode)
         require(settings.settingsChangeDelayConfig2.delayMinutes in 0..SettingsChangeDelayConfig.MAX_DELAY_MINUTES)
         require(settings.mindfulMessageConfig.textSize.isFinite() && settings.mindfulMessageConfig.textSize > 0f)
         require(settings.reelCounterOverlayConfig.textSize.isFinite() && settings.reelCounterOverlayConfig.textSize > 0f)

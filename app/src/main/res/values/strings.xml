@@ -710,7 +710,6 @@
     <string name="service_protection_remove_device_admin">Turn off device admin</string>
     <string name="service_protection_remove_device_admin_warning">Curbox will no longer be a device owner or device admin. Your phone may be able to stop or remove Curbox more easily.</string>
     <string name="service_protection_remove">Turn off</string>
-    <string name="service_protection_admin_locked">Unlock Curbox under Tamper protection first.</string>
     <string name="service_protection_admin_removal_started">Turning off device admin</string>
     <string name="service_protection_admin_removal_failed">Could not turn off device admin. Please try again.</string>
     <string name="service_protection_cancel">Cancel</string>
@@ -724,66 +723,29 @@
     <string name="anti_uninstall_title">Tamper protection</string>
     <string name="tamper_card_subtitle">Make it harder to undo your rules</string>
     <string name="tamper_subtitle">Make it harder to undo your rules in a weak moment.</string>
-    <string name="tamper_help_popup">The lock stops Curbox from being removed or switched off. The wait gives you time to think before a looser rule starts. You can use one or both.</string>
+    <string name="tamper_help_popup">Curbox Anti Uninstall stops Curbox from being removed or switched off. The wait gives you time to think before a looser rule starts. You can use one or both.</string>
 
-    <!-- Tamper protection: lock -->
-    <string name="tamper_lock_title">Lock Curbox</string>
-    <string name="tamper_lock_off">Stop Curbox from being removed or switched off.</string>
-    <string name="tamper_lock_on_password">Locked. You need your password to unlock it.</string>
-    <plurals name="tamper_lock_on_wait">
-        <item quantity="one">Locked. It unlocks %1$d day after you ask.</item>
-        <item quantity="other">Locked. It unlocks %1$d days after you ask.</item>
-    </plurals>
-    <string name="tamper_lock_unlocking">Still locked. It unlocks in %1$s.</string>
-    <string name="tamper_lock_keep">Keep it locked</string>
-
-    <!-- Tamper protection: lock setup -->
-    <string name="tamper_setup_title">How will you unlock it later?</string>
-    <string name="tamper_setup_rules_note">Looser rules will wait until you unlock Curbox. Curbox also cannot be removed while it is locked.</string>
-    <string name="tamper_setup_wait_title">Wait</string>
-    <string name="tamper_setup_wait_desc">Ask to unlock, then wait. You can change your mind before it ends.</string>
-    <string name="tamper_setup_wait_3d">3 days</string>
-    <string name="tamper_setup_wait_7d">7 days</string>
-    <string name="tamper_setup_wait_14d">14 days</string>
-    <string name="tamper_setup_wait_30d">30 days</string>
-    <string name="tamper_setup_wait_other">Other</string>
-    <string name="anti_uninstall_days_hint">Days to wait</string>
-    <string name="anti_uninstall_days_error">Enter at least one day.</string>
-    <string name="anti_uninstall_mode_password_title">Password</string>
-    <string name="tamper_setup_password_desc">Unlock right away with a password. You can ask a friend to set it.</string>
-    <string name="tamper_setup_password_note">Curbox cannot recover a lost password.</string>
-    <string name="anti_uninstall_password_hint">Password</string>
-    <string name="anti_uninstall_password_confirm_hint">Type it again</string>
-    <string name="anti_uninstall_password_too_short">Pick a password with at least four letters.</string>
-    <string name="anti_uninstall_password_mismatch">The two passwords do not match.</string>
-    <string name="anti_uninstall_limits_warning">This does not make it impossible to uninstall Curbox. It only makes uninstalling more difficult.</string>
-    <string name="anti_uninstall_admin_explanation">Curbox uses this to stop itself from being uninstalled while it is locked.</string>
-    <string name="anti_uninstall_admin_needed">This permission is required to keep Curbox installed.</string>
-    <string name="anti_uninstall_disable_warning">Curbox is locked to protect your focus. Unlock it inside the app first.</string>
-
-    <!-- Tamper protection: unlock -->
-    <string name="tamper_unlock">Unlock</string>
-    <string name="tamper_unlock_title">Unlock Curbox?</string>
-    <plurals name="tamper_unlock_wait_message">
-        <item quantity="one">Curbox will unlock in %1$d day. You can keep it locked any time before then.</item>
-        <item quantity="other">Curbox will unlock in %1$d days. You can keep it locked any time before then.</item>
-    </plurals>
-    <string name="tamper_unlock_start">Start the wait</string>
+    <!-- Tamper protection: anti uninstall -->
+    <string name="tamper_anti_uninstall_title">Anti uninstall</string>
+    <string name="tamper_anti_uninstall_off">Stop Curbox from being removed or switched off.</string>
+    <string name="tamper_anti_uninstall_on">On. Curbox can\'t be removed or switched off.</string>
+    <string name="anti_uninstall_app_name">Curbox Anti Uninstall</string>
+    <string name="anti_uninstall_get_message">To stop Curbox from being removed or switched off, get the free Curbox Anti Uninstall app.\n\nOnce you lock it, Curbox can\'t be uninstalled, force stopped or turned off until you unlock it again.</string>
+    <string name="anti_uninstall_set_up_message">Open Curbox Anti Uninstall to set it up and lock it.</string>
+    <string name="anti_uninstall_unlock_message">Curbox Anti Uninstall is keeping Curbox on your phone. To turn it off, open it and unlock it.</string>
+    <string name="anti_uninstall_download">Download</string>
+    <string name="anti_uninstall_open">Open</string>
+    <string name="anti_uninstall_cannot_open">No app on this phone can open it.</string>
     <string name="anti_uninstall_cancel">Cancel</string>
-    <string name="anti_uninstall_enter_password_title">Enter your password</string>
-    <string name="anti_uninstall_wrong_password">That password is wrong.</string>
     <string name="anti_uninstall_remaining">%1$dh %2$dm %3$ds</string>
     <string name="anti_uninstall_remaining_with_days">%1$dd %2$dh %3$dm %4$ds</string>
 
     <!-- Tamper protection: when looser rules start -->
     <string name="tamper_loosen_title">When should a looser rule start?</string>
     <string name="tamper_loosen_now">Right away</string>
-    <string name="tamper_loosen_unlock">After I unlock</string>
     <string name="tamper_loosen_desc">Like giving Instagram more time, or turning a block off.</string>
     <string name="tamper_loosen_result_wait">Looser rules start after %1$s. Stricter rules start right away. Picking a shorter wait later takes %1$s too.</string>
-    <string name="tamper_loosen_result_unlock">Looser rules start after you unlock Curbox. Stricter rules start right away. You also need to unlock to change this.</string>
     <string name="tamper_unsaved">Not saved yet. Nothing changes until you save.</string>
-    <string name="tamper_unsaved_set_up_lock">Set up the lock</string>
     <string name="tamper_unsaved_title">Save your choice?</string>
     <string name="tamper_unsaved_message">You picked \"%1$s\" but did not save it.</string>
     <string name="tamper_unsaved_leave">Leave without saving</string>
@@ -798,9 +760,7 @@
     <!-- Tamper protection: waiting changes -->
     <string name="change_delay_pending_header">Changes waiting to apply</string>
     <string name="change_delay_applies_in">Starts working in %1$s</string>
-    <string name="change_delay_blocked_by_tamper">Waiting for you to unlock Curbox</string>
     <string name="change_delay_deferred_toast">Saved. This change happens in %1$s.</string>
-    <string name="change_delay_tamper_gated_toast">Saved. This change happens after you unlock Curbox.</string>
     <string name="change_delay_restarted_toast">Saved. All waiting changes here now happen in %1$s.</string>
     <string name="change_delay_cancelled_toast">The waiting change was cancelled. Nothing changed.</string>
     <string name="change_delay_field_app_groups">Apps and websites</string>
@@ -813,11 +773,8 @@
     <string name="change_delay_field_ui_hider">UI hider</string>
     <string name="change_delay_field_change_delay">Tamper protection</string>
     <string name="waiting_turn_off">Still on. Turns off in %1$s.</string>
-    <string name="waiting_turn_off_lock">Still on. Turns off after you unlock Curbox.</string>
     <string name="waiting_delete">Still on. Gets deleted in %1$s.</string>
-    <string name="waiting_delete_lock">Still on. Gets deleted after you unlock Curbox.</string>
     <string name="waiting_edit">Your edits start in %1$s.</string>
-    <string name="waiting_edit_lock">Your edits start after you unlock Curbox.</string>
     <string name="waiting_keep_on">Keep on</string>
     <string name="waiting_keep">Keep it</string>
     <string name="waiting_undo">Undo</string>

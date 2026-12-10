@@ -55,9 +55,9 @@
             android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <!-- Lock. Hidden in flavors without uninstall protection -->
+        <!-- Anti uninstall, through the Curbox Anti Uninstall app. Hidden in flavors without it -->
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/card_lock"
+            android:id="@+id/card_anti_uninstall"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -86,36 +86,28 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/tamper_lock_title"
+                            android:text="@string/tamper_anti_uninstall_title"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
                         <TextView
-                            android:id="@+id/text_lock_status"
+                            android:id="@+id/text_anti_uninstall_status"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="@string/tamper_lock_off"
+                            android:text="@string/tamper_anti_uninstall_off"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="13sp" />
                     </LinearLayout>
 
                     <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/switch_lock"
+                        android:id="@+id/switch_anti_uninstall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
-                        android:contentDescription="@string/tamper_lock_title" />
+                        android:contentDescription="@string/tamper_anti_uninstall_title" />
                 </LinearLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_keep_locked"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/tamper_lock_keep"
-                    android:visibility="gone" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -208,13 +200,6 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/change_delay_2d" />
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chip_unlock"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/tamper_loosen_unlock" />
                 </com.google.android.material.chip.ChipGroup>
 
                 <TextView

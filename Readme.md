@@ -60,7 +60,7 @@ When time runs out, you choose what it takes to open the app again.
 - Ask a friend. They make a 4 word phrase on a web page and choose how long it lasts. It works offline, like an authenticator app.
 - A cap on how many unlocks you get every few hours
 
-**Change delay** makes a looser rule wait a full day, while a stricter one starts right away. **Tamper protection** makes Curbox hard to uninstall.
+**Change delay** makes a looser rule wait a full day, while a stricter one starts right away. The free **Curbox Anti Uninstall** app makes Curbox hard to uninstall.
 
 #### See where your time goes
 

@@ -17,7 +17,7 @@
         tools:node="remove" />
 
     <application>
-        <!-- Anti uninstall relies on device admin, which Play Store builds drop. -->
+        <!-- Making Curbox the device owner relies on device admin, which Play Store builds drop. -->
         <receiver
             android:name=".receivers.AdminReceiver"
             tools:node="remove" />

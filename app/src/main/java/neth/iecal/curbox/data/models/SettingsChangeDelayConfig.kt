@@ -40,19 +40,13 @@ data class PendingSettingsChange(
  */
 data class SettingsChangeDelayPrefs(
     val isEnabled: Boolean = false,
-    val delayMinutes: Int = SettingsChangeDelayConfig.DEFAULT_DELAY_MINUTES,
-    val requireTamperProtectionOff: Boolean = false
+    val delayMinutes: Int = SettingsChangeDelayConfig.DEFAULT_DELAY_MINUTES
 )
 
 data class SettingsChangeDelayConfig(
     val isEnabled: Boolean = false,
     val delayMinutes: Int = DEFAULT_DELAY_MINUTES,
-    val pendingChanges: List<PendingSettingsChange> = emptyList(),
-    /**
-     * When on, a weakening change stays parked for as long as tamper protection is on,
-     * regardless of [delayMinutes]. It only releases once the user turns tamper protection off.
-     */
-    val requireTamperProtectionOff: Boolean = false
+    val pendingChanges: List<PendingSettingsChange> = emptyList()
 ) {
     companion object {
         /** No wait by default; the gate only defers changes once the user picks a duration. */
@@ -61,16 +55,10 @@ data class SettingsChangeDelayConfig(
         const val MAX_DELAY_MINUTES = 2880
     }
 
-    fun nextCheckAtMs(nowMs: Long, tamperProtectionEnabled: Boolean): Long? {
-        val blocked = requireTamperProtectionOff && tamperProtectionEnabled
-        return pendingChanges.asSequence()
-            .map { it.appliesAtMs }
-            .filter { !blocked || it > nowMs }
-            .minOrNull()?.coerceAtLeast(nowMs)
-    }
+    fun nextCheckAtMs(nowMs: Long): Long? =
+        pendingChanges.minOfOrNull { it.appliesAtMs }?.coerceAtLeast(nowMs)
 }
 
-/** Whether a change that weakens a rule would be held back right now, by the delay or by the lock. */
+/** Whether a change that weakens a rule would be held back right now. */
 val Settings.holdsWeakerChanges: Boolean
-    get() = (settingsChangeDelayConfig2.isEnabled && settingsChangeDelayConfig2.delayMinutes > 0) ||
-        (settingsChangeDelayConfig2.requireTamperProtectionOff && antiUninstallConfig2.isEnabled)
+    get() = settingsChangeDelayConfig2.isEnabled && settingsChangeDelayConfig2.delayMinutes > 0

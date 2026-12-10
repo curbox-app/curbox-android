@@ -17,14 +17,12 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 import neth.iecal.curbox.hardcoded.OemAutostartIntents
 import neth.iecal.curbox.services.ServiceWatchdogJob
 import neth.iecal.curbox.ui.PermissionDisclosure
-import neth.iecal.curbox.utils.AntiUninstallManager
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.AntiUninstallBridge
 import neth.iecal.curbox.utils.PermissionUtils
@@ -58,10 +56,8 @@ class ServiceProtectionFragment : Fragment() {
     private lateinit var deviceOwnerHeader: View
     private lateinit var btnDeviceOwner: MaterialButton
     private lateinit var btnRemoveDeviceAdmin: MaterialButton
-    private lateinit var textDeviceAdminLocked: TextView
 
     private var isEnabled = false
-    private var tamperProtectionEnabled = false
 
     private val ticker = Handler(Looper.getMainLooper())
     private val tickRunnable = object : Runnable {
@@ -93,7 +89,6 @@ class ServiceProtectionFragment : Fragment() {
         deviceOwnerHeader = view.findViewById(R.id.text_device_owner_header)
         btnDeviceOwner = view.findViewById(R.id.btn_device_owner)
         btnRemoveDeviceAdmin = view.findViewById(R.id.btn_remove_device_admin)
-        textDeviceAdminLocked = view.findViewById(R.id.text_device_admin_locked)
 
         view.findViewById<MaterialButton>(R.id.btn_back).setOnClickListener {
             requireActivity().onBackPressedDispatcher.onBackPressed()
@@ -118,7 +113,6 @@ class ServiceProtectionFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 dataStore.settings.collect { settings ->
                     isEnabled = settings.serviceProtectionConfig.isEnabled
-                    tamperProtectionEnabled = settings.antiUninstallConfig2.isEnabled
                     switchProtection.isChecked = isEnabled
                     render()
                 }
@@ -190,15 +184,13 @@ class ServiceProtectionFragment : Fragment() {
         // Device owner needs Shizuku and the device admin receiver, which the
         // Play Store flavor strips along with anti uninstall. A phone has only one
         // device owner, so the Curbox Anti Uninstall app rules it out too.
-        val adminActive = BuildConfig.SUPPORTS_ANTI_UNINSTALL && AntiUninstallManager.isAdminActive(context)
+        val adminActive = BuildConfig.SUPPORTS_ANTI_UNINSTALL && ServiceProtectionManager.isAdminActive(context)
         val canSetDeviceOwner = isEnabled && ServiceProtectionManager.hasShizuku() &&
             BuildConfig.SUPPORTS_ANTI_UNINSTALL &&
             !ServiceProtectionManager.isDeviceOwner(context) && !AntiUninstallBridge.isDeviceOwner(context)
         deviceOwnerHeader.isVisible = canSetDeviceOwner || adminActive
         btnDeviceOwner.isVisible = canSetDeviceOwner
         btnRemoveDeviceAdmin.isVisible = adminActive
-        btnRemoveDeviceAdmin.isEnabled = !tamperProtectionEnabled
-        textDeviceAdminLocked.isVisible = adminActive && tamperProtectionEnabled
     }
 
     private fun setRow(icon: ImageView, text: TextView, ok: Boolean, okText: String, badText: String) {
@@ -283,26 +275,19 @@ class ServiceProtectionFragment : Fragment() {
     }
 
     private fun confirmRemoveDeviceAdmin() {
-        if (tamperProtectionEnabled) return
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.service_protection_remove_device_admin)
             .setMessage(R.string.service_protection_remove_device_admin_warning)
             .setNegativeButton(R.string.service_protection_cancel, null)
             .setPositiveButton(R.string.service_protection_remove) { _, _ ->
-                viewLifecycleOwner.lifecycleScope.launch {
-                    val context = requireContext()
-                    try {
-                        if (ServiceProtectionManager.removeDeviceAdmin(context)) {
-                            Toast.makeText(context, R.string.service_protection_admin_removal_started, Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(context, R.string.service_protection_admin_locked, Toast.LENGTH_LONG).show()
-                        }
-                    } catch (e: Exception) {
-                        if (e is CancellationException) throw e
-                        Toast.makeText(context, R.string.service_protection_admin_removal_failed, Toast.LENGTH_LONG).show()
-                    }
-                    render()
+                val context = requireContext()
+                try {
+                    ServiceProtectionManager.removeDeviceAdmin(context)
+                    Toast.makeText(context, R.string.service_protection_admin_removal_started, Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Toast.makeText(context, R.string.service_protection_admin_removal_failed, Toast.LENGTH_LONG).show()
                 }
+                render()
             }
             .show()
     }

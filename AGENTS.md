@@ -6,7 +6,7 @@ This file applies to the whole repository and is the single source of agent inst
 
 ## Start here
 
-- Modules: `:app` and `:apitester`, a sample client for the Curbox API.
+- Modules: `:app`, `:apitester`, a sample client for the Curbox API, and `:antiuninstall`, the separate Curbox Anti Uninstall app. It is the device owner that keeps Curbox installed, and lends Curbox its rights through `utils/AntiUninstallBridge.kt`.
 - Kotlin, classic Views, Fragments, and ViewBinding. JVM target 1.8, min SDK 26.
 - Do not add Jetpack Compose or the Navigation component.
 - Paths below are relative to `app/src/main/java/neth/iecal/curbox` unless they start with a top level folder.
@@ -145,7 +145,7 @@ Feature broadcasts use companion constants such as `AppBlocker.INTENT_ACTION_REF
 - `utils/SystemPermission.kt`: opens the system screen for each special permission, highlights Curbox, and returns once it is granted. Use it instead of raw settings intents.
 - `ui/PermissionDisclosure.kt`: the dialog shown before every permission request. It says why the access is needed, what happens to the data, and acts out the taps. Add an entry for each new permission and keep its privacy text true to the code. The steps, and how they differ by phone maker and Android version, live in `hardcoded/PermissionGuides.kt`.
 - `utils/LauncherSuspender.kt`: pauses blocked apps through Shizuku. It must release them when blocking ends.
-- `blockers/BrowserBlocker.kt` and `blockers/AntiUninstallBlocker.kt`: browser and device admin protection.
+- `blockers/BrowserBlocker.kt`: browser protection. Uninstall protection lives in the `:antiuninstall` app, not in Curbox.
 - `blockers/uihider/`: overlay based UI hiding and its scripting language. Node picking uses `services/NodePickerService`.
 - `trackers/`: app usage, website usage, short video counts and time, and ghost apps. `WebsiteUsageTracker` has a 15 second heartbeat for browsers that omit URL change events.
 - `anti_stimulants/`: `AutoDnd`, `GrayScaleFilter`, `MindfulMessage`, `Nudges`, and `SipStretch`. Combine DND requests through `AppBlockerService.syncDndState()`.
@@ -158,7 +158,7 @@ User facing blocking screens go through `ui/activity/WarningActivity` with the a
 
 ### Service protection
 
-`ServiceWatchdogJob`, `utils/ServiceProtectionManager`, `receivers/BootReceiver`, and the `BaseBlockingService` heartbeat keep the accessibility service alive and detect stops. `ui/fragments/main/reducers/advanced/TamperProtectionFragment` holds both anti uninstall (shown as the lock) and the settings change delay. Play Store builds show only the delay.
+`ServiceWatchdogJob`, `utils/ServiceProtectionManager`, `receivers/BootReceiver`, and the `BaseBlockingService` heartbeat keep the accessibility service alive and detect stops. `ui/fragments/main/reducers/advanced/TamperProtectionFragment` holds the settings change delay and a switch that shows whether Curbox Anti Uninstall is locked and points the user to that app. Play Store builds show only the delay.
 
 ### Usage history
 

@@ -71,12 +71,8 @@ object RestrictionComparator {
                     !current.isAppUsageTrackingEnabled || proposed.isAppUsageTrackingEnabled
                 GatedSettingsField.WEBSITE_USAGE_TRACKING ->
                     !current.isWebsiteUsageTrackingEnabled || proposed.isWebsiteUsageTrackingEnabled
-                GatedSettingsField.CHANGE_DELAY -> {
-                    // With tamper protection off its gate holds nothing, so dropping it is not weaker
-                    val old = current.settingsChangeDelayConfig2
-                    val gateLive = old.requireTamperProtectionOff && current.antiUninstallConfig2.isEnabled
-                    changeDelay(old.copy(requireTamperProtectionOff = gateLive), proposed.settingsChangeDelayConfig2)
-                }
+                GatedSettingsField.CHANGE_DELAY ->
+                    changeDelay(current.settingsChangeDelayConfig2, proposed.settingsChangeDelayConfig2)
             }
         } catch (e: Exception) {
             false
@@ -126,11 +122,8 @@ object RestrictionComparator {
 
     fun changeDelay(old: SettingsChangeDelayConfig, new: SettingsChangeDelayConfig): Boolean {
         // Off or set to no wait means the timer holds nothing, so any change to it passes
-        val timeOk = !old.isEnabled || old.delayMinutes <= 0 ||
+        return !old.isEnabled || old.delayMinutes <= 0 ||
             (new.isEnabled && new.delayMinutes >= old.delayMinutes)
-        // Turning this off is itself a reduction, so it has to earn its own way past the gate
-        val tamperGateOk = !old.requireTamperProtectionOff || new.requireTamperProtectionOff
-        return timeOk && tamperGateOk
     }
 
     fun appGroups(old: List<AppGroup>, new: List<AppGroup>): Boolean {

@@ -47,7 +47,6 @@ class SettingsBackupCodecTest {
             activePomodoroState = PomodoroState(isActive = true),
             nextWebsiteRecheckTime = 123456L,
             serviceProtectionConfig = ServiceProtectionConfig(isEnabled = true, appBlockerLastAliveMs = 123L),
-            antiUninstallConfig2 = AntiUninstallConfig(isEnabled = true, passwordHash = "hash", unlockRequestedAtMs = 123L),
             settingsChangeDelayConfig2 = SettingsChangeDelayConfig(isEnabled = true, delayMinutes = 60,
                 pendingChanges = listOf(PendingSettingsChange(field = "APP_GROUPS", newValueJson = "[]")))
         ))
@@ -56,9 +55,6 @@ class SettingsBackupCodecTest {
         assertEquals(0L, restored.nextWebsiteRecheckTime)
         assertEquals(0L, restored.serviceProtectionConfig.appBlockerLastAliveMs)
         assertTrue(restored.serviceProtectionConfig.isEnabled)
-        assertFalse(restored.antiUninstallConfig2.isEnabled)
-        assertEquals("hash", restored.antiUninstallConfig2.passwordHash)
-        assertEquals(0L, restored.antiUninstallConfig2.unlockRequestedAtMs)
         assertTrue(restored.settingsChangeDelayConfig2.pendingChanges.isEmpty())
         assertEquals(60, restored.settingsChangeDelayConfig2.delayMinutes)
     }

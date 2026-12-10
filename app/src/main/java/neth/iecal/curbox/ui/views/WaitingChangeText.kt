@@ -203,8 +203,6 @@ class WaitingChangeText(private val context: Context) {
     private fun looserRulesStart(settings: Settings): String {
         val config = settings.settingsChangeDelayConfig2
         return when {
-            config.requireTamperProtectionOff && settings.antiUninstallConfig2.isEnabled ->
-                context.getString(R.string.tamper_loosen_unlock)
             config.isEnabled && config.delayMinutes > 0 -> context.getString(
                 R.string.waiting_after_time,
                 SettingsChangeDelayUtils.formatWait(config.delayMinutes * 60_000L)
