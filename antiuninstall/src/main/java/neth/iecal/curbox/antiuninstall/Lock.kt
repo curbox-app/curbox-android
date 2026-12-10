@@ -1,4 +1,4 @@
-package neth.iecal.curbox.deviceowner
+package neth.iecal.curbox.antiuninstall
 
 import android.content.Context
 import java.security.MessageDigest

@@ -39,9 +39,9 @@
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
-    <!-- Curbox Device Owner lends Curbox its rights. See utils/DeviceOwnerBridge.kt. -->
+    <!-- Curbox Anti Uninstall lends Curbox its rights. See utils/AntiUninstallBridge.kt. -->
     <queries>
-        <package android:name="neth.iecal.curbox.deviceowner" />
+        <package android:name="neth.iecal.curbox.antiuninstall" />
     </queries>
 
     <application

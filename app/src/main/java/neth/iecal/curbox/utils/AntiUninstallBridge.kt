@@ -10,21 +10,21 @@ import android.util.Log
 import java.util.concurrent.Executors
 
 /**
- * Uses the rights of the Curbox Device Owner app (the `:deviceowner` module) once it is set up, so
+ * Uses the rights of the Curbox Anti Uninstall app (the `:antiuninstall` module) once it is set up, so
  * pausing apps, grayscale and turning the blocker back on work without Shizuku, even after a
  * restart or while its lock turns USB debugging off.
  *
- * Pausing apps: the device owner app lets Curbox pause apps itself (a device owner delegation), so
+ * Pausing apps: the anti uninstall app lets Curbox pause apps itself (a device owner delegation), so
  * this works even while that app is not running. Android then shows its own "can't open" dialog
  * instead of Curbox's message.
  *
- * Grayscale and accessibility need WRITE_SECURE_SETTINGS, which only the device owner app holds,
+ * Grayscale and accessibility need WRITE_SECURE_SETTINGS, which only the anti uninstall app holds,
  * so Curbox asks its bridge provider. `CurboxBridge.kt` in that module holds the same names, so
  * change both together.
  */
-object DeviceOwnerBridge {
-    private const val TAG = "DeviceOwnerBridge"
-    private const val PACKAGE = "neth.iecal.curbox.deviceowner"
+object AntiUninstallBridge {
+    private const val TAG = "AntiUninstallBridge"
+    private const val PACKAGE = "neth.iecal.curbox.antiuninstall"
     private val BRIDGE_URI = Uri.parse("content://$PACKAGE.bridge")
     private const val METHOD_GRAYSCALE = "grayscale"
     private const val METHOD_ACCESSIBILITY = "accessibility"
@@ -36,7 +36,7 @@ object DeviceOwnerBridge {
 
     private fun dpm(context: Context) = context.getSystemService(DevicePolicyManager::class.java)
 
-    /** True when the device owner app has let Curbox pause apps. */
+    /** True when the anti uninstall app has let Curbox pause apps. */
     fun canPauseApps(context: Context): Boolean = try {
         DevicePolicyManager.DELEGATION_PACKAGE_ACCESS in
             dpm(context).getDelegatedScopes(null, context.packageName)
@@ -56,7 +56,7 @@ object DeviceOwnerBridge {
         false
     }
 
-    /** True when the device owner app is set up and can change secure settings for Curbox. */
+    /** True when the anti uninstall app is set up and can change secure settings for Curbox. */
     fun canWriteSettings(context: Context): Boolean = try {
         isDeviceOwner(context) &&
             context.packageManager.checkPermission(Manifest.permission.WRITE_SECURE_SETTINGS, PACKAGE) ==
@@ -70,7 +70,7 @@ object DeviceOwnerBridge {
         val app = context.applicationContext
         executor.execute {
             if (!call(app, METHOD_GRAYSCALE, Bundle().apply { putBoolean(EXTRA_ON, on) })) {
-                Log.w(TAG, "Device owner app did not change grayscale")
+                Log.w(TAG, "Anti uninstall app did not change grayscale")
             }
         }
     }
@@ -81,7 +81,7 @@ object DeviceOwnerBridge {
     private fun call(context: Context, method: String, extras: Bundle?): Boolean = try {
         context.contentResolver.call(BRIDGE_URI, method, null, extras)?.getBoolean(RESULT_OK) == true
     } catch (e: Exception) {
-        Log.w(TAG, "Device owner app call $method failed", e)
+        Log.w(TAG, "Anti uninstall app call $method failed", e)
         false
     }
 }

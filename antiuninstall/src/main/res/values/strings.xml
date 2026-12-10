@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Curbox Device Owner</string>
+    <string name="app_name">Curbox Anti Uninstall</string>
     <string name="admin_description">Stops Curbox from being uninstalled or turned off.</string>
     <string name="guard_channel">Protection</string>
     <string name="guard_notification">Curbox is protected</string>
@@ -79,6 +79,6 @@
     <string name="remaining_with_days">%1$dd %2$dh %3$dm %4$ds</string>
     <string name="released">This app is no longer the device owner. You can uninstall it now.</string>
 
-    <string name="setup_account_type" translatable="false">neth.iecal.curbox.deviceowner.setup</string>
-    <string name="command_setup" translatable="false">adb shell "pm grant neth.iecal.curbox.deviceowner android.permission.WRITE_SECURE_SETTINGS; dpm set-device-owner neth.iecal.curbox.deviceowner/.AdminReceiver"</string>
+    <string name="setup_account_type" translatable="false">neth.iecal.curbox.antiuninstall.setup</string>
+    <string name="command_setup" translatable="false">adb shell "pm grant neth.iecal.curbox.antiuninstall android.permission.WRITE_SECURE_SETTINGS; dpm set-device-owner neth.iecal.curbox.antiuninstall/.AdminReceiver"</string>
 </resources>

@@ -42,13 +42,13 @@ class GrayscaleControl {
 
         /**
          * True when Curbox can turn on the system monochrome filter, by writing the setting
-         * itself, through the Curbox Device Owner app, or through Shizuku. Without it, the gray
+         * itself, through the Curbox Anti Uninstall app, or through Shizuku. Without it, the gray
          * overlay is used.
          */
         fun canUseSystemGrayscale(context: Context): Boolean {
             if (BuildConfig.SUPPORTS_WRITE_SECURE_SETTINGS &&
                 PermissionUtils.hasWriteSecureSettings(context)) return true
-            if (DeviceOwnerBridge.canWriteSettings(context)) return true
+            if (AntiUninstallBridge.canWriteSettings(context)) return true
             return PermissionUtils.hasShizukuPermission()
         }
 
@@ -92,8 +92,8 @@ class GrayscaleControl {
      */
     fun enableGrayscale(context: Context) {
         if (writeDaltonizer(context, enable = true)) return
-        if (DeviceOwnerBridge.canWriteSettings(context)) {
-            DeviceOwnerBridge.setGrayscale(context, on = true)
+        if (AntiUninstallBridge.canWriteSettings(context)) {
+            AntiUninstallBridge.setGrayscale(context, on = true)
             return
         }
         ShizukuRunner.executeCommand(
@@ -111,8 +111,8 @@ class GrayscaleControl {
      */
     fun disableGrayscale(context: Context) {
         if (writeDaltonizer(context, enable = false)) return
-        if (DeviceOwnerBridge.canWriteSettings(context)) {
-            DeviceOwnerBridge.setGrayscale(context, on = false)
+        if (AntiUninstallBridge.canWriteSettings(context)) {
+            AntiUninstallBridge.setGrayscale(context, on = false)
             return
         }
         ShizukuRunner.executeCommand(

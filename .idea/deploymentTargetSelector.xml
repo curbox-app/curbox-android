@@ -24,7 +24,7 @@
         </DropdownSelection>
         <DialogSelection />
       </SelectionState>
-      <SelectionState runConfigName="deviceowner">
+      <SelectionState runConfigName="antiuninstall">
         <option name="selectionMode" value="DROPDOWN" />
         <DropdownSelection timestamp="2026-12-08T11:03:54.170174Z">
           <Target type="DEFAULT_BOOT">

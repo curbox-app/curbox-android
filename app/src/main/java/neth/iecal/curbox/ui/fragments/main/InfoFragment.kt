@@ -40,7 +40,7 @@ import neth.iecal.curbox.utils.AppThemes
 import neth.iecal.curbox.utils.CrashLogPreview
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.LanguageUtils
-import neth.iecal.curbox.utils.DeviceOwnerBridge
+import neth.iecal.curbox.utils.AntiUninstallBridge
 import neth.iecal.curbox.utils.PermissionUtils
 import rikka.shizuku.Shizuku
 import neth.iecal.curbox.utils.TimeTools
@@ -195,7 +195,7 @@ class InfoFragment : Fragment() {
                 !checked -> viewLifecycleOwner.lifecycleScope.launch {
                     dataStore.updateLauncherSuspensionEnabled(false)
                 }
-                DeviceOwnerBridge.canPauseApps(requireContext()) -> viewLifecycleOwner.lifecycleScope.launch {
+                AntiUninstallBridge.canPauseApps(requireContext()) -> viewLifecycleOwner.lifecycleScope.launch {
                     dataStore.updateLauncherSuspensionEnabled(true)
                 }
                 !PermissionUtils.isShizukuAvailable() -> {
@@ -227,7 +227,7 @@ class InfoFragment : Fragment() {
         binding.checkboxLauncherSuspension.isChecked = enabled
         renderingLauncherSuspension = false
         binding.textLauncherSuspensionWarning.setText(
-            if (DeviceOwnerBridge.canPauseApps(requireContext())) {
+            if (AntiUninstallBridge.canPauseApps(requireContext())) {
                 R.string.launcher_suspension_warning_device_owner
             } else {
                 R.string.launcher_suspension_warning

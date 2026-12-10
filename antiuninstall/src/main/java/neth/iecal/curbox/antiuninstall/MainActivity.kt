@@ -1,4 +1,4 @@
-package neth.iecal.curbox.deviceowner
+package neth.iecal.curbox.antiuninstall
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -17,8 +17,8 @@ import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import neth.iecal.curbox.deviceowner.databinding.ActivityMainBinding
-import neth.iecal.curbox.deviceowner.databinding.DialogPasswordBinding
+import neth.iecal.curbox.antiuninstall.databinding.ActivityMainBinding
+import neth.iecal.curbox.antiuninstall.databinding.DialogPasswordBinding
 import rikka.shizuku.Shizuku
 
 class MainActivity : AppCompatActivity() {

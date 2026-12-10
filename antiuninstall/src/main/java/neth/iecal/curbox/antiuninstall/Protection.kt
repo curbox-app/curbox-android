@@ -1,4 +1,4 @@
-package neth.iecal.curbox.deviceowner
+package neth.iecal.curbox.antiuninstall
 
 import android.Manifest
 import android.app.admin.DevicePolicyManager
@@ -12,7 +12,7 @@ import android.util.Log
 
 /** Turns the device owner powers on while [Lock] is locked, and off again once it is unlocked. */
 object Protection {
-    private const val TAG = "CurboxDeviceOwner"
+    private const val TAG = "CurboxAntiUninstall"
 
     val CURBOX_PACKAGES = listOf("neth.iecal.curbox", "neth.iecal.curbox.debug")
     private const val BLOCKER_SERVICE = "neth.iecal.curbox.services.AppBlockerService"

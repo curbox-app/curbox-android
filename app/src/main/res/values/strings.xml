@@ -1272,11 +1272,11 @@
     <string name="never_show_again">Never show again</string>
     <string name="usage_tracking_disabled_warning">Warning: Usage Based blocking options will not work for a tracking type while it is turned off.</string>
     <string name="launcher_suspension_title">Launcher suspension mode</string>
-    <string name="launcher_suspension_description">Blocked apps turn gray on your home screen, and your phone will not open them, even when Curbox is closed. This works for focus mode and the app blocker. It needs Shizuku or the Curbox Device Owner app.</string>
+    <string name="launcher_suspension_description">Blocked apps turn gray on your home screen, and your phone will not open them, even when Curbox is closed. This works for focus mode and the app blocker. It needs Shizuku or the Curbox Anti Uninstall app.</string>
     <string name="launcher_suspension_checkbox">Pause blocked apps</string>
     <string name="launcher_suspension_warning">Paused apps unpause on their own when you uninstall Curbox or restart your phone, even if Shizuku has stopped.</string>
-    <string name="launcher_suspension_warning_device_owner">Curbox Device Owner keeps apps paused, even after you restart your phone. They unpause when you uninstall Curbox.</string>
-    <string name="launcher_suspension_needs_shizuku">Start Shizuku or set up the Curbox Device Owner app first, then try again.</string>
+    <string name="launcher_suspension_warning_device_owner">Curbox Anti Uninstall keeps apps paused, even after you restart your phone. They unpause when you uninstall Curbox.</string>
+    <string name="launcher_suspension_needs_shizuku">Start Shizuku or set up the Curbox Anti Uninstall app first, then try again.</string>
     <string name="launcher_suspension_dialog_message">Curbox is blocking %1$s right now.</string>
 
     <!-- Units -->

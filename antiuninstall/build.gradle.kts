@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "neth.iecal.curbox.deviceowner"
+    namespace = "neth.iecal.curbox.antiuninstall"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "neth.iecal.curbox.deviceowner"
+        applicationId = "neth.iecal.curbox.antiuninstall"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

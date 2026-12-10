@@ -54,8 +54,8 @@ import java.util.concurrent.TimeUnit
  * Shizuku and Curbox) applies. The watchdog unpauses everything when Android deletes that folder
  * on uninstall, and when the phone shuts down.
  *
- * Once the Curbox Device Owner app is set up, apps are paused through it instead (see
- * [DeviceOwnerBridge]). Android keeps those paused across restarts and the device owner app unpauses
+ * Once the Curbox Anti Uninstall app is set up, apps are paused through it instead (see
+ * [AntiUninstallBridge]). Android keeps those paused across restarts and the anti uninstall app unpauses
  * them when Curbox is uninstalled, so the watchdog is not needed. Their dialog is Android's own and
  * does not name the app, so [suspendedPackageFor] matches it to the icon the user just tapped.
  */
@@ -103,7 +103,7 @@ class LauncherSuspender {
     @Volatile
     private var dialogMessages: Map<String, String> = emptyMap()
 
-    // app label -> package, for every package paused through the device owner app.
+    // app label -> package, for every package paused through the anti uninstall app.
     @Volatile
     private var ownerLabels: Map<String, String> = emptyMap()
 
@@ -123,7 +123,7 @@ class LauncherSuspender {
         reconcile()
     }
 
-    // The device owner app gave or took back the right to pause apps. Anyone may send this, but
+    // The anti uninstall app gave or took back the right to pause apps. Anyone may send this, but
     // all it does is bring the paused apps in line again.
     private val delegationReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -138,7 +138,7 @@ class LauncherSuspender {
         runSafely {
             settingsPackage = settingsPackageName()
             dialogMessages = buildDialogMessages(savedPackages())
-            if (DeviceOwnerBridge.canPauseApps(service)) ownerLabels = buildLabels(ownerPackages())
+            if (AntiUninstallBridge.canPauseApps(service)) ownerLabels = buildLabels(ownerPackages())
         }
         ContextCompat.registerReceiver(
             service,
@@ -229,9 +229,9 @@ class LauncherSuspender {
     /** Unpauses an app no feature blocks anymore, then opens it, since the user just tapped it. */
     fun releaseAndLaunch(packageName: String) {
         runSafely {
-            val throughOwner = DeviceOwnerBridge.canPauseApps(service)
+            val throughOwner = AntiUninstallBridge.canPauseApps(service)
             if (throughOwner) {
-                DeviceOwnerBridge.setPaused(service, listOf(packageName), false)
+                AntiUninstallBridge.setPaused(service, listOf(packageName), false)
                 saveOwnerPackages(ownerPackages() - packageName)
             }
             // With the device owner, only apps paused through Shizuku before it was set up are left.
@@ -263,13 +263,13 @@ class LauncherSuspender {
 
     private fun reconcile(): Future<*> = runSafely {
         val wanted = wantedPackages()
-        if (DeviceOwnerBridge.canPauseApps(service)) {
+        if (AntiUninstallBridge.canPauseApps(service)) {
             turnOnForDeviceOwner()
             reconcileThroughDeviceOwner(wanted)
             return@runSafely
         }
         ownerLabels = emptyMap()
-        // So the feature turns on again if the device owner app is set up again later.
+        // So the feature turns on again if the anti uninstall app is set up again later.
         if (prefs.getBoolean(KEY_TURNED_ON_FOR_OWNER, false)) {
             prefs.edit(commit = true) { remove(KEY_TURNED_ON_FOR_OWNER) }
         }
@@ -306,7 +306,7 @@ class LauncherSuspender {
     }
 
     /**
-     * Turns the feature on the first time the device owner app lets Curbox pause apps, since it
+     * Turns the feature on the first time the anti uninstall app lets Curbox pause apps, since it
      * then needs no setup. Only once, so the user can still turn it off.
      */
     private fun turnOnForDeviceOwner() {
@@ -317,7 +317,7 @@ class LauncherSuspender {
         scope.launch { service.dataStoreManager.updateLauncherSuspensionEnabled(true) }
     }
 
-    /** Pauses apps through the device owner app, which Android keeps across restarts. */
+    /** Pauses apps through the anti uninstall app, which Android keeps across restarts. */
     private fun reconcileThroughDeviceOwner(wanted: Set<String>) {
         // Apps paused through Shizuku before the device owner was set up. The watchdog unpauses
         // them once wanted.txt no longer lists them, or Shizuku does it right away.
@@ -333,11 +333,11 @@ class LauncherSuspender {
         // With no record of what it paused (the first run, or after its data was cleared), every
         // app Curbox does not want paused is unpaused once. Only Curbox pauses apps this way.
         val paused = if (prefs.contains(KEY_OWNER_SUSPENDED)) ownerPackages() else launchablePackages()
-        val stillPaused = DeviceOwnerBridge.setPaused(service, paused - wanted, false)
+        val stillPaused = AntiUninstallBridge.setPaused(service, paused - wanted, false)
             .filterTo(mutableSetOf(), ::isSuspended)
         // Saved first, so an interrupted run can still be undone later.
         saveOwnerPackages(wanted + stillPaused)
-        val refused = DeviceOwnerBridge.setPaused(service, wanted, true)
+        val refused = AntiUninstallBridge.setPaused(service, wanted, true)
         ownerLabels = buildLabels(wanted - refused.toSet() + stillPaused)
     }
 

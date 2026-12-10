@@ -18,7 +18,7 @@ import neth.iecal.curbox.services.AppBlockerService
 /**
  * The brain behind the Service Protection screen and the watchdog. It checks how well protected the
  * service is and repairs the things an OEM battery manager tends to break: it turns the
- * accessibility service back on through Shizuku or the Curbox Device Owner app, and with Shizuku
+ * accessibility service back on through Shizuku or the Curbox Anti Uninstall app, and with Shizuku
  * also keeps the app out of doze and background limits.
  *
  * Nothing here can make the app truly un killable. A force stop still wins. The goal is only to make
@@ -31,8 +31,8 @@ object ServiceProtectionManager {
     fun isAppBlockerEnabled(context: Context): Boolean =
         PermissionUtils.isAccessibilityServiceEnabled(context, AppBlockerService::class.java)
 
-    /** Shizuku or the Curbox Device Owner app can silently turn the service back on, so either allows self healing. */
-    fun canSelfHeal(context: Context): Boolean = hasShizuku() || DeviceOwnerBridge.canWriteSettings(context)
+    /** Shizuku or the Curbox Anti Uninstall app can silently turn the service back on, so either allows self healing. */
+    fun canSelfHeal(context: Context): Boolean = hasShizuku() || AntiUninstallBridge.canWriteSettings(context)
 
     fun hasShizuku(): Boolean =
         PermissionUtils.isShizukuAvailable() && PermissionUtils.hasShizukuPermission()
@@ -68,7 +68,7 @@ object ServiceProtectionManager {
             PackageManager.PERMISSION_GRANTED
 
     /**
-     * Checks the service and, if it is off and Shizuku or the device owner app can help, turns it
+     * Checks the service and, if it is off and Shizuku or the anti uninstall app can help, turns it
      * back on. With Shizuku it always re applies the doze and background exemptions so they survive
      * system house keeping.
      *
@@ -88,15 +88,15 @@ object ServiceProtectionManager {
 
     /** Adds the Curbox accessibility service back into the secure settings list. */
     private fun reEnableAccessibilityServices(context: Context) {
-        if (!DeviceOwnerBridge.canWriteSettings(context)) {
+        if (!AntiUninstallBridge.canWriteSettings(context)) {
             if (hasShizuku()) reEnableThroughShizuku(context)
             return
         }
         val app = context.applicationContext
-        // Waits for the device owner app's answer, so it runs off the caller's thread.
+        // Waits for the anti uninstall app's answer, so it runs off the caller's thread.
         Thread {
-            if (DeviceOwnerBridge.turnOnAccessibility(app)) {
-                Log.i(TAG, "Re enabled accessibility service via the device owner app")
+            if (AntiUninstallBridge.turnOnAccessibility(app)) {
+                Log.i(TAG, "Re enabled accessibility service via the anti uninstall app")
             } else if (hasShizuku()) {
                 reEnableThroughShizuku(app)
             }

@@ -1,4 +1,4 @@
-package neth.iecal.curbox.deviceowner
+package neth.iecal.curbox.antiuninstall
 
 import android.accounts.AbstractAccountAuthenticator
 import android.accounts.Account

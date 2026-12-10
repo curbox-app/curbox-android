@@ -1,4 +1,4 @@
-package neth.iecal.curbox.deviceowner
+package neth.iecal.curbox.antiuninstall
 
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
@@ -21,7 +21,7 @@ import android.util.Log
  * app is not running. Anything that needs WRITE_SECURE_SETTINGS goes through [CurboxBridgeProvider].
  */
 object CurboxBridge {
-    private const val TAG = "CurboxDeviceOwner"
+    private const val TAG = "CurboxAntiUninstall"
     private val SCOPES = listOf(DevicePolicyManager.DELEGATION_PACKAGE_ACCESS)
 
     private fun dpm(context: Context) = context.getSystemService(DevicePolicyManager::class.java)
@@ -79,7 +79,7 @@ object CurboxBridge {
 
 /**
  * Does the few jobs Curbox asks of this app. Only Curbox can call it. Curbox's
- * `utils/DeviceOwnerBridge.kt` holds the same names, so change both together.
+ * `utils/AntiUninstallBridge.kt` holds the same names, so change both together.
  */
 class CurboxBridgeProvider : ContentProvider() {
 
