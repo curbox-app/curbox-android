@@ -124,8 +124,8 @@ object DonationPrompt {
     //    has already given the user something.
     //  - Variable timing: once due, the card only rolls in on some app opens. A card that
     //    sits there every day turns into wallpaper and gets ignored.
-    //  - Humor and one tap to close: a joke lowers the "you're guilting me" reflex, and
-    //    an easy exit keeps the ask feeling like a favor, not a toll.
+    //  - Plain copy and one tap to close: stating the facts without guilt or jokes, plus
+    //    an easy exit, keeps the ask feeling like a favor, not a toll.
     //  - Small asks first: about a third of cards only ask for a share. Saying yes to a
     //    free favor makes people see themselves as supporters, which makes a later
     //    donation more likely (foot in the door).
