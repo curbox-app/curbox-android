@@ -7,6 +7,8 @@ import android.content.res.ColorStateList
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.TooltipCompat
 import com.google.android.material.color.MaterialColors
+import neth.iecal.curbox.services.FocusBeatsService
+import neth.iecal.curbox.services.FocusBeatsStyle
 import neth.iecal.curbox.services.FocusTimelapseService
 import android.graphics.Matrix
 import android.graphics.SurfaceTexture
@@ -196,6 +198,7 @@ class FocusFragment : Fragment() {
         setupClicks()
         setupTimelapsePreview()
         setupTimelapseShortcut()
+        setupFocusBeatsShortcut()
     }
 
     private var pendingFrontCamera = false
@@ -238,6 +241,39 @@ class FocusFragment : Fragment() {
                 }
             }
         }
+    }
+
+    /** Picks the focus beats style, or turns them off. The same setting as in the setup sheet. */
+    private fun setupFocusBeatsShortcut() {
+        val button = binding.btnFocusBeats
+        TooltipCompat.setTooltipText(button, getString(R.string.focus_beats))
+        button.setOnClickListener { showFocusBeatsPicker() }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.focusBeatsEnabled.collect { enabled ->
+                    val b = _binding ?: return@collect
+                    val color = MaterialColors.getColor(
+                        b.btnFocusBeats,
+                        if (enabled) androidx.appcompat.R.attr.colorPrimary
+                        else com.google.android.material.R.attr.colorOnSurfaceVariant
+                    )
+                    b.btnFocusBeats.iconTint = ColorStateList.valueOf(color)
+                }
+            }
+        }
+    }
+
+    private fun showFocusBeatsPicker() {
+        val styles = FocusBeatsStyle.values()
+        val labels = listOf(getString(R.string.focus_beats_off)) + styles.map { getString(FocusBeatsService.labelOf(it)) }
+        val current = if (viewModel.focusBeatsEnabled.value) styles.indexOf(viewModel.focusBeatsStyle) + 1 else 0
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.focus_beats)
+            .setSingleChoiceItems(labels.toTypedArray(), current) { dialog, which ->
+                dialog.dismiss()
+                if (which == 0) viewModel.setFocusBeats(false) else viewModel.setFocusBeats(true, styles[which - 1])
+            }
+            .show()
     }
 
     /**

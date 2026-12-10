@@ -26,6 +26,8 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- Focus beats: plays music made on the phone while a focus session runs. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Saving a focus card to the gallery on Android 9 and older. -->
     <uses-permission
@@ -160,6 +162,11 @@
             android:name=".services.FocusTimelapseService"
             android:exported="false"
             android:foregroundServiceType="camera|mediaProjection" />
+
+        <service
+            android:name=".services.FocusBeatsService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <service
             android:name=".services.ServiceWatchdogJob"

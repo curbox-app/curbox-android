@@ -89,6 +89,16 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/btn_write_focus_nfc" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_focus_beats"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/focus_beats"
+            app:icon="@drawable/ic_music_note_24"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/btn_timelapse_camera" />
+
         <ImageButton
             android:id="@+id/btnGoToStats"
             android:layout_width="48dp"

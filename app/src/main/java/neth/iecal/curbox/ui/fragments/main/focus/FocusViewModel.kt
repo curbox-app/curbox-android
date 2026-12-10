@@ -18,6 +18,8 @@ import neth.iecal.curbox.data.models.PomodoroPhase
 import neth.iecal.curbox.data.models.PomodoroState
 import neth.iecal.curbox.data.models.UiHiderScript
 import neth.iecal.curbox.hardcoded.allScripts
+import neth.iecal.curbox.services.FocusBeatsService
+import neth.iecal.curbox.services.FocusBeatsStyle
 import neth.iecal.curbox.services.FocusTimelapseService
 import neth.iecal.curbox.utils.DataStoreManager
 
@@ -58,6 +60,10 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
     var isTimelapseFrontCamera = prefs.getBoolean("lastTimelapseFrontCamera", false)
         private set
     var isTimelapseRecordingBreaks = prefs.getBoolean("lastTimelapseBreaks", false)
+        private set
+    private val _focusBeatsEnabled = MutableStateFlow(FocusBeatsService.isEnabled(application))
+    val focusBeatsEnabled: StateFlow<Boolean> = _focusBeatsEnabled
+    var focusBeatsStyle = FocusBeatsService.chosenStyle(application)
         private set
     var pomodoroBreakMins = prefs.getInt(
         "lastPomodoroBreakDuration",
@@ -205,6 +211,7 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
                 endTime
             )
             requestFocusBlockerRefresh()
+            FocusBeatsService.startIfEnabled(application)
             if (_timelapseEnabled.value) {
                 if (isTimelapseScreen) {
                     screenConsent?.let { FocusTimelapseService.startScreen(application, it, isTimelapseRecordingBreaks) }
@@ -271,6 +278,17 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
     fun startTimelapseCamera() {
         if (isTimelapseScreen) return
         FocusTimelapseService.start(application, isTimelapseFrontCamera, isTimelapseRecordingBreaks)
+    }
+
+    /** Turns focus beats on or off, or picks another style. They start or stop right away when focus runs. */
+    fun setFocusBeats(enabled: Boolean, style: FocusBeatsStyle = focusBeatsStyle) {
+        _focusBeatsEnabled.value = enabled
+        focusBeatsStyle = style
+        FocusBeatsService.save(application, enabled, style)
+        when {
+            !enabled -> FocusBeatsService.stop(application)
+            _currentRunningFocus.value.first != null -> FocusBeatsService.start(application)
+        }
     }
 
     fun configurePomodoro(enabled: Boolean, breakMinutes: Int, focusIntervals: Int) {

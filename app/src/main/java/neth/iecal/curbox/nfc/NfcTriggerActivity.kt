@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import neth.iecal.curbox.R
+import neth.iecal.curbox.services.FocusBeatsService
 
 /**
  * Invisible activity launched when an NFC tag carrying a `curbox://focus/...` URI is scanned.
@@ -46,6 +47,8 @@ class NfcTriggerActivity : Activity() {
                 if (result is NfcFocusHandler.Result.Started || result is NfcFocusHandler.Result.Stopped) {
                     NfcUnlockUtils.feedback(this@NfcTriggerActivity)
                 }
+                // Started here, while this screen is still showing, since Android only lets it start then.
+                if (result is NfcFocusHandler.Result.Started) FocusBeatsService.startIfEnabled(appContext)
                 messageFor(result)?.let { toast(it) }
                 finish()
             }
