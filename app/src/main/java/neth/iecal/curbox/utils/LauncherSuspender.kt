@@ -24,6 +24,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.services.BaseBlockingService
@@ -50,7 +51,7 @@ import java.util.concurrent.TimeUnit
  *
  * Android keeps a shell suspension even after Curbox is uninstalled, and Curbox cannot change
  * one without Shizuku. So the wanted apps are also written to wanted.txt in the external files
- * folder, which `res/raw/launcher_suspension_watchdog.sh` (a shell user process that outlives
+ * folder, which the `launcher_suspension_watchdog.sh` asset (a shell user process that outlives
  * Shizuku and Curbox) applies. The watchdog unpauses everything when Android deletes that folder
  * on uninstall, and when the phone shuts down.
  *
@@ -58,6 +59,9 @@ import java.util.concurrent.TimeUnit
  * [AntiUninstallBridge]). Android keeps those paused across restarts and the anti uninstall app unpauses
  * them when Curbox is uninstalled, so the watchdog is not needed. Their dialog is Android's own and
  * does not name the app, so [suspendedPackageFor] matches it to the icon the user just tapped.
+ *
+ * The Play Store build pauses apps only through the anti uninstall app. It has no Shizuku pausing
+ * and no watchdog script, see `BuildConfig.SUPPORTS_SHIZUKU_SUSPENSION`.
  */
 class LauncherSuspender {
 
@@ -235,7 +239,7 @@ class LauncherSuspender {
                 saveOwnerPackages(ownerPackages() - packageName)
             }
             // With the device owner, only apps paused through Shizuku before it was set up are left.
-            if (!throughOwner || packageName in savedPackages()) {
+            if (BuildConfig.SUPPORTS_SHIZUKU_SUSPENSION && (!throughOwner || packageName in savedPackages())) {
                 if (AppSuspendHelper.isShizukuAvailable()) {
                     ShizukuRunner.executeCommandBlocking(unsuspendCommand(packageName))
                     savePackages(savedPackages() - packageName)
@@ -272,6 +276,10 @@ class LauncherSuspender {
         // So the feature turns on again if the anti uninstall app is set up again later.
         if (prefs.getBoolean(KEY_TURNED_ON_FOR_OWNER, false)) {
             prefs.edit(commit = true) { remove(KEY_TURNED_ON_FOR_OWNER) }
+        }
+        if (!BuildConfig.SUPPORTS_SHIZUKU_SUSPENSION) {
+            dialogMessages = emptyMap()
+            return@runSafely
         }
         val saved = savedPackages()
         val messages = buildDialogMessages(saved + wanted)
@@ -321,12 +329,14 @@ class LauncherSuspender {
     private fun reconcileThroughDeviceOwner(wanted: Set<String>) {
         // Apps paused through Shizuku before the device owner was set up. The watchdog unpauses
         // them once wanted.txt no longer lists them, or Shizuku does it right away.
-        writeWantedFile(emptySet(), emptyMap())
-        val shellPaused = savedPackages()
-        if (shellPaused.isNotEmpty() && AppSuspendHelper.isShizukuAvailable() &&
-            runCommands(shellPaused.map(::unsuspendCommand))
-        ) {
-            savePackages(emptySet())
+        if (BuildConfig.SUPPORTS_SHIZUKU_SUSPENSION) {
+            writeWantedFile(emptySet(), emptyMap())
+            val shellPaused = savedPackages()
+            if (shellPaused.isNotEmpty() && AppSuspendHelper.isShizukuAvailable() &&
+                runCommands(shellPaused.map(::unsuspendCommand))
+            ) {
+                savePackages(emptySet())
+            }
         }
         dialogMessages = buildDialogMessages(savedPackages())
 
@@ -379,7 +389,7 @@ class LauncherSuspender {
         if (!isEnabled && savedPackages().isEmpty()) return
         val dir = watchdogDir() ?: return
         val script = File(dir, WATCHDOG_SCRIPT)
-        service.resources.openRawResource(R.raw.launcher_suspension_watchdog).use { input ->
+        service.assets.open(WATCHDOG_SCRIPT).use { input ->
             val bytes = input.readBytes()
             // A running shell reads its script as it goes, so it is only rewritten when it changed.
             if (!script.exists() || !script.readBytes().contentEquals(bytes)) script.writeBytes(bytes)

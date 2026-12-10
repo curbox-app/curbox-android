@@ -50,6 +50,7 @@ class ServiceProtectionFragment : Fragment() {
     private lateinit var textBattery: TextView
     private lateinit var btnFixBattery: MaterialButton
     private lateinit var cardAutostart: View
+    private lateinit var cardSelfHeal: View
     private lateinit var iconShizuku: ImageView
     private lateinit var textShizuku: TextView
     private lateinit var btnSetupShizuku: MaterialButton
@@ -83,6 +84,7 @@ class ServiceProtectionFragment : Fragment() {
         textBattery = view.findViewById(R.id.text_battery_status)
         btnFixBattery = view.findViewById(R.id.btn_fix_battery)
         cardAutostart = view.findViewById(R.id.card_autostart)
+        cardSelfHeal = view.findViewById(R.id.card_self_heal)
         iconShizuku = view.findViewById(R.id.icon_shizuku)
         textShizuku = view.findViewById(R.id.text_shizuku_status)
         btnSetupShizuku = view.findViewById(R.id.btn_setup_shizuku)
@@ -172,8 +174,10 @@ class ServiceProtectionFragment : Fragment() {
         // OEM autostart (only shown on makers that need it)
         cardAutostart.isVisible = OemAutostartIntents.isLikelyAggressiveOem()
 
-        // Self heal through Shizuku or the Curbox Anti Uninstall app
+        // Self heal through Shizuku or the Curbox Anti Uninstall app. The Play Store build has no
+        // Shizuku self heal, so it only shows the row once the anti uninstall app can do it.
         val selfHealOk = ServiceProtectionManager.canSelfHeal(context)
+        cardSelfHeal.isVisible = BuildConfig.SUPPORTS_SHIZUKU_SELF_HEAL || selfHealOk
         setRow(
             iconShizuku, textShizuku, selfHealOk,
             getString(R.string.service_protection_shizuku_on),

@@ -927,7 +927,7 @@
     <string name="onboarding_perm_notif_rationale">Curbox needs this to stay running in the background so your blocks keep working, and to gently remind you of your goals. Without it, Android can stop Curbox and your blocks may fail.</string>
     <string name="onboarding_perm_notif_opensource">🛡️ Not a Data Broker: Many apps hide their code because they make money by harvesting your data. Curbox keeps all its code public, so you can check yourself that nothing is quietly sending your information away.</string>
     <string name="onboarding_perm_accessibility_title">App Blocker (Accessibility API)</string>
-    <string name="onboarding_perm_accessibility_rationale">Curbox needs this to notice when you open a blocked app and show the blocker screen. It also uses it to count your screen time and how many reels you scroll. Without it, Curbox cannot work at all.</string>
+    <string name="onboarding_perm_accessibility_rationale">Curbox needs this to notice when you open a blocked app and show the blocker screen. It also uses it to count your screen time and how many reels you scroll. In your browser, it reads the address of the website you are on, so it can block sites and show how long you spend on each one. Without it, Curbox cannot work at all.</string>
     <string name="onboarding_perm_accessibility_opensource">🛡️ Transparency for Deep Access: This is a powerful permission, which is why being open source matters so much. You do not have to take Curbox at its word. The global community has reviewed its public code and confirmed it only blocks apps and tracks usage.</string>
     <!-- Steps that show how to turn a permission on. The names match the phone's own settings. -->
     <string name="guide_step">%1$d. %2$s</string>

@@ -15,6 +15,7 @@ import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import neth.iecal.curbox.R
@@ -150,6 +151,21 @@ enum class PermissionDisclosure(
         )
     }
 
+    /**
+     * Shows only why the access is needed and what happens to the data. For when Curbox turns the
+     * access on by itself, such as through Shizuku, so there are no taps to act out.
+     */
+    fun showReason(context: Context, onCancel: () -> Unit = {}, onProceed: () -> Unit) {
+        showDialog(
+            context,
+            context.getString(reason),
+            emptyList(),
+            finePrint.map { context.getString(it).trim() },
+            onCancel,
+            onProceed
+        )
+    }
+
     /** Skips the dialog once the user has agreed to it, for access Android asks about every time. */
     fun showOnce(context: Context, onCancel: () -> Unit = {}, onProceed: () -> Unit) {
         val key = "disclosure_accepted_$name"
@@ -237,6 +253,8 @@ enum class PermissionDisclosure(
             val guide = DialogPermissionGuideBinding.inflate(inflater)
             guide.rationale.text = reason
             guide.finePrint.text = finePrint
+            guide.guide.isVisible = steps.isNotEmpty()
+            guide.divider.isVisible = steps.isNotEmpty()
             val rows = steps.mapIndexed { index, step ->
                 val row = inflater.inflate(R.layout.item_permission_guide_step, guide.steps, false) as TextView
                 row.text =

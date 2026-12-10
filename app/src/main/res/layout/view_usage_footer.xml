@@ -9,6 +9,7 @@
     android:paddingBottom="24dp">
 
     <TextView
+        android:id="@+id/text_footer_donate"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"

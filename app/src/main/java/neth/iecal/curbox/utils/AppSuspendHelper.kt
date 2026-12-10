@@ -3,13 +3,14 @@ package neth.iecal.curbox.utils
 import android.content.Context
 import android.content.Intent
 import rikka.shizuku.Shizuku
+import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.data.models.FocusBlockMode
 import android.util.Log
 
 object AppSuspendHelper {
 
     fun unsuspendAllApps(context: Context) {
-        if (!isShizukuAvailable()) return
+        if (!BuildConfig.SUPPORTS_SHIZUKU_SUSPENSION || !isShizukuAvailable()) return
         Thread {
             try {
                 val allPackages = getInstalledPackagesSafe(context)

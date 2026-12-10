@@ -18,7 +18,8 @@ import neth.iecal.curbox.services.AppBlockerService
  * The brain behind the Service Protection screen and the watchdog. It checks how well protected the
  * service is and repairs the things an OEM battery manager tends to break: it turns the
  * accessibility service back on through Shizuku or the Curbox Anti Uninstall app, and with Shizuku
- * also keeps the app out of doze and background limits.
+ * also keeps the app out of doze and background limits. The Play Store build does neither through
+ * Shizuku, see `BuildConfig.SUPPORTS_SHIZUKU_SELF_HEAL`.
  *
  * Nothing here can make the app truly un killable. A force stop still wins. The goal is only to make
  * the service hard to kill and fast to bring back.
@@ -31,10 +32,12 @@ object ServiceProtectionManager {
         PermissionUtils.isAccessibilityServiceEnabled(context, AppBlockerService::class.java)
 
     /** Shizuku or the Curbox Anti Uninstall app can silently turn the service back on, so either allows self healing. */
-    fun canSelfHeal(context: Context): Boolean = hasShizuku() || AntiUninstallBridge.canWriteSettings(context)
+    fun canSelfHeal(context: Context): Boolean = canHealThroughShizuku() || AntiUninstallBridge.canWriteSettings(context)
 
     fun hasShizuku(): Boolean =
         PermissionUtils.isShizukuAvailable() && PermissionUtils.hasShizukuPermission()
+
+    private fun canHealThroughShizuku(): Boolean = BuildConfig.SUPPORTS_SHIZUKU_SELF_HEAL && hasShizuku()
 
     fun isIgnoringBatteryOptimizations(context: Context): Boolean {
         return try {
@@ -88,7 +91,7 @@ object ServiceProtectionManager {
     /** Adds the Curbox accessibility service back into the secure settings list. */
     private fun reEnableAccessibilityServices(context: Context) {
         if (!AntiUninstallBridge.canWriteSettings(context)) {
-            if (hasShizuku()) reEnableThroughShizuku(context)
+            if (canHealThroughShizuku()) reEnableThroughShizuku(context)
             return
         }
         val app = context.applicationContext
@@ -96,7 +99,7 @@ object ServiceProtectionManager {
         Thread {
             if (AntiUninstallBridge.turnOnAccessibility(app)) {
                 Log.i(TAG, "Re enabled accessibility service via the anti uninstall app")
-            } else if (hasShizuku()) {
+            } else if (canHealThroughShizuku()) {
                 reEnableThroughShizuku(app)
             }
         }.start()
@@ -130,7 +133,7 @@ object ServiceProtectionManager {
 
     /** Keeps the app out of doze and lets it run freely in the background. Needs Shizuku. */
     fun reinforceBackgroundExecution(context: Context) {
-        if (!hasShizuku()) return
+        if (!canHealThroughShizuku()) return
         val pkg = context.packageName
         runShell(
             "dumpsys deviceidle whitelist +$pkg; " +

@@ -89,6 +89,13 @@ android {
         // Holds WRITE_SECURE_SETTINGS (granted once via Shizuku) so grayscale can
         // flip secure settings directly instead of shelling out per toggle.
         buildConfigField("Boolean", "SUPPORTS_WRITE_SECURE_SETTINGS", "true")
+        // Pauses apps through Shizuku, kept by a shell watchdog script that outlives Curbox.
+        buildConfigField("Boolean", "SUPPORTS_SHIZUKU_SUSPENSION", "true")
+        // Turns the blocker back on and keeps the app out of doze through Shizuku.
+        buildConfigField("Boolean", "SUPPORTS_SHIZUKU_SELF_HEAL", "true")
+        // Links to the donation page. Play only allows donations to tax exempt charities
+        // outside its own billing.
+        buildConfigField("Boolean", "SUPPORTS_DONATIONS", "true")
     }
 
     productFlavors {
@@ -106,8 +113,9 @@ android {
             buildConfigField("Boolean", "FDROID_VARIANT", "true")
         }
 
-        // Play Store policy build: offline, strips the UI hider and anti
-        // uninstall (no device admin), see src/playstore/AndroidManifest.xml.
+        // Play Store policy build: offline, strips the UI hider, anti
+        // uninstall (no device admin), Shizuku app pausing, Shizuku self heal
+        // and donation links, see src/playstore/AndroidManifest.xml.
         create("playstore") {
             dimension = "version"
             versionNameSuffix = "-playstore"
@@ -115,7 +123,16 @@ android {
             buildConfigField("Boolean", "SUPPORTS_UI_HIDER", "false")
             buildConfigField("Boolean", "SUPPORTS_ANTI_UNINSTALL", "false")
             buildConfigField("Boolean", "SUPPORTS_WRITE_SECURE_SETTINGS", "false")
+            buildConfigField("Boolean", "SUPPORTS_SHIZUKU_SUSPENSION", "false")
+            buildConfigField("Boolean", "SUPPORTS_SHIZUKU_SELF_HEAL", "false")
+            buildConfigField("Boolean", "SUPPORTS_DONATIONS", "false")
         }
+    }
+
+    // The app pausing watchdog script, left out of the Play Store build.
+    sourceSets {
+        getByName("fdroid").assets.srcDir("src/shizukuSuspension/assets")
+        getByName("full").assets.srcDir("src/shizukuSuspension/assets")
     }
 
     buildTypes {

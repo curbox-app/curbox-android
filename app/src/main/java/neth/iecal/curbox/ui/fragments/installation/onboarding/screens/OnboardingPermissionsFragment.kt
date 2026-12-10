@@ -159,14 +159,23 @@ class OnboardingPermissionsFragment : OnboardingPage() {
         binding.btnShowRestrictedTutorial.setOnClickListener { showRestrictedSettingsGuide() }
 
         binding.btnShizukuGrantAll.setOnClickListener {
-            if (!neth.iecal.curbox.utils.PermissionUtils.hasShizukuPermission()) {
-                try {
-                    rikka.shizuku.Shizuku.requestPermission(1001)
-                } catch (e: Exception) {
-                    e.printStackTrace()
+            val context = requireContext()
+            val grantAll = {
+                if (!neth.iecal.curbox.utils.PermissionUtils.hasShizukuPermission()) {
+                    try {
+                        rikka.shizuku.Shizuku.requestPermission(1001)
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                } else {
+                    runShizukuGrantAllCommand()
                 }
+            }
+            // The command also turns on accessibility, so say why first, the same as the manual way.
+            if (neth.iecal.curbox.utils.PermissionUtils.isAccessibilityServiceEnabled(context, AppBlockerService::class.java)) {
+                grantAll()
             } else {
-                runShizukuGrantAllCommand()
+                PermissionDisclosure.ACCESSIBILITY.showReason(context, onProceed = grantAll)
             }
         }
 

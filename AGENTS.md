@@ -108,14 +108,15 @@ Store large or growing records in Room. Store configuration in DataStore.
 
 Gate optional behavior at every entry point: UI, shortcuts and intents, service setup and cleanup, manifests, and API responses.
 
-| Flavor | `SUPPORTS_UI_HIDER` | `SUPPORTS_ANTI_UNINSTALL` | `SUPPORTS_WRITE_SECURE_SETTINGS` |
-| --- | --- | --- | --- |
-| `full` | Yes | Yes | Yes |
-| `fdroid` | Yes | Yes | Yes |
-| `playstore` | No | No | No |
+| Flavor | `SUPPORTS_UI_HIDER` | `SUPPORTS_ANTI_UNINSTALL` | `SUPPORTS_WRITE_SECURE_SETTINGS` | `SUPPORTS_SHIZUKU_SUSPENSION` | `SUPPORTS_SHIZUKU_SELF_HEAL` | `SUPPORTS_DONATIONS` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `full` | Yes | Yes | Yes | Yes | Yes | Yes |
+| `fdroid` | Yes | Yes | Yes | Yes | Yes | Yes |
+| `playstore` | No | No | No | No | No | No |
 
 - The flags live in `app/build.gradle.kts`. `FDROID_VARIANT` is true in every flavor, so do not use it to detect F-Droid.
 - The Play Store manifest removes `AdminReceiver`, `NodePickerService`, and two sensitive permissions. Do not expose those features through another route.
+- Play Store builds never link to a donation page, since Play counts that as taking payment outside its billing. Gate any new donate button with `SUPPORTS_DONATIONS`.
 - Every flavor is offline. Never add the INTERNET permission or a networking dependency without approval.
 - Sync was removed from this app. `data/sync` keeps only leftover interfaces and a no-op provider. Do not build on it. Companion apps such as Curbox Sync connect through the API and are kept alive by `api/CompanionHost.kt`.
 
@@ -144,7 +145,7 @@ Feature broadcasts use companion constants such as `AppBlocker.INTENT_ACTION_REF
 - `utils/FriendUnlock.kt`: checks the 4 word phrases a friend makes on the static page in `tools/friend-unlock/index.html`. Both hold the same format and word list, and already paired phones depend on them, so change them together or not at all.
 - `utils/SystemPermission.kt`: opens the system screen for each special permission, highlights Curbox, and returns once it is granted. Use it instead of raw settings intents.
 - `ui/PermissionDisclosure.kt`: the dialog shown before every permission request. It says why the access is needed, what happens to the data, and acts out the taps. Add an entry for each new permission and keep its privacy text true to the code. The steps, and how they differ by phone maker and Android version, live in `hardcoded/PermissionGuides.kt`.
-- `utils/LauncherSuspender.kt`: pauses blocked apps through Shizuku. It must release them when blocking ends.
+- `utils/LauncherSuspender.kt`: pauses blocked apps through Shizuku or the Curbox Anti Uninstall app. It must release them when blocking ends. The Shizuku route and its watchdog script, which lives in `app/src/shizukuSuspension/assets` so the Play Store build does not ship it, are left out of `playstore`.
 - `blockers/BrowserBlocker.kt`: browser protection. Uninstall protection lives in the `:antiuninstall` app, not in Curbox.
 - `blockers/uihider/`: overlay based UI hiding and its scripting language. Node picking uses `services/NodePickerService`.
 - `trackers/`: app usage, website usage, short video counts and time, and ghost apps. `WebsiteUsageTracker` has a 15 second heartbeat for browsers that omit URL change events.
@@ -158,7 +159,7 @@ User facing blocking screens go through `ui/activity/WarningActivity` with the a
 
 ### Service protection
 
-`ServiceWatchdogJob`, `utils/ServiceProtectionManager`, `receivers/BootReceiver`, and the `BaseBlockingService` heartbeat keep the accessibility service alive and detect stops. `ui/fragments/main/reducers/advanced/TamperProtectionFragment` holds the settings change delay and a switch that shows whether Curbox Anti Uninstall is locked and points the user to that app. Play Store builds show only the delay.
+`ServiceWatchdogJob`, `utils/ServiceProtectionManager`, `receivers/BootReceiver`, and the `BaseBlockingService` heartbeat keep the accessibility service alive and detect stops. Play Store builds never turn the service back on or lift doze limits through Shizuku, since Play does not allow an app to undo the user turning off accessibility. `ui/fragments/main/reducers/advanced/TamperProtectionFragment` holds the settings change delay and a switch that shows whether Curbox Anti Uninstall is locked and points the user to that app. Play Store builds show only the delay.
 
 ### Usage history
 

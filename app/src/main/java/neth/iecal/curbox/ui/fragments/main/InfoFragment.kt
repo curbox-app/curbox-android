@@ -188,6 +188,11 @@ class InfoFragment : Fragment() {
     }
 
     private fun setupLauncherSuspension() {
+        // The Play Store build pauses apps only through the Curbox Anti Uninstall app.
+        if (!BuildConfig.SUPPORTS_SHIZUKU_SUSPENSION && !AntiUninstallBridge.canPauseApps(requireContext())) {
+            binding.cardLauncherSuspension.isVisible = false
+            return
+        }
         Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
         binding.checkboxLauncherSuspension.setOnCheckedChangeListener { _, checked ->
             if (renderingLauncherSuspension) return@setOnCheckedChangeListener
@@ -198,6 +203,7 @@ class InfoFragment : Fragment() {
                 AntiUninstallBridge.canPauseApps(requireContext()) -> viewLifecycleOwner.lifecycleScope.launch {
                     dataStore.updateLauncherSuspensionEnabled(true)
                 }
+                !BuildConfig.SUPPORTS_SHIZUKU_SUSPENSION -> renderLauncherSuspension(false)
                 !PermissionUtils.isShizukuAvailable() -> {
                     renderLauncherSuspension(false)
                     Toast.makeText(requireContext(), R.string.launcher_suspension_needs_shizuku, Toast.LENGTH_LONG).show()
@@ -410,6 +416,7 @@ class InfoFragment : Fragment() {
             parentFragmentManager.openScreen(ContributorsFragment())
         }
 
+        binding.cardDonate.isVisible = BuildConfig.SUPPORTS_DONATIONS
         binding.btnDonate.setOnClickListener {
             neth.iecal.curbox.utils.DonationPrompt.recordDonateClick(requireContext())
             openUrl("https://curbox.app/donate")

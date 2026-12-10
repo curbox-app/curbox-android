@@ -54,6 +54,7 @@ object DonationPrompt {
      * Safe to call on every main screen launch.
      */
     fun maybeShow(activity: AppCompatActivity) {
+        if (!BuildConfig.SUPPORTS_DONATIONS) return
         val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
         if (prefs.getBoolean(KEY_OPTED_OUT, false)) return
@@ -186,7 +187,11 @@ object DonationPrompt {
 
         if (Math.random() >= CARD_CHANCE) return null
 
-        val kind = if (donatedAt > 0L || Math.random() < SHARE_CHANCE) CardKind.SHARE else CardKind.DONATE
+        val kind = if (!BuildConfig.SUPPORTS_DONATIONS || donatedAt > 0L || Math.random() < SHARE_CHANCE) {
+            CardKind.SHARE
+        } else {
+            CardKind.DONATE
+        }
         val res = context.resources
         val titles = res.getStringArray(if (kind == CardKind.DONATE) R.array.donate_card_titles else R.array.share_card_titles)
         val bodies = res.getStringArray(if (kind == CardKind.DONATE) R.array.donate_card_bodies else R.array.share_card_bodies)
@@ -209,9 +214,14 @@ object DonationPrompt {
     /** Debug builds only. Steps through every card in order; pass 1 for the next one. */
     fun debugCard(context: Context, step: Int): Card {
         val res = context.resources
-        val cards = res.getStringArray(R.array.donate_card_titles)
-            .zip(res.getStringArray(R.array.donate_card_bodies))
-            .map { Card(CardKind.DONATE, it.first, it.second) } +
+        val donateCards = if (BuildConfig.SUPPORTS_DONATIONS) {
+            res.getStringArray(R.array.donate_card_titles)
+                .zip(res.getStringArray(R.array.donate_card_bodies))
+                .map { Card(CardKind.DONATE, it.first, it.second) }
+        } else {
+            emptyList()
+        }
+        val cards = donateCards +
             res.getStringArray(R.array.share_card_titles)
                 .zip(res.getStringArray(R.array.share_card_bodies))
                 .map { Card(CardKind.SHARE, it.first, it.second) }
