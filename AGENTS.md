@@ -18,7 +18,7 @@ Ask before you:
 
 - make an architectural change
 - change the Room schema
-- add anything that uses the internet
+- add anything that uses the internet, beyond the Play Store build's ads
 
 ## Working sequence
 
@@ -108,16 +108,17 @@ Store large or growing records in Room. Store configuration in DataStore.
 
 Gate optional behavior at every entry point: UI, shortcuts and intents, service setup and cleanup, manifests, and API responses.
 
-| Flavor | `SUPPORTS_UI_HIDER` | `SUPPORTS_ANTI_UNINSTALL` | `SUPPORTS_WRITE_SECURE_SETTINGS` | `SUPPORTS_SHIZUKU_SUSPENSION` | `SUPPORTS_SHIZUKU_SELF_HEAL` | `SUPPORTS_DONATIONS` |
-| --- | --- | --- | --- | --- | --- | --- |
-| `full` | Yes | Yes | Yes | Yes | Yes | Yes |
-| `fdroid` | Yes | Yes | Yes | Yes | Yes | Yes |
-| `playstore` | No | No | No | No | No | No |
+| Flavor | `SUPPORTS_UI_HIDER` | `SUPPORTS_ANTI_UNINSTALL` | `SUPPORTS_WRITE_SECURE_SETTINGS` | `SUPPORTS_SHIZUKU_SUSPENSION` | `SUPPORTS_SHIZUKU_SELF_HEAL` | `SUPPORTS_DONATIONS` | `SHOWS_ADS` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `full` | Yes | Yes | Yes | Yes | Yes | Yes | No |
+| `fdroid` | Yes | Yes | Yes | Yes | Yes | Yes | No |
+| `playstore` | No | No | No | No | No | No | Yes |
 
 - The flags live in `app/build.gradle.kts`. `FDROID_VARIANT` is true in every flavor, so do not use it to detect F-Droid.
 - The Play Store manifest removes `AdminReceiver`, `NodePickerService`, and two sensitive permissions. Do not expose those features through another route.
 - Play Store builds never link to a donation page, since Play counts that as taking payment outside its billing. Gate any new donate button with `SUPPORTS_DONATIONS`.
-- Every flavor is offline. Never add the INTERNET permission or a networking dependency without approval.
+- `full` and `fdroid` are offline. Never add the INTERNET permission or a networking dependency to them without approval.
+- `playstore` shows AdMob banner ads, its only use of the internet. The code lives in `app/src/playstore/java/.../ads`, with empty stand ins in `app/src/noAds` for the other flavors. Banners appear only in `AdSlotView`, one per screen: under the chart on the Usage screen, between the two sections of the Tools screen, and at the end of the Settings and Focus stats screens. A full screen ad shows only through `Ads.showBreakAd` at a natural break, right after the user finishes something: closing the focus finished card, or saving a new block group. It shows at most once every 3 hours and never in a user's first day. Never call it when the app opens or closes, or while the user is in the middle of something. Never put ads in onboarding, permission screens, dialogs, editors, the warning screen, overlays, widgets, or notifications: those either break AdMob or Play rules, or would show an ad over another app. No app open or rewarded ads. Ad requests carry no targeting from Curbox, since Play forbids using accessibility data for ads. Copy that promises no ads or no internet has an `_ads` variant chosen by `SHOWS_ADS`. Real AdMob IDs go in `app/build.gradle.kts`; a `playstore` release build fails while they are Google's sample IDs.
 - Sync was removed from this app. `data/sync` keeps only leftover interfaces and a no-op provider. Do not build on it. Companion apps such as Curbox Sync connect through the API and are kept alive by `api/CompanionHost.kt`.
 
 ## Architecture map

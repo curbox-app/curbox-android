@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
+import neth.iecal.curbox.ads.Ads
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.databinding.FragmentInfoBinding
@@ -111,7 +112,16 @@ class InfoFragment : Fragment() {
         setupGhostApps()
         setupClickListeners()
         setupBackup()
+        setupAdPrivacy()
         LanguageUtils.bindLanguageSelector(binding.languageSelector, binding.textCurrentLanguage)
+    }
+
+    // Where the law requires it, users must be able to change their ad consent at any time.
+    private fun setupAdPrivacy() {
+        binding.btnAdPrivacy.setOnClickListener { Ads.showPrivacyOptions(requireActivity()) }
+        viewLifecycleOwner.lifecycleScope.launch {
+            Ads.privacyOptionsRequired.collect { binding.btnAdPrivacy.isVisible = it }
+        }
     }
 
     private fun setupBackup() {
@@ -451,7 +461,10 @@ class InfoFragment : Fragment() {
     private fun shareProject() {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, getString(R.string.share_curbox_message))
+            putExtra(
+                Intent.EXTRA_TEXT,
+                getString(if (BuildConfig.SHOWS_ADS) R.string.share_curbox_message_ads else R.string.share_curbox_message)
+            )
         }
         startActivity(Intent.createChooser(intent, null))
     }

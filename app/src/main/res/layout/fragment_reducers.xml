@@ -166,6 +166,11 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Between the two sections, so it is on screen when the tab opens. -->
+        <neth.iecal.curbox.ads.AdSlotView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

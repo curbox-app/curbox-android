@@ -252,7 +252,15 @@
         <item>There are no ads, so most people find Curbox because someone told them about it.</item>
         <item>Cutting back on screen time is easier when a friend does it too. Send them Curbox.</item>
     </string-array>
+    <!-- share_card_bodies without the promise of no ads, for the Play Store build. Keep the order of share_card_titles. -->
+    <string-array name="share_card_bodies_ads">
+        <item>Send it to them. It\'s free for everyone.</item>
+        <item>Telling one friend about Curbox helps it grow, and it costs nothing.</item>
+        <item>Most people find Curbox because someone told them about it.</item>
+        <item>Cutting back on screen time is easier when a friend does it too. Send them Curbox.</item>
+    </string-array>
     <string name="share_curbox_message">I\'ve been using Curbox to cut down my screen time. It\'s free and has no ads: https://curbox.app</string>
+    <string name="share_curbox_message_ads">I\'ve been using Curbox to cut down my screen time. It\'s free: https://curbox.app</string>
     <string name="extension_promo_label">New</string>
     <string name="extension_promo_title">Curbox is on your computer too</string>
     <string name="extension_promo_body">The Curbox browser extension works in Chrome and Firefox. It shows how long you spend on each website, blocks the ones that distract you, and helps you focus.</string>
@@ -261,9 +269,12 @@
     <string name="extension_promo_share">Share link</string>
     <string name="extension_promo_later">Maybe later</string>
     <string name="extension_promo_share_message">Curbox browser extension for Chrome and Firefox: %1$s</string>
+    <string name="ad_label">Ad</string>
+    <string name="ad_privacy_choices">Ad privacy choices</string>
     <string name="community_prompt_label">Stay in touch</string>
     <string name="community_prompt_title">We can\'t send you alerts</string>
     <string name="community_prompt_body">Curbox never connects to the internet. That keeps your data private, but it also means we can\'t warn you when something urgent happens, like a phone update that breaks blocking.</string>
+    <string name="community_prompt_body_ads">Curbox only goes online to show ads. It can\'t send you news, so we can\'t warn you when something urgent happens, like a phone update that breaks blocking.</string>
     <string name="community_prompt_footer">Our community pages are the only way we can get urgent news to you. Join one you already use.</string>
     <string name="community_prompt_discord">Join on Discord</string>
     <string name="community_prompt_telegram">Join on Telegram</string>
@@ -1010,6 +1021,7 @@
     <string name="onboarding_restore_backup">Have a backup? You can only restore it now.</string>
     <string name="onboarding_read_documentation">Read Documentation</string>
     <string name="onboarding_privacy_note">"\n\n🔒 Curbox does not collect, send, or store any of your data on a server without your permission. Everything stays on your phone.\n\n"</string>
+    <string name="onboarding_privacy_note_ads">"\n\n🔒 Your screen time, your apps, and what Curbox sees on your screen stay on your phone. Curbox never sends them anywhere. The ads come from Google, which gets basic details like your phone\'s ad ID to pick them.\n\n"</string>
     <string name="onboarding_granting_permissions">Granting Permissions…</string>
     <string name="onboarding_permissions_granted">Permissions Granted!</string>
     <string name="onboarding_error_tap_retry">Error, Tap to Retry</string>

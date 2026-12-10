@@ -176,6 +176,8 @@ class FocusStatsFragment : Fragment() {
 
         binding.tvEmpty.isVisible = !hasSessions
         binding.cardOverview.isVisible = hasSessions
+        // An ad on a screen with nothing else to read breaks AdMob's rules.
+        binding.adSlot.isVisible = hasSessions
         binding.statTotalTime.tvValue.text = formatDuration(report.totalFocusMs)
         binding.statDailyAverage.tvValue.text = formatDuration(report.dailyAverageMs)
         binding.statSessions.tvValue.text = report.sessionCount.toString()

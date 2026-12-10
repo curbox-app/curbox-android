@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Play Store flavor ships offline, without the UI hider
-     and anti uninstall features. Their components are stripped from the merged
-     manifest here so this build never holds the device admin capability. -->
+<!-- The Play Store flavor ships without the UI hider and anti uninstall
+     features. Their components are stripped from the merged manifest here so
+     this build never holds the device admin capability. It is also the only
+     build that goes online, and only to show banner ads. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- Used only by the ad SDK. Nothing else in Curbox sends data. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- Play Store builds keep the per toggle Shizuku path for grayscale and never
          request the secure settings permission. -->
     <uses-permission
@@ -26,5 +31,16 @@
         <service
             android:name=".services.NodePickerService"
             tools:node="remove" />
+
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+        <!-- Keeps the ad SDK's startup and loading work off the main thread. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION"
+            android:value="true" />
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING"
+            android:value="true" />
     </application>
 </manifest>

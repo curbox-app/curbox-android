@@ -782,6 +782,15 @@
             android:text="@string/info_official_documentation"
             app:cornerRadius="16dp"/>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_ad_privacy"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/ad_privacy_choices"
+            android:visibility="gone"
+            app:cornerRadius="16dp"/>
+
         <com.google.android.material.card.MaterialCardView
             style="?attr/materialCardViewOutlinedStyle"
             android:layout_width="match_parent"
@@ -823,6 +832,10 @@
                     app:tint="?attr/colorOnSurfaceVariant"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <neth.iecal.curbox.ads.AdSlotView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
 
         <Space
             android:layout_width="match_parent"

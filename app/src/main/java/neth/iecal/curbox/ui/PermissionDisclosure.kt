@@ -18,11 +18,16 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.DialogPermissionGuideBinding
 import neth.iecal.curbox.hardcoded.GuideStep
 import neth.iecal.curbox.hardcoded.PermissionGuides
 import neth.iecal.curbox.utils.returnWhen
+
+// The Play Store build shows ads, so its note also says what Google's ad SDK receives.
+private val PRIVACY_NOTE =
+    if (BuildConfig.SHOWS_ADS) R.string.onboarding_privacy_note_ads else R.string.onboarding_privacy_note
 
 /**
  * What Curbox says before it asks for access: why it needs it, what happens to the data, and the taps
@@ -41,21 +46,21 @@ enum class PermissionDisclosure(
     OVERLAY(
         R.string.onboarding_perm_overlay_title,
         R.string.onboarding_perm_overlay_rationale,
-        listOf(R.string.onboarding_privacy_note, R.string.onboarding_perm_overlay_opensource),
+        listOf(PRIVACY_NOTE, R.string.onboarding_perm_overlay_opensource),
         PermissionGuides::overlay,
         opensSettings = true
     ),
     NOTIFICATIONS(
         R.string.onboarding_perm_notif_title,
         R.string.onboarding_perm_notif_rationale,
-        listOf(R.string.onboarding_privacy_note, R.string.onboarding_perm_notif_opensource),
+        listOf(PRIVACY_NOTE, R.string.onboarding_perm_notif_opensource),
         PermissionGuides::notifications,
         runtimePermission = "android.permission.POST_NOTIFICATIONS"
     ),
     ACCESSIBILITY(
         R.string.onboarding_perm_accessibility_title,
         R.string.onboarding_perm_accessibility_rationale,
-        listOf(R.string.onboarding_privacy_note, R.string.onboarding_perm_accessibility_opensource),
+        listOf(PRIVACY_NOTE, R.string.onboarding_perm_accessibility_opensource),
         PermissionGuides::accessibility,
         opensSettings = true
     ),
