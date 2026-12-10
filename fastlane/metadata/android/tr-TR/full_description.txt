@@ -1,49 +1,65 @@
-Curbox (eski adıyla Digipauwse), dijital denge için geliştirilmiş ücretsiz ve açık kaynaklı bir uygulama engelleyici ve ekran süresi takip aracıdır. Uygulamaları, web sitelerini, Reels ve Shorts akışlarını engelle; ekran süreni azaltıp odağını geri kazan.
+Curbox ücretsiz ve açık kaynaklı bir uygulama ve site engelleyici, aynı zamanda ekran süresi takipçisidir. Uygulamaları, siteleri, reels ve shorts videolarını engelle, günlük sınırlar koy, odak modunu başlat ve zamanının nereye gittiğini gör. Tamamen çevrimdışı çalışır: internet yok, hesap yok, reklam yok.
 
-<b>Uygulamaları ve web sitelerini engelle</b>
+Dijital denge, dijital detoks, ders çalışmak ya da doomscrolling ve telefon bağımlılığını bırakmak için.
 
-• <b>Uygulama ve Web Sitesi Engelleyici</b>: Dikkatini dağıtan herhangi bir uygulamayı veya web sitesini tamamen engelle.
-• <b>URL Yolu Engelleme</b>: YouTube’un geri kalanı çalışmaya devam ederken yalnızca m.youtube.com/shorts gibi belirli bir site bölümünü engelle.
-• <b>Kısa Video Engelleyici</b>: Instagram Reels ve YouTube Shorts akışlarını kapat; akışın seni yeniden içine çekmesini durdur.
-• <b>Kaldırma Koruması</b>: Curbox’u kaldırmayı veya engelleme hizmetini kapatmayı zorlaştır.
-• <b>Ayar Değişikliği Gecikmesi</b>: Kuralları zayıflatan değişiklikleri uygulanmadan önce bekletir ve kararını yeniden değerlendirmen için sana zaman verir.
+<b>Uygulamaları ve siteleri engelle</b>
 
-<b>Yalnızca dikkatini dağıtan bölümleri gizle</b>
+• <b>Uygulama engelleyici</b>: bir uygulamayı tamamen, bir programa göre ya da günlük sınırdan sonra engelle. Örneğin 18.00 ile 21.00 arası 1 saat oyuna izin ver
+• <b>Web sitesi engelleyici</b>: bir sitenin tamamını ya da m.youtube.com/shorts gibi yalnızca bir kısmını engelle, geri kalanı çalışır
+• <b>Anahtar kelime engelleyici</b>: yetişkin siteleri gibi siteleri anahtar kelimeyle engelle, hazır listeleri içe aktar
+• <b>Kısa video engelleyici</b>: uygulamanın geri kalanı çalışırken Instagram Reels, YouTube Shorts, Facebook Reels, TikTok ve Snapchat Spotlight'ı durdur. Günde birkaç videoya ya da dakikaya izin ver, Instagram mesajlarındaki reels videoları kalsın
+• <b>Arayüz Gizleyici</b>: uygulamanın yalnızca dikkat dağıtan kısmını gizle. YouTube ana sayfasını gizle, arama kalsın
+• <b>Uygulama duraklatma</b>: engellenen uygulamalar griye döner ve Curbox kapalıyken bile açılmaz. Shizuku ya da Curbox Anti Uninstall gerekir
+• Sonradan yüklediğin uygulamalar engele kendiliğinden katılabilir
 
-Ayrıntılı Arayüz Gizleme, tüm uygulamayı engellemeden dikkat dağıtan bölümleri gizler. Curbox seçtiğin alanı sade bir katmanla kapatır, geri kalanı çalışmaya devam eder. Örneğin YouTube ana akışını veya Instagram Keşfet’i gizlerken arama ve arkadaş gönderilerini kullanmaya devam edebilirsin. Ne göreceğine sen karar verirsin.
+<b>Odaklı kal</b>
 
-<b>Odağını koru</b>
+• <b>Odak modu</b>: seçtiğin uygulama ve siteleri süre bitene kadar engelle ya da ihtiyacın olanlar dışında her şeyi engelle. Pomodoro turları dahil
+• <b>Hızlandırılmış odak videosu</b>: çalışırken masanı ya da ekranını kaydet, sonra kart paylaş
+• <b>Otomatik Rahatsız Etmeyin</b>: belirlediğin saatlerde Rahatsız Etmeyin modunu açar
+• <b>Zamanlanmış Bildirimler</b>: bildirimleri bekletir ve belirli saatlerde toplu verir
+• <b>Gri tonlama</b>: yalnızca seçtiğin uygulamaları siyah beyaz yapar
 
-• <b>Odak Modu</b>: Ders çalışmak veya sakin biçimde işine odaklanmak için uygulamaları ve web sitelerini belirlediğin süre boyunca duraklat.
-• <b>Programlı Rahatsız Etmeyin</b>: Belirlediğin saatlerde Rahatsız Etmeyin modunu otomatik aç.
-• <b>Uygulamaya Özel Gri Tonlama</b>: Kamera renkli kalırken Instagram’ın renklerini soldur; uygulamaların görsel çekiciliğini azalt.
-• <b>Programlı Kullanım Sınırları</b>: Bir grubun ne zaman etkin olacağını ve bu süre içinde ne kadar kullanılabileceğini belirle.
-• <b>Bilinçli Mesajlar</b>: Bir uygulamayı kullanırken ekranın üzerinde nazik hatırlatmalar göster.
-• <b>Dikkat Süresi Takibi</b>: Bir sonraki kısa videoya geçmeden önce ne kadar izlediğini gör.
+<b>Pes etmeyi zorlaştır</b>
 
-<b>Zamanını gör</b>
+Süren bittiğinde, yeniden girmek için ne gerektiğini seç:
 
-• <b>Kullanım Analizi</b>: Her uygulamada ve web sitesinde ne kadar zaman geçirdiğini açık bir dökümle gör.
-• <b>Odak İstatistikleri</b>: Odak oturumlarını ve zaman içindeki ilerlemeni takip et.
-• <b>Canlı Kaydırma Sayacı</b>: Kaç kısa video kaydırdığını gerçek zamanlı olarak gör.
-• <b>Oturum Zamanlayıcısı</b>: Açık uygulamanın ne kadar süredir kullanıldığını canlı olarak takip et.
-• <b>Ana Ekran Widget’ları</b>: İstatistiklerine ve hızlı kontrollere ana ekranından ulaş.
+• Hiçbir şekilde giriş yok
+• Sabit ya da her seferinde seçtiğin süreli kısa bir kilit açma
+• Bir QR kodu veya barkod tara, örneğin başka bir odada duran mısır gevreği kutusundakini
+• Uzun bir cümleyi hatasız yaz
+• Uygulamayı neden açmak istediğini yaz, nedenlerini sonra oku
+• Bir NFC etiketine dokun
+• Gittikçe zorlaşan matematik soruları çöz
+• Bir arkadaşından 4 kelimelik bir kilit açma ifadesi iste. Çevrimdışı çalışır
+• Önce günlük odak süreni tamamla
+• Birkaç saatte bir kaç kez kilit açabileceğini sınırla
 
-<b>Dürtüye kapılmayı ne kadar zorlaştıracağını seç</b>
+<b>Nazik dürtmeler</b>
 
-Bir programdaki tüm kullanım süren dolduğunda yeniden erişim kazanmak için ne yapman gerektiğine sen karar verirsin.
+• <b>Bilinçli Mesajlar</b>: uygulamanın üstünde kendi sözlerin, resimlerin ve bugünkü süre gibi canlı sayılarla bir not
+• <b>Dürtmeler</b>: telefonda çok uzun kaldığında bir uyarı
+• <b>İç ve Esne</b>: uzun kullanımdan sonra su içmek ve esnemek için bir mola
+• <b>Dürtü sörfü</b>: güçlü bir isteği atlatmak için kısa bir egzersiz
 
-• <b>Tam engelleme</b>: Hiçbir şekilde erişim verilmez.
-• <b>Süreli Kilit Açma</b>: Her kilit açma, örneğin beş dakika gibi kısa ve sabit bir süre boyunca geçerli olur.
-• <b>Değişken Kilit Açma</b>: Erişim süresini her seferinde kendin seç.
-• <b>QR veya Barkodla Kilit Açma</b>: Ayağa kalkıp hareket etmeni gerektirecek şekilde, örneğin bir kitabın üzerindeki gerçek barkodu tara.
-• <b>Cümle yazarak kilit açma</b>: Uygulama açılmadan önce tam bir cümleyi yeniden yaz.
-• <b>Kilit Açma Sınırları</b>: Belirli bir zaman aralığında kaç kez erişim kazanabileceğini sınırla.
-• <b>NFC ile Kilit Açma</b>: Kilidi açmayı bilinçli bir eyleme dönüştürmek için fiziksel bir NFC etiketi kullan.
-• <b>Uyarlanabilir Matematik</b>: Kilidi açmadan önce zorluğu değişen bir matematik sorusunu çöz.
+<b>Ekran süreni gör</b>
 
-<b>Geliştiriciler için tasarlandı</b>
+• Gün, hafta ve saate göre uygulama ve site kullanımı. Geçmişin telefonunda kalır
+• İlk günden son bir iki haftalık kullanımını gör
+• Video başına dikkat süreni gösteren kısa video sayacı
+• Akıllı gruplar alışkanlıklarına bakar ve sınırlar önerir
+• Günlük, haftalık ve aylık özetler
+• Odak istatistikleri, paylaşılacak kartlar ve widget'lar
 
-<b>Curbox API</b>, onay verdiğin uygulamaların Odak Modu’nu başlatmasına, Curbox ayarlarını değiştirmesine ve kullanım istatistiklerini okumasına izin verir. Hangi uygulamaların erişim alacağına sen karar verirsin.
+<b>Geri alması zor</b>
 
-Curbox; dikkat dağıtan uygulamaları ve web sitelerini engellemek, ekran süresini azaltmak ve odağını geri kazanmak isteyen herkes için geliştirildi. Ücretsiz, açık kaynaklı ve reklamsız.
+• <b>Değişiklik gecikmesi</b>: kuralı gevşeten bir değişiklik seçtiğin süre kadar bekler, örneğin bir gün. Daha sıkı değişiklikler hemen başlar
+• <b>Curbox Anti Uninstall</b>: Curbox'ın kaldırılmasını engelleyen ücretsiz bir yardımcı uygulama
+
+<b>Gizlilik dostu ve hafif</b>
+
+Curbox'ın internet izni yok, bu yüzden verilerin telefonundan çıkmaz. Yaklaşık 3 MB'tır ve pili yormaz. Kurallarını ve geçmişini bir dosyaya yedekle, 8 renk temasından birini seç ve Curbox'ı çalışır tutmak için Shizuku'yu kullan.
+
+<b>Geliştiriciler için</b>
+
+Curbox API ile onayladığın uygulamalar odak modunu başlatabilir, ayarları değiştirebilir ve kullanım istatistiklerini okuyabilir.

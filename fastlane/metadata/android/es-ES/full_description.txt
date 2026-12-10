@@ -1,55 +1,65 @@
-Curbox (Digipaws) es un bloqueador de apps y control de tiempo de pantalla gratuito y de código abierto, creado para el bienestar digital y un verdadero detox digital. Como bloqueador de apps, te permite bloquear apps, webs, reels y shorts, para que veas cómo baja tu tiempo de pantalla y recuperas tu concentración.
+Curbox es un bloqueador de apps y webs y un control de tiempo en pantalla, gratis y de código abierto. Bloquea apps, webs, reels y shorts, pon límites diarios, activa el modo concentración y mira en qué se te va el tiempo. Funciona sin conexión: sin internet, sin cuenta y sin anuncios.
+
+Para tu bienestar digital, un detox digital, estudiar o dejar el doomscrolling y la adicción al móvil.
 
 <b>Bloquea apps y webs</b>
 
-• <b>Bloqueador de apps y webs</b>: bloquea por completo cualquier app o web que te distraiga
-• <b>Bloqueo por ruta de URL</b>: bloquea solo una parte de un sitio, como m.youtube.com/shorts, mientras el resto de YouTube sigue funcionando
-• <b>Bloqueo de contenido corto</b>: apaga los Reels de Instagram y los Shorts de YouTube para que el feed deje de atraerte
-• <b>Protección contra manipulación</b>: hace difícil desinstalar Curbox o cambiar la configuración
-• <b>Retraso de cambios de configuración</b>: retrasa los cambios que debilitan tus reglas para darte tiempo de reconsiderarlos
-
-<b>Oculta solo las partes que distraen</b>
-
-El ocultamiento preciso de la interfaz te deja quitar la trampa dentro de una app sin perder la app. Curbox coloca una capa limpia sobre el área exacta que elijas, así todo lo demás sigue funcionando. Por ejemplo, oculta el feed de inicio de YouTube pero mantén la búsqueda, tapa la pestaña explorar de Instagram, o todo el feed de inicio dejando ver las publicaciones de tus amigos. Tú decides lo que ves.
-
+• <b>Bloqueador de apps</b>: bloquea una app del todo, con horario o tras un límite diario. Por ejemplo, 1 hora de juegos entre las 18:00 y las 21:00
+• <b>Bloqueador de webs</b>: bloquea una web entera o solo una parte, como m.youtube.com/shorts, y el resto sigue funcionando
+• <b>Bloqueador de palabras clave</b>: bloquea webs por palabra clave, como sitios para adultos, e importa listas ya hechas
+• <b>Bloqueador de videos cortos</b>: frena Instagram Reels, YouTube Shorts, Facebook Reels, TikTok y Snapchat Spotlight y deja usar el resto de la app. Permite unos videos o minutos al día y conserva los reels que te mandan por Instagram
+• <b>Ocultador de interfaz</b>: oculta solo la parte que te distrae. Quita el inicio de YouTube y deja la búsqueda
+• <b>Pausa de apps</b>: las apps bloqueadas se ven en gris y no se abren, aunque Curbox esté cerrado. Necesita Shizuku o Curbox Anti Uninstall
+• Las apps que instales después pueden unirse solas a un bloqueo
 
 <b>Mantén la concentración</b>
 
-• <b>Modo Enfoque</b>: pausa apps y webs durante un tiempo fijo para estudiar o trabajar en paz
-• <b>No molestar programado</b>: activa No molestar de forma automática a las horas que elijas
-• <b>Escala de grises por app</b>: quita el color de Instagram mientras tu Cámara sigue a todo color, para que las apps aburridas pierdan su atractivo
-• <b>Límites por uso</b>: bloquea una app o web tras cierto tiempo de uso, como WhatsApp después de 1 hora
-• <b>Acceso por horario</b>: permite una app solo en ciertas horas, como WhatsApp de 7 a 21
-• <b>Mensajes conscientes</b>: avisos suaves que aparecen como capa cuando usas una app
-• <b>Seguimiento de la atención</b>: descubre cuánto tiempo mantienes la atención en vídeos cortos antes de pasar al siguiente
+• <b>Modo concentración</b>: bloquea las apps y webs que elijas hasta que acabe el temporizador, o todo salvo lo que necesitas. Con rondas Pomodoro
+• <b>Timelapse de concentración</b>: graba tu mesa o tu pantalla mientras trabajas y comparte una tarjeta
+• <b>No molestar automático</b>: activa No molestar a las horas que elijas
+• <b>Notificaciones programadas</b>: las guarda y te las da juntas a horas fijas
+• <b>Escala de grises</b>: pone en blanco y negro solo las apps que elijas
 
+<b>Ceder será más difícil</b>
 
-<b>Mira tu tiempo</b>
+Cuando se acabe el tiempo, elige qué hace falta para volver:
 
-• <b>Analítica de uso</b>: desgloses claros de cuánto tiempo pasas en cada app y web
-• <b>Estadísticas de enfoque</b>: sigue tus sesiones de enfoque y tu progreso con el tiempo
-• <b>Contador de scroll en vivo</b>: un recuento en tiempo real de cuántos vídeos cortos has deslizado
-• <b>Temporizador de sesión</b>: un cronómetro en vivo del tiempo que llevas en la app actual
-• <b>Widgets de pantalla de inicio</b>: ten tus estadísticas y controles rápidos en la pantalla de inicio
+• Ninguna forma de entrar
+• Un desbloqueo corto de duración fija o elegida cada vez
+• Escanear un código QR o de barras, como el de una caja de cereales en otra habitación
+• Escribir una frase larga sin errores
+• Escribir por qué quieres abrir la app y leer tus motivos después
+• Tocar una etiqueta NFC
+• Resolver cuentas cada vez más difíciles
+• Pedir a un amigo una frase de desbloqueo de 4 palabras. Funciona sin conexión
+• Terminar antes tu tiempo de concentración del día
+• Limitar cuántos desbloqueos tienes cada pocas horas
 
+<b>Empujoncitos amables</b>
 
-<b>Elige cuánto cuesta ceder</b>
+• <b>Mensajes conscientes</b>: una nota sobre una app con tus palabras, imágenes y datos en vivo, como el uso de hoy
+• <b>Empujoncitos</b>: un aviso cuando llevas mucho rato con el teléfono
+• <b>Bebe y estira</b>: una pausa para beber agua y estirarte tras mucho uso
+• <b>Surfear el impulso</b>: un ejercicio corto para aguantar un antojo fuerte
 
-Cuando intentas abrir algo fuera de su horario, tú decides qué hace falta para volver a entrar.
+<b>Mira tu tiempo en pantalla</b>
 
-• <b>Bloqueo estricto</b>: sin acceso alguno
-• <b>Desbloqueos temporizados</b>: cada desbloqueo dura un tiempo fijo corto, como 5 minutos
-• <b>Desbloqueos dinámicos</b>: eliges tú la duración cada vez
-• <b>Desbloqueo con código QR o de barras</b>: escanea un código real, como el de un libro, para que tengas que levantarte y moverte
-• <b>Reescritura de frase</b>: escribe una frase completa antes de que la app se abra
-• <b>Límites de desbloqueo</b>: limita cuántos desbloqueos tienes cada pocas horas
-• <b>Desbloqueo NFC</b>: usa una etiqueta NFC física para convertir el desbloqueo en una decisión consciente
-• <b>Matemáticas adaptativas</b>: resuelve un reto matemático que cambia antes de desbloquear
+• Uso de apps y webs por día, semana y hora. Tu historial se queda en tu teléfono
+• Tu uso de las últimas una o dos semanas desde el primer día
+• Contador de videos cortos con tu capacidad de atención por video
+• Los grupos inteligentes miran tus hábitos y sugieren límites
+• Resúmenes diarios, semanales y mensuales
+• Estadísticas de concentración, tarjetas para compartir y widgets
 
+<b>Difícil de deshacer</b>
 
-<b>Creado para desarrolladores</b>
+• <b>Retraso de cambios</b>: un cambio que relaja una regla espera lo que elijas, por ejemplo un día. Uno más estricto se aplica al momento
+• <b>Curbox Anti Uninstall</b>: una app auxiliar gratis que impide desinstalar Curbox
 
-La <b>API de Curbox</b> permite a las apps autorizadas iniciar el Modo Enfoque, cambiar la configuración de Curbox y consultar estadísticas de uso. Tú decides qué apps reciben acceso.
+<b>Privado y ligero</b>
 
+Curbox no tiene permiso de internet, así que tus datos nunca salen del teléfono. Ocupa unos 3 MB y cuida la batería. Guarda tus reglas e historial en un archivo, elige uno de 8 temas de color y usa Shizuku para que Curbox siga activo.
 
-Curbox es el bloqueador de apps para quien quiere bloquear apps y webs que distraen, reducir el tiempo de pantalla y recuperar su concentración. Gratis, de código abierto, sin anuncios.
+<b>Para desarrolladores</b>
+
+La API de Curbox deja que las apps que apruebes inicien el modo concentración, cambien ajustes y lean estadísticas de uso.
