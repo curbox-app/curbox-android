@@ -4,7 +4,7 @@
     <string name="add">Add</string>
     <string name="save">Save</string>
     <string name="write_down_a_keyword">Write down a keyword</string>
-    <string name="app_icon">app_icon</string>
+    <string name="app_icon">App icon</string>
     <string name="accessibility_permission_app_blocker">
         This feature needs the Display over other apps permission to work. Please turn that on first, then turn this on. If something stops working, restart the app.\n\n
         Turning this on lets Curbox do these things for you:\n1. Block apps\n2. Block short form content\n3. Block websites and keywords\n4. Focus Mode\n5. Hide parts of an app\'s screen that distract you\n6. See how long you spend in each app\n7. Count how much short form content you scroll, and show the count in a floating overlay\n8. See which websites you visit and for how long\n\n
@@ -931,7 +931,7 @@
     <string name="selected_count">Selected: %1$d</string>
     <string name="select_apps_count">Select Apps (%1$d)</string>
     <string name="select_apps_count_plus_new">Select Apps (%1$d + new installs)</string>
-    <string name="auto_add_new_apps">Auto Add apps new apps</string>
+    <string name="auto_add_new_apps">Add new apps automatically</string>
     <string name="group_details_apps">%1$d Apps • %2$s</string>
     <string name="group_details_keywords_only">%1$d Keywords</string>
     <string name="group_details_apps_only">%1$d Apps</string>
