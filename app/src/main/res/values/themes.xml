@@ -1,52 +1,52 @@
 <resources>
     <!-- Base application theme. -->
     <style name="Base.Theme.Curbox" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/md_theme_primary</item>
-        <item name="colorOnPrimary">@color/md_theme_onPrimary</item>
-        <item name="colorPrimaryContainer">@color/md_theme_primaryContainer</item>
-        <item name="colorOnPrimaryContainer">@color/md_theme_onPrimaryContainer</item>
-        <item name="colorSecondary">@color/md_theme_secondary</item>
-        <item name="colorOnSecondary">@color/md_theme_onSecondary</item>
-        <item name="colorSecondaryContainer">@color/md_theme_secondaryContainer</item>
-        <item name="colorOnSecondaryContainer">@color/md_theme_onSecondaryContainer</item>
-        <item name="colorTertiary">@color/md_theme_tertiary</item>
-        <item name="colorOnTertiary">@color/md_theme_onTertiary</item>
-        <item name="colorTertiaryContainer">@color/md_theme_tertiaryContainer</item>
-        <item name="colorOnTertiaryContainer">@color/md_theme_onTertiaryContainer</item>
-        <item name="colorError">@color/md_theme_error</item>
-        <item name="colorOnError">@color/md_theme_onError</item>
-        <item name="colorErrorContainer">@color/md_theme_errorContainer</item>
-        <item name="colorOnErrorContainer">@color/md_theme_onErrorContainer</item>
-        <item name="android:colorBackground">@color/md_theme_background</item>
-        <item name="colorOnBackground">@color/md_theme_onBackground</item>
-        <item name="colorSurface">@color/md_theme_surface</item>
-        <item name="colorOnSurface">@color/md_theme_onSurface</item>
-        <item name="colorSurfaceVariant">@color/md_theme_surfaceVariant</item>
-        <item name="colorOnSurfaceVariant">@color/md_theme_onSurfaceVariant</item>
-        <item name="colorOutline">@color/md_theme_outline</item>
-        <item name="colorOutlineVariant">@color/md_theme_outlineVariant</item>
-        <item name="colorSurfaceInverse">@color/md_theme_inverseSurface</item>
-        <item name="colorOnSurfaceInverse">@color/md_theme_inverseOnSurface</item>
-        <item name="colorPrimaryInverse">@color/md_theme_inversePrimary</item>
-        <item name="colorPrimaryFixed">@color/md_theme_primaryFixed</item>
-        <item name="colorOnPrimaryFixed">@color/md_theme_onPrimaryFixed</item>
-        <item name="colorPrimaryFixedDim">@color/md_theme_primaryFixedDim</item>
-        <item name="colorOnPrimaryFixedVariant">@color/md_theme_onPrimaryFixedVariant</item>
-        <item name="colorSecondaryFixed">@color/md_theme_secondaryFixed</item>
-        <item name="colorOnSecondaryFixed">@color/md_theme_onSecondaryFixed</item>
-        <item name="colorSecondaryFixedDim">@color/md_theme_secondaryFixedDim</item>
-        <item name="colorOnSecondaryFixedVariant">@color/md_theme_onSecondaryFixedVariant</item>
-        <item name="colorTertiaryFixed">@color/md_theme_tertiaryFixed</item>
-        <item name="colorOnTertiaryFixed">@color/md_theme_onTertiaryFixed</item>
-        <item name="colorTertiaryFixedDim">@color/md_theme_tertiaryFixedDim</item>
-        <item name="colorOnTertiaryFixedVariant">@color/md_theme_onTertiaryFixedVariant</item>
-        <item name="colorSurfaceDim">@color/md_theme_surfaceDim</item>
-        <item name="colorSurfaceBright">@color/md_theme_surfaceBright</item>
-        <item name="colorSurfaceContainerLowest">@color/md_theme_surfaceContainerLowest</item>
-        <item name="colorSurfaceContainerLow">@color/md_theme_surfaceContainerLow</item>
-        <item name="colorSurfaceContainer">@color/md_theme_surfaceContainer</item>
-        <item name="colorSurfaceContainerHigh">@color/md_theme_surfaceContainerHigh</item>
-        <item name="colorSurfaceContainerHighest">@color/md_theme_surfaceContainerHighest</item>
+        <item name="colorPrimary">@color/theme_paper_primary</item>
+        <item name="colorOnPrimary">@color/theme_paper_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/theme_paper_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/theme_paper_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/theme_paper_secondary</item>
+        <item name="colorOnSecondary">@color/theme_paper_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/theme_paper_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/theme_paper_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/theme_paper_tertiary</item>
+        <item name="colorOnTertiary">@color/theme_paper_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/theme_paper_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/theme_paper_onTertiaryContainer</item>
+        <item name="colorError">@color/theme_paper_error</item>
+        <item name="colorOnError">@color/theme_paper_onError</item>
+        <item name="colorErrorContainer">@color/theme_paper_errorContainer</item>
+        <item name="colorOnErrorContainer">@color/theme_paper_onErrorContainer</item>
+        <item name="android:colorBackground">@color/theme_paper_background</item>
+        <item name="colorOnBackground">@color/theme_paper_onBackground</item>
+        <item name="colorSurface">@color/theme_paper_surface</item>
+        <item name="colorOnSurface">@color/theme_paper_onSurface</item>
+        <item name="colorSurfaceVariant">@color/theme_paper_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/theme_paper_onSurfaceVariant</item>
+        <item name="colorOutline">@color/theme_paper_outline</item>
+        <item name="colorOutlineVariant">@color/theme_paper_outlineVariant</item>
+        <item name="colorSurfaceInverse">@color/theme_paper_inverseSurface</item>
+        <item name="colorOnSurfaceInverse">@color/theme_paper_inverseOnSurface</item>
+        <item name="colorPrimaryInverse">@color/theme_paper_inversePrimary</item>
+        <item name="colorPrimaryFixed">@color/theme_paper_primaryFixed</item>
+        <item name="colorOnPrimaryFixed">@color/theme_paper_onPrimaryFixed</item>
+        <item name="colorPrimaryFixedDim">@color/theme_paper_primaryFixedDim</item>
+        <item name="colorOnPrimaryFixedVariant">@color/theme_paper_onPrimaryFixedVariant</item>
+        <item name="colorSecondaryFixed">@color/theme_paper_secondaryFixed</item>
+        <item name="colorOnSecondaryFixed">@color/theme_paper_onSecondaryFixed</item>
+        <item name="colorSecondaryFixedDim">@color/theme_paper_secondaryFixedDim</item>
+        <item name="colorOnSecondaryFixedVariant">@color/theme_paper_onSecondaryFixedVariant</item>
+        <item name="colorTertiaryFixed">@color/theme_paper_tertiaryFixed</item>
+        <item name="colorOnTertiaryFixed">@color/theme_paper_onTertiaryFixed</item>
+        <item name="colorTertiaryFixedDim">@color/theme_paper_tertiaryFixedDim</item>
+        <item name="colorOnTertiaryFixedVariant">@color/theme_paper_onTertiaryFixedVariant</item>
+        <item name="colorSurfaceDim">@color/theme_paper_surfaceDim</item>
+        <item name="colorSurfaceBright">@color/theme_paper_surfaceBright</item>
+        <item name="colorSurfaceContainerLowest">@color/theme_paper_surfaceContainerLowest</item>
+        <item name="colorSurfaceContainerLow">@color/theme_paper_surfaceContainerLow</item>
+        <item name="colorSurfaceContainer">@color/theme_paper_surfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/theme_paper_surfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">@color/theme_paper_surfaceContainerHighest</item>
 
         <item name="android:fontFamily">@font/inter</item>
         <item name="fontFamily">@font/inter</item>
@@ -59,7 +59,9 @@
     <!-- Filled in from Android 13, the first version that can paint behind moving screens. -->
     <style name="Animation.Curbox.Screen" parent="@android:style/Animation.Activity" />
 
-    <style name="Theme.Curbox.Onboarding" parent="Theme.Curbox">
+    <!-- Laid over the screen's theme, so it must not have a parent: a parent would bring back the
+         default colors on top of the theme the user picked. -->
+    <style name="Theme.Curbox.Onboarding" parent="">
         <item name="android:fontFamily">@font/coolvetica</item>
         <item name="fontFamily">@font/coolvetica</item>
     </style>
@@ -139,7 +141,8 @@
         <item name="rippleColor">@android:color/transparent</item>
     </style>
 
-    <style name="Theme.Curbox.AchievementDialog" parent="Theme.Curbox">
+    <!-- Laid over the screen's theme, so it has no parent, like Theme.Curbox.Onboarding. -->
+    <style name="Theme.Curbox.AchievementDialog" parent="">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowIsFloating">false</item>
         <item name="android:windowBackground">@android:color/transparent</item>
