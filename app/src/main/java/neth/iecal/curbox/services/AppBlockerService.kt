@@ -61,7 +61,7 @@ class AppBlockerService : BaseBlockingService() {
     private val reelsOverlayManager by lazy { ReelsOverlayManager(this) }
     private val reelsCountTracker = ReelsCountTracker()
     private val reelUsageTracker = ReelUsageTracker()
-    private val mindfulMessage = MindfulMessage()
+    private val mindfulMessage = MindfulMessage(appBlocker::remainingUsageMillis, reelBlocker::reelsLeft)
     private val sipStretch = SipStretch()
     private val nudges = Nudges()
     private val websiteUsageTracker = WebsiteUsageTracker()

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.CrashLogger
+import neth.iecal.curbox.blockers.ReelsLeft
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.MindfulMessageConfig
 import neth.iecal.curbox.services.BaseBlockingService
@@ -30,7 +31,14 @@ import neth.iecal.curbox.ui.overlay.MindfulMessageOverlayManager
 import neth.iecal.curbox.utils.getCurrentKeyboardPackageName
 import neth.iecal.curbox.utils.isActivePackage
 
-class MindfulMessage {
+/**
+ * [remainingUsageMillis] gives the time an app has left before it is blocked, and [reelsLeft]
+ * what is left before its short videos are, if any.
+ */
+class MindfulMessage(
+    private val remainingUsageMillis: (String) -> Long?,
+    private val reelsLeft: (String) -> ReelsLeft?
+) {
 
     companion object {
         /**
@@ -110,7 +118,7 @@ class MindfulMessage {
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     fun setup(service: BaseBlockingService) {
         this.service = service
-        this.overlayManager = MindfulMessageOverlayManager(service)
+        this.overlayManager = MindfulMessageOverlayManager(service, remainingUsageMillis, reelsLeft)
         powerManager = service.getSystemService(Context.POWER_SERVICE) as PowerManager
         keyguardManager = service.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         screenOn = powerManager.isInteractive

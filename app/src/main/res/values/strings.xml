@@ -453,11 +453,17 @@
     <string name="enable_mindful_messages">Enable Mindful Messages</string>
     <string name="target_apps">TARGET APPS</string>
     <string name="messages_label">MESSAGES</string>
-    <string name="messages_hint">Variables: {app_name}, {app_usage_today}, {app_usage_yesterday}, {app_opens_today}, {screentime_today}, {screentime_yesterday}, {mindful_apps_usage_today}, {live_session_duration}, {reel_count}. For a blocker group named Social, use {group_usage_today:Social} or {group_usage_yesterday:Social}.</string>
+    <string name="messages_hint">Variables: {app_name}, {app_usage_today}, {app_usage_yesterday}, {app_opens_today}, {screentime_today}, {screentime_yesterday}, {mindful_apps_usage_today}, {live_session_duration}, {reel_count}, {remaining_usage}, {reels_left}. {remaining_usage} shows the time left before the app gets blocked. {reels_left} shows how much you can still watch before short videos get blocked. For a blocker group named Social, use {group_usage_today:Social} or {group_usage_yesterday:Social}.</string>
 
 
 
     <string name="appearance">Appearance</string>
+    <string name="mindful_no_usage_limit">No limit</string>
+    <plurals name="mindful_videos_left">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <string name="mindful_time_or_videos_left">%1$s or %2$s</string>
     <string name="reel_counter_appearance">Counter display</string>
     <string name="reel_checkpoints">Show counter only at checkpoints</string>
     <string name="reel_checkpoints_hint">When off, the counter stays visible. When on, it appears after every set number of videos.</string>

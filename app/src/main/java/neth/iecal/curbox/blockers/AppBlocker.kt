@@ -91,6 +91,12 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
 
     private val blockedAppsList = ConcurrentHashMap<String, MutableList<AppGroupEntry>>()
 
+    private data class UsageDeadline(val packageName: String, val endMs: Long)
+
+    // When the app in use gets blocked, as the remaining usage notification counts it down.
+    @Volatile
+    private var usageDeadline: UsageDeadline? = null
+
     // Their cooldown lasts until the user leaves the group's apps, not a real time limit.
     @Volatile
     private var onEachOpenGroupIds: Set<String> = emptySet()
@@ -157,6 +163,7 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
         clearFinishedOnEachOpenSessions(packageName)
 
         val now = System.currentTimeMillis()
+        usageDeadline = null
 
         blockedAppsList[packageName]?.let { entries ->
             for (entry in entries) {
@@ -230,6 +237,7 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
             }
 
             if (minRemaining != Long.MAX_VALUE) {
+                usageDeadline = UsageDeadline(packageName, now + minRemaining)
                 notificationManager.startTimer(
                     totalMillis = minRemaining,
                     timerId = packageName,
@@ -534,6 +542,15 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
         }
     }
 
+    /**
+     * Time [packageName] has left before a group blocks it, the same countdown the remaining
+     * usage notification shows. Null when no usage limit or unlock is running out for it.
+     */
+    fun remainingUsageMillis(packageName: String): Long? {
+        val deadline = usageDeadline?.takeIf { it.packageName == packageName } ?: return null
+        return (deadline.endMs - System.currentTimeMillis()).coerceAtLeast(0L)
+    }
+
     private fun isGroupInCooldown(groupId: String, now: Long = System.currentTimeMillis()): Boolean {
         val endTime = cooldownGroupsList[groupId] ?: return false
         if (endTime > now) return true
@@ -645,6 +662,7 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
 
             Log.d("AppBlocker", "Showing warning screen for $packageName")
             notificationManager.stopTimer()
+            usageDeadline = null
             service.pressHome()
             lastPackage = ""
 

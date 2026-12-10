@@ -12,6 +12,10 @@ data class MindfulMessageVariableValues(
     val screenTimeYesterdayMs: Long = 0L,
     val liveSessionMs: Long = 0L,
     val reelCount: Int = 0,
+    // Null when no usage limit is running out for this app.
+    val remainingUsageMs: Long? = null,
+    val noUsageLimitText: String = "",
+    val reelsLeftText: String = "",
     val todayUsageByPackage: Map<String, Long> = emptyMap(),
     val yesterdayUsageByPackage: Map<String, Long> = emptyMap()
 )
@@ -42,6 +46,11 @@ object MindfulMessageVariables {
             .replace("{mindful_apps_usage_today}", formatUsage(mindfulAppsUsageToday))
             .replace("{live_session_duration}", formatSession(values.liveSessionMs))
             .replace("{reel_count}", values.reelCount.toString())
+            .replace(
+                "{remaining_usage}",
+                values.remainingUsageMs?.let(::formatRemaining) ?: values.noUsageLimitText
+            )
+            .replace("{reels_left}", values.reelsLeftText)
             .replaceGroupUsage(groupUsageTodayPattern, values.todayUsageByPackage, appGroups)
             .replaceGroupUsage(
                 groupUsageYesterdayPattern,
@@ -64,6 +73,10 @@ object MindfulMessageVariables {
 
     fun needsReelCount(template: String): Boolean = template.contains("{reel_count}")
 
+    fun needsRemainingUsage(template: String): Boolean = template.contains("{remaining_usage}")
+
+    fun needsReelsLeft(template: String): Boolean = template.contains("{reels_left}")
+
     private fun String.replaceGroupUsage(
         pattern: Regex,
         usageByPackage: Map<String, Long>,
@@ -81,6 +94,13 @@ object MindfulMessageVariables {
 
     private fun formatUsage(durationMs: Long): String =
         TimeTools.formatTime(durationMs.coerceAtLeast(0L), false).ifEmpty { "0 mins" }
+
+    // Seconds matter only in the last minute before the app is blocked.
+    fun formatRemaining(durationMs: Long): String {
+        val remaining = durationMs.coerceAtLeast(0L)
+        if (remaining >= 60_000L) return formatUsage(remaining)
+        return "${remaining / 1000}s"
+    }
 
     private fun formatSession(durationMs: Long): String {
         val totalSeconds = durationMs.coerceAtLeast(0L) / 1000

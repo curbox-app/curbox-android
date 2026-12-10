@@ -29,6 +29,13 @@ import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.activeWindow
 import neth.iecal.curbox.utils.TimerNotification
 import java.util.Calendar
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * What is left before short videos get blocked. [timeMs] is watch time or an unlock's time,
+ * [count] is videos. A null part has no limit.
+ */
+data class ReelsLeft(val timeMs: Long? = null, val count: Int? = null)
 
 class ReelBlocker : BaseBlocker() {
 
@@ -55,7 +62,8 @@ class ReelBlocker : BaseBlocker() {
     private var settingsJob: Job? = null
     private var countJob: Job? = null
     
-    private val cooldownViewIdsList = mutableMapOf<String, Long>()
+    // Also read by the mindful message overlay off the main thread.
+    private val cooldownViewIdsList = ConcurrentHashMap<String, Long>()
     private var lastEventTimeStamp = 0L
 
     private lateinit var notificationManager: TimerNotification
@@ -130,6 +138,33 @@ class ReelBlocker : BaseBlocker() {
 
     }
 
+
+    /** Null when short videos in [packageName] are not limited right now. */
+    fun reelsLeft(packageName: String): ReelsLeft? {
+        val config = reelBlockerConfig
+        if (!config.isActive || packageName in config.excludedPackages) return null
+
+        val unlockLeft = (cooldownViewIdsList[packageName] ?: 0L) - SystemClock.uptimeMillis()
+        if (unlockLeft > 0) return ReelsLeft(timeMs = unlockLeft)
+
+        val schedule = timeBAsedConfig ?: return null
+        if (AppTimeConfig(schedule.isEveryday, schedule.everydayIntervals, schedule.dailyIntervals)
+                .activeWindow() == null
+        ) return null
+
+        val usageLimit = getDailyReelUsageLimit()
+        val countLimit = getDailyReelCountLimit()
+        // With neither limit set, videos are blocked for the whole schedule.
+        if (usageLimit <= 0 && countLimit <= 0) return ReelsLeft(count = 0)
+
+        val timeLeft = if (usageLimit > 0) {
+            (usageLimit * 60_000L - getTodayReelUsageMillis()).coerceAtLeast(0L)
+        } else null
+        // The count is still yesterday's until the next reel event switches it to today.
+        val watched = if (currentCountDate == TimeTools.getCurrentDate()) currentDailyCount else 0
+        val countLeft = if (countLimit > 0) (countLimit - watched).coerceAtLeast(0) else null
+        return ReelsLeft(timeMs = timeLeft, count = countLeft)
+    }
 
     fun applyCooldown(viewId: String, endTime: Long) {
         val now = SystemClock.uptimeMillis()

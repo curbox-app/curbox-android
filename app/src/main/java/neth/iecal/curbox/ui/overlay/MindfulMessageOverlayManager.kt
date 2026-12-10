@@ -14,13 +14,18 @@ import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.anti_stimulants.MindfulMessageVariableValues
 import neth.iecal.curbox.anti_stimulants.MindfulMessageVariables
+import neth.iecal.curbox.blockers.ReelsLeft
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.MindfulMessageConfig
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.UsageStatsHelper
 
-class MindfulMessageOverlayManager(private val context: Context) {
+class MindfulMessageOverlayManager(
+    private val context: Context,
+    private val remainingUsageMillis: (String) -> Long?,
+    private val reelsLeft: (String) -> ReelsLeft?
+) {
 
     private var overlayView: View? = null
     var isOverlayVisible = false
@@ -131,6 +136,7 @@ class MindfulMessageOverlayManager(private val context: Context) {
             val appInfo = context.packageManager.getApplicationInfo(pkgName, 0)
             context.packageManager.getApplicationLabel(appInfo).toString()
         }.getOrDefault(pkgName)
+        val noUsageLimitText = context.getString(R.string.mindful_no_usage_limit)
         updateJob = scope.launch {
             try {
                 while (isActive) {
@@ -152,6 +158,18 @@ class MindfulMessageOverlayManager(private val context: Context) {
                         } else {
                             0
                         }
+                        val remainingUsage =
+                            if (MindfulMessageVariables.needsRemainingUsage(config.messages)) {
+                                remainingUsageMillis(pkgName)
+                            } else {
+                                null
+                            }
+                        val reelsLeftText =
+                            if (MindfulMessageVariables.needsReelsLeft(config.messages)) {
+                                formatReelsLeft(reelsLeft(pkgName), noUsageLimitText)
+                            } else {
+                                ""
+                            }
                         val todayByPackage =
                             todayStats.associate { it.packageName to it.totalTime }
                         val yesterdayByPackage =
@@ -169,6 +187,9 @@ class MindfulMessageOverlayManager(private val context: Context) {
                                 screenTimeYesterdayMs = yesterdayStats.sumOf { it.totalTime },
                                 liveSessionMs = System.currentTimeMillis() - sessionStartTime,
                                 reelCount = reelCount,
+                                remainingUsageMs = remainingUsage,
+                                noUsageLimitText = noUsageLimitText,
+                                reelsLeftText = reelsLeftText,
                                 todayUsageByPackage = todayByPackage,
                                 yesterdayUsageByPackage = yesterdayByPackage
                             ),
@@ -186,6 +207,18 @@ class MindfulMessageOverlayManager(private val context: Context) {
             } catch (e: Exception) {
                 CrashLogger(context).logNonFatalError(e)
             }
+        }
+    }
+
+    private fun formatReelsLeft(left: ReelsLeft?, noLimitText: String): String {
+        val time = left?.timeMs?.let(MindfulMessageVariables::formatRemaining)
+        val videos = left?.count?.let {
+            context.resources.getQuantityString(R.plurals.mindful_videos_left, it, it)
+        }
+        return when {
+            time != null && videos != null ->
+                context.getString(R.string.mindful_time_or_videos_left, time, videos)
+            else -> time ?: videos ?: noLimitText
         }
     }
 
