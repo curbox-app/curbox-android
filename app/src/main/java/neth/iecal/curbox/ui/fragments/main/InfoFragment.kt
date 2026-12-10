@@ -19,6 +19,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.chip.Chip
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -31,9 +32,11 @@ import neth.iecal.curbox.R
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.databinding.FragmentInfoBinding
+import neth.iecal.curbox.databinding.ItemThemeOptionBinding
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.fragments.BackupViewModel
 import neth.iecal.curbox.ui.views.dots.DotMotion
+import neth.iecal.curbox.utils.AppThemes
 import neth.iecal.curbox.utils.CrashLogPreview
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.LanguageUtils
@@ -49,6 +52,7 @@ class InfoFragment : Fragment() {
 
     companion object {
         private const val LAUNCHER_SUSPENSION_SHIZUKU_REQUEST = 2001
+        private const val THEME_RING_SETTLE_MS = 200L
     }
 
     private var _binding: FragmentInfoBinding? = null
@@ -102,6 +106,7 @@ class InfoFragment : Fragment() {
         setupAccountSection()
         setupUsageTrackingSettings()
         setupLauncherSuspension()
+        setupThemePicker(restoring = savedInstanceState != null)
         setupArtAnimations()
         setupGhostApps()
         setupClickListeners()
@@ -228,6 +233,46 @@ class InfoFragment : Fragment() {
                 R.string.launcher_suspension_warning
             }
         )
+    }
+
+    private fun setupThemePicker(restoring: Boolean) {
+        val picked = AppThemes.current(requireContext())
+        val options = AppThemes.available().map { theme ->
+            val item = ItemThemeOptionBinding.inflate(layoutInflater, binding.themeOptions, false)
+            val colors = AppThemes.wrap(requireContext(), theme)
+            item.swatch.setColors(
+                MaterialColors.getColor(colors, androidx.appcompat.R.attr.colorPrimary, 0),
+                MaterialColors.getColor(colors, com.google.android.material.R.attr.colorSecondaryContainer, 0),
+                MaterialColors.getColor(colors, com.google.android.material.R.attr.colorTertiaryContainer, 0)
+            )
+            item.swatch.setPicked(theme == picked, animate = false)
+            item.label.setText(theme.label)
+            item.root.contentDescription = getString(theme.label)
+            item.root.isSelected = theme == picked
+            binding.themeOptions.addView(item.root)
+            theme to item
+        }
+
+        for ((theme, item) in options) {
+            item.root.setOnClickListener {
+                if (theme == AppThemes.current(requireContext())) return@setOnClickListener
+                for ((other, otherItem) in options) {
+                    otherItem.swatch.setPicked(other == theme, animate = true)
+                    otherItem.root.isSelected = other == theme
+                }
+                AppThemes.choose(requireContext(), theme)
+                // Lets the ring settle before the screen is rebuilt in the new colors.
+                item.root.postDelayed({ activity?.recreate() }, THEME_RING_SETTLE_MS)
+            }
+        }
+
+        // A rebuilt screen keeps its own scroll. A fresh one shows the picked theme.
+        val pickedItem = options.firstOrNull { it.first == picked }?.second?.root
+        if (!restoring && pickedItem != null) {
+            binding.themeScroll.post {
+                binding.themeScroll.scrollTo(pickedItem.left - (binding.themeScroll.width - pickedItem.width) / 2, 0)
+            }
+        }
     }
 
     private fun setupArtAnimations() {

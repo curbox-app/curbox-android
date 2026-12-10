@@ -11,11 +11,9 @@ import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RectF
 import android.text.format.DateFormat
-import android.view.ContextThemeWrapper
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.graphics.ColorUtils
-import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.MaterialColors
 import neth.iecal.curbox.R
 import neth.iecal.curbox.ui.activity.FragmentActivity
@@ -288,7 +286,7 @@ class UsageRecapNotifier(private val context: Context, ignoredApps: Set<String>)
 
     /** A bar chart sized for the 96dp tall chart row. The busiest bar is drawn in full color. */
     private fun drawChart(recap: Recap): Bitmap {
-        val themed = DynamicColors.wrapContextIfAvailable(ContextThemeWrapper(context, R.style.Theme_Curbox))
+        val themed = AppThemes.wrap(context)
         val primary = MaterialColors.getColor(
             themed, com.google.android.material.R.attr.colorPrimary, 0xFF6750A4.toInt()
         )

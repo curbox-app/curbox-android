@@ -22,6 +22,8 @@ data class Settings(
     val usageBackgroundArt: String = "",
     /** If the dot art may move. Null until the user picks, which leaves it to how fast the phone is. */
     val artAnimationsChoice: Boolean? = null,
+    /** Id of the picked AppTheme. Empty until the user picks one, which means the default. */
+    val appTheme: String = "",
     val usageTrackerIgnoredApps: List<String> = listOf(),
     val usageRecapConfig: UsageRecapConfig = UsageRecapConfig(),
     val nudgeConfig: NudgeConfig = NudgeConfig(),

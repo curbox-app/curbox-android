@@ -169,9 +169,9 @@ class FragmentActivity : AppCompatActivity() {
                     }
                 }
 
-                if (!showedAnnouncement) {
-                    // A rotation recreates the activity but is not a new launch.
-                    val showedCommunity = savedInstanceState == null && CommunityPrompt.maybeShow(this)
+                // A rotation or a theme change recreates the activity but is not a new launch.
+                if (!showedAnnouncement && savedInstanceState == null) {
+                    val showedCommunity = CommunityPrompt.maybeShow(this)
                     if (!showedCommunity) neth.iecal.curbox.utils.DonationPrompt.maybeShow(this)
                 }
                 watchFocusAchievements()

@@ -1298,6 +1298,16 @@
     <string name="onboarding_finish_failed">Could not finish setup. Please try again.</string>
     <string name="usage_select_background_art">Select background art</string>
     <string name="usage_background_art_random">Random</string>
+    <string name="theme_title">Theme</string>
+    <string name="theme_description">Pick the colors you like.</string>
+    <string name="theme_wallpaper">Wallpaper</string>
+    <string name="theme_paper">Paper</string>
+    <string name="theme_ink">Ink</string>
+    <string name="theme_sage">Sage</string>
+    <string name="theme_sky">Sky</string>
+    <string name="theme_lavender">Lavender</string>
+    <string name="theme_blush">Blush</string>
+    <string name="theme_clay">Clay</string>
     <string name="art_animations_title">Art animations</string>
     <string name="art_animations_description">The art behind your usage stats moves and reacts to your touch. Turn this off if Curbox feels slow or you want to save battery. You will still see the art.</string>
     <string name="art_animations_checkbox">Turn off art animations</string>

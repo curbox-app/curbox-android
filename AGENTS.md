@@ -167,7 +167,7 @@ User facing blocking screens go through `ui/activity/WarningActivity` with the a
 ## UI and product copy
 
 - Use ViewBinding and existing Fragment transactions.
-- Use Material defaults and dynamic colors. Keep the visual style calm, minimal, and easy to scan.
+- Use Material defaults and theme color attributes such as `?attr/colorPrimary`, never fixed colors. The user picks a theme in Settings: `utils/AppThemes.kt` lays it over every screen, and `tools/theme-palettes/generate.sh` builds the palettes from seed colors. A style laid over a screen, such as a dialog theme or `setTheme` in `onCreate`, needs `parent=""`, or it brings back the default colors. Keep the visual style calm, minimal, and easy to scan.
 - Prefer smooth transitions when views appear, disappear, or resize.
 - Coolvetica is for strong onboarding typography. Inter is the normal app font.
 - Put all user facing text in `app/src/main/res/values/strings.xml`.
