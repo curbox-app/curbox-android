@@ -60,6 +60,7 @@ import kotlinx.coroutines.withContext
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
+import neth.iecal.curbox.ads.Ads
 import neth.iecal.curbox.databinding.DialogFocusAchievementBinding
 import neth.iecal.curbox.databinding.DialogMakingVideoBinding
 import neth.iecal.curbox.ui.PermissionDisclosure
@@ -229,6 +230,9 @@ class FocusAchievementDialog : DialogFragment() {
     // The card cannot come back once dismissed, so its photos go. A rotation also lands here, and keeps them.
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
+        // The user closing the card ends the session, a natural break for a full screen ad.
+        // A screen still on view is how a close by the user differs from the screen going away.
+        activity?.let { if (it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) Ads.showBreakAd(it) }
         if (timelapseFrames == null || activity?.isChangingConfigurations == true) return
         val context = context?.applicationContext ?: return
         Thread { FocusTimelapse.clear(context) }.start()
