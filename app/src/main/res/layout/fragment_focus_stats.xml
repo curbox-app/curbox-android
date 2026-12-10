@@ -430,12 +430,6 @@
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <neth.iecal.curbox.ads.AdSlotView
-                android:id="@+id/adSlot"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:visibility="gone" />
-
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

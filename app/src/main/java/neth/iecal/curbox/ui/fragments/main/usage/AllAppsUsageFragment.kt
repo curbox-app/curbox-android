@@ -102,9 +102,6 @@ class AllAppsUsageFragment : Fragment() {
             /** Gives the screen time to fade in over the logo onboarding ends with. */
             private const val WELCOME_LOGO_MS = 350L
             private const val WELCOME_TITLE_DELAY_MS = 1250L
-
-            private const val SMART_GROUPS_BUTTON_HEIGHT_DP = 56
-            private const val BANNER_CLEARANCE_DP = 48
         }
 
         private var _binding: FragmentAllAppUsageBinding? = null
@@ -113,9 +110,6 @@ class AllAppsUsageFragment : Fragment() {
         // Everything above the list of apps. It scrolls along as the first item of the list.
         private var _header: ViewUsageHeaderBinding? = null
         private val header get() = _header!!
-
-        // False while the Smart groups card offers the same ideas.
-        private var smartGroupsButtonWanted = false
 
         private lateinit var viewModel: AllAppsUsageViewModel
         private lateinit var usageStatsHelper: UsageStatsHelper
@@ -463,47 +457,18 @@ class AllAppsUsageFragment : Fragment() {
                 val margin = baseMargin + if (nav.isShown) nav.height else 0
                 if (params.bottomMargin != margin) {
                     params.bottomMargin = margin
-                    button.post {
-                        button.layoutParams = params
-                        updateSmartGroupsButton()
-                    }
+                    button.post { button.layoutParams = params }
                 }
             }
-            smartGroupsButtonWanted = true
-            if (!bannerNearSmartGroupsButton()) {
-                fab.alpha = 0f
-                fab.visibility = View.VISIBLE
-                fab.animate().alpha(1f).setDuration(250)
-            }
+            fab.alpha = 0f
+            fab.visibility = View.VISIBLE
+            fab.animate().alpha(1f).setDuration(250)
             fab.setOnClickListener { openSmartGroups() }
             binding.main.addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     if (dy > 0) fab.shrink() else if (dy < 0) fab.extend()
-                    updateSmartGroupsButton()
                 }
             })
-            // The banner takes space only once an ad loads, and leaves when the user buys Remove ads.
-            header.adSlot.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateSmartGroupsButton() }
-        }
-
-        private fun updateSmartGroupsButton() {
-            val fab = _binding?.fabSmartGroups ?: return
-            if (smartGroupsButtonWanted && !bannerNearSmartGroupsButton()) fab.show() else fab.hide()
-        }
-
-        // AdMob counts taps that land on an ad by mistake, so the button steps aside while the
-        // banner is close to it, and comes back once the banner scrolls away.
-        private fun bannerNearSmartGroupsButton(): Boolean {
-            val slot = _header?.adSlot ?: return false
-            val root = _binding?.root ?: return false
-            if (!slot.isAttachedToWindow || !slot.isShown || slot.height == 0) return false
-            val slotLocation = IntArray(2).also(slot::getLocationInWindow)
-            val rootLocation = IntArray(2).also(root::getLocationInWindow)
-            val slotBottom = slotLocation[1] - rootLocation[1] + slot.height
-            val density = resources.displayMetrics.density
-            val buttonBottomMargin = (binding.fabSmartGroups.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
-            val buttonTop = root.height - buttonBottomMargin - SMART_GROUPS_BUTTON_HEIGHT_DP * density
-            return slotBottom + BANNER_CLEARANCE_DP * density > buttonTop
         }
 
         private fun setupDonateCard() {
@@ -712,15 +677,13 @@ class AllAppsUsageFragment : Fragment() {
                 card.root.visibility = View.VISIBLE
                 card.root.animate().alpha(1f).setDuration(250)
                 // The button opens the same ideas and would cover the card.
-                smartGroupsButtonWanted = false
-                updateSmartGroupsButton()
+                _binding?.fabSmartGroups?.hide()
             }
         }
 
         private fun hideSmartGroupsCard() {
             offerSmartGroups = false
-            smartGroupsButtonWanted = true
-            updateSmartGroupsButton()
+            _binding?.fabSmartGroups?.show()
             val root = _header?.smartGroupsCard?.root ?: return
             root.animate().cancel()
             root.animate().alpha(0f).setDuration(200).withEndAction {

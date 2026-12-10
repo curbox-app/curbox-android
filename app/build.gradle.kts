@@ -6,16 +6,6 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// AdMob IDs for the Play Store build. Debug builds always use Google's sample app
-// and ad units, which only serve test ads, so clicking around while testing never
-// counts as invalid traffic.
-val ADMOB_SAMPLE_APP_ID = "ca-app-pub-3940256099942544~3347511713"
-val ADMOB_SAMPLE_BANNER_ID = "ca-app-pub-3940256099942544/9214589741"
-val ADMOB_SAMPLE_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
-val ADMOB_APP_ID = "ca-app-pub-1160468992268907~6291786925"
-val ADMOB_BANNER_ID = "ca-app-pub-1160468992268907/7437347630"
-val ADMOB_INTERSTITIAL_ID = "ca-app-pub-1160468992268907/2562239566"
-
 // The fastlane changelogs are the single source of truth: the store listings, the
 // GitHub release body and the in-app "what's new" dialog all read the same files.
 // They are copied into assets/changelogs/<versionCode>.txt at build time.
@@ -106,8 +96,6 @@ android {
         // Links to the donation page. Play only allows donations to tax exempt charities
         // outside its own billing.
         buildConfigField("Boolean", "SUPPORTS_DONATIONS", "true")
-        // Banner ads on a few content screens. Only the Play Store build shows them.
-        buildConfigField("Boolean", "SHOWS_ADS", "false")
     }
 
     productFlavors {
@@ -125,10 +113,9 @@ android {
             buildConfigField("Boolean", "FDROID_VARIANT", "true")
         }
 
-        // Play Store policy build: strips the UI hider, anti uninstall (no
-        // device admin), Shizuku app pausing, Shizuku self heal and donation
-        // links, see src/playstore/AndroidManifest.xml. It shows banner ads,
-        // which is the only thing that goes online.
+        // Play Store policy build: offline, strips the UI hider, anti
+        // uninstall (no device admin), Shizuku app pausing, Shizuku self heal
+        // and donation links, see src/playstore/AndroidManifest.xml.
         create("playstore") {
             dimension = "version"
             versionNameSuffix = "-playstore"
@@ -139,10 +126,6 @@ android {
             buildConfigField("Boolean", "SUPPORTS_SHIZUKU_SUSPENSION", "false")
             buildConfigField("Boolean", "SUPPORTS_SHIZUKU_SELF_HEAL", "false")
             buildConfigField("Boolean", "SUPPORTS_DONATIONS", "false")
-            buildConfigField("Boolean", "SHOWS_ADS", "true")
-            manifestPlaceholders["admobAppId"] = ADMOB_APP_ID
-            buildConfigField("String", "ADMOB_BANNER_ID", "\"$ADMOB_BANNER_ID\"")
-            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$ADMOB_INTERSTITIAL_ID\"")
         }
     }
 
@@ -150,9 +133,6 @@ android {
         // The app pausing watchdog script, left out of the Play Store build.
         getByName("fdroid").assets.srcDir("src/shizukuSuspension/assets")
         getByName("full").assets.srcDir("src/shizukuSuspension/assets")
-        // Empty stand ins for the Play Store ad code, so these builds hold no ad SDK.
-        getByName("fdroid").java.srcDir("src/noAds/java")
-        getByName("full").java.srcDir("src/noAds/java")
     }
 
     buildTypes {
@@ -181,8 +161,6 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            // Google's sample ad units fail to load under Curbox's real app ID.
-            manifestPlaceholders["admobAppId"] = ADMOB_SAMPLE_APP_ID
 
             resValue("string", "app_name", "Debug Curbox")
         }
@@ -234,32 +212,6 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
 
     implementation(libs.mpandroidchart)
-
-    // Ads and the consent form that some countries require before them. Play Store build only.
-    "playstoreImplementation"(libs.play.services.ads)
-    "playstoreImplementation"(libs.user.messaging.platform)
-    // The one time "Remove ads" purchase. Play Store build only.
-    "playstoreImplementation"(libs.billing)
-}
-
-// The ad SDK jars hold a few Kotlin 2.1 module files, which the Kotlin 1.9 compiler
-// refuses to read. Curbox only calls the SDK's Java classes, so skipping the check is
-// safe here. Drop this once the project moves to Kotlin 2.
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    if (name.contains("Playstore")) {
-        kotlinOptions.freeCompilerArgs += "-Xskip-metadata-version-check"
-    }
-}
-
-// A release built with Google's sample IDs would show "Test Ad" banners to real users.
-tasks.matching { it.name == "prePlaystoreReleaseBuild" }.configureEach {
-    doFirst {
-        if (ADMOB_APP_ID == ADMOB_SAMPLE_APP_ID || ADMOB_BANNER_ID == ADMOB_SAMPLE_BANNER_ID ||
-            ADMOB_INTERSTITIAL_ID == ADMOB_SAMPLE_INTERSTITIAL_ID
-        ) {
-            throw GradleException("Set ADMOB_APP_ID, ADMOB_BANNER_ID and ADMOB_INTERSTITIAL_ID in app/build.gradle.kts to Curbox's own AdMob IDs before a Play Store release.")
-        }
-    }
 }
 androidComponents {
     onVariants { variant ->

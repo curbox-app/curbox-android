@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.DialogCommunityPromptBinding
 
@@ -53,7 +52,6 @@ object CommunityPrompt {
 
     private fun show(activity: AppCompatActivity) {
         val binding = DialogCommunityPromptBinding.inflate(activity.layoutInflater)
-        if (BuildConfig.SHOWS_ADS) binding.textCommunityBody.setText(R.string.community_prompt_body_ads)
 
         val dialog = MaterialAlertDialogBuilder(activity)
             .setView(binding.root)

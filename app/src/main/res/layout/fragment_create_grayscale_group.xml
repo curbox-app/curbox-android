@@ -112,11 +112,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Between sections and well above the floating Done button, so nobody taps it by accident. -->
-            <neth.iecal.curbox.ads.AdSlotView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
             <TextView
                 android:id="@+id/tv_apps_label"
                 android:layout_width="wrap_content"

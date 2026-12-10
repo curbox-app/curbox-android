@@ -6,7 +6,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import neth.iecal.curbox.R
-import neth.iecal.curbox.ads.Ads
 import neth.iecal.curbox.ui.fragments.installation.AccessibilityGuide
 import neth.iecal.curbox.ui.fragments.installation.onboarding.OnboardingFragment
 import neth.iecal.curbox.ui.fragments.main.focus.FocusFragment
@@ -54,8 +53,6 @@ import neth.iecal.curbox.utils.OnboardingState
 import java.time.ZoneId
 
 class FragmentActivity : AppCompatActivity() {
-
-    private var startAdsAfterTerms = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val selectedFragment = intent.getStringExtra("fragment") ?: if (OnboardingState.shouldShow(this)) OnboardingFragment.FRAGMENT_ID else AllAppsUsageFragment.FRAGMENT_ID
@@ -162,13 +159,6 @@ class FragmentActivity : AppCompatActivity() {
             else -> {
                 // Show bottom nav for main fragments
                 bottomNav.visibility = android.view.View.VISIBLE
-
-                // Google's ad consent form waits for the terms, so the two never stack.
-                if (getSharedPreferences("AppPreferences", Context.MODE_PRIVATE).getBoolean("hasAcceptedTerms", false)) {
-                    Ads.start(this)
-                } else {
-                    startAdsAfterTerms = true
-                }
 
                 // The last tab is "Info" on F-Droid. The Play Store build also
                 // hosts account and sync here, so it reads "Settings" instead.
@@ -291,7 +281,6 @@ class FragmentActivity : AppCompatActivity() {
             .setCancelable(false)
             .setPositiveButton(R.string.terms_consent_agree) { _, _ ->
                 prefs.edit().putBoolean("hasAcceptedTerms", true).apply()
-                if (startAdsAfterTerms) Ads.start(this)
             }
             .setNegativeButton(R.string.terms_consent_exit) { _, _ ->
                 finishAffinity()

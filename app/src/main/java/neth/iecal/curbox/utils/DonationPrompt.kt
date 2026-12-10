@@ -194,7 +194,7 @@ object DonationPrompt {
         }
         val res = context.resources
         val titles = res.getStringArray(if (kind == CardKind.DONATE) R.array.donate_card_titles else R.array.share_card_titles)
-        val bodies = res.getStringArray(if (kind == CardKind.DONATE) R.array.donate_card_bodies else shareCardBodies())
+        val bodies = res.getStringArray(if (kind == CardKind.DONATE) R.array.donate_card_bodies else R.array.share_card_bodies)
 
         // Skip the message seen last time so it always feels fresh.
         val lastKey = prefs.getString(KEY_CARD_LAST_MESSAGE, null)
@@ -211,10 +211,6 @@ object DonationPrompt {
 
     private var debugIndex = 0
 
-    // The usual share cards promise no ads, which is not true of the Play Store build.
-    private fun shareCardBodies() =
-        if (BuildConfig.SHOWS_ADS) R.array.share_card_bodies_ads else R.array.share_card_bodies
-
     /** Debug builds only. Steps through every card in order; pass 1 for the next one. */
     fun debugCard(context: Context, step: Int): Card {
         val res = context.resources
@@ -227,7 +223,7 @@ object DonationPrompt {
         }
         val cards = donateCards +
             res.getStringArray(R.array.share_card_titles)
-                .zip(res.getStringArray(shareCardBodies()))
+                .zip(res.getStringArray(R.array.share_card_bodies))
                 .map { Card(CardKind.SHARE, it.first, it.second) }
         debugIndex = (debugIndex + step).mod(cards.size)
         return cards[debugIndex]
@@ -269,10 +265,7 @@ object DonationPrompt {
         try {
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(
-                    Intent.EXTRA_TEXT,
-                    context.getString(if (BuildConfig.SHOWS_ADS) R.string.share_curbox_message_ads else R.string.share_curbox_message)
-                )
+                putExtra(Intent.EXTRA_TEXT, context.getString(R.string.share_curbox_message))
             }
             context.startActivity(Intent.createChooser(intent, null))
         } catch (e: Exception) {

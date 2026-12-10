@@ -14,7 +14,6 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
@@ -30,7 +29,6 @@ import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.DisableWarningGate
-import neth.iecal.curbox.ui.fragments.main.usage.FixedViewAdapter
 import neth.iecal.curbox.ui.fragments.main.usage.SmartGroupsBottomSheet
 import neth.iecal.curbox.ui.views.WaitingChangeText
 import neth.iecal.curbox.ui.views.WaitingChangeView
@@ -88,7 +86,7 @@ class AppBlockerGroupsFragment : Fragment() {
         fabAddGroup.setOnClickListener { openCreateGroup() }
 
         rvGroups.layoutManager = LinearLayoutManager(requireContext())
-        rvGroups.adapter = ConcatAdapter(FixedViewAdapter.adSlot(requireContext()), adapter)
+        rvGroups.adapter = adapter
 
         return view
     }

@@ -112,12 +112,6 @@
                 app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
 
-        <!-- Under the chart, so it is on screen as soon as the app opens. -->
-        <neth.iecal.curbox.ads.AdSlotView
-            android:id="@+id/ad_slot"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
         <include
             android:id="@+id/wellbeing_import_card"
             layout="@layout/view_wellbeing_import_card"

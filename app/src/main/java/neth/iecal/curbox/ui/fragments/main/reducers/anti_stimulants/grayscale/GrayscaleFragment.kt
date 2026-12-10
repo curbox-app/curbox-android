@@ -12,7 +12,6 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.flow.collectLatest
@@ -27,7 +26,6 @@ import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.databinding.FragmentGrayscaleBinding
 import neth.iecal.curbox.databinding.ItemGrayscaleGroupBinding
 import neth.iecal.curbox.ui.activity.FragmentActivity
-import neth.iecal.curbox.ui.fragments.main.usage.FixedViewAdapter
 import neth.iecal.curbox.ui.views.WaitingChangeText
 import neth.iecal.curbox.utils.PermissionUtils
 import android.net.Uri
@@ -94,7 +92,7 @@ class GrayscaleFragment : Fragment() {
 
         binding.rvGrayscaleGroups.layoutManager = LinearLayoutManager(requireContext())
         groupsAdapter = GrayscaleGroupAdapter()
-        binding.rvGrayscaleGroups.adapter = ConcatAdapter(FixedViewAdapter.adSlot(requireContext()), groupsAdapter)
+        binding.rvGrayscaleGroups.adapter = groupsAdapter
         
         return binding.root
     }

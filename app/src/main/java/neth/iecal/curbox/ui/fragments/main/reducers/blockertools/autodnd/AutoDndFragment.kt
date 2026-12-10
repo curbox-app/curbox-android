@@ -10,7 +10,6 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.flow.collectLatest
@@ -22,7 +21,6 @@ import neth.iecal.curbox.utils.WaitingChange
 import neth.iecal.curbox.data.models.AutoDndGroup
 import neth.iecal.curbox.databinding.FragmentAutodndBinding
 import neth.iecal.curbox.databinding.ItemAutodndGroupBinding
-import neth.iecal.curbox.ui.fragments.main.usage.FixedViewAdapter
 import neth.iecal.curbox.ui.views.WaitingChangeText
 
 class AutoDndFragment : Fragment() {
@@ -56,7 +54,7 @@ class AutoDndFragment : Fragment() {
 
         binding.rvAutodndGroups.layoutManager = LinearLayoutManager(requireContext())
         groupsAdapter = AutoDndGroupAdapter()
-        binding.rvAutodndGroups.adapter = ConcatAdapter(FixedViewAdapter.adSlot(requireContext()), groupsAdapter)
+        binding.rvAutodndGroups.adapter = groupsAdapter
         
         return binding.root
     }
