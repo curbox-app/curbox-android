@@ -43,10 +43,13 @@ enum class AppTheme(val id: String, @StyleRes val overlay: Int, @StringRes val l
     CLAY("clay", R.style.ThemeOverlay_Curbox_Clay, R.string.theme_clay);
 
     companion object {
-        /** Base.Theme.Curbox already has these colors, for anything drawn without a screen. */
-        val DEFAULT = PAPER
+        /**
+         * Shown until the user picks a theme. Phones without Material You get Lavender, which
+         * Base.Theme.Curbox also uses for anything drawn without a screen.
+         */
+        fun default(): AppTheme = if (DynamicColors.isDynamicColorAvailable()) WALLPAPER else LAVENDER
 
-        fun fromId(id: String): AppTheme = values().firstOrNull { it.id == id } ?: DEFAULT
+        fun fromId(id: String): AppTheme? = values().firstOrNull { it.id == id }
     }
 }
 
@@ -104,7 +107,7 @@ object AppThemes {
         watch(context)
         val id = chosenId ?: readSaved(context)?.also { if (chosenId == null) chosenId = it }
         val theme = AppTheme.fromId(id.orEmpty())
-        return if (theme in available()) theme else AppTheme.DEFAULT
+        return if (theme != null && theme in available()) theme else AppTheme.default()
     }
 
     /** Saves [theme]. The caller rebuilds its screen; other open screens follow when they return. */
