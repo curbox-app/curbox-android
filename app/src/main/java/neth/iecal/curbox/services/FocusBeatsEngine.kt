@@ -8,8 +8,11 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Stored by name in preferences, so do not rename entries. */
-enum class FocusBeatsStyle { SOFT_BEATS, UPBEAT, JAZZ, CALM_DRIFT, SOFT_PIANO, RAIN, OCEAN, BROWN_NOISE }
+/** Stored by name in preferences, so do not rename entries. Their order is the order the picker shows. */
+enum class FocusBeatsStyle {
+    SOFT_BEATS, UPBEAT, NIGHT_DRIVE, JAZZ, GUITAR, SOFT_PIANO, CALM_DRIFT, DEEP_SPACE,
+    RAIN, OCEAN, FOREST, FIREPLACE, BROWN_NOISE
+}
 
 /**
  * Makes endless focus music, one block of samples at a time. Nothing is recorded: chords, tunes and drums
@@ -27,8 +30,12 @@ enum class FocusBeatsStyle { SOFT_BEATS, UPBEAT, JAZZ, CALM_DRIFT, SOFT_PIANO, R
  * - Quiet noise underneath, which covers sudden sounds such as people talking nearby.
  * - Quiet café jazz for creative work. A little background chatter and clatter, as in a café, helps people
  *   think of new ideas.
- * - Nature sounds for those who find music too much. Rain and waves help people relax and recover
- *   attention, and the waves roll in about six times a minute, the pace of slow, calm breathing.
+ * - Other moods for other work: a darker, driving synth beat for long tasks such as coding, a warm guitar
+ *   for writing, and for hard thinking a slow wash of chords with no tune at all, since a tune is what the
+ *   mind most likes to follow.
+ * - Nature sounds for those who find music too much. Rain, waves and birdsong help people relax and recover
+ *   attention, and the waves roll in about six times a minute, the pace of slow, calm breathing. Birds stay
+ *   far off and sing now and then, so they never call for attention. A crackling fire helps people unwind.
  * - Fades in slowly and never gets loud, so it does not startle.
  *
  * Call [render] from one thread only.
@@ -62,15 +69,23 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         FocusBeatsStyle.JAZZ -> 84 + random.nextInt(11)
         FocusBeatsStyle.CALM_DRIFT -> 58 + random.nextInt(6)
         FocusBeatsStyle.SOFT_PIANO -> 60 + random.nextInt(9)
+        FocusBeatsStyle.NIGHT_DRIVE -> 86 + random.nextInt(9)
+        FocusBeatsStyle.GUITAR -> 72 + random.nextInt(9)
         else -> 60
     }
-    // Rain, waves and noise have no notes, only the sound bed under them.
+    // Rain, waves, birds, fire and noise have no notes, only the sound bed under them.
     private val hasMusic = style in MUSIC_STYLES
     private val samplesPerStep = sr * 60.0 / bpm / 4
     private val kickSteps = KICK_PATTERNS[random.nextInt(KICK_PATTERNS.size)]
-    private val barsPerChord = if (style == FocusBeatsStyle.CALM_DRIFT) 2 else 1
+    private val barsPerChord = when (style) {
+        FocusBeatsStyle.CALM_DRIFT -> 2
+        FocusBeatsStyle.DEEP_SPACE -> 4
+        else -> 1
+    }
     private val arpPattern = ARP_PATTERNS[random.nextInt(ARP_PATTERNS.size)]
     private val leftHandPattern = LEFT_HAND_PATTERNS[random.nextInt(LEFT_HAND_PATTERNS.size)]
+    private val fingerPattern = FINGER_PATTERNS[random.nextInt(FINGER_PATTERNS.size)]
+    private val bassOctaves = BASS_OCTAVE_PATTERNS[random.nextInt(BASS_OCTAVE_PATTERNS.size)]
     private var chordTones = IntArray(0)
 
     // Jazz
@@ -122,20 +137,26 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
     private val reverb = Reverb(
         sr,
         room = when (style) {
+            FocusBeatsStyle.DEEP_SPACE -> 0.92f
             FocusBeatsStyle.CALM_DRIFT -> 0.9f
+            FocusBeatsStyle.NIGHT_DRIVE -> 0.88f
             FocusBeatsStyle.SOFT_PIANO -> 0.85f
+            FocusBeatsStyle.FOREST -> 0.7f
             else -> 0.8f
         },
         damp = when (style) {
-            FocusBeatsStyle.CALM_DRIFT -> 0.25f
+            FocusBeatsStyle.CALM_DRIFT, FocusBeatsStyle.DEEP_SPACE -> 0.25f
             FocusBeatsStyle.SOFT_PIANO -> 0.35f
+            FocusBeatsStyle.FOREST -> 0.5f
             else -> 0.4f
         }
     )
     private val echo = when (style) {
-        FocusBeatsStyle.CALM_DRIFT -> PingPong((samplesPerStep * 6).toInt(), (samplesPerStep * 8).toInt(), 0.5f)
+        FocusBeatsStyle.CALM_DRIFT, FocusBeatsStyle.DEEP_SPACE ->
+            PingPong((samplesPerStep * 6).toInt(), (samplesPerStep * 8).toInt(), 0.5f)
         // A dotted eighth echo fills the gaps between the plucks, so it sounds busier than it is.
-        FocusBeatsStyle.UPBEAT -> PingPong((samplesPerStep * 3).toInt(), (samplesPerStep * 6).toInt(), 0.3f)
+        FocusBeatsStyle.UPBEAT, FocusBeatsStyle.NIGHT_DRIVE ->
+            PingPong((samplesPerStep * 3).toInt(), (samplesPerStep * 6).toInt(), 0.3f)
         else -> PingPong((samplesPerStep * 3).toInt(), (samplesPerStep * 4).toInt(), 0.35f)
     }
 
@@ -165,9 +186,39 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
     private var foamLowL = 0f
     private var foamLowR = 0f
 
+    // Forest
+    private val birds = if (style == FocusBeatsStyle.FOREST) newBirds() else emptyList()
+    private var gust = 0.5f
+    private var gustTarget = 0.5f
+    private val gustGlide = 1f / (3f * sr)
+    private var untilGust = 0
+    private var flutterL = 1f
+    private var flutterR = 1f
+    private var flutterTargetL = 1f
+    private var flutterTargetR = 1f
+    private var untilFlutterL = 0
+    private var untilFlutterR = 0
+    private var leavesLowL = 0f
+    private var leavesLowR = 0f
+    private var streamHigh = 0f
+    private var streamLow = 0f
+    private var untilBubble = 0
+
+    // Fire
+    private var flame = 1f
+    private var flameTarget = 1f
+    private val flameGlide = 1f / (2f * sr)
+    private var untilFlame = 0
+    private var roarL = 0f
+    private var roarR = 0f
+    private var untilCrackle = 0
+    private var cracklesLeft = 0
+    private var cracklePan = 0f
+    private var untilPop = (sr * 6).toInt()
+
     init {
         loop = newLoop(from = 0, startOnHome = true)
-        if (style == FocusBeatsStyle.CALM_DRIFT) startDrone()
+        if (style == FocusBeatsStyle.CALM_DRIFT || style == FocusBeatsStyle.DEEP_SPACE) startDrone()
         if (style == FocusBeatsStyle.OCEAN) newWave()
     }
 
@@ -242,7 +293,7 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         if (swellPhase >= 1f) swellPhase -= 1f
         val swell = 1f + 0.15f * Wave.sin(swellPhase)
         when (style) {
-            FocusBeatsStyle.SOFT_BEATS, FocusBeatsStyle.UPBEAT, FocusBeatsStyle.JAZZ -> {
+            FocusBeatsStyle.SOFT_BEATS, FocusBeatsStyle.UPBEAT, FocusBeatsStyle.JAZZ, FocusBeatsStyle.NIGHT_DRIVE -> {
                 // A soft tape hiss, rounded off so it does not sound sharp.
                 noiseToneL += (pinkL.next(noise.white()) - noiseToneL) * 0.5f
                 noiseToneR += (pinkR.next(noiseRight.white()) - noiseToneR) * 0.5f
@@ -250,15 +301,20 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
                 noiseOutR = noiseToneR * 0.012f
                 if (style == FocusBeatsStyle.JAZZ) brushSwirl()
             }
-            FocusBeatsStyle.CALM_DRIFT, FocusBeatsStyle.SOFT_PIANO -> {
+            FocusBeatsStyle.CALM_DRIFT, FocusBeatsStyle.SOFT_PIANO, FocusBeatsStyle.GUITAR, FocusBeatsStyle.DEEP_SPACE -> {
                 brownL = brown(brownL, noise.white())
                 brownR = brown(brownR, noiseRight.white())
-                val level = if (style == FocusBeatsStyle.SOFT_PIANO) 0.3f else 0.4f
+                val level = when (style) {
+                    FocusBeatsStyle.SOFT_PIANO, FocusBeatsStyle.GUITAR -> 0.3f
+                    else -> 0.4f
+                }
                 noiseOutL = (brownL * 0.8f + brownR * 0.2f) * level * swell
                 noiseOutR = (brownR * 0.8f + brownL * 0.2f) * level * swell
             }
             FocusBeatsStyle.RAIN -> rain()
             FocusBeatsStyle.OCEAN -> ocean()
+            FocusBeatsStyle.FOREST -> forest()
+            FocusBeatsStyle.FIREPLACE -> fire()
             FocusBeatsStyle.BROWN_NOISE -> {
                 val whiteL = noise.white()
                 val whiteR = noiseRight.white()
@@ -378,6 +434,168 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         waveRight = sin(angle) * SQRT_2
     }
 
+    private fun forest() {
+        // Wind comes and goes in slow gusts, and each gust shakes the leaves a little harder.
+        if (--untilGust <= 0) {
+            untilGust = (sr * (4 + random.nextInt(8))).toInt()
+            gustTarget = 0.2f + random.nextFloat() * 0.8f
+        }
+        gust += (gustTarget - gust) * gustGlide
+        if (--untilFlutterL <= 0) {
+            untilFlutterL = (sr * (0.04f + random.nextFloat() * 0.12f)).toInt()
+            flutterTargetL = 0.4f + random.nextFloat() * 0.6f
+        }
+        if (--untilFlutterR <= 0) {
+            untilFlutterR = (sr * (0.04f + random.nextFloat() * 0.12f)).toInt()
+            flutterTargetR = 0.4f + random.nextFloat() * 0.6f
+        }
+        flutterL += (flutterTargetL - flutterL) * 0.002f
+        flutterR += (flutterTargetR - flutterR) * 0.002f
+
+        val whiteL = noise.white()
+        val whiteR = noiseRight.white()
+        val pinkLeft = pinkL.next(whiteL)
+        val pinkRight = pinkR.next(whiteR)
+        // The rustle of leaves: pink noise without its low half or its sharpest edge.
+        noiseToneL += (pinkLeft - noiseToneL) * 0.6f
+        noiseToneR += (pinkRight - noiseToneR) * 0.6f
+        leavesLowL += (pinkLeft - leavesLowL) * 0.1f
+        leavesLowR += (pinkRight - leavesLowR) * 0.1f
+        val leavesL = (noiseToneL - leavesLowL) * gust * flutterL
+        val leavesR = (noiseToneR - leavesLowR) * gust * flutterR
+
+        // A small stream off to the left: a steady low babble with bubbles popping in it.
+        val water = noise.white()
+        streamHigh += (water - streamHigh) * 0.22f
+        streamLow += (water - streamLow) * 0.05f
+        val stream = streamHigh - streamLow
+        if (--untilBubble <= 0) {
+            untilBubble = (sr * (0.03f + random.nextFloat() * 0.15f)).toInt()
+            add(Drop(350f + random.nextFloat() * 700f), pan = -0.5f + jitter(0.25f),
+                level = 0.012f + random.nextFloat().pow(2) * 0.03f, send = 0.2f)
+        }
+
+        brownL = brown(brownL, whiteL)
+        brownR = brown(brownR, whiteR)
+        noiseOutL = leavesL * FOREST_LEAVES + stream * FOREST_STREAM + brownL * 0.3f
+        noiseOutR = leavesR * FOREST_LEAVES + stream * FOREST_STREAM * 0.45f + brownR * 0.3f
+
+        for (bird in birds) {
+            if (--bird.untilSong > 0) continue
+            bird.untilSong = (sr * (bird.restSeconds * (0.6f + random.nextFloat() * 0.8f))).toInt()
+            // Birds repeat their song, though not always all of it, and never at quite the same pitch.
+            val count = if (bird.song.size > 3 && random.nextFloat() < 0.3f) bird.song.size - 1 else bird.song.size
+            add(Bird(bird.song, 1f + jitter(0.03f), count), pan = bird.pan, level = bird.level, send = bird.send)
+        }
+    }
+
+    // Three kinds of birds, each in its own spot for the whole session, like birds settled in nearby trees.
+    private fun newBirds(): List<BirdKind> {
+        val spots = listOf(-0.7f, 0.1f, 0.65f).shuffled(random)
+        return (0 until BIRD_KINDS).shuffled(random).take(spots.size).mapIndexed { n, kind ->
+            val far = random.nextFloat()
+            val coo = kind == BIRD_KINDS - 1
+            BirdKind(
+                song = newSong(kind),
+                pan = spots[n] + jitter(0.1f),
+                // Low coos carry more, so they sit further back.
+                level = (0.045f - far * 0.02f) * if (coo) 0.6f else 1f,
+                send = 0.25f + far * 0.3f,
+                restSeconds = when (kind) {
+                    0 -> 10f
+                    1 -> 7f
+                    2 -> 13f
+                    else -> 15f
+                }
+            ).also { it.untilSong = (sr * (2f + random.nextFloat() * 8f)).toInt() }
+        }
+    }
+
+    private fun newSong(kind: Int): Array<Syllable> = when (kind) {
+        // A clear whistled phrase of a few notes, like a robin.
+        0 -> {
+            val base = 1900f + random.nextFloat() * 900f
+            Array(4 + random.nextInt(4)) {
+                val start = base * (0.85f + random.nextFloat() * 0.35f)
+                syllable(start, start * (0.85f + random.nextFloat() * 0.3f),
+                    seconds = 0.07f + random.nextFloat() * 0.12f, gapSeconds = 0.04f + random.nextFloat() * 0.06f)
+            }
+        }
+        // Quick, bright chips that fall in pitch, like a sparrow.
+        1 -> {
+            val base = 3200f + random.nextFloat() * 1200f
+            val seconds = 0.035f + random.nextFloat() * 0.025f
+            val gapSeconds = 0.05f + random.nextFloat() * 0.04f
+            Array(3 + random.nextInt(4)) {
+                syllable(base * (1f + jitter(0.04f)), base * 0.7f, seconds, gapSeconds)
+            }
+        }
+        // One long, fast trill, like a wren.
+        2 -> {
+            val base = 3600f + random.nextFloat() * 800f
+            arrayOf(syllable(base, base * 0.92f, seconds = 0.5f + random.nextFloat() * 0.5f, gapSeconds = 0f,
+                trillHz = 22f + random.nextFloat() * 10f, trillDepth = 0.08f))
+        }
+        // A soft, low coo, like a dove.
+        else -> {
+            val base = 480f + random.nextFloat() * 160f
+            arrayOf(
+                syllable(base * 0.95f, base * 1.05f, seconds = 0.22f, gapSeconds = 0.12f),
+                syllable(base * 1.1f, base * 0.9f, seconds = 0.45f, gapSeconds = 0.18f),
+                syllable(base, base * 0.92f, seconds = 0.3f, gapSeconds = 0f)
+            )
+        }
+    }
+
+    private fun syllable(
+        startHz: Float,
+        endHz: Float,
+        seconds: Float,
+        gapSeconds: Float,
+        trillHz: Float = 0f,
+        trillDepth: Float = 0f
+    ) = Syllable(startHz, endHz, (seconds * sr).toInt(), (gapSeconds * sr).toInt(), trillHz, trillDepth)
+
+    private fun fire() {
+        // The flames burn a little higher or lower every few seconds, never suddenly.
+        if (--untilFlame <= 0) {
+            untilFlame = (sr * (2f + random.nextFloat() * 5f)).toInt()
+            flameTarget = 0.6f + random.nextFloat() * 0.5f
+        }
+        flame += (flameTarget - flame) * flameGlide
+
+        val whiteL = noise.white()
+        val whiteR = noiseRight.white()
+        brownL = brown(brownL, whiteL)
+        brownR = brown(brownR, whiteR)
+        // The soft roar of burning wood: deep noise that swells with the flames.
+        roarL += (pinkL.next(whiteL) - roarL) * 0.15f
+        roarR += (pinkR.next(whiteR) - roarR) * 0.15f
+        noiseOutL = (roarL * FIRE_ROAR + brownL * 0.5f) * flame
+        noiseOutR = (roarR * FIRE_ROAR + brownR * 0.5f) * flame
+
+        // Crackles come in little bursts, more often while the fire burns higher. Most are faint.
+        if (--untilCrackle <= 0) {
+            if (cracklesLeft <= 0) {
+                cracklesLeft = 1 + random.nextInt(6)
+                cracklePan = jitter(0.6f)
+                untilCrackle = (sr * (0.1f + random.nextFloat() * 0.8f) / flame).toInt()
+            } else {
+                cracklesLeft--
+                untilCrackle = (sr * (0.006f + random.nextFloat() * 0.05f)).toInt()
+                add(Crackle(1500f + random.nextFloat() * 3500f, ringSeconds = 0.0012f),
+                    pan = cracklePan + jitter(0.15f), level = FIRE_CRACKLE * (0.2f + random.nextFloat().pow(3)),
+                    send = 0.15f)
+            }
+        }
+        // Now and then a deeper pop, as a pocket of sap bursts.
+        if (--untilPop <= 0) {
+            untilPop = (sr * (5f + random.nextFloat() * 15f)).toInt()
+            add(Crackle(700f + random.nextFloat() * 900f, ringSeconds = 0.004f), pan = jitter(0.4f),
+                level = FIRE_POP * (0.6f + random.nextFloat() * 0.4f), send = 0.3f)
+        }
+    }
+
     // Runs on every sixteenth note.
     private fun onStep() {
         val stepInBar = step % STEPS_PER_BAR
@@ -388,6 +606,9 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
             FocusBeatsStyle.JAZZ -> jazzStep(stepInBar)
             FocusBeatsStyle.CALM_DRIFT -> calmDriftStep(stepInBar)
             FocusBeatsStyle.SOFT_PIANO -> pianoStep(stepInBar)
+            FocusBeatsStyle.NIGHT_DRIVE -> nightDriveStep(stepInBar)
+            FocusBeatsStyle.GUITAR -> guitarStep(stepInBar)
+            FocusBeatsStyle.DEEP_SPACE -> deepSpaceStep(stepInBar)
             else -> Unit
         }
         playMotif()
@@ -420,6 +641,24 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
                     playPad(level = 0.03f, attackSeconds = 0.5f, releaseSeconds = 1.2f, shimmer = false)
                     playBass(rootOf(currentChord), 0.75f)
                 }
+                FocusBeatsStyle.NIGHT_DRIVE -> {
+                    chordTones = (chordNotes(currentChord) + rootOf(currentChord)).map { placeInWindow(it, 62) }
+                        .distinct().sorted().toIntArray()
+                    playPad(level = 0.05f, attackSeconds = 1f, releaseSeconds = 1.5f, shimmer = false)
+                }
+                FocusBeatsStyle.GUITAR -> {
+                    // The hand moves to the new chord, which stops the strings still ringing.
+                    for (voice in keyVoices) voice.release()
+                    keyVoices.clear()
+                    chordTones = chordNotes(currentChord).map { placeInWindow(it, 55) }.sorted().toIntArray()
+                }
+                FocusBeatsStyle.DEEP_SPACE -> {
+                    // Open chords of a root, its fifth and the note above the octave: wide and still, neither
+                    // happy nor sad.
+                    val root = placeInWindow(rootOf(currentChord), 48)
+                    val second = placeInWindow(rootOf(currentChord + 1), root + 12)
+                    playPad(level = 0.06f, attackSeconds = 6f, releaseSeconds = 7f, notes = listOf(root, root + 7, second))
+                }
                 FocusBeatsStyle.CALM_DRIFT -> playPad()
                 FocusBeatsStyle.SOFT_PIANO -> {
                     // Like lifting the pedal for the new chord.
@@ -443,6 +682,10 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
             FocusBeatsStyle.UPBEAT -> floatArrayOf(0f, 0.08f, 0.12f)[weightedIndex(floatArrayOf(0.35f, 0.4f, 0.25f))]
             FocusBeatsStyle.JAZZ -> floatArrayOf(0f, 0.1f, 0.16f)[weightedIndex(floatArrayOf(0.3f, 0.4f, 0.3f))]
             FocusBeatsStyle.SOFT_PIANO -> floatArrayOf(0f, 0.14f, 0.2f)[weightedIndex(floatArrayOf(0.15f, 0.5f, 0.35f))]
+            FocusBeatsStyle.NIGHT_DRIVE -> floatArrayOf(0f, 0.08f, 0.12f)[weightedIndex(floatArrayOf(0.35f, 0.4f, 0.25f))]
+            FocusBeatsStyle.GUITAR -> floatArrayOf(0f, 0.1f, 0.16f)[weightedIndex(floatArrayOf(0.3f, 0.45f, 0.25f))]
+            // A tune is what the mind most likes to follow, so deep space never plays one.
+            FocusBeatsStyle.DEEP_SPACE -> 0f
             else -> floatArrayOf(0.04f, 0.08f)[random.nextInt(2)]
         }
         if (bar == 0 || random.nextFloat() < 0.7f) newMotif(density) else varyMotif()
@@ -504,6 +747,67 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         val piano = Piano(midiToHz(chordTones[tone % chordTones.size]), velocity)
         add(piano, pan = -0.25f + tone * 0.1f, level = 0.2f, start = humanize(), send = 0.35f, pulsed = true)
         keyVoices.add(piano)
+    }
+
+    private fun nightDriveStep(stepInBar: Int) {
+        if (drumsOn) {
+            if (stepInBar % 8 == 0) add(Kick(0.32f + jitter(0.03f)), pan = 0f, level = 1f, start = humanize())
+            // A snare that blooms into a big, dark room, as in eighties synth music.
+            if (stepInBar == 4 || stepInBar == 12) {
+                add(Brush(0.9f + jitter(0.08f)), pan = 0f, level = 0.12f, start = humanize(), send = 0.7f)
+            }
+            if (hatsOn && stepInBar % 2 == 0) {
+                val accent = if (stepInBar % 4 == 2) 0.9f else 0.45f
+                add(Shaker(accent + jitter(0.1f)), pan = 0.25f, level = 0.04f, start = humanize(), send = 0.1f)
+            }
+        }
+        if (stepInBar % 2 != 0) return
+        val eighth = stepInBar / 2
+        // The bass pulses on every eighth note and never stops, which keeps a steady sense of going forward.
+        val low = placeInWindow(rootOf(currentChord), 36) + if (bassOctaves[eighth]) 12 else 0
+        bass?.release()
+        val voice = PulseBass(midiToHz(low), (if (stepInBar % 4 == 0) 0.85f else 0.7f) + jitter(0.04f))
+        add(voice, pan = 0f, level = 0.2f, start = humanize())
+        bass = voice
+        if (chordTones.isNotEmpty()) {
+            val note = chordTones[arpPattern[eighth] % chordTones.size]
+            add(Pluck(midiToHz(note), 0.6f + jitter(0.05f)), pan = if (eighth % 2 == 0) -0.3f else 0.3f,
+                level = 0.1f, start = humanize(), send = 0.3f, echo = 0.35f, pulsed = true)
+        }
+    }
+
+    // Fingerpicking: the thumb keeps the beat on the low strings while the fingers pick the chord in between.
+    private fun guitarStep(stepInBar: Int) {
+        if (stepInBar % 2 != 0 || chordTones.isEmpty()) return
+        val eighth = stepInBar / 2
+        if (eighth % 2 == 0) {
+            // The root on one and three, and its fifth on two and four.
+            val root = placeInWindow(rootOf(currentChord), 40)
+            val note = when {
+                eighth % 4 == 0 -> root
+                root + 7 <= 52 -> root + 7
+                else -> root - 5
+            }
+            pluckString(note, (if (eighth == 0) 0.75f else 0.62f) + jitter(0.04f), pan = -0.15f)
+        }
+        val tone = fingerPattern[eighth]
+        if (tone >= 0) {
+            pluckString(chordTones[tone % chordTones.size], 0.5f + jitter(0.05f), pan = -0.1f + tone * 0.1f)
+        }
+    }
+
+    private fun pluckString(note: Int, velocity: Float, pan: Float) {
+        val string = GuitarString(midiToHz(note), velocity)
+        add(string, pan = pan, level = GUITAR_LEVEL, start = humanize(), send = 0.3f, pulsed = true)
+        keyVoices.add(string)
+    }
+
+    private fun deepSpaceStep(stepInBar: Int) {
+        // Very rarely a faraway star: one high, soft note that mostly lives in the echoes.
+        if (stepInBar == 0 && random.nextFloat() < 0.12f) {
+            add(Bell(midiToHz(melodyNotes[random.nextInt(melodyNotes.size)]), 0.4f, decaySeconds = 3f),
+                pan = jitter(0.6f), level = 0.04f, send = 0.8f, echo = 0.5f)
+        }
     }
 
     private fun jazzStep(stepInBar: Int) {
@@ -618,16 +922,23 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
             keyVoices.add(piano)
             return
         }
+        if (style == FocusBeatsStyle.GUITAR) {
+            val string = GuitarString(freq, motifVelocity[index])
+            add(string, pan = jitter(0.2f), level = GUITAR_LEVEL, start = humanize(), send = 0.3f)
+            keyVoices.add(string)
+            return
+        }
         val calm = style == FocusBeatsStyle.CALM_DRIFT
         val jazz = style == FocusBeatsStyle.JAZZ
+        val night = style == FocusBeatsStyle.NIGHT_DRIVE
         add(
             // Jazz gets a longer ring, like a vibraphone.
-            Bell(freq, motifVelocity[index], decaySeconds = if (calm) 2.6f else if (jazz) 1.8f else 1.3f),
+            Bell(freq, motifVelocity[index], decaySeconds = if (calm) 2.6f else if (jazz || night) 1.8f else 1.3f),
             pan = jitter(0.45f),
             level = if (calm) 0.07f else if (jazz) 0.065f else 0.075f,
             start = swingDelay(step % STEPS_PER_BAR) + humanize(),
             send = if (calm) 0.55f else 0.3f,
-            echo = if (calm) 0.35f else if (jazz) 0.1f else 0.18f
+            echo = if (calm) 0.35f else if (jazz) 0.1f else if (night) 0.3f else 0.18f
         )
     }
 
@@ -673,11 +984,11 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         level: Float = 0.068f,
         attackSeconds: Float = 3f,
         releaseSeconds: Float = 3.5f,
-        shimmer: Boolean = true
+        shimmer: Boolean = true,
+        notes: List<Int> = chordNotes(currentChord).map { placeInWindow(it, 57) }.sorted()
     ) {
         for (voice in padVoices) voice.release()
         padVoices.clear()
-        val notes = chordNotes(currentChord).map { placeInWindow(it, 57) }.sorted()
         for ((n, midi) in notes.withIndex()) {
             val pad = Pad(midiToHz(midi), attackSeconds, releaseSeconds)
             add(pad, pan = -0.4f + n * 0.27f, level = level, send = 0.5f, pulsed = true)
@@ -746,6 +1057,8 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
     private fun rootOf(degree: Int) = (keyRoot + MAJOR[degree % 7]) % 12
 
     private fun newLoop(from: Int, startOnHome: Boolean): IntArray {
+        // Night drive plays the well known loops of its kind, which all start on its sad home chord.
+        if (style == FocusBeatsStyle.NIGHT_DRIVE) return NIGHT_LOOPS[random.nextInt(NIGHT_LOOPS.size)]
         val chords = IntArray(LOOP_LENGTH)
         var chord = if (startOnHome) 0 else nextChord(from)
         for (n in 0 until LOOP_LENGTH) {
@@ -755,8 +1068,13 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         return chords
     }
 
-    private fun nextChord(from: Int) =
-        weightedIndex((if (style == FocusBeatsStyle.JAZZ) JAZZ_CHORD_MOVES else CHORD_MOVES)[from])
+    private fun nextChord(from: Int) = weightedIndex(
+        when (style) {
+            FocusBeatsStyle.JAZZ -> JAZZ_CHORD_MOVES
+            FocusBeatsStyle.DEEP_SPACE -> DRIFT_CHORD_MOVES
+            else -> CHORD_MOVES
+        }[from]
+    )
 
     private fun weightedIndex(weights: FloatArray): Int {
         var pick = random.nextFloat() * weights.sum()
@@ -1150,6 +1468,180 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         }
     }
 
+    /** A short synth bass, buzzy as it starts and round as it fades, like the pulsing bass of eighties synth music. */
+    private inner class PulseBass(freq: Float, private val velocity: Float) : Voice() {
+        private val inc = freq / sr
+        private var phase = 0f
+        private var buzz = 0.22f * velocity
+        private val buzzDecay = decayPerSample(0.08f)
+        private var env = 0f
+        private val attack = 1f / (0.004f * sr)
+        private var attacking = true
+        private var decay = decayPerSample(0.3f)
+
+        override fun release() {
+            decay = decayPerSample(0.03f)
+            attacking = false
+        }
+
+        override fun sample(): Float {
+            if (attacking) {
+                env += attack
+                if (env >= 1f) {
+                    env = 1f
+                    attacking = false
+                }
+            } else {
+                env *= decay
+                if (env < DONE_LEVEL) done = true
+            }
+            buzz *= buzzDecay
+            phase += inc
+            if (phase >= 1f) phase -= 1f
+            // A sine bent by itself gains every overtone, like a saw wave, and loses them as the bend fades.
+            return Wave.sin(phase + Wave.sin(phase) * (buzz + 0.04f)) * env * velocity
+        }
+    }
+
+    /**
+     * A plucked string. A short burst of noise runs round a loop as long as one wave of the note, losing a
+     * little of its top each time, so it rings out bright and then mellow like a real string. The burst is
+     * soft and dark, like a fingertip rather than a pick.
+     */
+    private inner class GuitarString(private val freq: Float, velocity: Float) : Voice() {
+        private val buffer: FloatArray
+        private var index = 0
+        // A filter that adds a fraction of a sample to the loop, so high notes stay in tune.
+        private val tuning: Float
+        private var tuneIn = 0f
+        private var tuneOut = 0f
+        private var previous = 0f
+        private var feedback: Float
+        private var peak = velocity
+        private val peakDecay = decayPerSample(0.05f)
+
+        init {
+            // The averaging in the loop adds half a sample, and the tuning filter the rest.
+            val period = sr / freq - 0.5f
+            var length = period.toInt()
+            var fraction = period - length
+            if (fraction < 0.1f) {
+                length -= 1
+                fraction += 1f
+            }
+            tuning = (1f - fraction) / (1f + fraction)
+            buffer = FloatArray(length.coerceAtLeast(2))
+            // Low strings ring longer than high ones.
+            val ring = (1.6f * (110f / freq).pow(0.3f)).coerceIn(0.5f, 2.5f)
+            feedback = exp(-1f / (ring * freq))
+            val source = Noise(random.nextInt())
+            val brightness = 0.25f + 0.35f * velocity
+            var smooth = 0f
+            for (n in buffer.indices) {
+                smooth += (source.white() - smooth) * brightness
+                buffer[n] = smooth
+            }
+            val mean = buffer.average().toFloat()
+            var max = 0f
+            for (n in buffer.indices) {
+                buffer[n] -= mean
+                max = maxOf(max, abs(buffer[n]))
+            }
+            val scale = if (max > 0f) velocity / max else 0f
+            for (n in buffer.indices) buffer[n] *= scale
+        }
+
+        override fun release() {
+            // A finger rests on the string and stops it within a moment.
+            feedback = exp(-1f / (0.08f * freq))
+        }
+
+        override fun sample(): Float {
+            val out = buffer[index]
+            val smoothed = 0.5f * (out + previous)
+            previous = out
+            val tuned = tuning * smoothed + tuneIn - tuning * tuneOut
+            tuneIn = smoothed
+            tuneOut = tuned
+            buffer[index] = tuned * feedback
+            if (++index >= buffer.size) index = 0
+            peak = maxOf(abs(out), peak * peakDecay)
+            if (peak < DONE_LEVEL) done = true
+            return out
+        }
+    }
+
+    /** One song from a bird: a few whistled notes, each sliding in pitch, some trilled fast. */
+    private inner class Bird(private val song: Array<Syllable>, private val pitch: Float, private val count: Int) : Voice() {
+        private var syllable = 0
+        private var time = 0
+        private var phase = 0f
+        private var trillPhase = 0f
+
+        override fun sample(): Float {
+            val s = song[syllable]
+            var out = 0f
+            if (time < s.length) {
+                val x = time.toFloat() / s.length
+                trillPhase += s.trillHz / sr
+                if (trillPhase >= 1f) trillPhase -= 1f
+                val trill = Wave.sin(trillPhase)
+                phase += (s.startHz + (s.endHz - s.startHz) * x) * pitch * (1f + s.trillDepth * trill) / sr
+                if (phase >= 1f) phase -= 1f
+                // Each note swells and fades smoothly, so none of them start with a click.
+                val swell = Wave.sin(x * 0.5f)
+                var env = swell * swell
+                // A trill is many tiny notes, so its loudness flutters along with its pitch.
+                if (s.trillDepth > 0f) env *= 0.55f + 0.45f * trill
+                out = (Wave.sin(phase) + 0.1f * Wave.sin(phase * 2f)) * env
+            }
+            if (++time >= s.length + s.gap) {
+                time = 0
+                if (++syllable >= count) done = true
+            }
+            return out
+        }
+    }
+
+    /** A snap from the fire: a tiny burst of noise that rings for a moment in the wood. */
+    private inner class Crackle(freq: Float, ringSeconds: Float) : Voice() {
+        private val ring = Resonator(sr, freq, ringSeconds)
+        private val source = Noise(random.nextInt())
+        // The ringing filter is louder at low pitches, so this keeps every snap about as loud.
+        private val gain = sin(2f * PI.toFloat() * freq / sr)
+        private var burst = 1f
+        private val burstDecay = decayPerSample(0.0008f)
+        private var remaining = (ringSeconds * 8f * sr).toInt()
+
+        override fun sample(): Float {
+            burst *= burstDecay
+            ring.strike(source.white() * burst)
+            if (--remaining <= 0) done = true
+            return ring.process() * gain
+        }
+    }
+
+    /** One kind of bird: the song it knows, where it sits, and about how long it rests between songs. */
+    private class BirdKind(
+        val song: Array<Syllable>,
+        val pan: Float,
+        val level: Float,
+        val send: Float,
+        val restSeconds: Float
+    ) {
+        var untilSong = 0
+    }
+
+    /** One note of a bird's song. Lengths are in samples. */
+    private class Syllable(
+        val startHz: Float,
+        val endHz: Float,
+        val length: Int,
+        val gap: Int,
+        val trillHz: Float,
+        val trillDepth: Float
+    )
+
     /** A tiny ringing filter. Each strike makes a short tick at its pitch, like a drop hitting a leaf. */
     private class Resonator(sr: Float, freq: Float, decaySeconds: Float) {
         private val r = exp(-1f / (decaySeconds * sr))
@@ -1324,6 +1816,13 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         const val WALK_HIGH = 55
         const val RIDE_HZ = 3100f
         const val RIDE_DONE_LEVEL = 0.02f
+        const val GUITAR_LEVEL = 0.55f
+        const val BIRD_KINDS = 4
+        const val FOREST_LEAVES = 0.7f
+        const val FOREST_STREAM = 0.35f
+        const val FIRE_ROAR = 0.25f
+        const val FIRE_CRACKLE = 0.14f
+        const val FIRE_POP = 0.12f
 
         // A cymbal's tones do not line up like a note's, which is what makes it sound like metal.
         val RIDE_PARTS = floatArrayOf(1f, 1.34f, 1.79f, 2.21f, 2.67f)
@@ -1342,7 +1841,10 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
             FocusBeatsStyle.UPBEAT,
             FocusBeatsStyle.JAZZ,
             FocusBeatsStyle.CALM_DRIFT,
-            FocusBeatsStyle.SOFT_PIANO
+            FocusBeatsStyle.SOFT_PIANO,
+            FocusBeatsStyle.NIGHT_DRIVE,
+            FocusBeatsStyle.GUITAR,
+            FocusBeatsStyle.DEEP_SPACE
         )
 
         // How loud each overtone of a piano note starts, from the lowest up.
@@ -1360,6 +1862,21 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
         val LEFT_HAND_PATTERNS = arrayOf(
             intArrayOf(0, 1, 2, 3, 4, 3, 2, 1),
             intArrayOf(0, -1, 1, 2, 3, -1, 2, -1)
+        )
+
+        // The guitar fingers' note on each eighth, 0 being the lowest chord tone. On the beats the thumb also
+        // plays, so a note there is a pinch of two strings at once. A rest is -1.
+        val FINGER_PATTERNS = arrayOf(
+            intArrayOf(-1, 1, -1, 2, -1, 1, -1, 2),
+            intArrayOf(3, 1, -1, 2, -1, 1, 3, 2),
+            intArrayOf(-1, 2, -1, 1, -1, 3, -1, 1)
+        )
+
+        // Which eighths of night drive's bass jump up an octave.
+        val BASS_OCTAVE_PATTERNS = arrayOf(
+            BooleanArray(8) { false },
+            BooleanArray(8) { it % 2 == 1 },
+            BooleanArray(8) { it == 3 || it == 7 }
         )
 
         val MAJOR = intArrayOf(0, 2, 4, 5, 7, 9, 11)
@@ -1395,6 +1912,27 @@ class FocusBeatsEngine(val style: FocusBeatsStyle, sampleRate: Int, seed: Long =
             floatArrayOf(0.25f, 0.15f, 0.3f, 0f, 0.3f, 0f),
             floatArrayOf(0.75f, 0f, 0f, 0f, 0f, 0.25f),
             floatArrayOf(0f, 0.8f, 0f, 0.2f, 0f, 0f)
+        )
+
+        // Night drive's chord loops. Its home is the sad sixth chord, so a loop such as six, four, one, five
+        // plays as minor one, six, three, seven. A loop never ends on the chord the next one starts on.
+        val NIGHT_LOOPS = arrayOf(
+            intArrayOf(5, 3, 0, 4),
+            intArrayOf(5, 4, 3, 4),
+            intArrayOf(5, 1, 3, 4),
+            intArrayOf(5, 0, 4, 3),
+            intArrayOf(5, 3, 1, 4)
+        )
+
+        // Deep space drifts between the softest chords. It never reaches the third chord, whose note above
+        // the octave would clash, and rarely the fifth, whose pull home would give it a sense of going somewhere.
+        val DRIFT_CHORD_MOVES = arrayOf(
+            floatArrayOf(0f, 0.2f, 0f, 0.4f, 0.05f, 0.35f),
+            floatArrayOf(0.3f, 0f, 0f, 0.4f, 0f, 0.3f),
+            floatArrayOf(0f, 0f, 0f, 0.5f, 0f, 0.5f),
+            floatArrayOf(0.45f, 0.2f, 0f, 0f, 0f, 0.35f),
+            floatArrayOf(0.5f, 0f, 0f, 0.2f, 0f, 0.3f),
+            floatArrayOf(0.3f, 0.2f, 0f, 0.45f, 0.05f, 0f)
         )
 
         fun midiToHz(midi: Int) = 440f * 2f.pow((midi - 69) / 12f)

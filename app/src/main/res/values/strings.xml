@@ -146,6 +146,16 @@
     <string name="focus_beats_rain_hint">Steady rain on a window. Sounds from nature help your mind rest while you work.</string>
     <string name="focus_beats_ocean">Ocean waves</string>
     <string name="focus_beats_ocean_hint">Slow waves, about six a minute. Breathe in as one rolls in, and out as it goes.</string>
+    <string name="focus_beats_night">Night drive</string>
+    <string name="focus_beats_night_hint">Steady synths in a darker key, with a bass that keeps moving. Good for coding and long, hard tasks.</string>
+    <string name="focus_beats_guitar">Guitar</string>
+    <string name="focus_beats_guitar_hint">A warm guitar, picked softly by hand. Good for writing, emails and journaling.</string>
+    <string name="focus_beats_space">Deep space</string>
+    <string name="focus_beats_space_hint">No tune at all, only slow, deep chords that drift. Good for hard thinking, like math or planning.</string>
+    <string name="focus_beats_forest">Forest</string>
+    <string name="focus_beats_forest_hint">Birds far away, wind in the leaves and a small stream. Fresh and light, good for planning your day.</string>
+    <string name="focus_beats_fire">Fireplace</string>
+    <string name="focus_beats_fire_hint">A fire crackling on a quiet night. Cozy and slow, good for reading.</string>
     <string name="focus_beats_notif_title">Playing focus beats</string>
     <string name="focus_beats_notif_break">Focus beats rest during your break</string>
     <string name="focus_beats_notif_preview">Trying out focus beats</string>

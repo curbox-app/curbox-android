@@ -98,33 +98,48 @@ class FocusBeatsService : Service() {
         fun labelOf(style: FocusBeatsStyle): Int = when (style) {
             FocusBeatsStyle.SOFT_BEATS -> R.string.focus_beats_soft
             FocusBeatsStyle.UPBEAT -> R.string.focus_beats_upbeat
+            FocusBeatsStyle.NIGHT_DRIVE -> R.string.focus_beats_night
             FocusBeatsStyle.JAZZ -> R.string.focus_beats_jazz
-            FocusBeatsStyle.CALM_DRIFT -> R.string.focus_beats_calm
+            FocusBeatsStyle.GUITAR -> R.string.focus_beats_guitar
             FocusBeatsStyle.SOFT_PIANO -> R.string.focus_beats_piano
+            FocusBeatsStyle.CALM_DRIFT -> R.string.focus_beats_calm
+            FocusBeatsStyle.DEEP_SPACE -> R.string.focus_beats_space
             FocusBeatsStyle.RAIN -> R.string.focus_beats_rain
             FocusBeatsStyle.OCEAN -> R.string.focus_beats_ocean
+            FocusBeatsStyle.FOREST -> R.string.focus_beats_forest
+            FocusBeatsStyle.FIREPLACE -> R.string.focus_beats_fire
             FocusBeatsStyle.BROWN_NOISE -> R.string.focus_beats_noise
         }
 
         fun iconOf(style: FocusBeatsStyle): Int = when (style) {
             FocusBeatsStyle.SOFT_BEATS -> R.drawable.ic_beats_headphones
             FocusBeatsStyle.UPBEAT -> R.drawable.ic_beats_bolt
+            FocusBeatsStyle.NIGHT_DRIVE -> R.drawable.ic_beats_moon
             FocusBeatsStyle.JAZZ -> R.drawable.ic_beats_coffee
-            FocusBeatsStyle.CALM_DRIFT -> R.drawable.ic_beats_cloud
+            FocusBeatsStyle.GUITAR -> R.drawable.ic_beats_guitar
             FocusBeatsStyle.SOFT_PIANO -> R.drawable.ic_beats_piano
+            FocusBeatsStyle.CALM_DRIFT -> R.drawable.ic_beats_cloud
+            FocusBeatsStyle.DEEP_SPACE -> R.drawable.ic_beats_planet
             FocusBeatsStyle.RAIN -> R.drawable.ic_water_drop
             FocusBeatsStyle.OCEAN -> R.drawable.ic_waves
+            FocusBeatsStyle.FOREST -> R.drawable.ic_beats_tree
+            FocusBeatsStyle.FIREPLACE -> R.drawable.ic_beats_flame
             FocusBeatsStyle.BROWN_NOISE -> R.drawable.ic_beats_noise
         }
 
         fun hintOf(style: FocusBeatsStyle): Int = when (style) {
             FocusBeatsStyle.SOFT_BEATS -> R.string.focus_beats_soft_hint
             FocusBeatsStyle.UPBEAT -> R.string.focus_beats_upbeat_hint
+            FocusBeatsStyle.NIGHT_DRIVE -> R.string.focus_beats_night_hint
             FocusBeatsStyle.JAZZ -> R.string.focus_beats_jazz_hint
-            FocusBeatsStyle.CALM_DRIFT -> R.string.focus_beats_calm_hint
+            FocusBeatsStyle.GUITAR -> R.string.focus_beats_guitar_hint
             FocusBeatsStyle.SOFT_PIANO -> R.string.focus_beats_piano_hint
+            FocusBeatsStyle.CALM_DRIFT -> R.string.focus_beats_calm_hint
+            FocusBeatsStyle.DEEP_SPACE -> R.string.focus_beats_space_hint
             FocusBeatsStyle.RAIN -> R.string.focus_beats_rain_hint
             FocusBeatsStyle.OCEAN -> R.string.focus_beats_ocean_hint
+            FocusBeatsStyle.FOREST -> R.string.focus_beats_forest_hint
+            FocusBeatsStyle.FIREPLACE -> R.string.focus_beats_fire_hint
             FocusBeatsStyle.BROWN_NOISE -> R.string.focus_beats_noise_hint
         }
 
