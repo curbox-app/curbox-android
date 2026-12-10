@@ -459,6 +459,46 @@
 
     <string name="appearance">Appearance</string>
     <string name="mindful_no_usage_limit">No limit</string>
+    <string name="mindful_switch">Show mindful messages</string>
+    <string name="mindful_intro">A small note shows on top of the apps you pick. It tells you how long you have been there, so you can stop and think.</string>
+    <string name="mindful_where_title">Show it on these apps</string>
+    <string name="mindful_message_title">Your message</string>
+    <string name="mindful_preview_caption">Preview. The numbers are only examples.</string>
+    <string name="mindful_message_placeholder">Type what you want to see. For example: Is this worth my time?</string>
+    <string name="mindful_add_info">Add live info</string>
+    <string name="mindful_add_info_hint">Live info, like your screen time, fills in by itself and stays up to date.</string>
+    <string name="mindful_look_title">Change how it looks</string>
+    <string name="mindful_text_size">Text size</string>
+    <string name="mindful_text_color">Text color</string>
+    <string name="mindful_text_strength">Text strength</string>
+    <string name="mindful_background_color">Background color</string>
+    <string name="mindful_background_strength">Background strength</string>
+    <string name="mindful_small">Small</string>
+    <string name="mindful_big">Big</string>
+    <string name="mindful_see_through">See through</string>
+    <string name="mindful_solid">Solid</string>
+    <string name="mindful_tap_to_change">Tap to change</string>
+    <string name="mindful_move_title">Where it shows on screen</string>
+    <string name="mindful_move_button">Move it</string>
+    <string name="mindful_sample_app_name">this app</string>
+    <string name="mindful_info_example">Like: %1$s</string>
+    <string name="mindful_info_section_app">About the app you are in</string>
+    <string name="mindful_info_section_phone">About your whole phone</string>
+    <string name="mindful_info_section_videos">Short videos</string>
+    <string name="mindful_info_section_groups">Your blocking groups</string>
+    <string name="mindful_info_app_name">App name</string>
+    <string name="mindful_info_app_today">Time in app today</string>
+    <string name="mindful_info_app_yesterday">Time in app yesterday</string>
+    <string name="mindful_info_app_opens">Times opened today</string>
+    <string name="mindful_info_this_visit">Time this visit</string>
+    <string name="mindful_info_time_left">Time left before block</string>
+    <string name="mindful_info_screen_today">Screen time today</string>
+    <string name="mindful_info_screen_yesterday">Screen time yesterday</string>
+    <string name="mindful_info_picked_apps_today">Time in all picked apps today</string>
+    <string name="mindful_info_videos_today">Short videos watched today</string>
+    <string name="mindful_info_videos_left">Short videos left</string>
+    <string name="mindful_info_group_today">Time in %1$s today</string>
+    <string name="mindful_info_group_yesterday">Time in %1$s yesterday</string>
     <plurals name="mindful_videos_left">
         <item quantity="one">%d video</item>
         <item quantity="other">%d videos</item>
@@ -496,7 +536,7 @@
     <string name="text_opacity_label">Text Opacity: 100%</string>
     <string name="text_opacity_value">Text Opacity: %d%%</string>
     <string name="position_label">Position</string>
-    <string name="position_hint">Drag the indicator to set where the overlay appears</string>
+    <string name="position_hint">Drag it to where you want it, then tap OK.</string>
 
     <!-- Extracted Strings -->
     <string name="blocking_service_channel_name">Blocking Service</string>

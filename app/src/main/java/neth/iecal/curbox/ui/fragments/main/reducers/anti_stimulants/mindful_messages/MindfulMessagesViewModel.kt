@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.MindfulMessageConfig
 import neth.iecal.curbox.utils.DataStoreManager
 
@@ -25,6 +26,11 @@ class MindfulMessagesViewModel(application: Application) : AndroidViewModel(appl
     val isOn: StateFlow<Boolean> = dataStoreManager.settings
         .map { it.mindfulMessageConfig.isActive }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Blocking groups, which a message can show the time of. */
+    val appGroups: StateFlow<List<AppGroup>> = dataStoreManager.settings
+        .map { it.blockedAppGroups }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     init {
         viewModelScope.launch {

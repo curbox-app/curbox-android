@@ -6,31 +6,39 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.transition.AutoTransition
+import android.transition.TransitionManager
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.GatedSettingsField
+import neth.iecal.curbox.data.models.MindfulMessageConfig
 import neth.iecal.curbox.databinding.FragmentMindfulMessagesBinding
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.overlay.OverlayDragHelper
 import neth.iecal.curbox.ui.views.ColorPickerDialog
-import java.util.Locale
 
 class MindfulMessagesFragment : Fragment() {
 
     companion object {
         const val FRAGMENT_ID = "MINDFUL_MESSAGES"
+        private const val STATE_LOOK_EXPANDED = "look_expanded"
+        private const val EXPAND_DURATION_MS = 220L
     }
 
     private var _binding: FragmentMindfulMessagesBinding? = null
@@ -38,7 +46,9 @@ class MindfulMessagesFragment : Fragment() {
 
     private val viewModel: MindfulMessagesViewModel by viewModels()
     private var selectedApps = arrayListOf<String>()
+    private var sampleAppName = ""
     private var isUpdatingFromViewModel = false
+    private var isLookExpanded = false
     private var positionScrim: View? = null
 
     private val selectAppsLauncher = registerForActivityResult(
@@ -48,7 +58,7 @@ class MindfulMessagesFragment : Fragment() {
             val apps = result.data?.getStringArrayListExtra("SELECTED_APPS")
             if (apps != null) {
                 selectedApps = apps
-                updateAppsButtonText()
+                updateSelectedAppsViews()
                 viewModel.updateSelectedApps(apps.toList())
             }
         }
@@ -82,8 +92,15 @@ class MindfulMessagesFragment : Fragment() {
             }
         }
 
+        sampleAppName = getString(R.string.mindful_sample_app_name)
+        setLookExpanded(savedInstanceState?.getBoolean(STATE_LOOK_EXPANDED) == true, animate = false)
         setupUI()
         observeViewModel()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_LOOK_EXPANDED, isLookExpanded)
     }
 
     private fun setupUI() {
@@ -105,44 +122,50 @@ class MindfulMessagesFragment : Fragment() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 if (isUpdatingFromViewModel) return
-                viewModel.updateMessages(s?.toString() ?: "")
+                val messages = s?.toString() ?: ""
+                renderPreview(viewModel.configState.value.copy(messages = messages))
+                viewModel.updateMessages(messages)
             }
         })
 
+        binding.btnAddInfo.setOnClickListener { showInfoPicker() }
+
+        binding.rowLookHeader.setOnClickListener {
+            setLookExpanded(!isLookExpanded, animate = true)
+        }
+
         binding.sliderTextSize.addOnChangeListener { _, value, fromUser ->
             if (!fromUser) return@addOnChangeListener
-            binding.tvTextSizeLabel.text = getString(R.string.text_size_value, value.toInt())
+            renderPreview(viewModel.configState.value.copy(textSize = value))
             viewModel.updateTextSize(value)
         }
 
         binding.sliderTextOpacity.addOnChangeListener { _, value, fromUser ->
             if (!fromUser) return@addOnChangeListener
-            binding.tvTextOpacityLabel.text = getString(R.string.text_opacity_value, value.toInt())
+            renderPreview(viewModel.configState.value.copy(textOpacity = value.toInt()))
             viewModel.updateTextOpacity(value.toInt())
         }
 
-        binding.sliderOpacity.addOnChangeListener { _, value, fromUser ->
+        binding.sliderBgOpacity.addOnChangeListener { _, value, fromUser ->
             if (!fromUser) return@addOnChangeListener
-            binding.tvOpacityLabel.text = getString(R.string.opacity_value, value.toInt())
+            renderPreview(viewModel.configState.value.copy(bgOpacity = value.toInt()))
             viewModel.updateBgOpacity(value.toInt())
         }
 
         binding.rowBackgroundColor.setOnClickListener {
-            val config = viewModel.configState.value
             ColorPickerDialog.show(
                 context = requireContext(),
-                title = getString(R.string.background_color),
-                initialColor = config.bgColor,
+                title = getString(R.string.mindful_background_color),
+                initialColor = viewModel.configState.value.bgColor,
                 onColorSelected = viewModel::updateBgColor
             )
         }
 
         binding.rowTextColor.setOnClickListener {
-            val config = viewModel.configState.value
             ColorPickerDialog.show(
                 context = requireContext(),
-                title = getString(R.string.text_color),
-                initialColor = config.textColor,
+                title = getString(R.string.mindful_text_color),
+                initialColor = viewModel.configState.value.textColor,
                 onColorSelected = viewModel::updateTextColor
             )
         }
@@ -166,7 +189,7 @@ class MindfulMessagesFragment : Fragment() {
 
                     if (selectedApps.toList() != config.selectedApps) {
                         selectedApps = ArrayList(config.selectedApps)
-                        updateAppsButtonText()
+                        updateSelectedAppsViews()
                     }
 
                     if (binding.etMessages.text.toString() != config.messages) {
@@ -180,27 +203,118 @@ class MindfulMessagesFragment : Fragment() {
                     if (binding.sliderTextSize.value != config.textSize) {
                         binding.sliderTextSize.value = config.textSize.coerceIn(8f, 28f)
                     }
-                    binding.tvTextSizeLabel.text = getString(R.string.text_size_value, config.textSize.toInt())
-
                     if (binding.sliderTextOpacity.value != config.textOpacity.toFloat()) {
                         binding.sliderTextOpacity.value = config.textOpacity.toFloat().coerceIn(0f, 100f)
                     }
-                    binding.tvTextOpacityLabel.text = getString(R.string.text_opacity_value, config.textOpacity)
-
-                    if (binding.sliderOpacity.value != config.bgOpacity.toFloat()) {
-                        binding.sliderOpacity.value = config.bgOpacity.toFloat().coerceIn(0f, 100f)
+                    if (binding.sliderBgOpacity.value != config.bgOpacity.toFloat()) {
+                        binding.sliderBgOpacity.value = config.bgOpacity.toFloat().coerceIn(0f, 100f)
                     }
-                    binding.tvOpacityLabel.text = getString(R.string.opacity_value, config.bgOpacity)
 
                     binding.backgroundColorPreview.setCardBackgroundColor(toOpaqueColor(config.bgColor))
-                    binding.tvBackgroundColorHex.text = colorHex(config.bgColor)
                     binding.textColorPreview.setCardBackgroundColor(toOpaqueColor(config.textColor))
-                    binding.tvTextColorHex.text = colorHex(config.textColor)
+                    renderPreview(config)
 
                     isUpdatingFromViewModel = false
                 }
             }
         }
+    }
+
+    private fun setLookExpanded(expanded: Boolean, animate: Boolean) {
+        isLookExpanded = expanded
+        if (animate) {
+            TransitionManager.beginDelayedTransition(
+                binding.content,
+                AutoTransition().setDuration(EXPAND_DURATION_MS)
+            )
+        }
+        binding.lookContent.isVisible = expanded
+        binding.ivLookChevron.animate()
+            .rotation(if (expanded) 180f else 0f)
+            .setDuration(if (animate) EXPAND_DURATION_MS else 0L)
+            .start()
+    }
+
+    /** Lists every piece of live info by its plain name, with an example of what it shows. */
+    private fun showInfoPicker() {
+        val context = requireContext()
+        val content = layoutInflater.inflate(R.layout.dialog_mindful_info_picker, null)
+        val list = content.findViewById<LinearLayout>(R.id.infoList)
+        val dialog = MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.mindful_add_info)
+            .setView(content)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+
+        fun addSection(@StringRes title: Int) {
+            val header = layoutInflater.inflate(R.layout.item_mindful_info_section, list, false)
+            (header as TextView).setText(title)
+            list.addView(header)
+        }
+
+        fun addOption(token: String) {
+            val row = layoutInflater.inflate(R.layout.item_mindful_info_option, list, false)
+            row.findViewById<TextView>(R.id.tvInfoLabel).text = MessageInfo.label(context, token)
+            row.findViewById<TextView>(R.id.tvInfoExample).text = getString(
+                R.string.mindful_info_example,
+                MessageInfo.sample(context, token, sampleAppName)
+            )
+            row.setOnClickListener {
+                binding.etMessages.insertToken(token)
+                dialog.dismiss()
+            }
+            list.addView(row)
+        }
+
+        MessageInfo.values().groupBy { it.section }.forEach { (section, infos) ->
+            addSection(section.title)
+            infos.forEach { addOption(it.token) }
+        }
+
+        val groupNames = viewModel.appGroups.value
+            .map { it.name.trim() }
+            .filter(MessageInfo::canUseGroup)
+            .distinctBy { it.lowercase() }
+        if (groupNames.isNotEmpty()) {
+            addSection(R.string.mindful_info_section_groups)
+            groupNames.forEach { name ->
+                addOption(MessageInfo.groupToken(name, today = true))
+                addOption(MessageInfo.groupToken(name, today = false))
+            }
+        }
+
+        dialog.show()
+    }
+
+    private fun previewText(config: MindfulMessageConfig): String =
+        MessageInfo.fillSamples(requireContext(), config.messages, sampleAppName)
+            .ifBlank { getString(R.string.mindful_message_default) }
+
+    /** The look settings get their own copy of the preview, since the top one scrolls away. */
+    private fun renderPreview(config: MindfulMessageConfig) {
+        val text = previewText(config)
+        for (preview in listOf(binding.tvPreview, binding.tvLookPreview)) {
+            styleLikeOverlay(preview, config)
+            preview.text = text
+        }
+    }
+
+    /** Matches how MindfulMessageOverlayManager draws the real message. */
+    private fun styleLikeOverlay(textView: TextView, config: MindfulMessageConfig) {
+        textView.textSize = config.textSize
+        textView.setTextColor(Color.argb(
+            config.textOpacity * 255 / 100,
+            (config.textColor shr 16) and 0xFF,
+            (config.textColor shr 8) and 0xFF,
+            config.textColor and 0xFF
+        ))
+        textView.setBackgroundColor(Color.argb(
+            config.bgOpacity * 255 / 100,
+            (config.bgColor shr 16) and 0xFF,
+            (config.bgColor shr 8) and 0xFF,
+            config.bgColor and 0xFF
+        ))
+        textView.setPadding(32, 32, 32, 32)
     }
 
     private fun showPositionDragOverlay() {
@@ -212,22 +326,9 @@ class MindfulMessagesFragment : Fragment() {
             positionX = config.positionX,
             positionY = config.positionY,
             setupWidget = { widget ->
-                val r = (config.bgColor shr 16) and 0xFF
-                val g = (config.bgColor shr 8) and 0xFF
-                val b = config.bgColor and 0xFF
                 widget.findViewById<TextView>(R.id.mindful_txt).apply {
-                    text = config.messages.lines().firstOrNull()?.ifBlank {
-                        getString(R.string.mindful_message_default)
-                    } ?: getString(R.string.mindful_message_default)
-                    textSize = config.textSize
-                    setTextColor(Color.argb(
-                        config.textOpacity * 255 / 100,
-                        (config.textColor shr 16) and 0xFF,
-                        (config.textColor shr 8) and 0xFF,
-                        config.textColor and 0xFF
-                    ))
-                    setBackgroundColor(Color.argb(config.bgOpacity * 255 / 100, r, g, b))
-                    setPadding(32, 32, 32, 32)
+                    styleLikeOverlay(this, config)
+                    text = previewText(config)
                 }
             },
             onPositionSaved = { x, y -> viewModel.updatePosition(x, y) },
@@ -235,12 +336,15 @@ class MindfulMessagesFragment : Fragment() {
         )
     }
 
-    private fun updateAppsButtonText() {
+    private fun updateSelectedAppsViews() {
         binding.btnSelectApps.text = getString(R.string.select_apps_count, selectedApps.size)
+        val packageManager = requireContext().packageManager
+        sampleAppName = selectedApps.firstNotNullOfOrNull { pkg ->
+            runCatching {
+                packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+            }.getOrNull()
+        } ?: getString(R.string.mindful_sample_app_name)
     }
-
-    private fun colorHex(color: Int): String =
-        String.format(Locale.ROOT, "#%06X", color and 0xFFFFFF)
 
     private fun toOpaqueColor(color: Int): Int = Color.rgb(
         (color shr 16) and 0xFF,

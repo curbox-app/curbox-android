@@ -102,7 +102,7 @@ object MindfulMessageVariables {
         return "${remaining / 1000}s"
     }
 
-    private fun formatSession(durationMs: Long): String {
+    fun formatSession(durationMs: Long): String {
         val totalSeconds = durationMs.coerceAtLeast(0L) / 1000
         val minutes = totalSeconds / 60
         val seconds = totalSeconds % 60
