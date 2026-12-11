@@ -66,9 +66,13 @@ object AntiUninstallBridge {
     /** Opens the app, or null when it is not installed. */
     fun launchIntent(context: Context): Intent? = context.packageManager.getLaunchIntentForPackage(PACKAGE)
 
-    /** True while the app is locked, since that is when it stops Curbox from being uninstalled. */
+    /**
+     * True while the app is locked, since that is when it stops Curbox from being uninstalled.
+     * Android does not say which app blocked the uninstall, and any other device owner app can block
+     * it too, so the block only counts while the anti uninstall app is the device owner.
+     */
     fun isLocked(context: Context): Boolean = try {
-        dpm(context).isUninstallBlocked(null, context.packageName)
+        isDeviceOwner(context) && dpm(context).isUninstallBlocked(null, context.packageName)
     } catch (e: Exception) {
         false
     }
