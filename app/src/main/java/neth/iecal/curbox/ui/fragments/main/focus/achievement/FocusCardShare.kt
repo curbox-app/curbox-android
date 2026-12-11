@@ -12,16 +12,21 @@ import java.io.File
 object FocusCardShare {
 
     fun send(fragment: Fragment, file: File, isVideo: Boolean, focusMs: Long) {
-        val context = fragment.requireContext()
-        send(
-            fragment, file, isVideo,
-            title = context.getString(R.string.focus_card_share_title),
-            text = context.getString(R.string.focus_card_share_text, durationText(context, focusMs))
-        )
+        fragment.startActivity(chooser(fragment.requireContext(), file, isVideo, focusMs))
     }
 
+    /** The share sheet for a focus card, for when there is no screen to open it from, such as a notification. */
+    fun chooser(context: Context, file: File, isVideo: Boolean, focusMs: Long): Intent = chooser(
+        context, file, isVideo,
+        title = context.getString(R.string.focus_card_share_title),
+        text = context.getString(R.string.focus_card_share_text, durationText(context, focusMs))
+    )
+
     fun send(fragment: Fragment, file: File, isVideo: Boolean, title: String, text: String) {
-        val context = fragment.requireContext()
+        fragment.startActivity(chooser(fragment.requireContext(), file, isVideo, title, text))
+    }
+
+    private fun chooser(context: Context, file: File, isVideo: Boolean, title: String, text: String): Intent {
         val uri = androidx.core.content.FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.provider", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = if (isVideo) "video/mp4" else "image/png"
@@ -30,7 +35,7 @@ object FocusCardShare {
             clipData = ClipData.newRawUri(null, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        fragment.startActivity(Intent.createChooser(intent, title))
+        return Intent.createChooser(intent, title)
     }
 
     private fun durationText(context: Context, focusMs: Long): String {

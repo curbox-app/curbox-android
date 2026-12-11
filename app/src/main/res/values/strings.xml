@@ -99,6 +99,10 @@
     <string name="focus_card_making_video">Making video</string>
     <string name="focus_card_making_video_hint">This takes a few seconds.</string>
     <string name="focus_card_percent">%1$d%%</string>
+    <string name="focus_card_making_video_background">You can close this or leave Curbox. Your video keeps going.</string>
+    <string name="focus_video_channel">Focus videos</string>
+    <string name="focus_video_ready">Your focus video is ready</string>
+    <string name="focus_video_ready_text">Tap to share it.</string>
     <string name="focus_card_save">Save card</string>
     <string name="focus_card_saved">Saved. Find it in Focus stats under Saved cards.</string>
     <string name="focus_card_save_gallery">Save to gallery</string>

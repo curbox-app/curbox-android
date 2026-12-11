@@ -13,7 +13,6 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
-import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.InputStream
 import android.content.Context
@@ -46,7 +45,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.activity.ComponentDialog
 import androidx.activity.addCallback
-import androidx.annotation.StringRes
 import androidx.appcompat.widget.TooltipCompat
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
@@ -64,7 +62,6 @@ import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.DialogFocusAchievementBinding
-import neth.iecal.curbox.databinding.DialogMakingVideoBinding
 import neth.iecal.curbox.services.FocusBeatsService
 import neth.iecal.curbox.services.FocusBeatsStyle
 import neth.iecal.curbox.ui.PermissionDisclosure
@@ -104,6 +101,9 @@ class FocusAchievementDialog : DialogFragment() {
 
     /** Changes when the length or music does, so the playing timelapse starts over with them. */
     private var playbackVersion = 0
+
+    /** Counts the photos the user added, so a file made with an older photo is not used again. */
+    private var photoVersion = 0
 
     /** The user chose the timelapse as the picture for the photo themes. */
     private var photoUsesTimelapse = false
@@ -215,6 +215,7 @@ class FocusAchievementDialog : DialogFragment() {
         binding.achievementCard.timelapseRotation = savedInstanceState?.getInt(STATE_ROTATION) ?: 0
         if (photoFile.exists()) loadSavedPhoto()
 
+        photoVersion = savedInstanceState?.getInt(STATE_PHOTO_VERSION) ?: 0
         savedToActivity = savedInstanceState?.getBoolean(STATE_SAVED) ?: false
         isKept = savedInstanceState?.getBoolean(STATE_KEPT) ?: false
         binding.achievementEdit.setOnClickListener { setEditing(!isEditing) }
@@ -227,7 +228,11 @@ class FocusAchievementDialog : DialogFragment() {
         TooltipCompat.setTooltipText(binding.achievementSave, getString(R.string.focus_card_save))
         TooltipCompat.setTooltipText(binding.achievementGallery, getString(R.string.focus_card_save_gallery))
         binding.achievementSave.isEnabled = !savedToActivity
+        binding.achievementCancel.setOnClickListener { FocusCardMaker.cancel() }
         (dialog as? ComponentDialog)?.onBackPressedDispatcher?.addCallback(viewLifecycleOwner) { close() }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) { FocusCardMaker.watch(::showStatus) }
+        }
         TooltipCompat.setTooltipText(binding.achievementPhoto, binding.achievementPhoto.contentDescription)
         binding.achievementPhoto.setOnClickListener {
             showPhotoChooser(forBackground = !themes[themeIndex].usesPhoto)
@@ -243,6 +248,7 @@ class FocusAchievementDialog : DialogFragment() {
         outState.putInt(STATE_PENDING_PHOTO, pendingPhotoTheme)
         outState.putBoolean(STATE_PHOTO_TIMELAPSE, photoUsesTimelapse)
         outState.putBoolean(STATE_SAVED, savedToActivity)
+        outState.putInt(STATE_PHOTO_VERSION, photoVersion)
         outState.putBoolean(STATE_KEPT, isKept)
         outState.putBoolean(STATE_BACKGROUND, backgroundEnabled)
         outState.putBoolean(STATE_EDITING, isEditing)
@@ -259,7 +265,6 @@ class FocusAchievementDialog : DialogFragment() {
 
     override fun onDestroyView() {
         revealAnimator?.cancel()
-        hideVideoDialog()
         musicPreview?.release()
         musicPreview = null
         super.onDestroyView()
@@ -267,11 +272,12 @@ class FocusAchievementDialog : DialogFragment() {
     }
 
     // The card cannot come back once dismissed, so its photos go. A rotation also lands here, and keeps them.
+    // A video still being made keeps them until it is done.
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
-        if (timelapseFrames == null || activity?.isChangingConfigurations == true) return
+        if (activity?.isChangingConfigurations == true || !::achievement.isInitialized) return
         val context = context?.applicationContext ?: return
-        Thread { FocusTimelapse.clear(context) }.start()
+        FocusCardMaker.cardClosed(context, achievement.endMs, clearTimelapse = timelapseFrames != null)
     }
 
     private fun loadTimelapse(isFresh: Boolean) {
@@ -829,6 +835,7 @@ class FocusAchievementDialog : DialogFragment() {
                     decodePhoto(target)
                 } ?: error("Photo could not be decoded")
                 binding.achievementCard.photo = bitmap
+                photoVersion++
                 setPhotoUsesTimelapse(false)
                 applyPendingImageChoice()
             } catch (e: CancellationException) {
@@ -869,6 +876,7 @@ class FocusAchievementDialog : DialogFragment() {
             }
         })
         card.setOnTouchListener { v, event ->
+            if (isLocked) return@setOnTouchListener true
             if (card.showsImage) v.parent?.requestDisallowInterceptTouchEvent(true)
             pinch.onTouchEvent(event)
             val handled = if (pinch.isInProgress) true else drag.onTouchEvent(event)
@@ -877,21 +885,39 @@ class FocusAchievementDialog : DialogFragment() {
         }
     }
 
-    /** A finished card: a video when it plays the timelapse, or an image. [preview] is a still of it. */
-    private class RenderedCard(val file: File, val isVideo: Boolean, val preview: Bitmap)
+    /** Everything about the card that changes its finished file, so a file already made can be used again. */
+    private fun currentLook(): FocusCardMaker.Look {
+        val card = binding.achievementCard
+        val isVideo = card.isAnimated && timelapseFrames != null && timelapseTimeline != null
+        return FocusCardMaker.Look(
+            sessionEnd = achievement.endMs,
+            theme = card.theme,
+            format = card.format,
+            panX = card.imagePanX,
+            panY = card.imagePanY,
+            zoom = card.imageZoom,
+            rotation = card.timelapseRotation,
+            photoUsesTimelapse = photoUsesTimelapse,
+            backgroundEnabled = backgroundEnabled,
+            photoVersion = photoVersion,
+            isVideo = isVideo,
+            seconds = if (isVideo) videoSeconds else 0,
+            music = if (isVideo) musicStyle else null
+        )
+    }
 
-    private suspend fun renderCard(): RenderedCard {
-        val context = requireContext().applicationContext
+    private fun recipeFor(look: FocusCardMaker.Look): FocusCardMaker.Recipe {
         val card = binding.achievementCard
         val preview = card.renderStory()
         val frames = timelapseFrames
         val timeline = timelapseTimeline
-        if (!card.isAnimated || frames == null || timeline == null) {
-            val file = withContext(Dispatchers.IO) { writeCard(context, preview) }
-            return RenderedCard(file, isVideo = false, preview = preview)
+        if (!look.isVideo || frames == null || timeline == null) {
+            return FocusCardMaker.Recipe(look, achievement, preview, video = null)
         }
-        // A separate card off screen, so the preview keeps playing while the video is drawn.
-        val exportCard = FocusAchievementCardView(requireContext()).apply {
+        // A separate card off screen, so the preview keeps playing while the video is drawn. It keeps this
+        // screen's language without holding on to the screen, since the video can outlive it.
+        val exportContext = requireContext().applicationContext.createConfigurationContext(resources.configuration)
+        val exportCard = FocusAchievementCardView(exportContext).apply {
             bind(achievement)
             theme = card.theme
             format = card.format
@@ -904,108 +930,80 @@ class FocusAchievementDialog : DialogFragment() {
             photo = card.photo
             hasBreaks = timeline.includesBreaks
         }
-        val root = binding.root
-        var shownPercent = -1
-        val seconds = videoSeconds
-        val sound = currentMusic()
-        val file = withContext(Dispatchers.Default) {
-            newShareFile(context, "mp4").also {
-                FocusTimelapseExporter.export(exportCard, frames, timeline, seconds, sound, it) { done ->
-                    // Only whole percents reach the screen, so the main thread is not flooded.
-                    val percent = (done * 100).toInt()
-                    if (percent != shownPercent) {
-                        shownPercent = percent
-                        root.post { showVideoProgress(percent) }
-                    }
-                }
-            }
-        }
-        return RenderedCard(file, isVideo = true, preview = preview)
+        val sound = music?.takeIf { it.style == look.music && it.seconds == look.seconds }
+        return FocusCardMaker.Recipe(look, achievement, preview, FocusCardMaker.Video(exportCard, frames, timeline, sound))
     }
 
-    /** Renders the card, then runs [action] with it. The buttons wait while a video is made. */
-    private fun withRenderedCard(@StringRes failure: Int, action: suspend (RenderedCard) -> Unit) {
-        val context = requireContext().applicationContext
-        setBusy(true)
-        viewLifecycleOwner.lifecycleScope.launch {
-            var rendered: RenderedCard? = null
-            try {
-                rendered = renderCard()
-                action(rendered)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                CrashLogger(context).logNonFatalError(e)
-                Toast.makeText(context, failure, Toast.LENGTH_SHORT).show()
-            } finally {
-                rendered?.preview?.recycle()
-                setBusy(false)
-            }
-        }
-    }
-
-    private var isBusy = false
-
-    private fun setBusy(busy: Boolean) {
-        isBusy = busy
+    /** Shares or saves the card. A file made for this same look is used again, so only a changed card is made twice. */
+    private fun runAction(action: FocusCardMaker.Action) {
         // The user is done picking, and the share screen should not play over the music.
-        if (busy) stopPreviewSound()
-        if (!busy) hideVideoDialog()
-        val b = _binding ?: return
-        val makingVideo = busy && b.achievementCard.isAnimated
-        listOf(b.achievementShare, b.achievementSave, b.achievementGallery, b.achievementPhoto).forEach { it.isEnabled = !busy }
-        b.achievementSave.isEnabled = !busy && !savedToActivity
-        b.achievementClose.isEnabled = !busy
-        b.achievementShare.setText(if (makingVideo) R.string.focus_card_making_video else R.string.focus_card_share)
-        if (makingVideo) showVideoDialog() else hideVideoDialog()
-    }
-
-    private var videoDialog: AlertDialog? = null
-    private var videoDialogBinding: DialogMakingVideoBinding? = null
-
-    // Blocks the card while the video is made, so no change looks like it made it into a video that was already started.
-    private fun showVideoDialog() {
-        if (videoDialog != null) return
-        val dialogBinding = DialogMakingVideoBinding.inflate(layoutInflater)
-        videoDialogBinding = dialogBinding
-        dialogBinding.makingVideoPercent.text = getString(R.string.focus_card_percent, 0)
-        videoDialog = MaterialAlertDialogBuilder(requireContext())
-            .setView(dialogBinding.root)
-            .setCancelable(false)
-            .show()
-            .apply { setCanceledOnTouchOutside(false) }
-    }
-
-    private fun hideVideoDialog() {
-        videoDialog?.dismiss()
-        videoDialog = null
-        videoDialogBinding = null
-    }
-
-    private fun showVideoProgress(percent: Int) {
-        val dialogBinding = videoDialogBinding ?: return
-        dialogBinding.makingVideoProgress.setProgressCompat(percent, true)
-        dialogBinding.makingVideoPercent.text = getString(R.string.focus_card_percent, percent)
-    }
-
-    private fun share() {
-        withRenderedCard(R.string.focus_card_share_failed) { rendered ->
-            FocusCardShare.send(this, rendered.file, rendered.isVideo, achievement.focusMs)
+        stopPreviewSound()
+        val context = requireContext()
+        val look = currentLook()
+        if (FocusCardMaker.runIfMade(context, action, look)) return
+        try {
+            FocusCardMaker.make(context, action, recipeFor(look))
+        } catch (e: Exception) {
+            CrashLogger(context).logNonFatalError(e)
+            val failure = if (action == FocusCardMaker.Action.SHARE) R.string.focus_card_share_failed else R.string.focus_card_save_failed
+            Toast.makeText(context, failure, Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun saveToActivity(then: (() -> Unit)? = null) {
-        val context = requireContext().applicationContext
-        withRenderedCard(R.string.focus_card_save_failed) { rendered ->
-            withContext(Dispatchers.IO) {
-                SavedFocusCards.save(context, achievement, rendered.file, rendered.isVideo, rendered.preview)
-            }
+    /** The card is drawn as it was when its video started, so it cannot change until the video is done. */
+    private var isLocked = false
+
+    private fun showStatus(status: FocusCardMaker.Status) {
+        val b = _binding ?: return
+        val isMine = status.look?.sessionEnd == achievement.endMs
+        if (!isMine) return
+        if (FocusCardMaker.Action.SAVE in status.done) {
             savedToActivity = true
             isKept = true
-            Toast.makeText(context, R.string.focus_card_saved, Toast.LENGTH_SHORT).show()
-            then?.invoke()
+        }
+        if (FocusCardMaker.Action.GALLERY in status.done) isKept = true
+
+        val makingVideo = status.isMaking && status.look?.isVideo == true
+        val progress = b.achievementProgress
+        if (makingVideo != (progress.visibility == View.VISIBLE)) {
+            TransitionManager.beginDelayedTransition(b.achievementContent, AutoTransition().setDuration(EDIT_TRANSITION_MS))
+            if (makingVideo) b.achievementProgressBar.setProgressCompat(0, false)
+            progress.visibility = if (makingVideo) View.VISIBLE else View.GONE
+        }
+        if (makingVideo) {
+            b.achievementProgressBar.setProgressCompat(status.percent, true)
+            b.achievementProgressPercent.text = getString(R.string.focus_card_percent, status.percent)
+        }
+
+        isLocked = makingVideo
+        if (isLocked && isEditing) setEditing(false)
+        listOf(b.achievementEdit, b.achievementPhoto).forEach {
+            it.isEnabled = !isLocked
+            it.alpha = if (isLocked) LOCKED_ALPHA else 1f
+        }
+        // An action already on its way waits for the video instead of starting it again.
+        val pending = status.pending
+        b.achievementShare.isEnabled = FocusCardMaker.Action.SHARE !in pending
+        b.achievementShare.alpha = if (FocusCardMaker.Action.SHARE in pending) LOCKED_ALPHA else 1f
+        b.achievementSave.isEnabled = FocusCardMaker.Action.SAVE !in pending && !savedToActivity
+        b.achievementSave.alpha = if (FocusCardMaker.Action.SAVE in pending) LOCKED_ALPHA else 1f
+        b.achievementGallery.isEnabled = FocusCardMaker.Action.GALLERY !in pending
+        b.achievementGallery.alpha = if (FocusCardMaker.Action.GALLERY in pending) LOCKED_ALPHA else 1f
+
+        if (status.shareWaiting) {
+            val shared = FocusCardMaker.takeShare() ?: return
+            try {
+                FocusCardShare.send(this, shared.file, shared.isVideo, shared.focusMs)
+            } catch (e: Exception) {
+                CrashLogger(requireContext()).logNonFatalError(e)
+                Toast.makeText(requireContext(), R.string.focus_card_share_failed, Toast.LENGTH_SHORT).show()
+            }
         }
     }
+
+    private fun share() = runAction(FocusCardMaker.Action.SHARE)
+
+    private fun saveToActivity() = runAction(FocusCardMaker.Action.SAVE)
 
     private fun saveToGallery() {
         if (FocusCardGallery.needsPermission(requireContext())) {
@@ -1014,42 +1012,29 @@ class FocusAchievementDialog : DialogFragment() {
             }
             return
         }
-        val context = requireContext().applicationContext
-        withRenderedCard(R.string.focus_card_save_failed) { rendered ->
-            withContext(Dispatchers.IO) { FocusCardGallery.save(context, rendered.file, rendered.isVideo) }
-            isKept = true
-            Toast.makeText(context, R.string.focus_card_saved_gallery, Toast.LENGTH_SHORT).show()
-        }
+        runAction(FocusCardMaker.Action.GALLERY)
     }
 
     /** A timelapse is deleted when the card closes, so leaving without saving it asks first. */
     private fun close() {
-        // Closing now would cancel the video being made.
-        if (isBusy) return
-        if (timelapseFrames == null || isKept) {
+        // A save on its way finishes after the card closes.
+        val pending = FocusCardMaker.status.value.takeIf { it.look?.sessionEnd == achievement.endMs }?.pending.orEmpty()
+        val willKeep = FocusCardMaker.Action.SAVE in pending || FocusCardMaker.Action.GALLERY in pending
+        if (timelapseFrames == null || isKept || willKeep) {
             dismiss()
             return
         }
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.focus_card_leave_title)
             .setMessage(R.string.focus_card_leave_message)
-            .setPositiveButton(R.string.focus_card_leave_save) { _, _ -> saveToActivity { dismiss() } }
+            .setPositiveButton(R.string.focus_card_leave_save) { _, _ ->
+                // Saving goes on after the card closes, so the user does not wait for the video.
+                if (_binding == null) return@setPositiveButton
+                saveToActivity()
+                dismiss()
+            }
             .setNegativeButton(R.string.focus_card_leave_discard) { _, _ -> dismiss() }
             .show()
-    }
-
-    private fun writeCard(context: Context, bitmap: Bitmap): File {
-        val file = newShareFile(context, "png")
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        return file
-    }
-
-    /** Only the newest shared card is kept. */
-    private fun newShareFile(context: Context, extension: String): File {
-        val dir = File(context.cacheDir, "focus_cards").apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() }
-        // A new name each time stops apps from showing a cached older card.
-        return File(dir, "curbox_focus_${System.currentTimeMillis()}.$extension")
     }
 
     private fun prefs() = requireContext().getSharedPreferences("AppPreferences", Context.MODE_PRIVATE)
@@ -1060,6 +1045,7 @@ class FocusAchievementDialog : DialogFragment() {
         private const val STATE_PENDING_PHOTO = "pending_photo"
         private const val STATE_PHOTO_TIMELAPSE = "photo_timelapse"
         private const val STATE_SAVED = "saved"
+        private const val STATE_PHOTO_VERSION = "photo_version"
         private const val STATE_KEPT = "kept"
         private const val STATE_BACKGROUND = "background"
         private const val STATE_EDITING = "editing"
@@ -1078,6 +1064,7 @@ class FocusAchievementDialog : DialogFragment() {
         private const val MAX_PHOTO_SIDE = 2000
         private const val IDLE_CHECK_MS = 250L
         private const val EDIT_TRANSITION_MS = 220L
+        private const val LOCKED_ALPHA = 0.4f
 
         /** Decodes a photo small enough to draw quickly, turned upright using its camera tag. */
         private fun decodePhoto(file: File): Bitmap? {

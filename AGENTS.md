@@ -157,6 +157,7 @@ Feature broadcasts use companion constants such as `AppBlocker.INTENT_ACTION_REF
 - `anti_stimulants/`: `AutoDnd`, `GrayScaleFilter`, `MindfulMessage`, `Nudges`, and `SipStretch`. Combine DND requests through `AppBlockerService.syncDndState()`.
 - `hardcoded/`: all per app view IDs and configuration. Do not inline these values in feature code.
 - `services/FocusTimelapseService.kt`: focus session timelapses from the camera or screen.
+- `ui/fragments/main/focus/achievement/FocusCardMaker.kt`: makes, caches, shares, and saves a focus card's file apart from its screen. `services/FocusVideoService.kt` is a short foreground service that keeps a video going after the user leaves, with a progress notification that can cancel it.
 - `ui/fragments/main/`: the app's screens. `usage/` holds stats and smart group suggestions, `focus/` holds focus mode, and `reducers/` holds feature settings.
 - `api/`: the exported AIDL service, user approval flow, and auth store. Keep responses consistent with flavor flags. See `CURBOX_API.md` and the `:apitester` client.
 

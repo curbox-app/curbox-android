@@ -171,6 +171,13 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <!-- Keeps Curbox running while a focus video is made, so it finishes after the user leaves.
+             A short service needs no extra permission and stops on its own after a few minutes. -->
+        <service
+            android:name=".services.FocusVideoService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
+
         <service
             android:name=".services.ServiceWatchdogJob"
             android:exported="false"

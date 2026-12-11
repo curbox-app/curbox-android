@@ -103,8 +103,11 @@ object FocusTimelapse {
         return (frames.size + 1) / 2
     }
 
+    /** Deletes the photos of a finished session. Keeps them when a new session is already recording. */
     fun clear(context: Context) {
-        dir(context).deleteRecursively()
+        val dir = dir(context)
+        if (readMeta(dir)?.endMs == 0L) return
+        dir.deleteRecursively()
     }
 
     fun deleteStale(context: Context, now: Long) {
