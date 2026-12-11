@@ -7,6 +7,7 @@ class ReelAppConfig {
     companion object {
         const val INSTAGRAM_PACKAGE = "com.instagram.android"
         const val INSTAGRAM_DM_REEL_MARKER = "\u001Fcurbox:instagram_dm_inbox:\u001F"
+        const val INSTAGRAM_HOME_FEED_MARKER = "\u001Fcurbox:instagram_home_feed:\u001F"
 
         /** Marks the script report line that carries the reel position, such as a recycler row. */
         const val REEL_POSITION_MARKER = "\u001Fcurbox:reel_position:\u001F"
@@ -41,6 +42,18 @@ class ReelAppConfig {
                 return null
             }
 
+            # The newer Home screen plays reels in its For you tab, inside the Feed and For you pager.
+            fn isInHomeFeed(viewer) {
+                parent = viewer.parent()
+                steps = 0
+                while parent != null and steps < 8 {
+                    if parent.id == "$packageName:id/merged_feed_view_pager" { return true }
+                    parent = parent.parent()
+                    steps = steps + 1
+                }
+                return false
+            }
+
             # The pager keeps its neighbours attached, so only the page that fills it is current.
             fn findFullPage(viewer) {
                 for overlay in findAll(id="$packageName:id/clips_item_overlay_component") {
@@ -54,6 +67,7 @@ class ReelAppConfig {
 
             prefix = ""
             if findOnScreen("reply_bar_container_scroll_view") != null { prefix = "$INSTAGRAM_DM_REEL_MARKER" }
+            if isInHomeFeed(viewer) { prefix = prefix + "$INSTAGRAM_HOME_FEED_MARKER" }
 
             # A blank result keeps the reel screen active while a swipe is in progress.
             page = findFullPage(viewer)

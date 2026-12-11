@@ -10,12 +10,15 @@ import neth.iecal.curbox.blockers.uihider.script.Parser
 import neth.iecal.curbox.blockers.uihider.script.ScriptError
 import neth.iecal.curbox.blockers.uihider.script.Stmt
 import neth.iecal.curbox.hardcoded.ReelAppConfig.Companion.INSTAGRAM_DM_REEL_MARKER
+import neth.iecal.curbox.hardcoded.ReelAppConfig.Companion.INSTAGRAM_HOME_FEED_MARKER
 import neth.iecal.curbox.hardcoded.ReelAppConfig.Companion.reelData
 import neth.iecal.curbox.services.BaseBlockingService
 
 data class ReelDetection(
     val comparator: String,
     val isInstagramReelOpenedFromDmInbox: Boolean = false,
+    /** A reel in the For you tab of Instagram's newer Home screen. */
+    val isInstagramHomeFeed: Boolean = false,
     val position: Int? = null
 )
 
@@ -26,11 +29,9 @@ internal fun reelDetectionFromScriptResult(
     positionMarker: String? = null
 ): ReelDetection {
     val openedFromDmInbox = result.startsWith(INSTAGRAM_DM_REEL_MARKER)
-    var comparator = if (openedFromDmInbox) {
-        result.removePrefix(INSTAGRAM_DM_REEL_MARKER)
-    } else {
-        result
-    }
+    var comparator = result.removePrefix(INSTAGRAM_DM_REEL_MARKER)
+    val inHomeFeed = comparator.startsWith(INSTAGRAM_HOME_FEED_MARKER)
+    comparator = comparator.removePrefix(INSTAGRAM_HOME_FEED_MARKER)
 
     // The position line is bookkeeping, so it is removed before the app cleanser sees the text.
     var position: Int? = null
@@ -48,6 +49,7 @@ internal fun reelDetectionFromScriptResult(
     return ReelDetection(
         comparator = comparisonResultCleanser(comparator),
         isInstagramReelOpenedFromDmInbox = openedFromDmInbox,
+        isInstagramHomeFeed = inHomeFeed,
         position = position
     )
 }

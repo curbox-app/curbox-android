@@ -194,7 +194,9 @@ class AppBlockerService : BaseBlockingService() {
                     reelBlocker.doViewBlockerCheck(
                         event,
                         reelComparator,
-                        reelDetection?.isInstagramReelOpenedFromDmInbox == true
+                        reelDetection?.isInstagramReelOpenedFromDmInbox == true,
+                        reelDetection?.isInstagramHomeFeed == true,
+                        event.packageName?.toString()?.let(reelsCountTracker::lastPagerScrollAt)
                     )
                     keywordBlocker.checkIfUnsupportedBrowser(event)
                     if (BuildConfig.SUPPORTS_UI_HIDER) {

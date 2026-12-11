@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.content.ContextCompat
+import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import com.google.gson.Gson
@@ -65,13 +66,17 @@ class ReelBlocker : BaseBlocker() {
     // Also read by the mindful message overlay off the main thread.
     private val cooldownViewIdsList = ConcurrentHashMap<String, Long>()
     private var lastEventTimeStamp = 0L
+    private var homeFeedEnteredAt: Long? = null
+    private var homeFeedFirstReel: String? = null
 
     private lateinit var notificationManager: TimerNotification
 
     fun doViewBlockerCheck(
         event: AccessibilityEvent?,
         dynamicComparator: String?,
-        isInstagramReelOpenedFromDmInbox: Boolean
+        isInstagramReelOpenedFromDmInbox: Boolean,
+        isInstagramHomeFeed: Boolean = false,
+        lastPagerScrollAt: Long? = null
     ){
         fun showWarningScreen(viewId: String){
             if(service.isDelayOver(3000)) {
@@ -96,6 +101,10 @@ class ReelBlocker : BaseBlocker() {
         if (!reelBlockerConfig.isActive ) {
             return
         }
+
+        if (event.packageName?.toString() != service.packageName &&
+            isWaitingForHomeFeedScroll(dynamicComparator, isInstagramHomeFeed, lastPagerScrollAt)
+        ) return
 
         val pkg = event.packageName?.toString() ?: return
         if (pkg in reelBlockerConfig.excludedPackages) return
@@ -138,6 +147,32 @@ class ReelBlocker : BaseBlocker() {
 
     }
 
+
+    /**
+     * Instagram's newer Home screen opens on reels in its For you tab. Opening the app is not
+     * watching reels, so the tab blocks only once the user scrolls to another reel.
+     * Curbox's own warning screen is skipped, so closing it does not count as arriving again.
+     */
+    private fun isWaitingForHomeFeedScroll(
+        comparator: String?,
+        isInstagramHomeFeed: Boolean,
+        lastPagerScrollAt: Long?
+    ): Boolean {
+        if (comparator == null || !isInstagramHomeFeed) {
+            homeFeedEnteredAt = null
+            homeFeedFirstReel = null
+            return false
+        }
+        val enteredAt = homeFeedEnteredAt ?: SystemClock.uptimeMillis().also { homeFeedEnteredAt = it }
+        if (lastPagerScrollAt != null && lastPagerScrollAt >= enteredAt) return false
+
+        // Android 8 does not report which way the pager scrolled, so a different reel shows the scroll.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P && comparator.isNotBlank()) {
+            val firstReel = homeFeedFirstReel ?: comparator.also { homeFeedFirstReel = it }
+            if (comparator.lineSequence().first() != firstReel.lineSequence().first()) return false
+        }
+        return true
+    }
 
     /** Null when short videos in [packageName] are not limited right now. */
     fun reelsLeft(packageName: String): ReelsLeft? {

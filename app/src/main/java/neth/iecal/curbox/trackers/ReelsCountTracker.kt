@@ -139,6 +139,9 @@ class ReelsCountTracker {
         return true
     }
 
+    /** When the reel pager in [packageName] last scrolled, in uptime. Null before any scroll. */
+    fun lastPagerScrollAt(packageName: String): Long? = pagerPositions[packageName]?.scrolledAt
+
     fun onEvent(event: AccessibilityEvent?, dynamicComparator: String?, position: Int? = null) {
         try {
             val pkg = event?.packageName?.toString() ?: return
