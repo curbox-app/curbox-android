@@ -55,7 +55,7 @@ import java.util.concurrent.TimeUnit
  * Shizuku and Curbox) applies. The watchdog unpauses everything when Android deletes that folder
  * on uninstall, and when the phone shuts down.
  *
- * Once the Curbox Anti Uninstall app is set up, apps are paused through it instead (see
+ * Once the Commitment Lock app is set up, apps are paused through it instead (see
  * [AntiUninstallBridge]). Android keeps those paused across restarts and the anti uninstall app unpauses
  * them when Curbox is uninstalled, so the watchdog is not needed. Their dialog is Android's own and
  * does not name the app, so [suspendedPackageFor] matches it to the icon the user just tapped.

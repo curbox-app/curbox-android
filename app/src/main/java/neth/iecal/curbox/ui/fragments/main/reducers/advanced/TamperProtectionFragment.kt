@@ -42,7 +42,7 @@ import neth.iecal.curbox.utils.SettingsChangeDelayUtils
 import neth.iecal.curbox.utils.ViewUtils
 
 /**
- * Everything that makes Curbox harder to undo: the Curbox Anti Uninstall app that keeps it
+ * Everything that makes Curbox harder to undo: the Commitment Lock app that keeps it
  * installed, when a weaker settings change starts, and the changes waiting right now. A weaker
  * change can wait out a delay or that app's lock, which the user sees as one choice. That choice
  * goes through the same gate, so weakening it has to wait too. Since a stray tap could hold changes
@@ -61,7 +61,7 @@ class TamperProtectionFragment : Fragment() {
     private var waitClock = WaitClock()
     /** The delay that is enforced right now. */
     private var liveDelay = SettingsChangeDelayConfig()
-    /** Whether the Curbox Anti Uninstall app is locked. It can only change in that app, so it is read on resume. */
+    /** Whether the Commitment Lock app is locked. It can only change in that app, so it is read on resume. */
     private var isLocked = false
     /** The delay as the user last asked for it, including changes that are still waiting. */
     private var requestedDelay: SettingsChangeDelayConfig? = null
@@ -152,7 +152,7 @@ class TamperProtectionFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        // The user may be back from the Curbox Anti Uninstall app, so check it again.
+        // The user may be back from the Commitment Lock app, so check it again.
         isLocked = AntiUninstallBridge.isLocked(requireContext())
         renderAntiUninstall()
         ticker.post(tickRunnable)
@@ -199,7 +199,7 @@ class TamperProtectionFragment : Fragment() {
     }
 
     /**
-     * Shows whether Curbox Anti Uninstall is guarding Curbox right now. The switch only shows it,
+     * Shows whether Commitment Lock is guarding Curbox right now. The switch only shows it,
      * since that app is where it is turned on and off.
      */
     private fun renderAntiUninstall() {
@@ -331,13 +331,13 @@ class TamperProtectionFragment : Fragment() {
         requireActivity().onBackPressedDispatcher.onBackPressed()
     }
 
-    /** Points to the Curbox Anti Uninstall app, since the switch can't change it from here. */
+    /** Points to the Commitment Lock app, since the switch can't change it from here. */
     private fun onAntiUninstallClicked() {
         renderAntiUninstall()
         showAntiUninstallDialog()
     }
 
-    /** Says how to get, lock or unlock the Curbox Anti Uninstall app, after [introRes] if given. */
+    /** Says how to get, lock or unlock the Commitment Lock app, after [introRes] if given. */
     private fun showAntiUninstallDialog(introRes: Int? = null) {
         val context = requireContext()
         val openApp = AntiUninstallBridge.launchIntent(context)
@@ -373,7 +373,7 @@ class TamperProtectionFragment : Fragment() {
     }
 
     private fun showHelp(anchor: View) {
-        // The tamper protection page covers getting Curbox Anti Uninstall, so Play Store builds keep the delay page.
+        // The tamper protection page covers getting Commitment Lock, so Play Store builds keep the delay page.
         ViewUtils.showHelpPopup(
             anchor,
             getString(R.string.tamper_help_popup),

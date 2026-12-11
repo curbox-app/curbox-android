@@ -13,7 +13,7 @@ import neth.iecal.curbox.utils.AntiUninstallBridge
 import neth.iecal.curbox.utils.DataStoreManager
 
 /**
- * The Curbox Anti Uninstall app sends this when its lock opens or closes, so changes that waited
+ * The Commitment Lock app sends this when its lock opens or closes, so changes that waited
  * for "After I unlock" start right away instead of at the next heartbeat. Any app could send it, so
  * it only makes Curbox check again: whether the lock is on always comes from Android itself.
  */

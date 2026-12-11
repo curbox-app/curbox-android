@@ -174,7 +174,7 @@ class ServiceProtectionFragment : Fragment() {
         // OEM autostart (only shown on makers that need it)
         cardAutostart.isVisible = OemAutostartIntents.isLikelyAggressiveOem()
 
-        // Self heal through Shizuku or the Curbox Anti Uninstall app. The Play Store build has no
+        // Self heal through Shizuku or the Commitment Lock app. The Play Store build has no
         // Shizuku self heal, so it only shows the row once the anti uninstall app can do it.
         val selfHealOk = ServiceProtectionManager.canSelfHeal(context)
         cardSelfHeal.isVisible = BuildConfig.SUPPORTS_SHIZUKU_SELF_HEAL || selfHealOk
@@ -187,7 +187,7 @@ class ServiceProtectionFragment : Fragment() {
 
         // Device owner needs Shizuku and the device admin receiver, which the
         // Play Store flavor strips along with anti uninstall. A phone has only one
-        // device owner, so the Curbox Anti Uninstall app rules it out too.
+        // device owner, so the Commitment Lock app rules it out too.
         val adminActive = BuildConfig.SUPPORTS_ANTI_UNINSTALL && ServiceProtectionManager.isAdminActive(context)
         val canSetDeviceOwner = isEnabled && ServiceProtectionManager.hasShizuku() &&
             BuildConfig.SUPPORTS_ANTI_UNINSTALL &&

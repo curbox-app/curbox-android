@@ -6,7 +6,7 @@ This file applies to the whole repository and is the single source of agent inst
 
 ## Start here
 
-- Modules: `:app`, `:apitester`, a sample client for the Curbox API, and `:antiuninstall`, the separate Curbox Anti Uninstall app. It is the device owner that keeps Curbox installed, and lends Curbox its rights through `utils/AntiUninstallBridge.kt`.
+- Modules: `:app`, `:apitester`, a sample client for the Curbox API, and `:antiuninstall`, the separate Commitment Lock app (formerly Commitment Lock). It is the device owner that keeps Curbox installed, and lends Curbox its rights through `utils/AntiUninstallBridge.kt`.
 - Kotlin, classic Views, Fragments, and ViewBinding. JVM target 1.8, min SDK 26.
 - Do not add Jetpack Compose or the Navigation component.
 - Paths below are relative to `app/src/main/java/neth/iecal/curbox` unless they start with a top level folder.
@@ -91,7 +91,7 @@ Write gated fields through `updateGated`, never directly. Do not rename a `Gated
 
 Due pending changes are applied by `PendingSettingsChangeJob`, the service heartbeat, app startup, the tamper protection screen, and `receivers/AntiUninstallLockReceiver`. Preserve all five paths.
 
-"After I unlock" (`requireTamperProtectionOff`, a name kept from when Curbox had its own lock) holds every weaker change while the Curbox Anti Uninstall app is locked. Read the lock with `AntiUninstallBridge.isLocked`, which asks Android, never from a stored copy. That app sends `AntiUninstallBridge.ACTION_LOCK_CHANGED` when its lock opens or closes. Any app can send it, so it only makes Curbox check again.
+"After I unlock" (`requireTamperProtectionOff`, a name kept from when Curbox had its own lock) holds every weaker change while the Commitment Lock app is locked. Read the lock with `AntiUninstallBridge.isLocked`, which asks Android, never from a stored copy. That app sends `AntiUninstallBridge.ACTION_LOCK_CHANGED` when its lock opens or closes. Any app can send it, so it only makes Curbox check again.
 
 ### Room data
 
@@ -120,7 +120,7 @@ Gate optional behavior at every entry point: UI, shortcuts and intents, service 
 - The Play Store manifest removes `AdminReceiver`, `NodePickerService`, and two sensitive permissions. Do not expose those features through another route.
 - Play Store builds never link to a donation page, since Play counts that as taking payment outside its billing. They open the tip jar instead. Show any new donate button when `DonationPrompt.canGive`, send its tap to `DonationPrompt.give`, and pick its copy with `DonationPrompt.giveText`, which says tip in the Play Store build.
 - The tip jar (`tipjar/TipJarSheet.kt`) sells one time tips and monthly tips through Google Play Billing. Billing lives in `app/src/playstore/java/.../tipjar/TipJar.kt`, with an empty stand in in `app/src/noTipJar` for the other flavors. Tiers and their product IDs are in `tipjar/TipTier.kt`: one time tips are consumable in app products, monthly tips are subscriptions with a monthly base plan. Never rename a product ID, since Google Play keeps purchases under it. A tip unlocks nothing: never put a feature behind one. Curbox talks only to the Google Play app on the phone, so the build stays offline: the billing dependency excludes Google's `datatransport` logging, and the Play Store manifest strips INTERNET. Unfinished purchases are consumed or acknowledged on each main screen launch, since Google Play refunds them after three days.
-- Play Store builds never link to the Curbox Anti Uninstall download either. `SUPPORTS_ANTI_UNINSTALL` is false there because Curbox itself is not a device admin, but the tamper protection screen still shows the anti uninstall switch.
+- Play Store builds never link to the Commitment Lock download either. `SUPPORTS_ANTI_UNINSTALL` is false there because Curbox itself is not a device admin, but the tamper protection screen still shows the anti uninstall switch.
 - Every flavor is offline. Never add the INTERNET permission or a networking dependency without approval.
 - Sync was removed from this app. `data/sync` keeps only leftover interfaces and a no-op provider. Do not build on it. Companion apps such as Curbox Sync connect through the API and are kept alive by `api/CompanionHost.kt`.
 
@@ -147,11 +147,11 @@ Feature broadcasts use companion constants such as `AppBlocker.INTENT_ACTION_REF
 - `blockers/KeywordBlocker.kt`: reacts to website observations written by `WebsiteUsageTracker`; it does not scan visible screen text. Its unsupported browser check runs in the background worker.
 - `blockers/FocusModeBlocker.kt`: temporary app and keyword blocking, including Pomodoro.
 - `utils/WebsiteLists.kt`: website lists imported from files. Each is saved once in a file named after a hash of its websites, and a group keeps only a `WebsiteListRef` to it. Lists of a few hundred thousand websites kept in settings ran Curbox out of memory.
-- `utils/EscapeKey.kt`: the developer's way to get a stuck user out. One key from `tools/escape-key` starts every waiting change, turns the delay and "After I unlock" off, and unlocks Curbox Anti Uninstall, which checks the key again in its own `EscapeKey.kt`. Keys are signed with a private key that never enters the repo, and fit one phone's request code once. The tool and both apps share the format and public key, so change all three together.
+- `utils/EscapeKey.kt`: the developer's way to get a stuck user out. One key from `tools/escape-key` starts every waiting change, turns the delay and "After I unlock" off, and unlocks Commitment Lock, which checks the key again in its own `EscapeKey.kt`. Keys are signed with a private key that never enters the repo, and fit one phone's request code once. The tool and both apps share the format and public key, so change all three together.
 - `utils/FriendUnlock.kt`: checks the 4 word phrases a friend makes on the static page in `tools/friend-unlock/index.html`. Both hold the same format and word list, and already paired phones depend on them, so change them together or not at all.
 - `utils/SystemPermission.kt`: opens the system screen for each special permission, highlights Curbox, and returns once it is granted. Use it instead of raw settings intents.
 - `ui/PermissionDisclosure.kt`: the dialog shown before every permission request. It says why the access is needed, what happens to the data, and acts out the taps. Add an entry for each new permission and keep its privacy text true to the code. The steps, and how they differ by phone maker and Android version, live in `hardcoded/PermissionGuides.kt`.
-- `utils/LauncherSuspender.kt`: pauses blocked apps through Shizuku or the Curbox Anti Uninstall app. It must release them when blocking ends. The Shizuku route and its watchdog script, which lives in `app/src/shizukuSuspension/assets` so the Play Store build does not ship it, are left out of `playstore`.
+- `utils/LauncherSuspender.kt`: pauses blocked apps through Shizuku or the Commitment Lock app. It must release them when blocking ends. The Shizuku route and its watchdog script, which lives in `app/src/shizukuSuspension/assets` so the Play Store build does not ship it, are left out of `playstore`.
 - `blockers/BrowserBlocker.kt`: browser protection. Uninstall protection lives in the `:antiuninstall` app, not in Curbox.
 - `blockers/uihider/`: overlay based UI hiding and its scripting language. Node picking uses `services/NodePickerService`.
 - `trackers/`: app usage, website usage, short video counts and time, and ghost apps. `WebsiteUsageTracker` has a 15 second heartbeat for browsers that omit URL change events.
@@ -166,7 +166,7 @@ User facing blocking screens go through `ui/activity/WarningActivity` with the a
 
 ### Service protection
 
-`ServiceWatchdogJob`, `utils/ServiceProtectionManager`, `receivers/BootReceiver`, and the `BaseBlockingService` heartbeat keep the accessibility service alive and detect stops. Play Store builds never turn the service back on or lift doze limits through Shizuku, since Play does not allow an app to undo the user turning off accessibility. `ui/fragments/main/reducers/advanced/TamperProtectionFragment` holds the settings change delay, its "After I unlock" choice, and a switch that shows whether Curbox Anti Uninstall is locked and points the user to that app. Play Store builds show that switch too, but never link to where the app is downloaded: they only say it is free and takes a few more steps, and what to search for. They never tell the user to install another app.
+`ServiceWatchdogJob`, `utils/ServiceProtectionManager`, `receivers/BootReceiver`, and the `BaseBlockingService` heartbeat keep the accessibility service alive and detect stops. Play Store builds never turn the service back on or lift doze limits through Shizuku, since Play does not allow an app to undo the user turning off accessibility. `ui/fragments/main/reducers/advanced/TamperProtectionFragment` holds the settings change delay, its "After I unlock" choice, and a switch that shows whether Commitment Lock is locked and points the user to that app. Play Store builds show that switch too, but never link to where the app is downloaded: they only say it is free and takes a few more steps, and what to search for. They never tell the user to install another app.
 
 ### Usage history
 

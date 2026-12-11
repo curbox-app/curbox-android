@@ -9,7 +9,7 @@
         \n\n
     </string>
 
-    <!-- The Curbox Anti Uninstall app is called the commitment lock here, in calmer words that say the same thing. Keep these in step with the main copy. -->
+    <!-- The Commitment Lock app is described here in calmer words that say the same thing. Keep these in step with the main copy. -->
     <string name="tamper_help_popup">The commitment lock keeps Curbox on your phone and running. The wait gives you time to think before a looser rule starts. You can use one or both.</string>
     <string name="tamper_anti_uninstall_title">Commitment lock</string>
     <string name="tamper_anti_uninstall_off">Keep Curbox on your phone and running until you unlock it.</string>

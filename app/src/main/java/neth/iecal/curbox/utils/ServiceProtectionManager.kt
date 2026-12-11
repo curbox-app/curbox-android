@@ -17,7 +17,7 @@ import neth.iecal.curbox.services.AppBlockerService
 /**
  * The brain behind the Service Protection screen and the watchdog. It checks how well protected the
  * service is and repairs the things an OEM battery manager tends to break: it turns the
- * accessibility service back on through Shizuku or the Curbox Anti Uninstall app, and with Shizuku
+ * accessibility service back on through Shizuku or the Commitment Lock app, and with Shizuku
  * also keeps the app out of doze and background limits. The Play Store build does neither through
  * Shizuku, see `BuildConfig.SUPPORTS_SHIZUKU_SELF_HEAL`.
  *
@@ -31,7 +31,7 @@ object ServiceProtectionManager {
     fun isAppBlockerEnabled(context: Context): Boolean =
         PermissionUtils.isAccessibilityServiceEnabled(context, AppBlockerService::class.java)
 
-    /** Shizuku or the Curbox Anti Uninstall app can silently turn the service back on, so either allows self healing. */
+    /** Shizuku or the Commitment Lock app can silently turn the service back on, so either allows self healing. */
     fun canSelfHeal(context: Context): Boolean = canHealThroughShizuku() || AntiUninstallBridge.canWriteSettings(context)
 
     fun hasShizuku(): Boolean =

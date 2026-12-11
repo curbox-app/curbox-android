@@ -11,7 +11,7 @@ import neth.iecal.curbox.data.models.WaitClock
 data class WaitingChange(
     val effect: Effect,
     val appliesAtMs: Long,
-    /** True while "After I unlock" holds it until the Curbox Anti Uninstall app is unlocked. */
+    /** True while "After I unlock" holds it until the Commitment Lock app is unlocked. */
     val heldByLock: Boolean,
     private val clock: WaitClock
 ) {

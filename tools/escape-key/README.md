@@ -1,7 +1,7 @@
 # Escape keys
 
 An escape key gets someone out of their own locks. One key starts every waiting settings change,
-turns the settings change delay and "After I unlock" off, and unlocks Curbox Anti Uninstall.
+turns the settings change delay and "After I unlock" off, and unlocks Commitment Lock.
 Blocks themselves stay on.
 
 1. The user opens Tamper protection and taps "Locked out? Use an escape key". Curbox shows a
@@ -17,7 +17,7 @@ Blocks themselves stay on.
 3. The user pastes the key into the same screen.
 
 A key works only on the phone that showed the code, only once, and only until it runs out. Using
-it gives the phone a new request code. While Curbox Anti Uninstall is set up, the code is that
+it gives the phone a new request code. While Commitment Lock is set up, the code is that
 app's, and it checks the key itself before it unlocks.
 
 ## The private key

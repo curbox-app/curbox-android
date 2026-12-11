@@ -201,14 +201,16 @@ class FragmentActivity : AppCompatActivity() {
      * Debug builds only. Shows the focus card with sample numbers, without running a session:
      * adb shell am start -n neth.iecal.curbox.debug/neth.iecal.curbox.ui.activity.FragmentActivity
      *     --ez debug_focus_card true [--ei minutes 45] [--ez pomodoro true]
-     *     [--ez timelapse true] [--ez breaks true]
+     *     [--ez timelapse true] [--ez breaks true] [--ez tip true]
      * The timelapse extras draw a sample timelapse first, so the video card can be tried without recording.
+     * The tip extra shows the donation ask once the focus card closes.
      */
     private fun maybeShowDebugFocusCard() {
         if (!neth.iecal.curbox.BuildConfig.DEBUG) return
         if (!intent.getBooleanExtra(EXTRA_DEBUG_FOCUS_CARD, false)) return
         val minutes = intent.getIntExtra("minutes", 45).coerceAtLeast(1)
         val isPomodoro = intent.getBooleanExtra("pomodoro", false)
+        neth.iecal.curbox.utils.DonationPrompt.forceNextFocusAsk = intent.getBooleanExtra("tip", false)
         val sample = FocusAchievement(
             endMs = System.currentTimeMillis(),
             focusMs = minutes * 60_000L,

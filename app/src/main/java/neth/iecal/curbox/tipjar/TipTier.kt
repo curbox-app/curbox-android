@@ -11,14 +11,21 @@ import neth.iecal.curbox.R
  * Monthly tips are subscriptions, each with a monthly base plan.
  * Never rename a product ID: Google Play keeps people's purchases under it.
  */
-enum class TipTier(val productId: String, val kind: Kind, val emoji: String, @StringRes val label: Int) {
-    COOKIE("tip_small", Kind.ONE_TIME, "🍪", R.string.tip_tier_cookie),
-    COFFEE("tip_medium", Kind.ONE_TIME, "☕", R.string.tip_tier_coffee),
-    LUNCH("tip_large", Kind.ONE_TIME, "🍱", R.string.tip_tier_lunch),
-    PIZZA("tip_huge", Kind.ONE_TIME, "🍕", R.string.tip_tier_pizza),
-    SPROUT("supporter_small", Kind.MONTHLY, "🌱", R.string.tip_tier_sprout),
-    FLOWER("supporter_medium", Kind.MONTHLY, "🌼", R.string.tip_tier_flower),
-    TREE("supporter_large", Kind.MONTHLY, "🌳", R.string.tip_tier_tree);
+enum class TipTier(
+    val productId: String,
+    val kind: Kind,
+    val emoji: String,
+    @StringRes val label: Int,
+    /** How much this tip counts toward what the user has given. Bigger tips keep Curbox from asking again for longer. */
+    val weight: Int
+) {
+    COOKIE("tip_small", Kind.ONE_TIME, "🍪", R.string.tip_tier_cookie, 1),
+    COFFEE("tip_medium", Kind.ONE_TIME, "☕", R.string.tip_tier_coffee, 2),
+    LUNCH("tip_large", Kind.ONE_TIME, "🍱", R.string.tip_tier_lunch, 3),
+    PIZZA("tip_huge", Kind.ONE_TIME, "🍕", R.string.tip_tier_pizza, 4),
+    SPROUT("supporter_small", Kind.MONTHLY, "🌱", R.string.tip_tier_sprout, 2),
+    FLOWER("supporter_medium", Kind.MONTHLY, "🌼", R.string.tip_tier_flower, 3),
+    TREE("supporter_large", Kind.MONTHLY, "🌳", R.string.tip_tier_tree, 4);
 
     enum class Kind { ONE_TIME, MONTHLY }
 

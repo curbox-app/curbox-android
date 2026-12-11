@@ -49,7 +49,7 @@ data class SettingsChangeDelayConfig(
     val delayMinutes: Int = DEFAULT_DELAY_MINUTES,
     val pendingChanges: List<PendingSettingsChange> = emptyList(),
     /**
-     * "After I unlock": while the Curbox Anti Uninstall app is locked, a weaker change waits until
+     * "After I unlock": while the Commitment Lock app is locked, a weaker change waits until
      * it is unlocked, on top of [delayMinutes]. The name is from when Curbox had its own lock, and
      * stays so the choice saved back then still loads.
      */

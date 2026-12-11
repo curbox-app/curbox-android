@@ -37,7 +37,7 @@ object EscapeKeyDialog {
             .show()
         val useButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
 
-        // Asking Curbox Anti Uninstall for its code may have to start that app, so it is not done here.
+        // Asking Commitment Lock for its code may have to start that app, so it is not done here.
         scope.launch {
             val (request, isLocked) = withContext(Dispatchers.IO) {
                 EscapeKey.request(context) to AntiUninstallBridge.isLocked(context)

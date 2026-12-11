@@ -497,10 +497,7 @@ class AllAppsUsageFragment : Fragment() {
             val donateCard = header.donateCard
             donateCard.tvDonateCardTitle.text = card.title
             donateCard.tvDonateCardBody.text = card.body
-            donateCard.btnDonateCardAction.setText(
-                if (card.kind == DonationPrompt.CardKind.DONATE) DonationPrompt.giveText(R.string.donate_card_donate, R.string.btn_tip)
-                else R.string.donate_card_share
-            )
+            donateCard.btnDonateCardAction.setText(DonationPrompt.actionText(card.kind))
             donateCard.btnDonateCardAction.setOnClickListener {
                 DonationPrompt.onCardAction(requireActivity(), card)
                 hideDonateCard()

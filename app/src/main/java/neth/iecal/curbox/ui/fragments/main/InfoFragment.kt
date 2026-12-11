@@ -219,7 +219,7 @@ class InfoFragment : Fragment() {
     }
 
     private fun setupLauncherSuspension() {
-        // The Play Store build pauses apps only through the Curbox Anti Uninstall app.
+        // The Play Store build pauses apps only through the Commitment Lock app.
         if (!BuildConfig.SUPPORTS_SHIZUKU_SUSPENSION && !AntiUninstallBridge.canPauseApps(requireContext())) {
             binding.cardLauncherSuspension.isVisible = false
             return

@@ -10,7 +10,7 @@ data class ServiceProtectionConfig(
     val isEnabled: Boolean = false,
 
     /**
-     * When Shizuku or the Curbox Anti Uninstall app is available, let the watchdog silently turn the
+     * When Shizuku or the Commitment Lock app is available, let the watchdog silently turn the
      * accessibility service back on if the system or an OEM battery manager switched it off.
      */
     val selfHealWithShizuku: Boolean = true,

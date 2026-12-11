@@ -19,13 +19,13 @@ import java.util.Locale
  * The way out for someone stuck behind their own locks. The phone shows a request code, the user
  * sends it to the Curbox developer, who makes an escape key for it with tools/escape-key. A valid
  * key starts every waiting change, turns the settings change delay and "After I unlock" off, and
- * unlocks Curbox Anti Uninstall, all at once.
+ * unlocks Commitment Lock, all at once.
  *
  * Curbox is open source, so the key is signed: the developer keeps the private half and the apps
  * hold only [PUBLIC_KEY]. A key fits only the request code it was made for and stops working at the
  * time the developer picked. Once a key is used the request code changes, so it works only once.
  *
- * While Curbox Anti Uninstall is set up, the request code is that app's, so it can check the key
+ * While Commitment Lock is set up, the request code is that app's, so it can check the key
  * itself before it unlocks. Its `EscapeKey.kt` and the tool hold the same format and public key, so
  * change all three together.
  */
@@ -42,7 +42,7 @@ object EscapeKey {
     private const val PREFS = "escape_key"
     private const val KEY_REQUEST = "request"
 
-    /** [opensLock] is false when Curbox Anti Uninstall can't take keys, so a key leaves it locked. */
+    /** [opensLock] is false when Commitment Lock can't take keys, so a key leaves it locked. */
     data class Request(val code: String, val opensLock: Boolean) {
         val shown get() = code.chunked(5).joinToString("-")
     }
@@ -50,7 +50,7 @@ object EscapeKey {
     enum class Check { VALID, WRONG, EXPIRED }
 
     sealed class Result {
-        /** [stillLocked] is true when Curbox Anti Uninstall is still locked afterwards. */
+        /** [stillLocked] is true when Commitment Lock is still locked afterwards. */
         data class Used(val stillLocked: Boolean) : Result()
         object Wrong : Result()
         object Expired : Result()

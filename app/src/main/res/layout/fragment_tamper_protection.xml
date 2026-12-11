@@ -55,7 +55,7 @@
             android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <!-- Anti uninstall, through the Curbox Anti Uninstall app -->
+        <!-- Anti uninstall, through the Commitment Lock app -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_anti_uninstall"
             android:layout_width="match_parent"

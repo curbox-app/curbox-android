@@ -857,7 +857,7 @@ class DataStoreManager(private val context: Context) {
     /**
      * Writes any pending settings change whose countdown has run out into the live settings.
      * Called from the blocking service heartbeat, app start, the tamper protection screen and the
-     * Curbox Anti Uninstall app when its lock changes, so a due change lands no matter which
+     * Commitment Lock app when its lock changes, so a due change lands no matter which
      * process is alive. Returns true if anything applied.
      */
     suspend fun applyDuePendingChanges(): Boolean {
@@ -901,7 +901,7 @@ class DataStoreManager(private val context: Context) {
     /**
      * The settings change delay gate. Changes that keep every restriction at least as strong
      * apply right away; anything else is parked as a [PendingSettingsChange] until the
-     * countdown ends, and with "After I unlock", until the Curbox Anti Uninstall app is unlocked. A stricter instant write also drops the field's pending change, because
+     * countdown ends, and with "After I unlock", until the Commitment Lock app is unlocked. A stricter instant write also drops the field's pending change, because
      * that pending snapshot no longer matches what the user sees. In a list of groups, the groups
      * that only got stricter apply right away even when the rest of the list has to wait.
      */

@@ -324,6 +324,34 @@
         <item>If it has saved you some time, think about a small tip. Even the smallest one helps.</item>
         <item>Bug fixes and new features take time. Tips give me that time.</item>
     </string-array>
+    <!-- Shown to people who left a small tip a while ago. Thanks first, then a soft ask. -->
+    <string name="btn_tip_again">Tip again</string>
+    <string-array name="tip_again_card_titles">
+        <item>Thanks again for your tip</item>
+        <item>You helped build this</item>
+        <item>Still finding Curbox useful?</item>
+    </string-array>
+    <string-array name="tip_again_card_bodies">
+        <item>It helped me keep working on Curbox. If it still helps you, you can leave another one any time.</item>
+        <item>Your tip went into fixes and new features. Another small one would help me keep going.</item>
+        <item>You tipped before, and it meant a lot. If you\'d like to give again, the tip jar is open.</item>
+    </string-array>
+    <!-- Shown now and then after a long focus session closes. Keep the order of focus_ask_titles in both bodies. -->
+    <string-array name="focus_ask_titles">
+        <item>Nice focus session</item>
+        <item>That was time well spent</item>
+        <item>Another session done</item>
+    </string-array>
+    <string-array name="focus_ask_bodies">
+        <item>Curbox helped you stay on track just now. It\'s free and made by one student. A small donation helps keep it going.</item>
+        <item>If Curbox helps you focus like this, a small donation helps me keep building it.</item>
+        <item>Curbox is free for everyone. If it helped you today, a small donation helps keep it that way.</item>
+    </string-array>
+    <string-array name="focus_ask_tip_bodies">
+        <item>Curbox helped you stay on track just now. It\'s free and made by one student. A small tip helps keep it going.</item>
+        <item>If Curbox helps you focus like this, a small tip helps me keep building it.</item>
+        <item>Curbox is free for everyone. If it helped you today, a small tip helps keep it that way.</item>
+    </string-array>
     <string name="tip_jar_body">If Curbox helps you, you can leave a tip. Pick one below.</string>
     <string name="tip_jar_one_time">One time</string>
     <string name="tip_jar_monthly">Monthly</string>
@@ -900,19 +928,19 @@
     <string name="anti_uninstall_title">Tamper protection</string>
     <string name="tamper_card_subtitle">Make it harder to undo your rules</string>
     <string name="tamper_subtitle">Make it harder to undo your rules in a weak moment.</string>
-    <string name="tamper_help_popup">Anti uninstall stops Curbox from being removed or switched off. The wait gives you time to think before a looser rule starts. You can use one or both.</string>
+    <string name="tamper_help_popup">The commitment lock stops Curbox from being removed or switched off. The wait gives you time to think before a looser rule starts. You can use one or both.</string>
 
-    <!-- Tamper protection: anti uninstall -->
-    <string name="tamper_anti_uninstall_title">Anti uninstall</string>
+    <!-- Tamper protection: the commitment lock -->
+    <string name="tamper_anti_uninstall_title">Commitment lock</string>
     <string name="tamper_anti_uninstall_off">Stop Curbox from being removed or switched off.</string>
     <string name="tamper_anti_uninstall_on">On. Curbox can\'t be removed or switched off.</string>
-    <string name="anti_uninstall_app_name">Curbox Anti Uninstall</string>
-    <string name="anti_uninstall_get_message">To stop Curbox from being removed or switched off, get the free Curbox Anti Uninstall app.\n\nOnce you lock it, Curbox can\'t be uninstalled, force stopped or turned off until you unlock it again.</string>
+    <string name="anti_uninstall_app_name">Commitment Lock</string>
+    <string name="anti_uninstall_get_message">To stop Curbox from being removed or switched off, get the free Commitment Lock app.\n\nOnce you lock it, Curbox can\'t be uninstalled, force stopped or turned off until you unlock it again.</string>
     <!-- Play Store builds may not link to the app, so they say what to search for instead. -->
-    <string name="anti_uninstall_search_message">Anti uninstall is free, but it needs a few more steps to set up. To find them, search Google for \"%1$s\".\n\nOnce it is locked, Curbox can\'t be uninstalled, force stopped or turned off until you unlock it.</string>
-    <string name="anti_uninstall_search_query">how to set up Curbox anti uninstall</string>
-    <string name="anti_uninstall_set_up_message">Open Curbox Anti Uninstall to set it up and lock it.</string>
-    <string name="anti_uninstall_unlock_message">Curbox Anti Uninstall is keeping Curbox on your phone. To turn it off, open it and unlock it.</string>
+    <string name="anti_uninstall_search_message">The commitment lock is free, but it needs a few more steps to set up. To find them, search Google for \"%1$s\".\n\nOnce it is locked, Curbox can\'t be uninstalled, force stopped or turned off until you unlock it.</string>
+    <string name="anti_uninstall_search_query">how to set up Curbox commitment lock</string>
+    <string name="anti_uninstall_set_up_message">Open the Commitment Lock app to set it up and lock it.</string>
+    <string name="anti_uninstall_unlock_message">The commitment lock is keeping Curbox on your phone. To turn it off, open it and unlock it.</string>
     <string name="anti_uninstall_download">Download</string>
     <string name="anti_uninstall_open">Open</string>
     <string name="anti_uninstall_cannot_open">No app on this phone can open it.</string>
@@ -924,8 +952,8 @@
     <string name="tamper_loosen_title">When should a looser rule start?</string>
     <string name="tamper_loosen_now">Right away</string>
     <string name="tamper_loosen_unlock">After I unlock</string>
-    <string name="tamper_loosen_result_unlock">Looser rules start after you unlock anti uninstall. Stricter rules start right away. You also need to unlock to change this.</string>
-    <string name="tamper_unlock_needs_lock">To make looser rules wait until you unlock, lock anti uninstall first.</string>
+    <string name="tamper_loosen_result_unlock">Looser rules start after you unlock the commitment lock. Stricter rules start right away. You also need to unlock to change this.</string>
+    <string name="tamper_unlock_needs_lock">To make looser rules wait until you unlock, turn on the commitment lock first.</string>
     <string name="tamper_loosen_desc">Like giving Instagram more time, or turning a block off.</string>
     <string name="tamper_loosen_result_wait">Looser rules start after %1$s. Stricter rules start right away. Picking a shorter wait later takes %1$s too.</string>
     <string name="tamper_unsaved">Not saved yet. Nothing changes until you save.</string>
@@ -934,20 +962,20 @@
     <string name="tamper_unsaved_leave">Leave without saving</string>
     <string name="escape_key_button">Locked out? Use an escape key</string>
     <string name="escape_key_title">Escape key</string>
-    <string name="escape_key_intro">If you are stuck, the Curbox developer can send you an escape key. It turns off every wait and unlocks anti uninstall, all at once. It works only on this phone, only once.\n\nSend them this code:</string>
+    <string name="escape_key_intro">If you are stuck, the Curbox developer can send you an escape key. It turns off every wait and unlocks the commitment lock, all at once. It works only on this phone, only once.\n\nSend them this code:</string>
     <string name="escape_key_send">Send code</string>
     <string name="escape_key_copy">Copy</string>
     <string name="escape_key_copied">Code copied</string>
     <string name="escape_key_share_text">Please send me a Curbox escape key. My code is %1$s</string>
-    <string name="escape_key_update_anti_uninstall">Update Curbox Anti Uninstall first. If you don\'t, the key can\'t unlock it.</string>
+    <string name="escape_key_update_anti_uninstall">Update the Commitment Lock app first. If you don\'t, the key can\'t unlock it.</string>
     <string name="escape_key_hint">Paste the escape key</string>
     <string name="escape_key_use">Use key</string>
     <string name="escape_key_wrong">This key does not fit this phone. Check that you pasted all of it.</string>
     <string name="escape_key_expired">This key ran out. Ask for a new one.</string>
     <string name="escape_key_failed">Something went wrong. Try again.</string>
     <string name="escape_key_done_title">Locks are off</string>
-    <string name="escape_key_done">Every wait is off and anti uninstall is unlocked. Your blocks still work, but you can change them right away.</string>
-    <string name="escape_key_done_still_locked">Every wait is off, but Curbox Anti Uninstall is still locked. Update it, then ask for a new key.</string>
+    <string name="escape_key_done">Every wait is off and the commitment lock is unlocked. Your blocks still work, but you can change them right away.</string>
+    <string name="escape_key_done_still_locked">Every wait is off, but the commitment lock is still locked. Update its app, then ask for a new key.</string>
     <string name="change_delay_10m">10 minutes</string>
     <string name="change_delay_1h">1 hour</string>
     <string name="change_delay_4h">4 hours</string>
@@ -959,8 +987,8 @@
     <!-- Tamper protection: waiting changes -->
     <string name="change_delay_pending_header">Changes waiting to apply</string>
     <string name="change_delay_applies_in">Starts working in %1$s</string>
-    <string name="change_delay_held_by_lock">Waiting for you to unlock anti uninstall</string>
-    <string name="change_delay_lock_gated_toast">Saved. This change happens after you unlock anti uninstall.</string>
+    <string name="change_delay_held_by_lock">Waiting for you to unlock the commitment lock</string>
+    <string name="change_delay_lock_gated_toast">Saved. This change happens after you unlock the commitment lock.</string>
     <string name="change_delay_deferred_toast">Saved. This change happens in %1$s.</string>
     <string name="change_delay_restarted_toast">Saved. All waiting changes here now happen in %1$s.</string>
     <string name="change_delay_cancelled_toast">The waiting change was cancelled. Nothing changed.</string>
@@ -976,9 +1004,9 @@
     <string name="waiting_turn_off">Still on. Turns off in %1$s.</string>
     <string name="waiting_delete">Still on. Gets deleted in %1$s.</string>
     <string name="waiting_edit">Your edits start in %1$s.</string>
-    <string name="waiting_turn_off_lock">Still on. Turns off after you unlock anti uninstall.</string>
-    <string name="waiting_delete_lock">Still on. Gets deleted after you unlock anti uninstall.</string>
-    <string name="waiting_edit_lock">Your edits start after you unlock anti uninstall.</string>
+    <string name="waiting_turn_off_lock">Still on. Turns off after you unlock the commitment lock.</string>
+    <string name="waiting_delete_lock">Still on. Gets deleted after you unlock the commitment lock.</string>
+    <string name="waiting_edit_lock">Your edits start after you unlock the commitment lock.</string>
     <string name="waiting_keep_on">Keep on</string>
     <string name="waiting_keep">Keep it</string>
     <string name="waiting_undo">Undo</string>
@@ -1443,11 +1471,11 @@
     <string name="never_show_again">Never show again</string>
     <string name="usage_tracking_disabled_warning">Time limits stop working for apps or websites while their tracking is off.</string>
     <string name="launcher_suspension_title">Launcher suspension mode</string>
-    <string name="launcher_suspension_description">Blocked apps turn gray on your home screen, and your phone will not open them, even when Curbox is closed. This works for focus mode and the app blocker. It needs Shizuku or the Curbox Anti Uninstall app.</string>
+    <string name="launcher_suspension_description">Blocked apps turn gray on your home screen, and your phone will not open them, even when Curbox is closed. This works for focus mode and the app blocker. It needs Shizuku or the Commitment Lock app.</string>
     <string name="launcher_suspension_checkbox">Pause blocked apps</string>
     <string name="launcher_suspension_warning">Paused apps unpause on their own when you uninstall Curbox or restart your phone, even if Shizuku has stopped.</string>
-    <string name="launcher_suspension_warning_device_owner">Curbox Anti Uninstall keeps apps paused, even after you restart your phone. They unpause when you uninstall Curbox.</string>
-    <string name="launcher_suspension_needs_shizuku">Start Shizuku or set up the Curbox Anti Uninstall app first, then try again.</string>
+    <string name="launcher_suspension_warning_device_owner">The Commitment Lock app keeps apps paused, even after you restart your phone. They unpause when you uninstall Curbox.</string>
+    <string name="launcher_suspension_needs_shizuku">Start Shizuku or set up the Commitment Lock app first, then try again.</string>
     <string name="launcher_suspension_dialog_message">Curbox is blocking %1$s right now.</string>
 
     <!-- Units -->

@@ -311,7 +311,8 @@ object TipJar {
                 _tipsGiven.value = count
             }
         }
-        DonationPrompt.recordGiven(appContext)
+        // A monthly tip counts once, when it starts. Google Play renews it without telling Curbox.
+        DonationPrompt.recordGiven(appContext, points = if (tier.kind == TipTier.Kind.MONTHLY) tier.weight else tier.weight * tips)
         // An open tip jar says thank you itself. Otherwise the payment finished in the background.
         if (_thanks.subscriptionCount.value == 0) toast(appContext, R.string.tip_jar_thanks_toast)
         _thanks.tryEmit(tier)
@@ -322,8 +323,9 @@ object TipJar {
         monthlyToken = purchase?.purchaseToken
         prefs(appContext).edit().putString(KEY_MONTHLY, tier?.productId).apply()
         _monthly.value = tier
+        DonationPrompt.setMonthlyTipper(appContext, tier != null)
         // After a reinstall or on a new phone, the plan is already acknowledged, so onTipLanded never runs.
-        if (purchase?.isAcknowledged == true) DonationPrompt.recordGivenIfNew(appContext)
+        if (purchase?.isAcknowledged == true && tier != null) DonationPrompt.recordGivenIfNew(appContext, tier.weight)
     }
 
     private fun toast(appContext: Context, @StringRes message: Int) {

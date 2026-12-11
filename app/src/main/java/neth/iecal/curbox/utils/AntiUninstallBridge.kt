@@ -11,7 +11,7 @@ import android.util.Log
 import java.util.concurrent.Executors
 
 /**
- * Uses the rights of the Curbox Anti Uninstall app (the `:antiuninstall` module) once it is set up, so
+ * Uses the rights of the Commitment Lock app (the `:antiuninstall` module) once it is set up, so
  * pausing apps, grayscale and turning the blocker back on work without Shizuku, even after a
  * restart or while its lock turns USB debugging off.
  *

@@ -42,7 +42,7 @@ class GrayscaleControl {
 
         /**
          * True when Curbox can turn on the system monochrome filter, by writing the setting
-         * itself, through the Curbox Anti Uninstall app, or through Shizuku. Without it, the gray
+         * itself, through the Commitment Lock app, or through Shizuku. Without it, the gray
          * overlay is used.
          */
         fun canUseSystemGrayscale(context: Context): Boolean {

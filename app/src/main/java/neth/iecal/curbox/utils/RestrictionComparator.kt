@@ -40,7 +40,7 @@ object RestrictionComparator {
     private val gson = Gson()
 
     /**
-     * [isLocked] says whether the Curbox Anti Uninstall app is locked. Leaving it out counts the lock
+     * [isLocked] says whether the Commitment Lock app is locked. Leaving it out counts the lock
      * as on, so dropping "After I unlock" always waits.
      */
     fun isSameOrStricter(

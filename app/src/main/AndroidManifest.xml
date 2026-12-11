@@ -41,7 +41,7 @@
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
-    <!-- Curbox Anti Uninstall lends Curbox its rights. See utils/AntiUninstallBridge.kt. -->
+    <!-- Commitment Lock lends Curbox its rights. See utils/AntiUninstallBridge.kt. -->
     <queries>
         <package android:name="neth.iecal.curbox.antiuninstall" />
         <!-- The community invite and the star ask only show to people who have these apps. -->
@@ -208,7 +208,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- The Curbox Anti Uninstall app says when its lock changes. It only makes Curbox check again. -->
+        <!-- The Commitment Lock app says when its lock changes. It only makes Curbox check again. -->
         <receiver
             android:name=".receivers.AntiUninstallLockReceiver"
             android:exported="true">
