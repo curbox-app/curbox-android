@@ -35,8 +35,8 @@ jobs:
           gradle-version: wrapper
           arguments: clean
 
-      - name: Build Fdroid Release APK
-        run: ./gradlew assembleFdroidRelease
+      - name: Build Fdroid and Commitment Lock Release APKs
+        run: ./gradlew assembleFdroidRelease :antiuninstall:assembleRelease
 
       - name: Sign Fdroid Variant APKs
         uses: r0adkll/sign-android-release@v1
@@ -48,12 +48,27 @@ jobs:
           keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
           keyPassword: ${{ secrets.KEY_PASSWORD }}
 
+      - name: Sign Commitment Lock APK
+        uses: r0adkll/sign-android-release@v1
+        id: sign_app_lock
+        with:
+          releaseDirectory: antiuninstall/build/outputs/apk/release
+          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
+          alias: ${{ secrets.ALIAS }}
+          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
+          keyPassword: ${{ secrets.KEY_PASSWORD }}
+
       - name: Get APK Info
         id: apk_info
         run: |
           APK_PATH=${{ steps.sign_app_fdroid.outputs.signedReleaseFile }}
           APK_NAME=$(basename "$APK_PATH")
           APK_SIZE=$(du -h "$APK_PATH" | cut -f1)
+
+          LOCK_VERSION="$(grep -m1 -E '^[[:space:]]*versionName[[:space:]]*=' antiuninstall/build.gradle.kts | cut -d'"' -f2)"
+          LOCK_PATH="commitment-lock-v${LOCK_VERSION}.apk"
+          cp "${{ steps.sign_app_lock.outputs.signedReleaseFile }}" "$LOCK_PATH"
+          LOCK_SIZE=$(du -h "$LOCK_PATH" | cut -f1)
           
           # Extract commit variables safely for later steps
           COMMIT_MESSAGE=$(git log -1 --pretty=format:%s)
@@ -62,6 +77,9 @@ jobs:
           echo "apk_path=$APK_PATH" >> $GITHUB_OUTPUT
           echo "apk_name=$APK_NAME" >> $GITHUB_OUTPUT
           echo "apk_size=$APK_SIZE" >> $GITHUB_OUTPUT
+          echo "lock_path=$LOCK_PATH" >> $GITHUB_OUTPUT
+          echo "lock_name=$(basename "$LOCK_PATH")" >> $GITHUB_OUTPUT
+          echo "lock_size=$LOCK_SIZE" >> $GITHUB_OUTPUT
           echo "commit_message=$COMMIT_MESSAGE" >> $GITHUB_OUTPUT
           echo "commit_author=$COMMIT_AUTHOR" >> $GITHUB_OUTPUT
 
@@ -70,7 +88,9 @@ jobs:
         id: vt
         with:
           vt_api_key: ${{ secrets.VT_API_KEY }}
-          files: ${{ steps.apk_info.outputs.apk_path }}
+          files: |
+            ${{ steps.apk_info.outputs.apk_path }}
+            ${{ steps.apk_info.outputs.lock_path }}
 
       - name: Send Signed APK to Discord
         env:
@@ -79,28 +99,33 @@ jobs:
         run: |
           APK_PATH=${{ steps.apk_info.outputs.apk_path }}
           APK_SIZE=${{ steps.apk_info.outputs.apk_size }}
+          LOCK_PATH=${{ steps.apk_info.outputs.lock_path }}
+          LOCK_SIZE=${{ steps.apk_info.outputs.lock_size }}
           COMMIT_MESSAGE="${{ steps.apk_info.outputs.commit_message }}"
           COMMIT_AUTHOR="${{ steps.apk_info.outputs.commit_author }}"
           AUTHOR_URL="https://github.com/${{ github.actor }}"
           COMMIT_SHA=${{ github.sha }}
           COMMIT_URL="https://github.com/${{ github.repository }}/commit/$COMMIT_SHA"
           
-          # Extract VirusTotal scan URL (output format from the action is "filename=URL")
-          VT_URL=$(echo "$VT_ANALYSIS" | cut -d'=' -f2-)
+          # The action outputs "filename=URL" pairs separated by commas
+          vt_url() { echo "$VT_ANALYSIS" | tr ',' '\n' | grep -F "$1=" | head -n1 | cut -d'=' -f2-; }
+          VT_URL=$(vt_url "${{ steps.apk_info.outputs.apk_name }}")
+          LOCK_VT_URL=$(vt_url "${{ steps.apk_info.outputs.lock_name }}")
           
           # Format Discord message as JSON (with VirusTotal link added)
           MESSAGE=$(cat <<EOF
           {
             "embeds": [{
               "title": "New Beta Release",
-              "description": "A new signed beta APK has been built, passed VirusTotal scan, and is ready for testing!",
+              "description": "New signed beta APKs of Curbox and the Commitment Lock app have been built, passed VirusTotal scan, and are ready for testing!",
               "color": 5814783,
               "fields": [
-                {"name": "Size", "value": "$APK_SIZE", "inline": true},
+                {"name": "Curbox Size", "value": "$APK_SIZE", "inline": true},
+                {"name": "Commitment Lock Size", "value": "$LOCK_SIZE", "inline": true},
                 {"name": "Commit", "value": "[#$COMMIT_SHA]($COMMIT_URL)", "inline": false},
                 {"name": "Message", "value": "$COMMIT_MESSAGE", "inline": false},
                 {"name": "Author", "value": "[$COMMIT_AUTHOR]($AUTHOR_URL)", "inline": false},
-                {"name": "VirusTotal", "value": "[View Full Scan Results]($VT_URL)", "inline": false}
+                {"name": "VirusTotal", "value": "[Curbox]($VT_URL) · [Commitment Lock]($LOCK_VT_URL)", "inline": false}
               ],
               "footer": {"text": "Built with GitHub Actions"},
               "timestamp": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
@@ -114,7 +139,8 @@ jobs:
           curl -X POST \
             -H "Content-Type: multipart/form-data" \
             -F "payload_json=$MESSAGE" \
-            -F "file=@$APK_PATH" \
+            -F "files[0]=@$APK_PATH" \
+            -F "files[1]=@$LOCK_PATH" \
             "$DISCORD_WEBHOOK"
 
       - name: Send Signed APK to Telegram
@@ -123,29 +149,38 @@ jobs:
           VT_ANALYSIS: ${{ steps.vt.outputs.analysis }}
         run: |
           APK_PATH=${{ steps.apk_info.outputs.apk_path }}
+          LOCK_PATH=${{ steps.apk_info.outputs.lock_path }}
           COMMIT_SHA=${{ github.sha }}
           COMMIT_MESSAGE="${{ steps.apk_info.outputs.commit_message }}"
           COMMIT_AUTHOR="${{ steps.apk_info.outputs.commit_author }}"
           AUTHOR_URL="https://github.com/${{ github.actor }}"
           COMMIT_URL="https://github.com/${{ github.repository }}/commit/$COMMIT_SHA"
           
-          # Extract VirusTotal scan URL (output format from the action is "filename=URL")
-          VT_URL=$(echo "$VT_ANALYSIS" | cut -d'=' -f2-)
+          # The action outputs "filename=URL" pairs separated by commas
+          vt_url() { echo "$VT_ANALYSIS" | tr ',' '\n' | grep -F "$1=" | head -n1 | cut -d'=' -f2-; }
+          VT_URL=$(vt_url "${{ steps.apk_info.outputs.apk_name }}")
+          LOCK_VT_URL=$(vt_url "${{ steps.apk_info.outputs.lock_name }}")
           
           # Properly formatted Telegram HTML message
-          MESSAGE=$(printf "<b>New Beta Release</b>\n\nA new signed beta APK is ready and has passed the VirusTotal scan!\n\n<b>Commit:</b> <a href=\"%s\">%s</a>\n<b>Message:</b> %s\n\n<b>Author:</b> <a href=\"%s\">%s</a>\n<b>VirusTotal Check:</b> <a href=\"%s\">View Full Scan Results</a>\n\n<i>Built with GitHub Actions on %s</i>" "$COMMIT_URL" "${COMMIT_SHA:0:7}" "$COMMIT_MESSAGE" "$AUTHOR_URL" "$COMMIT_AUTHOR" "$VT_URL" "$(date -u +'%Y-%m-%d %H:%M:%S UTC')")
+          MESSAGE=$(printf "<b>New Beta Release</b>\n\nNew signed beta APKs of Curbox and the Commitment Lock app are ready and have passed the VirusTotal scan!\n\n<b>Commit:</b> <a href=\"%s\">%s</a>\n<b>Message:</b> %s\n\n<b>Author:</b> <a href=\"%s\">%s</a>\n<b>VirusTotal Check:</b> <a href=\"%s\">Curbox</a> · <a href=\"%s\">Commitment Lock</a>\n\n<i>Built with GitHub Actions on %s</i>" "$COMMIT_URL" "${COMMIT_SHA:0:7}" "$COMMIT_MESSAGE" "$AUTHOR_URL" "$COMMIT_AUTHOR" "$VT_URL" "$LOCK_VT_URL" "$(date -u +'%Y-%m-%d %H:%M:%S UTC')")
           
-          # Send message with file using hardcoded Chat ID and Topic ID
+          # Send both APKs as one album, captioned on the last file, using hardcoded Chat ID and Topic ID
+          MEDIA=$(jq -n --arg caption "$MESSAGE" '[
+            {type: "document", media: "attach://curbox"},
+            {type: "document", media: "attach://lock", caption: $caption, parse_mode: "HTML"}
+          ]')
           curl -X POST \
             -F chat_id="-1002199979475" \
             -F message_thread_id="437" \
-            -F "document=@$APK_PATH" \
-            --form-string "caption=$MESSAGE" \
-            -F "parse_mode=HTML" \
-            "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendDocument"
+            -F "curbox=@$APK_PATH" \
+            -F "lock=@$LOCK_PATH" \
+            --form-string "media=$MEDIA" \
+            "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMediaGroup"
 
       - name: Upload Signed Fdroid Release APK
         uses: actions/upload-artifact@v4
         with:
           name: fdroid-release-apk
-          path: ${{ steps.sign_app_fdroid.outputs.signedReleaseFile }}
+          path: |
+            ${{ steps.sign_app_fdroid.outputs.signedReleaseFile }}
+            ${{ steps.apk_info.outputs.lock_path }}
