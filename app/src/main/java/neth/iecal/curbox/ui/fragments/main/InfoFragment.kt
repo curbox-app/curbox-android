@@ -1,6 +1,7 @@
 package neth.iecal.curbox.ui.fragments.main
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -57,6 +58,7 @@ class InfoFragment : Fragment() {
     companion object {
         private const val LAUNCHER_SUSPENSION_SHIZUKU_REQUEST = 2001
         private const val THEME_RING_SETTLE_MS = 200L
+        private const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=neth.iecal.curbox"
     }
 
     private var _binding: FragmentInfoBinding? = null
@@ -466,6 +468,31 @@ class InfoFragment : Fragment() {
 
         binding.btnActionCrashLogs.setOnClickListener {
             showCrashLogs()
+        }
+
+        // Some banking apps refuse to open while an accessibility app from outside the Play Store is on.
+        binding.cardBankingApp.isVisible = BuildConfig.FLAVOR != "playstore"
+        binding.btnBankingApp.setOnClickListener {
+            showBankingAppHelp()
+        }
+    }
+
+    private fun showBankingAppHelp() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.banking_app_title)
+            .setMessage(R.string.banking_app_message)
+            .setNegativeButton(R.string.close, null)
+            .setPositiveButton(R.string.banking_app_open_play_store) { _, _ -> openPlayStore() }
+            .show()
+    }
+
+    // The F-Droid app also answers market links, so ask for the Play Store by name.
+    private fun openPlayStore() {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(PLAY_STORE_URL)).setPackage("com.android.vending")
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            openUrl(PLAY_STORE_URL)
         }
     }
 

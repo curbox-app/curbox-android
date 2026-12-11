@@ -5,11 +5,13 @@
     <string name="save">Save</string>
     <string name="write_down_a_keyword">Write down a keyword</string>
     <string name="app_icon">App icon</string>
+    <!-- The Play Store build has its own copy without the banking app tip, in src/playstore/res/values. -->
     <string name="accessibility_permission_app_blocker">
         This feature needs the Display over other apps permission to work. Please turn that on first, then turn this on. If something stops working, restart the app.\n\n
         Turning this on lets Curbox do these things for you:\n1. Block apps\n2. Block short form content\n3. Block websites and keywords\n4. Focus Mode\n5. Hide parts of an app\'s screen that distract you\n6. See how long you spend in each app\n7. Count how much short form content you scroll, and show the count in a floating overlay\n8. See which websites you visit and for how long\n\n
         Curbox needs accessibility access to see which app, website, or screen you are on, so it can block it the way you set and keep your usage stats. Without this, none of it can work.\n\n
-        Curbox never shares anything without your permission.
+        Curbox never shares anything without your permission.\n\n
+        Banking app not opening? Some banking apps only work with accessibility apps from the Play Store. If yours stops working, get Curbox from the Play Store instead. Open Settings in Curbox to see how to switch.
         \n\n
     </string>
     <string name="admin_permission_desc">Curbox Tamper Protection</string>
@@ -1440,6 +1442,11 @@
     <string name="backup_settings_title">Back up settings</string>
     <string name="backup_settings_description">Save your settings, rules, and usage history to a file. You can restore a backup only during setup. Usage history is saved as tables you can also open in a spreadsheet app.</string>
     <string name="backup_save">Save backup</string>
+    <!-- Shown only outside the Play Store build. Some banking apps refuse to open while an accessibility app installed from outside the Play Store is on. -->
+    <string name="banking_app_title">Banking app not opening?</string>
+    <string name="banking_app_row_hint">Get Curbox from the Play Store instead</string>
+    <string name="banking_app_message">Some banking apps will not open while Curbox is on, because this copy of Curbox did not come from the Play Store. The Play Store version of Curbox works with them.\n\nTo switch:\n1. Save a backup on this screen.\n2. Uninstall this Curbox.\n3. Install Curbox from the Play Store.\n4. Restore your backup during setup.\n\nThe Play Store version leaves out a few extras, such as hiding parts of apps.</string>
+    <string name="banking_app_open_play_store">Open Play Store</string>
     <string name="backup_choices_title">What should we save?</string>
     <string name="backup_choice_settings">Settings and rules</string>
     <string name="backup_choice_usage_history">All usage history</string>
