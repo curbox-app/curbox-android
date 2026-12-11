@@ -16,6 +16,7 @@ Para o bem-estar digital, um detox digital, estudar ou largar o doomscrolling e 
 
 • <b>Modo foco</b>: bloqueie os apps e sites escolhidos até o timer acabar, ou tudo menos o que você precisa. Com rodadas Pomodoro
 • <b>Timelapse de foco</b>: grave sua mesa ou tela enquanto trabalha e compartilhe um cartão
+• <b>Batidas de foco</b>: música calma sem letra, como jazz, chuva ou ruído marrom
 • <b>Não perturbe automático</b>: ativa o Não perturbe nos horários que você definir
 • <b>Notificações agendadas</b>: segura as notificações e entrega todas juntas em horários definidos
 • <b>Escala de cinza</b>: deixa em preto e branco só os apps que você escolher
@@ -45,7 +46,6 @@ Quando seu tempo acabar, escolha o que é preciso para voltar:
 <b>Veja seu tempo de tela</b>
 
 • Uso de apps e sites por dia, semana e hora. Seu histórico fica no celular
-• Veja seu uso das últimas uma ou duas semanas já no primeiro dia
 • Contador de vídeos curtos com seu tempo de atenção por vídeo
 • Grupos inteligentes olham seus hábitos e sugerem limites
 • Resumos diários, semanais e mensais do tempo de tela

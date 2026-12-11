@@ -16,7 +16,8 @@ Para tu bienestar digital, un detox digital, estudiar o dejar el doomscrolling y
 
 • <b>Modo concentración</b>: bloquea las apps y webs que elijas hasta que acabe el temporizador, o todo salvo lo que necesitas. Con rondas Pomodoro
 • <b>Timelapse de concentración</b>: graba tu mesa o tu pantalla mientras trabajas y comparte una tarjeta
-• <b>No molestar automático</b>: activa No molestar a las horas que elijas
+• <b>Ritmos de concentración</b>: música tranquila sin letra, como jazz, lluvia o ruido marrón
+• <b>No molestar automático</b>: activa No molestar a tus horas
 • <b>Notificaciones programadas</b>: las guarda y te las da juntas a horas fijas
 • <b>Escala de grises</b>: pone en blanco y negro solo las apps que elijas
 
@@ -44,8 +45,7 @@ Cuando se acabe el tiempo, elige qué hace falta para volver:
 
 <b>Mira tu tiempo en pantalla</b>
 
-• Uso de apps y webs por día, semana y hora. Tu historial se queda en tu teléfono
-• Tu uso de las últimas una o dos semanas desde el primer día
+• Uso de apps y webs por día, semana y hora. Tu historial se queda en el móvil
 • Contador de videos cortos con tu capacidad de atención por video
 • Los grupos inteligentes miran tus hábitos y sugieren límites
 • Resúmenes diarios, semanales y mensuales
@@ -62,4 +62,4 @@ Curbox no tiene permiso de internet, así que tus datos nunca salen del teléfon
 
 <b>Para desarrolladores</b>
 
-La API de Curbox deja que las apps que apruebes inicien el modo concentración, cambien ajustes y lean estadísticas de uso.
+La API de Curbox deja que las apps que apruebes inicien el modo concentración, cambien ajustes y lean tu uso.

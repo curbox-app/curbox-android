@@ -16,6 +16,7 @@ Dijital denge, dijital detoks, ders çalışmak ya da doomscrolling ve telefon b
 
 • <b>Odak modu</b>: seçtiğin uygulama ve siteleri süre bitene kadar engelle ya da ihtiyacın olanlar dışında her şeyi engelle. Pomodoro turları dahil
 • <b>Hızlandırılmış odak videosu</b>: çalışırken masanı ya da ekranını kaydet, sonra kart paylaş
+• <b>Odak müziği</b>: sözsüz, sakin müzik; caz, yağmur ya da kahverengi gürültü
 • <b>Otomatik Rahatsız Etmeyin</b>: belirlediğin saatlerde Rahatsız Etmeyin modunu açar
 • <b>Zamanlanmış Bildirimler</b>: bildirimleri bekletir ve belirli saatlerde toplu verir
 • <b>Gri tonlama</b>: yalnızca seçtiğin uygulamaları siyah beyaz yapar
@@ -45,7 +46,6 @@ Süren bittiğinde, yeniden girmek için ne gerektiğini seç:
 <b>Ekran süreni gör</b>
 
 • Gün, hafta ve saate göre uygulama ve site kullanımı. Geçmişin telefonunda kalır
-• İlk günden son bir iki haftalık kullanımını gör
 • Video başına dikkat süreni gösteren kısa video sayacı
 • Akıllı gruplar alışkanlıklarına bakar ve sınırlar önerir
 • Günlük, haftalık ve aylık özetler
@@ -62,4 +62,4 @@ Curbox'ın internet izni yok, bu yüzden verilerin telefonundan çıkmaz. Yakla�
 
 <b>Geliştiriciler için</b>
 
-Curbox API ile onayladığın uygulamalar odak modunu başlatabilir, ayarları değiştirebilir ve kullanım istatistiklerini okuyabilir.
+Curbox API ile onayladığın uygulamalar odak modunu başlatabilir, ayarları değiştirebilir ve kullanımını okuyabilir.

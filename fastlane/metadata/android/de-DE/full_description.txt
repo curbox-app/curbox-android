@@ -16,6 +16,7 @@ Für digitales Wohlbefinden, einen Digital Detox, zum Lernen oder gegen Doomscro
 
 • <b>Fokusmodus</b>: Sperrt gewählte Apps und Websites, bis der Timer abläuft, oder alles außer dem Nötigen. Mit Pomodoro-Runden
 • <b>Fokus-Zeitraffer</b>: Nimm beim Arbeiten Schreibtisch oder Bildschirm auf und teile danach eine Fokuskarte
+• <b>Fokus-Beats</b>: Ruhige Musik ohne Gesang, etwa Jazz, Regen oder braunes Rauschen
 • <b>Auto „Nicht stören“</b>: Schaltet „Nicht stören“ zu festen Zeiten ein
 • <b>Geplante Benachrichtigungen</b>: Sammelt sie und liefert sie zu festen Zeiten
 • <b>Graustufen</b>: Macht nur die gewählten Apps schwarz-weiß
@@ -45,7 +46,6 @@ Ist deine Zeit um, wählst du, was es braucht, um wieder reinzukommen:
 <b>Deine Bildschirmzeit sehen</b>
 
 • App- und Website-Nutzung nach Tag, Woche und Stunde. Der ganze Verlauf bleibt auf deinem Handy
-• Schon am ersten Tag die Nutzung der letzten ein, zwei Wochen sehen
 • Kurzvideozähler mit deiner Aufmerksamkeitsspanne pro Video
 • Smarte Gruppen erkennen deine Gewohnheiten und schlagen Limits vor
 • Rückblicke für jeden Tag, jede Woche und jeden Monat

@@ -16,6 +16,7 @@ Per il benessere digitale, un detox digitale, lo studio o contro il doomscrollin
 
 • <b>Modalità concentrazione</b>: blocca app e siti scelti fino alla fine del timer, o tutto tranne ciò che ti serve. Con i cicli Pomodoro
 • <b>Timelapse di concentrazione</b>: registra la scrivania o lo schermo mentre lavori e condividi una card
+• <b>Musica per concentrarsi</b>: musica calma senza parole, come jazz, pioggia o rumore marrone
 • <b>Non disturbare automatico</b>: attiva Non disturbare negli orari che scegli
 • <b>Notifiche programmate</b>: trattiene le notifiche e te le dà tutte insieme a orari fissi
 • <b>Scala di grigi</b>: rende in bianco e nero solo le app che scegli
@@ -45,7 +46,6 @@ Quando il tempo finisce, scegli cosa serve per rientrare:
 <b>Guarda il tuo tempo di utilizzo</b>
 
 • Uso di app e siti per giorno, settimana e ora. La cronologia resta sul tuo telefono
-• L'uso delle ultime una o due settimane fin dal primo giorno
 • Contatore di video brevi con la tua soglia di attenzione per video
 • I gruppi intelligenti guardano le tue abitudini e suggeriscono limiti
 • Riepiloghi giornalieri, settimanali e mensili

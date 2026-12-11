@@ -45,6 +45,7 @@ Curbox helps you take back your time. It blocks apps, websites, reels and shorts
 - **Parts of an app.** Hide the YouTube home feed but keep search, or hide the Instagram feed but keep messages from friends.
 - **Parts of a website.** Block `m.youtube.com/shorts/*` and still allow `m.youtube.com`.
 - **Focus mode.** Pause distracting apps and websites until a timer ends. Use Pomodoro rounds and record a timelapse of your session.
+- **Focus beats.** Calm music your phone makes while you work. Pick from 13 sounds, like soft beats, café jazz, rain or brown noise. It has no words and never repeats, so your mind stays on your work.
 
 #### Make giving in harder
 
@@ -149,7 +150,7 @@ Open an issue, or reach out on Discord (**@nethical**), Telegram (**@nethicalps*
 <details>
 <summary>Keywords</summary>
 
-app blocker, free app blocker, open source app blocker, screen time app, screen time tracker, digital wellbeing app, focus app, productivity app, website blocker, porn blocker, adult content blocker, distraction blocker, social media blocker, Instagram blocker, Instagram Reels blocker, YouTube Shorts blocker, TikTok blocker, Snapchat Spotlight blocker, short form video blocker, doomscrolling blocker, reel counter, scroll counter, dopamine detox app, digital detox app, phone addiction app, screen addiction app, internet addiction app, self control app, focus mode app, deep work app, study focus app, grayscale app, app usage tracker, usage stats app, schedule DND app, app timer, app limit app, time limit app.
+app blocker, free app blocker, open source app blocker, screen time app, screen time tracker, digital wellbeing app, focus app, productivity app, website blocker, porn blocker, adult content blocker, distraction blocker, social media blocker, Instagram blocker, Instagram Reels blocker, YouTube Shorts blocker, TikTok blocker, Snapchat Spotlight blocker, short form video blocker, doomscrolling blocker, reel counter, scroll counter, dopamine detox app, digital detox app, phone addiction app, screen addiction app, internet addiction app, self control app, focus mode app, deep work app, study focus app, focus music app, study music, brown noise app, grayscale app, app usage tracker, usage stats app, schedule DND app, app timer, app limit app, time limit app.
 
 StayFree alternative, Opal alternative, Freedom app alternative, Forest app alternative, Cold Turkey alternative, AppBlock alternative, ScreenZen alternative, one sec alternative, BlockSite alternative, Stay Focused alternative, ActionDash alternative, Digital Wellbeing alternative, Brick alternative, Unpluq alternative, Refocus alternative, Roots app alternative, Clearspace alternative, Jomo alternative, LockMeOut alternative, Detox app alternative, ZenScreen alternative, Minimalist Phone alternative, RescueTime alternative, Offtime alternative, Flipd alternative, Forest focus alternative, free StayFree alternative, open source Freedom alternative, no subscription app blocker, offline app blocker, private screen time app, app blocker without internet, Android app blocker, F-Droid app blocker, Shizuku app blocker.
 

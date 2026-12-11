@@ -16,6 +16,7 @@ Use it for digital wellbeing, a digital detox, to study, or to stop doomscrollin
 
 • <b>Focus mode</b>: block the apps and websites you pick until a timer ends, or block everything except what you need. Pomodoro rounds included
 • <b>Focus timelapse</b>: record your desk or screen while you work, then share a focus card
+• <b>Focus beats</b>: calm music your phone makes while you work, like soft beats, café jazz, rain or brown noise. It has no words and never repeats
 • <b>Auto DND</b>: turn on Do Not Disturb at the hours you set
 • <b>Scheduled notifications</b>: hold notifications and get them all together at set times
 • <b>Grayscale</b>: make only the apps you pick black and white

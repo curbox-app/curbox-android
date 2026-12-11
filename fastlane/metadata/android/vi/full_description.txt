@@ -16,6 +16,7 @@ Dùng Curbox để chăm sóc sức khỏe số, cai nghiện điện thoại, t
 
 • <b>Chế độ tập trung</b>: chặn các ứng dụng và trang web bạn chọn đến khi hết giờ, hoặc chặn mọi thứ trừ những gì bạn cần. Có cả các vòng Pomodoro
 • <b>Timelapse tập trung</b>: quay bàn làm việc hoặc màn hình khi bạn làm việc, rồi chia sẻ thẻ tập trung
+• <b>Nhạc tập trung</b>: nhạc không lời nhẹ nhàng, như jazz, tiếng mưa hay tiếng ồn nâu
 • <b>Tự động Không làm phiền</b>: bật Không làm phiền vào giờ bạn đặt
 • <b>Thông báo theo lịch</b>: giữ thông báo lại và gửi tất cả cùng lúc vào giờ cố định
 • <b>Thang độ xám</b>: chỉ chuyển các ứng dụng bạn chọn sang đen trắng
@@ -45,7 +46,6 @@ Khi hết giờ, hãy chọn điều bạn phải làm để vào lại:
 <b>Xem thời gian dùng màn hình</b>
 
 • Thời gian dùng ứng dụng và trang web theo ngày, tuần và giờ. Toàn bộ lịch sử nằm trên điện thoại
-• Xem mức sử dụng một hai tuần trước ngay từ ngày đầu
 • Bộ đếm video ngắn cho biết thời gian tập trung của bạn cho mỗi video
 • Nhóm thông minh xem thói quen của bạn và gợi ý giới hạn
 • Tóm tắt thời gian dùng màn hình theo ngày, tuần và tháng
