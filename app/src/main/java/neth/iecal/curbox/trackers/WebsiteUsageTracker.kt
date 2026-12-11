@@ -169,7 +169,10 @@ class WebsiteUsageTracker {
 
         if (BuildConfig.DEBUG) Log.d("w source node", event.source.toString())
         try {
-            val nodes = AccessibilityHelper.findElementById(
+            val nodes = urlBarInfo.overlayUrlBarIds.firstNotNullOfOrNull { id ->
+                AccessibilityHelper.findElementById(rootNode, id)
+                    ?.takeIf { it.isVisibleToUser && !it.text.isNullOrBlank() }
+            } ?: AccessibilityHelper.findElementById(
                 rootNode,
                 urlBarInfo.displayUrlBarId
             ) ?: AccessibilityHelper.findElementById(
