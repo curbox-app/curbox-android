@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Play Store copy: the Curbox Anti Uninstall app is called the commitment lock. Keep in step with ../values/strings.xml. -->
+    <string name="tamper_help_popup">Il Blocco impegno tiene Curbox sul tuo telefono e attivo. L\'attesa ti dà tempo per pensare prima che parta una regola più leggera. Puoi usare una sola opzione o entrambe.</string>
+    <string name="tamper_anti_uninstall_title">Blocco impegno</string>
+    <string name="tamper_anti_uninstall_off">Tieni Curbox sul telefono e attivo finché non lo sblocchi.</string>
+    <string name="tamper_anti_uninstall_on">Attivo. Curbox resta acceso finché non lo sblocchi.</string>
+    <string name="anti_uninstall_app_name">Blocco impegno</string>
+    <string name="anti_uninstall_get_message">Per tenere Curbox sul telefono e attivo, scarica l\'app gratuita Blocco impegno.\n\nUna volta bloccata, Curbox resta acceso finché non la sblocchi.</string>
+    <string name="anti_uninstall_search_message">Il Blocco impegno è gratis, ma serve qualche passaggio in più per configurarlo. Per trovarli, cerca su Google «%1$s».\n\nUna volta attivo, Curbox resta sul telefono e continua a funzionare finché non lo sblocchi.</string>
+    <string name="anti_uninstall_search_query">come configurare Curbox tamper protection</string>
+    <string name="anti_uninstall_set_up_message">Apri l\'app Blocco impegno per configurarla e bloccarla.</string>
+    <string name="anti_uninstall_unlock_message">Il Blocco impegno tiene Curbox sul tuo telefono. Per disattivarlo, apri l\'app e sbloccala.</string>
+    <string name="tamper_loosen_result_unlock">Le regole più leggere partono dopo che togli il Blocco impegno. Quelle più severe partono subito. Devi sbloccare anche per cambiare questa scelta.</string>
+    <string name="tamper_unlock_needs_lock">Per far aspettare le regole più leggere fino allo sblocco, attiva prima il Blocco impegno.</string>
+    <string name="change_delay_held_by_lock">In attesa che togli il Blocco impegno</string>
+    <string name="change_delay_lock_gated_toast">Salvato. Questa modifica avverrà dopo che togli il Blocco impegno.</string>
+    <string name="waiting_turn_off_lock">Ancora attivo. Si spegne dopo che togli il Blocco impegno.</string>
+    <string name="waiting_delete_lock">Ancora attivo. Verrà eliminato dopo che togli il Blocco impegno.</string>
+    <string name="waiting_edit_lock">Le tue modifiche partono dopo che togli il Blocco impegno.</string>
+    <string name="launcher_suspension_description">Le app bloccate diventano grigie nella schermata Home e il telefono non le apre, anche quando Curbox è chiuso. Funziona con la modalità di concentrazione e il blocco app. Serve l\'app Blocco impegno.</string>
+    <string name="launcher_suspension_warning_device_owner">L\'app Blocco impegno tiene le app in pausa, anche dopo il riavvio del telefono. Si riattivano quando disinstalli Curbox.</string>
+    <string name="launcher_suspension_needs_shizuku">Configura prima l\'app Blocco impegno, poi riprova.</string>
+    <string name="smart_groups_tamper_anti_uninstall">La protezione dalle modifiche può anche tenere Curbox sul telefono e attivo finché non lo sblocchi. È gratis, ma richiede qualche passaggio in più per configurarla.</string>
+    <string name="backup_restore_confirmation">Le impostazioni e le regole del backup sostituiranno le tue. La cronologia di utilizzo del backup verrà aggiunta di nuovo. Dovrai riattivare il Blocco impegno.</string>
+</resources>

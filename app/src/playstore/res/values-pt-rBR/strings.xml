@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Play Store copy: the Curbox Anti Uninstall app is called the commitment lock. Keep in step with ../values/strings.xml. -->
+    <string name="tamper_help_popup">A trava de compromisso mantém o Curbox no seu celular e funcionando. A espera te dá tempo para pensar antes de uma regra mais leve começar. Você pode usar uma ou as duas.</string>
+    <string name="tamper_anti_uninstall_title">Trava de compromisso</string>
+    <string name="tamper_anti_uninstall_off">Mantenha o Curbox no seu celular e funcionando até você destravar.</string>
+    <string name="tamper_anti_uninstall_on">Ativado. O Curbox continua ligado até você destravar.</string>
+    <string name="anti_uninstall_app_name">Trava de compromisso</string>
+    <string name="anti_uninstall_get_message">Para manter o Curbox no seu celular e funcionando, baixe o app gratuito da trava de compromisso.\n\nDepois que você travar, o Curbox continua ligado até você destravar de novo.</string>
+    <string name="anti_uninstall_search_message">A trava de compromisso é grátis, mas precisa de alguns passos a mais para configurar. Para encontrá-los, pesquise no Google por \"%1$s\".\n\nDepois de travada, o Curbox continua no seu celular e funcionando até você destravar.</string>
+    <string name="anti_uninstall_search_query">como configurar o Curbox tamper protection</string>
+    <string name="anti_uninstall_set_up_message">Abra o app da trava de compromisso para configurar e travar.</string>
+    <string name="anti_uninstall_unlock_message">A trava de compromisso está mantendo o Curbox no seu celular. Para desligar, abra o app e destrave.</string>
+    <string name="tamper_loosen_result_unlock">Regras mais leves começam depois que você abrir a trava de compromisso. Regras mais rígidas começam na hora. Você também precisa destravar para mudar isso.</string>
+    <string name="tamper_unlock_needs_lock">Para as regras mais leves esperarem até você destravar, primeiro ligue a trava de compromisso.</string>
+    <string name="change_delay_held_by_lock">Esperando você abrir a trava de compromisso</string>
+    <string name="change_delay_lock_gated_toast">Salvo. Essa mudança acontece depois que você abrir a trava de compromisso.</string>
+    <string name="waiting_turn_off_lock">Ainda ligado. Desliga depois que você abrir a trava de compromisso.</string>
+    <string name="waiting_delete_lock">Ainda ligado. Será excluído depois que você abrir a trava de compromisso.</string>
+    <string name="waiting_edit_lock">Suas edições começam a valer depois que você abrir a trava de compromisso.</string>
+    <string name="launcher_suspension_description">Os apps bloqueados ficam cinza na tela inicial, e o celular não abre esses apps, mesmo com o Curbox fechado. Funciona no modo de foco e no bloqueio de apps. Precisa do app da trava de compromisso.</string>
+    <string name="launcher_suspension_warning_device_owner">O app da trava de compromisso mantém os apps pausados, mesmo depois de reiniciar o celular. Eles voltam quando você desinstala o Curbox.</string>
+    <string name="launcher_suspension_needs_shizuku">Configure o app da trava de compromisso primeiro e tente de novo.</string>
+    <string name="smart_groups_tamper_anti_uninstall">A proteção contra alterações também pode manter o Curbox no seu celular e funcionando até você destravar. É grátis, mas precisa de alguns passos a mais para configurar.</string>
+    <string name="backup_restore_confirmation">As configurações e regras do backup vão substituir as suas. O histórico de uso do backup será adicionado de volta. Você vai precisar ligar a trava de compromisso de novo.</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Play Store copy: the Curbox Anti Uninstall app is called the commitment lock. Keep in step with ../values/strings.xml. -->
+    <string name="tamper_help_popup">Khóa cam kết giữ Curbox trên điện thoại và luôn chạy. Thời gian chờ cho bạn lúc để suy nghĩ trước khi một quy tắc lỏng hơn bắt đầu. Bạn có thể dùng một hoặc cả hai.</string>
+    <string name="tamper_anti_uninstall_title">Khóa cam kết</string>
+    <string name="tamper_anti_uninstall_off">Giữ Curbox trên điện thoại và luôn chạy cho đến khi bạn mở khóa.</string>
+    <string name="tamper_anti_uninstall_on">Đang bật. Curbox vẫn bật cho đến khi bạn mở khóa.</string>
+    <string name="anti_uninstall_app_name">Khóa cam kết</string>
+    <string name="anti_uninstall_get_message">Để giữ Curbox trên điện thoại và luôn chạy, hãy tải ứng dụng khóa cam kết miễn phí.\n\nKhi bạn khóa nó, Curbox vẫn bật cho đến khi bạn mở khóa lại.</string>
+    <string name="anti_uninstall_search_message">Khóa cam kết miễn phí, nhưng cần thêm vài bước để thiết lập. Để tìm các bước, hãy tìm trên Google \"%1$s\".\n\nKhi đã khóa, Curbox vẫn ở trên điện thoại và tiếp tục chạy cho đến khi bạn mở khóa.</string>
+    <string name="anti_uninstall_search_query">cách thiết lập Curbox tamper protection</string>
+    <string name="anti_uninstall_set_up_message">Mở ứng dụng khóa cam kết để thiết lập và khóa nó.</string>
+    <string name="anti_uninstall_unlock_message">Khóa cam kết đang giữ Curbox trên điện thoại của bạn. Để tắt, hãy mở ứng dụng đó và mở khóa.</string>
+    <string name="tamper_loosen_result_unlock">Quy tắc lỏng hơn bắt đầu sau khi bạn mở khóa cam kết. Quy tắc chặt hơn bắt đầu ngay. Bạn cũng cần mở khóa để đổi lựa chọn này.</string>
+    <string name="tamper_unlock_needs_lock">Để quy tắc lỏng hơn chờ đến khi bạn mở khóa, hãy bật khóa cam kết trước.</string>
+    <string name="change_delay_held_by_lock">Đang chờ bạn mở khóa cam kết</string>
+    <string name="change_delay_lock_gated_toast">Đã lưu. Thay đổi này sẽ xảy ra sau khi bạn mở khóa cam kết.</string>
+    <string name="waiting_turn_off_lock">Vẫn đang bật. Sẽ tắt sau khi bạn mở khóa cam kết.</string>
+    <string name="waiting_delete_lock">Vẫn đang bật. Sẽ bị xóa sau khi bạn mở khóa cam kết.</string>
+    <string name="waiting_edit_lock">Các chỉnh sửa của bạn bắt đầu sau khi bạn mở khóa cam kết.</string>
+    <string name="launcher_suspension_description">Ứng dụng bị chặn sẽ chuyển xám trên màn hình chính, và điện thoại sẽ không mở chúng, kể cả khi Curbox đã đóng. Tính năng này dùng được cho chế độ tập trung và trình chặn ứng dụng. Cần có ứng dụng khóa cam kết.</string>
+    <string name="launcher_suspension_warning_device_owner">Ứng dụng khóa cam kết giữ ứng dụng ở trạng thái tạm dừng, kể cả sau khi khởi động lại điện thoại. Chúng sẽ chạy lại khi bạn gỡ Curbox.</string>
+    <string name="launcher_suspension_needs_shizuku">Hãy thiết lập ứng dụng khóa cam kết trước, rồi thử lại.</string>
+    <string name="smart_groups_tamper_anti_uninstall">Chống gian lận cũng có thể giữ Curbox trên điện thoại và luôn chạy cho đến khi bạn mở khóa. Tính năng này miễn phí, nhưng cần thêm vài bước để cài đặt.</string>
+    <string name="backup_restore_confirmation">Cài đặt và quy tắc trong bản sao lưu sẽ thay thế cài đặt của bạn. Lịch sử sử dụng trong bản sao lưu sẽ được thêm lại. Bạn sẽ cần bật lại khóa cam kết.</string>
+</resources>

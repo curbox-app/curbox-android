@@ -8,4 +8,32 @@
         Curbox never shares anything without your permission.
         \n\n
     </string>
+
+    <!-- The Curbox Anti Uninstall app is called the commitment lock here, in calmer words that say the same thing. Keep these in step with the main copy. -->
+    <string name="tamper_help_popup">The commitment lock keeps Curbox on your phone and running. The wait gives you time to think before a looser rule starts. You can use one or both.</string>
+    <string name="tamper_anti_uninstall_title">Commitment lock</string>
+    <string name="tamper_anti_uninstall_off">Keep Curbox on your phone and running until you unlock it.</string>
+    <string name="tamper_anti_uninstall_on">On. Curbox stays on until you unlock it.</string>
+    <string name="anti_uninstall_app_name">Commitment lock</string>
+    <string name="anti_uninstall_get_message">To keep Curbox on your phone and running, get the free commitment lock app.\n\nOnce you lock it, Curbox stays on until you unlock it again.</string>
+    <string name="anti_uninstall_search_message">The commitment lock is free, but it needs a few more steps to set up. To find them, search Google for \"%1$s\".\n\nOnce it is locked, Curbox stays on your phone and keeps running until you unlock it.</string>
+    <string name="anti_uninstall_search_query">how to set up Curbox tamper protection</string>
+    <string name="anti_uninstall_set_up_message">Open the commitment lock app to set it up and lock it.</string>
+    <string name="anti_uninstall_unlock_message">The commitment lock is keeping Curbox on your phone. To turn it off, open it and unlock it.</string>
+    <string name="tamper_loosen_result_unlock">Looser rules start after you unlock the commitment lock. Stricter rules start right away. You also need to unlock to change this.</string>
+    <string name="tamper_unlock_needs_lock">To make looser rules wait until you unlock, turn on the commitment lock first.</string>
+    <string name="escape_key_intro">If you are stuck, the Curbox developer can send you an escape key. It turns off every wait and unlocks the commitment lock, all at once. It works only on this phone, only once.\n\nSend them this code:</string>
+    <string name="escape_key_update_anti_uninstall">Update the commitment lock app first. If you don\'t, the key can\'t unlock it.</string>
+    <string name="escape_key_done">Every wait is off and the commitment lock is unlocked. Your blocks still work, but you can change them right away.</string>
+    <string name="escape_key_done_still_locked">Every wait is off, but the commitment lock is still locked. Update its app, then ask for a new key.</string>
+    <string name="change_delay_held_by_lock">Waiting for you to unlock the commitment lock</string>
+    <string name="change_delay_lock_gated_toast">Saved. This change happens after you unlock the commitment lock.</string>
+    <string name="waiting_turn_off_lock">Still on. Turns off after you unlock the commitment lock.</string>
+    <string name="waiting_delete_lock">Still on. Gets deleted after you unlock the commitment lock.</string>
+    <string name="waiting_edit_lock">Your edits start after you unlock the commitment lock.</string>
+    <string name="launcher_suspension_description">Blocked apps turn gray on your home screen, and your phone will not open them, even when Curbox is closed. This works for focus mode and the app blocker. It needs the commitment lock app.</string>
+    <string name="launcher_suspension_warning_device_owner">The commitment lock app keeps apps paused, even after you restart your phone. They unpause when you uninstall Curbox.</string>
+    <string name="launcher_suspension_needs_shizuku">Set up the commitment lock app first, then try again.</string>
+    <string name="smart_groups_tamper_anti_uninstall">Tamper protection can also keep Curbox on your phone and running until you unlock it. It is free, but needs a few more steps to set up.</string>
+    <string name="backup_restore_confirmation">The settings and rules in the backup will replace yours. Usage history in the backup will be added back. You will need to turn on the commitment lock again.</string>
 </resources>

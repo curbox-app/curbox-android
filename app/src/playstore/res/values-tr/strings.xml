@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Play Store copy: the Curbox Anti Uninstall app is called the commitment lock. Keep in step with ../values/strings.xml. -->
+    <string name="tamper_help_popup">Taahhüt kilidi, Curbox\'ı telefonunda ve çalışır halde tutar. Bekleme süresi, daha gevşek bir kural başlamadan önce düşünmen için sana zaman verir. Birini ya da ikisini birden kullanabilirsin.</string>
+    <string name="tamper_anti_uninstall_title">Taahhüt kilidi</string>
+    <string name="tamper_anti_uninstall_off">Kilidi açana kadar Curbox\'ı telefonunda ve çalışır halde tut.</string>
+    <string name="tamper_anti_uninstall_on">Açık. Kilidi açana kadar Curbox açık kalır.</string>
+    <string name="anti_uninstall_app_name">Taahhüt kilidi</string>
+    <string name="anti_uninstall_get_message">Curbox\'ı telefonunda ve çalışır halde tutmak için ücretsiz taahhüt kilidi uygulamasını edin.\n\nOnu kilitlediğinde, kilidi tekrar açana kadar Curbox açık kalır.</string>
+    <string name="anti_uninstall_search_message">Taahhüt kilidi ücretsizdir ama kurmak için birkaç adım daha gerekir. Bu adımları bulmak için Google\'da \"%1$s\" diye ara.\n\nKilitlendiğinde, kilidi açana kadar Curbox telefonunda kalır ve çalışmaya devam eder.</string>
+    <string name="anti_uninstall_search_query">Curbox tamper protection nasıl kurulur</string>
+    <string name="anti_uninstall_set_up_message">Kurmak ve kilitlemek için taahhüt kilidi uygulamasını aç.</string>
+    <string name="anti_uninstall_unlock_message">Taahhüt kilidi, Curbox\'ı telefonunda tutuyor. Kapatmak için uygulamayı aç ve kilidini aç.</string>
+    <string name="tamper_loosen_result_unlock">Daha gevşek kurallar, taahhüt kilidini açtıktan sonra başlar. Daha sıkı kurallar hemen başlar. Bunu değiştirmek için de kilidi açman gerekir.</string>
+    <string name="tamper_unlock_needs_lock">Daha gevşek kuralların kilidi açmanı beklemesi için önce taahhüt kilidini etkinleştir.</string>
+    <string name="change_delay_held_by_lock">Taahhüt kilidini açmanı bekliyor</string>
+    <string name="change_delay_lock_gated_toast">Kaydedildi. Bu değişiklik, taahhüt kilidini açtıktan sonra gerçekleşir.</string>
+    <string name="waiting_turn_off_lock">Hâlâ açık. Taahhüt kilidini açtıktan sonra kapanır.</string>
+    <string name="waiting_delete_lock">Hâlâ açık. Taahhüt kilidini açtıktan sonra silinir.</string>
+    <string name="waiting_edit_lock">Düzenlemelerin, taahhüt kilidini açtıktan sonra başlar.</string>
+    <string name="launcher_suspension_description">Engellenen uygulamalar ana ekranında gri görünür ve Curbox kapalıyken bile telefonun onları açmaz. Bu, odak modu ve uygulama engelleyici için çalışır. Taahhüt kilidi uygulaması gerekir.</string>
+    <string name="launcher_suspension_warning_device_owner">Taahhüt kilidi uygulaması, telefonunu yeniden başlatsan bile uygulamaları duraklatılmış tutar. Curbox\'ı kaldırdığında devam ederler.</string>
+    <string name="launcher_suspension_needs_shizuku">Önce taahhüt kilidi uygulamasını kur, sonra tekrar dene.</string>
+    <string name="smart_groups_tamper_anti_uninstall">Değişiklik koruması, kilidi açana kadar Curbox\'ı telefonunda ve çalışır halde de tutabilir. Ücretsizdir ama kurmak için birkaç adım daha gerekir.</string>
+    <string name="backup_restore_confirmation">Yedekteki ayarlar ve kurallar seninkilerin yerine geçecek. Yedekteki kullanım geçmişi geri eklenecek. Taahhüt kilidini yeniden etkinleştirmen gerekecek.</string>
+</resources>

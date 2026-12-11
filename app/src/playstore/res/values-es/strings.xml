@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Play Store copy: the Curbox Anti Uninstall app is called the commitment lock. Keep in step with ../values/strings.xml. -->
+    <string name="tamper_help_popup">El bloqueo de compromiso mantiene Curbox en tu teléfono y funcionando. La espera te da tiempo para pensar antes de que empiece una regla más suave. Puedes usar una opción o las dos.</string>
+    <string name="tamper_anti_uninstall_title">Bloqueo de compromiso</string>
+    <string name="tamper_anti_uninstall_off">Mantén Curbox en tu teléfono y funcionando hasta que lo desbloquees.</string>
+    <string name="tamper_anti_uninstall_on">Activado. Curbox sigue activo hasta que lo desbloquees.</string>
+    <string name="anti_uninstall_app_name">Bloqueo de compromiso</string>
+    <string name="anti_uninstall_get_message">Para mantener Curbox en tu teléfono y funcionando, consigue la app gratuita del bloqueo de compromiso.\n\nCuando la bloquees, Curbox sigue activo hasta que la desbloquees.</string>
+    <string name="anti_uninstall_search_message">El bloqueo de compromiso es gratis, pero necesita unos pasos más para configurarlo. Para encontrarlos, busca en Google «%1$s».\n\nCuando esté bloqueado, Curbox sigue en tu teléfono y funcionando hasta que lo desbloquees.</string>
+    <string name="anti_uninstall_search_query">cómo configurar Curbox tamper protection</string>
+    <string name="anti_uninstall_set_up_message">Abre la app del bloqueo de compromiso para configurarlo y bloquearlo.</string>
+    <string name="anti_uninstall_unlock_message">El bloqueo de compromiso mantiene Curbox en tu teléfono. Para desactivarlo, abre la app y desbloquéalo.</string>
+    <string name="tamper_loosen_result_unlock">Las reglas más suaves empiezan cuando quitas el bloqueo de compromiso. Las más estrictas empiezan de inmediato. También tienes que quitarlo para cambiar esto.</string>
+    <string name="tamper_unlock_needs_lock">Para que las reglas más suaves esperen hasta que lo quites, primero activa el bloqueo de compromiso.</string>
+    <string name="change_delay_held_by_lock">Esperando a que quites el bloqueo de compromiso</string>
+    <string name="change_delay_lock_gated_toast">Guardado. Este cambio se aplicará cuando quites el bloqueo de compromiso.</string>
+    <string name="waiting_turn_off_lock">Sigue activo. Se apaga cuando quites el bloqueo de compromiso.</string>
+    <string name="waiting_delete_lock">Sigue activo. Se elimina cuando quites el bloqueo de compromiso.</string>
+    <string name="waiting_edit_lock">Tus cambios se aplican cuando quites el bloqueo de compromiso.</string>
+    <string name="launcher_suspension_description">Las apps bloqueadas se ponen grises en tu pantalla de inicio y tu teléfono no las abrirá, aunque Curbox esté cerrado. Funciona con el modo de concentración y el bloqueo de apps. Necesita la app del bloqueo de compromiso.</string>
+    <string name="launcher_suspension_warning_device_owner">La app del bloqueo de compromiso mantiene las apps en pausa, incluso después de reiniciar el teléfono. Se reanudan cuando desinstalas Curbox.</string>
+    <string name="launcher_suspension_needs_shizuku">Configura primero la app del bloqueo de compromiso y vuelve a intentarlo.</string>
+    <string name="smart_groups_tamper_anti_uninstall">La protección contra cambios también puede mantener Curbox en tu teléfono y funcionando hasta que lo desbloquees. Es gratis, pero necesita algunos pasos más para configurarla.</string>
+    <string name="backup_restore_confirmation">Los ajustes y reglas de la copia reemplazarán los tuyos. El historial de uso de la copia se volverá a añadir. Tendrás que activar otra vez el bloqueo de compromiso.</string>
+</resources>

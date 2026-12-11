@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Play Store copy: the Curbox Anti Uninstall app is called the commitment lock. Keep in step with ../values/strings.xml. -->
+    <string name="tamper_help_popup">قفل الالتزام يُبقي Curbox على هاتفك وقيد التشغيل. والانتظار يمنحك وقتًا للتفكير قبل أن تبدأ قاعدة أخف. يمكنك استخدام أحدهما أو كليهما.</string>
+    <string name="tamper_anti_uninstall_title">قفل الالتزام</string>
+    <string name="tamper_anti_uninstall_off">أبقِ Curbox على هاتفك وقيد التشغيل حتى تفتح القفل.</string>
+    <string name="tamper_anti_uninstall_on">مفعّل. يبقى Curbox قيد التشغيل حتى تفتح القفل.</string>
+    <string name="anti_uninstall_app_name">قفل الالتزام</string>
+    <string name="anti_uninstall_get_message">لإبقاء Curbox على هاتفك وقيد التشغيل، احصل على تطبيق قفل الالتزام المجاني.\n\nبعد أن تقفله، يبقى Curbox قيد التشغيل حتى تفتح القفل مرة أخرى.</string>
+    <string name="anti_uninstall_search_message">قفل الالتزام مجاني، لكنه يحتاج إلى بضع خطوات إضافية لإعداده. لتجدها، ابحث في Google عن «%1$s».\n\nبعد قفله، يبقى Curbox على هاتفك ويستمر في العمل حتى تفتح القفل.</string>
+    <string name="anti_uninstall_search_query">كيفية إعداد Curbox tamper protection</string>
+    <string name="anti_uninstall_set_up_message">افتح تطبيق قفل الالتزام لإعداده وقفله.</string>
+    <string name="anti_uninstall_unlock_message">قفل الالتزام يُبقي Curbox على هاتفك. لإيقافه، افتحه وافتح قفله.</string>
+    <string name="tamper_loosen_result_unlock">تبدأ القواعد الأخف بعد أن تفتح قفل الالتزام. وتبدأ القواعد الأشد فورًا. تحتاج أيضًا إلى فتح القفل لتغيير هذا.</string>
+    <string name="tamper_unlock_needs_lock">لجعل القواعد الأخف تنتظر حتى تفتح القفل، فعّل قفل الالتزام أولًا.</string>
+    <string name="change_delay_held_by_lock">بانتظار أن تفتح قفل الالتزام</string>
+    <string name="change_delay_lock_gated_toast">تم الحفظ. سيحدث هذا التغيير بعد أن تفتح قفل الالتزام.</string>
+    <string name="waiting_turn_off_lock">لا يزال مفعّلًا. يتوقف بعد أن تفتح قفل الالتزام.</string>
+    <string name="waiting_delete_lock">لا يزال مفعّلًا. سيُحذف بعد أن تفتح قفل الالتزام.</string>
+    <string name="waiting_edit_lock">تبدأ تعديلاتك بعد أن تفتح قفل الالتزام.</string>
+    <string name="launcher_suspension_description">تصبح التطبيقات المحظورة رمادية على الشاشة الرئيسية، ولن يفتحها هاتفك حتى لو كان Curbox مغلقًا. يعمل هذا مع وضع التركيز وحظر التطبيقات. يحتاج إلى تطبيق قفل الالتزام.</string>
+    <string name="launcher_suspension_warning_device_owner">يُبقي تطبيق قفل الالتزام التطبيقات متوقفة مؤقتًا حتى بعد إعادة تشغيل هاتفك. تعود للعمل عند إلغاء تثبيت Curbox.</string>
+    <string name="launcher_suspension_needs_shizuku">اضبط تطبيق قفل الالتزام أولًا، ثم حاول مجددًا.</string>
+    <string name="smart_groups_tamper_anti_uninstall">يمكن للحماية من التلاعب أيضًا أن تُبقي Curbox على هاتفك وقيد التشغيل حتى تفتح القفل. إنها مجانية، لكنها تحتاج بضع خطوات إضافية لإعدادها.</string>
+    <string name="backup_restore_confirmation">ستحل الإعدادات والقواعد التي في النسخة الاحتياطية محل إعداداتك. وسيُضاف سجل الاستخدام الموجود فيها. ستحتاج إلى تشغيل قفل الالتزام مجددًا.</string>
+</resources>

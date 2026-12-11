@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Play Store copy: the Curbox Anti Uninstall app is called the commitment lock. Keep in step with ../values/strings.xml. -->
+    <string name="tamper_help_popup">Die Verpflichtungssperre hält Curbox auf deinem Handy und am Laufen. Die Wartezeit gibt dir Zeit zum Nachdenken, bevor eine lockerere Regel gilt. Du kannst eins davon oder beides nutzen.</string>
+    <string name="tamper_anti_uninstall_title">Verpflichtungssperre</string>
+    <string name="tamper_anti_uninstall_off">Halte Curbox auf deinem Handy und am Laufen, bis du entsperrst.</string>
+    <string name="tamper_anti_uninstall_on">An. Curbox bleibt an, bis du entsperrst.</string>
+    <string name="anti_uninstall_app_name">Verpflichtungssperre</string>
+    <string name="anti_uninstall_get_message">Damit Curbox auf deinem Handy und am Laufen bleibt, hol dir die kostenlose App für die Verpflichtungssperre.\n\nSobald du sie sperrst, bleibt Curbox an, bis du sie wieder entsperrst.</string>
+    <string name="anti_uninstall_search_message">Die Verpflichtungssperre ist kostenlos, braucht aber ein paar Schritte mehr zum Einrichten. Such dafür bei Google nach „%1$s“.\n\nSobald sie gesperrt ist, bleibt Curbox auf deinem Handy und läuft weiter, bis du sie entsperrst.</string>
+    <string name="anti_uninstall_search_query">Curbox tamper protection einrichten</string>
+    <string name="anti_uninstall_set_up_message">Öffne die App für die Verpflichtungssperre, um sie einzurichten und zu sperren.</string>
+    <string name="anti_uninstall_unlock_message">Die Verpflichtungssperre hält Curbox auf deinem Handy. Um das auszuschalten, öffne sie und entsperre sie.</string>
+    <string name="tamper_loosen_result_unlock">Lockerere Regeln gelten erst, nachdem du die Verpflichtungssperre entsperrst. Strengere Regeln gelten sofort. Um das hier zu ändern, musst du auch entsperren.</string>
+    <string name="tamper_unlock_needs_lock">Damit lockerere Regeln bis zum Entsperren warten, schalte zuerst die Verpflichtungssperre ein.</string>
+    <string name="change_delay_held_by_lock">Wartet, bis du die Verpflichtungssperre entsperrst</string>
+    <string name="change_delay_lock_gated_toast">Gespeichert. Diese Änderung gilt, nachdem du die Verpflichtungssperre entsperrst.</string>
+    <string name="waiting_turn_off_lock">Noch an. Geht aus, nachdem du die Verpflichtungssperre entsperrst.</string>
+    <string name="waiting_delete_lock">Noch an. Wird gelöscht, nachdem du die Verpflichtungssperre entsperrst.</string>
+    <string name="waiting_edit_lock">Deine Änderungen gelten, nachdem du die Verpflichtungssperre entsperrst.</string>
+    <string name="launcher_suspension_description">Gesperrte Apps werden auf deinem Startbildschirm grau, und dein Handy öffnet sie nicht, selbst wenn Curbox geschlossen ist. Das funktioniert für den Fokusmodus und die App-Sperre. Dafür brauchst du die App für die Verpflichtungssperre.</string>
+    <string name="launcher_suspension_warning_device_owner">Die App für die Verpflichtungssperre hält Apps pausiert, auch nachdem du dein Handy neu startest. Sie werden wieder freigegeben, wenn du Curbox deinstallierst.</string>
+    <string name="launcher_suspension_needs_shizuku">Richte zuerst die App für die Verpflichtungssperre ein und versuche es dann noch mal.</string>
+    <string name="smart_groups_tamper_anti_uninstall">Der Manipulationsschutz kann Curbox auch auf deinem Handy und am Laufen halten, bis du entsperrst. Das ist kostenlos, braucht aber ein paar Schritte mehr zum Einrichten.</string>
+    <string name="backup_restore_confirmation">Die Einstellungen und Regeln aus dem Backup ersetzen deine. Der Nutzungsverlauf aus dem Backup wird wieder hinzugefügt. Du musst die Verpflichtungssperre wieder einschalten.</string>
+</resources>

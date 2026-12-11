@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Play Store copy: the Curbox Anti Uninstall app is called the commitment lock. Keep in step with ../values/strings.xml. -->
+    <string name="tamper_help_popup">承诺锁能让 Curbox 留在你的手机上并保持运行。等待时间让你在更宽松的规则生效前有时间想一想。你可以用其中一个，也可以两个都用。</string>
+    <string name="tamper_anti_uninstall_title">承诺锁</string>
+    <string name="tamper_anti_uninstall_off">在你解锁之前，让 Curbox 留在手机上并保持运行。</string>
+    <string name="tamper_anti_uninstall_on">已开启。在你解锁之前，Curbox 会一直开着。</string>
+    <string name="anti_uninstall_app_name">承诺锁</string>
+    <string name="anti_uninstall_get_message">要让 Curbox 留在手机上并保持运行，请获取免费的承诺锁应用。\n\n锁定后，在你重新解锁之前，Curbox 会一直开着。</string>
+    <string name="anti_uninstall_search_message">承诺锁是免费的，但需要多几个步骤来设置。要找到步骤，请在 Google 搜索“%1$s”。\n\n锁定后，在你解锁之前，Curbox 会留在手机上并保持运行。</string>
+    <string name="anti_uninstall_search_query">如何设置 Curbox tamper protection</string>
+    <string name="anti_uninstall_set_up_message">打开承诺锁应用进行设置并锁定。</string>
+    <string name="anti_uninstall_unlock_message">承诺锁正在让 Curbox 留在你的手机上。要关闭，请打开它并解锁。</string>
+    <string name="tamper_loosen_result_unlock">更宽松的规则会在你解开承诺锁之后生效。更严格的规则立即生效。要更改这一项，也需要先解锁。</string>
+    <string name="tamper_unlock_needs_lock">要让更宽松的规则等到你解锁后才生效，请先开启承诺锁。</string>
+    <string name="change_delay_held_by_lock">等待你解开承诺锁</string>
+    <string name="change_delay_lock_gated_toast">已保存。这个更改会在你解开承诺锁后生效。</string>
+    <string name="waiting_turn_off_lock">仍在开启。你解开承诺锁后才会关闭。</string>
+    <string name="waiting_delete_lock">仍在开启。你解开承诺锁后才会删除。</string>
+    <string name="waiting_edit_lock">你的修改会在你解开承诺锁后生效。</string>
+    <string name="launcher_suspension_description">被拦截的应用会在主屏幕上变灰，即使 Curbox 已关闭，手机也不会打开它们。适用于专注模式和应用拦截。需要承诺锁应用。</string>
+    <string name="launcher_suspension_warning_device_owner">承诺锁应用会让应用保持暂停，即使重启手机也一样。卸载 Curbox 后它们才会恢复。</string>
+    <string name="launcher_suspension_needs_shizuku">请先设置承诺锁应用，然后重试。</string>
+    <string name="smart_groups_tamper_anti_uninstall">防篡改保护还可以在你解锁之前让 Curbox 留在手机上并保持运行。它是免费的，只是设置时需要多几个步骤。</string>
+    <string name="backup_restore_confirmation">备份中的设置和规则会替换你现在的。备份中的使用记录会被加回来。你需要重新开启承诺锁。</string>
+</resources>

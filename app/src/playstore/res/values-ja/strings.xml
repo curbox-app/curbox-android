@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Play Store copy: the Curbox Anti Uninstall app is called the commitment lock. Keep in step with ../values/strings.xml. -->
+    <string name="tamper_help_popup">コミットメントロックは、Curbox をスマホに残し、動かし続けます。待ち時間は、ゆるいルールが始まる前に考える時間をくれます。どちらか一方でも、両方でも使えます。</string>
+    <string name="tamper_anti_uninstall_title">コミットメントロック</string>
+    <string name="tamper_anti_uninstall_off">ロックを解除するまで、Curbox をスマホに残して動かし続けます。</string>
+    <string name="tamper_anti_uninstall_on">オン。ロックを解除するまで Curbox はオンのままです。</string>
+    <string name="anti_uninstall_app_name">コミットメントロック</string>
+    <string name="anti_uninstall_get_message">Curbox をスマホに残して動かし続けるには、無料のコミットメントロックアプリを入手してください。\n\nロックすると、解除するまで Curbox はオンのままになります。</string>
+    <string name="anti_uninstall_search_message">コミットメントロックは無料ですが、設定に少し手順が必要です。手順は Google で「%1$s」と検索すると見つかります。\n\nロックすると、解除するまで Curbox はスマホに残り、動き続けます。</string>
+    <string name="anti_uninstall_search_query">Curbox tamper protection 設定方法</string>
+    <string name="anti_uninstall_set_up_message">コミットメントロックのアプリを開いて、設定してロックしてください。</string>
+    <string name="anti_uninstall_unlock_message">コミットメントロックが Curbox をスマホに残しています。オフにするには、アプリを開いてロックを解除してください。</string>
+    <string name="tamper_loosen_result_unlock">ゆるいルールは、コミットメントロックを解除した後に始まります。厳しいルールはすぐに始まります。この設定を変えるにも、ロック解除が必要です。</string>
+    <string name="tamper_unlock_needs_lock">ゆるいルールをロック解除まで待たせるには、先にコミットメントロックをオンにしてください。</string>
+    <string name="change_delay_held_by_lock">コミットメントロックの解除を待っています</string>
+    <string name="change_delay_lock_gated_toast">保存しました。この変更は、コミットメントロックを解除した後に適用されます。</string>
+    <string name="waiting_turn_off_lock">まだオンです。コミットメントロックを解除するとオフになります。</string>
+    <string name="waiting_delete_lock">まだオンです。コミットメントロックを解除すると削除されます。</string>
+    <string name="waiting_edit_lock">編集内容は、コミットメントロックを解除した後に適用されます。</string>
+    <string name="launcher_suspension_description">ブロック中のアプリはホーム画面でグレーになり、Curbox を閉じていてもスマホで開けなくなります。集中モードとアプリのブロックで使えます。コミットメントロックのアプリが必要です。</string>
+    <string name="launcher_suspension_warning_device_owner">コミットメントロックのアプリは、スマホを再起動してもアプリを一時停止したままにします。Curbox をアンインストールすると元に戻ります。</string>
+    <string name="launcher_suspension_needs_shizuku">先にコミットメントロックのアプリを設定してから、もう一度試してください。</string>
+    <string name="smart_groups_tamper_anti_uninstall">改ざん防止で、ロックを解除するまで Curbox をスマホに残して動かし続けることもできます。無料ですが、設定には少し手順が増えます。</string>
+    <string name="backup_restore_confirmation">バックアップの設定とルールで今の設定が置き換わります。バックアップ内の使用履歴は追加で戻されます。コミットメントロックはもう一度オンにする必要があります。</string>
+</resources>
