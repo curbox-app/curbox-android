@@ -39,6 +39,7 @@ import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.fragments.BackupViewModel
 import neth.iecal.curbox.ui.views.dots.DotMotion
 import neth.iecal.curbox.utils.AppThemes
+import neth.iecal.curbox.utils.CommunityPrompt
 import neth.iecal.curbox.utils.CrashLogPreview
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.DonationPrompt
@@ -448,7 +449,7 @@ class InfoFragment : Fragment() {
         }
 
         binding.cardDiscord.setOnClickListener {
-            openUrl("https://discord.com/invite/Vs9mwUtuCN")
+            CommunityPrompt.openDiscord(requireContext())
         }
 
         binding.cardInstagram.setOnClickListener {
@@ -456,7 +457,7 @@ class InfoFragment : Fragment() {
         }
 
         binding.cardGithub.setOnClickListener {
-            openUrl("https://github.com/curbox-app/curbox-android")
+            CommunityPrompt.openRepo(requireContext())
         }
 
         binding.cardBrowserExtension.setOnClickListener {

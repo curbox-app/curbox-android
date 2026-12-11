@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.utils.ViewUtils
+import neth.iecal.curbox.utils.CommunityPrompt
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.AppUsageItemBinding
 
@@ -621,11 +622,11 @@ class AllAppsUsageFragment : Fragment() {
             }
 
             binding.btnStarRepo.setOnClickListener {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/nethical6/curbox")))
+                CommunityPrompt.openRepo(requireContext())
             }
 
             binding.btnJoinDiscord.setOnClickListener {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.com/invite/Vs9mwUtuCN")))
+                CommunityPrompt.openDiscord(requireContext())
             }
             // The first frame puts the logo in place. Until then there is nothing to turn into flowers.
             val welcomeState = binding.welcomeState
