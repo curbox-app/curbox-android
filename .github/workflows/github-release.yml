@@ -70,8 +70,8 @@ jobs:
           gradle-version: wrapper
           arguments: clean
 
-      - name: Build Fdroid Release APK
-        run: ./gradlew assembleFdroidRelease
+      - name: Build Fdroid and Commitment Lock Release APKs
+        run: ./gradlew assembleFdroidRelease :antiuninstall:assembleRelease
 
       - name: Sign Fdroid Variant APKs
         uses: r0adkll/sign-android-release@v1
@@ -83,13 +83,28 @@ jobs:
           keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
           keyPassword: ${{ secrets.KEY_PASSWORD }}
 
-      - name: Rename signed APK
+      - name: Sign Commitment Lock APK
+        uses: r0adkll/sign-android-release@v1
+        id: sign_app_lock
+        with:
+          releaseDirectory: antiuninstall/build/outputs/apk/release
+          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
+          alias: ${{ secrets.ALIAS }}
+          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
+          keyPassword: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Rename signed APKs
         id: apk
         run: |
-          SRC="${{ steps.sign_app_fdroid.outputs.signedReleaseFile }}"
-          DEST="curbox-${{ steps.tag.outputs.name }}-fdroid.apk"
-          cp "$SRC" "$DEST"
-          echo "path=$DEST" >> $GITHUB_OUTPUT
+          CURBOX="curbox-${{ steps.tag.outputs.name }}-fdroid.apk"
+          cp "${{ steps.sign_app_fdroid.outputs.signedReleaseFile }}" "$CURBOX"
+
+          LOCK_VERSION="$(grep -m1 -E '^[[:space:]]*versionName[[:space:]]*=' antiuninstall/build.gradle.kts | cut -d'"' -f2)"
+          LOCK="commitment-lock-v${LOCK_VERSION}.apk"
+          cp "${{ steps.sign_app_lock.outputs.signedReleaseFile }}" "$LOCK"
+
+          echo "curbox=$CURBOX" >> $GITHUB_OUTPUT
+          echo "lock=$LOCK" >> $GITHUB_OUTPUT
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -99,6 +114,8 @@ jobs:
           body: ${{ steps.desc.outputs.body }}
           draft: false
           prerelease: false
-          files: ${{ steps.apk.outputs.path }}
+          files: |
+            ${{ steps.apk.outputs.curbox }}
+            ${{ steps.apk.outputs.lock }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
