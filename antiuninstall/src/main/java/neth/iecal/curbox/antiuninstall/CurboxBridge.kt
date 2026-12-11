@@ -116,6 +116,9 @@ class CurboxBridgeProvider : ContentProvider() {
             METHOD_GRAYSCALE -> setGrayscale(context, extras?.getBoolean(EXTRA_ON) == true)
             // Only the caller's own blocker, never another app's service.
             METHOD_ACCESSIBILITY -> Protection.turnOnAccessibility(context, listOf(caller))
+            METHOD_ESCAPE_REQUEST ->
+                return result(true).apply { putString(EXTRA_REQUEST, EscapeKey.requestCode(context)) }
+            METHOD_ESCAPE -> EscapeKey.unlock(context, extras?.getString(EXTRA_KEY).orEmpty())
             else -> false
         }
         return result(ok)
@@ -151,7 +154,11 @@ class CurboxBridgeProvider : ContentProvider() {
     private companion object {
         const val METHOD_GRAYSCALE = "grayscale"
         const val METHOD_ACCESSIBILITY = "accessibility"
+        const val METHOD_ESCAPE_REQUEST = "escapeRequest"
+        const val METHOD_ESCAPE = "escape"
         const val EXTRA_ON = "on"
+        const val EXTRA_REQUEST = "request"
+        const val EXTRA_KEY = "key"
         const val RESULT_OK = "ok"
 
         const val DALTONIZER = "accessibility_display_daltonizer"

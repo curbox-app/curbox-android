@@ -25,6 +25,8 @@ import java.util.concurrent.Executors
  *
  * The other way round, that app sends [ACTION_LOCK_CHANGED] when its lock opens or closes, so the
  * changes waiting for "After I unlock" start right away.
+ *
+ * It also takes escape keys, see [EscapeKey]. It checks each key itself before it unlocks.
  */
 object AntiUninstallBridge {
     private const val TAG = "AntiUninstallBridge"
@@ -35,7 +37,11 @@ object AntiUninstallBridge {
     private val BRIDGE_URI = Uri.parse("content://$PACKAGE.bridge")
     private const val METHOD_GRAYSCALE = "grayscale"
     private const val METHOD_ACCESSIBILITY = "accessibility"
+    private const val METHOD_ESCAPE_REQUEST = "escapeRequest"
+    private const val METHOD_ESCAPE = "escape"
     private const val EXTRA_ON = "on"
+    private const val EXTRA_REQUEST = "request"
+    private const val EXTRA_KEY = "key"
     private const val RESULT_OK = "ok"
 
     // One thread, so a quick on then off never lands in the wrong order.
@@ -94,6 +100,19 @@ object AntiUninstallBridge {
 
     /** Turns Curbox's blocker back on. Blocking. */
     fun turnOnAccessibility(context: Context): Boolean = call(context, METHOD_ACCESSIBILITY, null)
+
+    /** Blocking. The app's escape request code, or null when it is not set up or too old to take keys. */
+    fun escapeRequest(context: Context): String? = try {
+        context.contentResolver.call(BRIDGE_URI, METHOD_ESCAPE_REQUEST, null, null)
+            ?.takeIf { it.getBoolean(RESULT_OK) }
+            ?.getString(EXTRA_REQUEST)
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Blocking. Unlocks the app with an escape key made for [escapeRequest]. */
+    fun useEscapeKey(context: Context, key: String): Boolean =
+        call(context, METHOD_ESCAPE, Bundle().apply { putString(EXTRA_KEY, key) })
 
     private fun call(context: Context, method: String, extras: Bundle?): Boolean = try {
         context.contentResolver.call(BRIDGE_URI, method, null, extras)?.getBoolean(RESULT_OK) == true

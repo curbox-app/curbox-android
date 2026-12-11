@@ -834,6 +834,27 @@ class DataStoreManager(private val context: Context) {
     }
 
     /**
+     * For a valid [EscapeKey]: every waiting change starts now, however long it had left, and the
+     * delay and "After I unlock" are turned off so nothing waits from here on.
+     */
+    suspend fun clearAllWaits() {
+        settingsDataStore.updateData { current ->
+            var settings = current
+            current.settingsChangeDelayConfig2.pendingChanges.forEach { change ->
+                applyPendingValue(settings, change)?.let { settings = it }
+            }
+            settings.restoreExpiredTemporaryDisables(System.currentTimeMillis()).copy(
+                settingsChangeDelayConfig2 = settings.settingsChangeDelayConfig2.copy(
+                    isEnabled = false,
+                    requireTamperProtectionOff = false,
+                    pendingChanges = emptyList()
+                )
+            )
+        }
+        schedulePendingChanges()
+    }
+
+    /**
      * Writes any pending settings change whose countdown has run out into the live settings.
      * Called from the blocking service heartbeat, app start, the tamper protection screen and the
      * Curbox Anti Uninstall app when its lock changes, so a due change lands no matter which

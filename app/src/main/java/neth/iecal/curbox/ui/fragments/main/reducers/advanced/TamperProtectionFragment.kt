@@ -117,6 +117,12 @@ class TamperProtectionFragment : Fragment() {
         binding.chipsLoosen.children.forEach { chip -> chip.setOnClickListener { preview(chip.id) } }
         binding.btnCancelChoice.setOnClickListener { preview(View.NO_ID) }
         binding.btnSaveChoice.setOnClickListener { saveChoice() }
+        binding.btnEscapeKey.setOnClickListener {
+            EscapeKeyDialog.show(this) {
+                isLocked = AntiUninstallBridge.isLocked(requireContext())
+                renderAntiUninstall()
+            }
+        }
 
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, leaveCallback)
 
