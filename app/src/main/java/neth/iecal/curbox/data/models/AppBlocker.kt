@@ -6,6 +6,8 @@ data class AppGroup(
     val selectedPackages: List<String> = listOf(),
     /** Websites and keywords blocked by this group. They share its schedule and usage limit. */
     val selectedKeywords: List<String> = listOf(),
+    /** Website lists imported from files. Their websites are in WebsiteLists, not in settings. */
+    val websiteLists: List<WebsiteListRef> = listOf(),
     val config: AppGroupConfig? = null,
     val isActive: Boolean = false,
     /** Non-zero only while the group is using the opt-in temporary-disable escape hatch. */
@@ -22,6 +24,20 @@ data class AppGroup(
     @Deprecated("Use config")
     val linkedTimeGroupId: String? = null,
 )
+
+/** A website list imported from a file. */
+data class WebsiteListRef(
+    /** A hash of the list's websites, which also names the file they are saved in. */
+    val id: String = "",
+    /** The name of the file it was imported from. */
+    val name: String = "",
+    val count: Int = 0
+)
+
+/** Websites and keywords typed into the group plus those in its imported lists. */
+val AppGroup.websiteCount: Int get() = selectedKeywords.size + websiteLists.sumOf { it.count }
+
+val AppGroup.hasWebsites: Boolean get() = selectedKeywords.isNotEmpty() || websiteLists.isNotEmpty()
 
 enum class AppBlockingType{
     Usage, Timed, OnOpen

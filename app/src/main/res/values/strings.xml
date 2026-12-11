@@ -962,6 +962,9 @@
     <string name="waiting_apps_added">Apps added: %1$s</string>
     <string name="waiting_websites_removed">Websites removed: %1$s</string>
     <string name="waiting_websites_added">Websites added: %1$s</string>
+    <string name="waiting_website_lists_changed">Lists changed: %1$s</string>
+    <string name="waiting_website_lists_removed">Lists removed: %1$s</string>
+    <string name="waiting_website_lists_added">Lists added: %1$s</string>
     <string name="waiting_exceptions_removed">Exceptions removed: %1$s</string>
     <string name="waiting_exceptions_added">Exceptions added: %1$s</string>
     <string name="waiting_times_removed">Delivery times removed: %1$s</string>
@@ -1327,6 +1330,12 @@
 
     <!-- Keyword import/export -->
     <string name="keyword_imported_count">Imported %1$d keywords</string>
+    <string name="website_list_moved_name">Earlier imports</string>
+    <string name="website_list_unnamed">Imported file</string>
+    <plurals name="website_list_row">
+        <item quantity="one">%2$s website from %1$s</item>
+        <item quantity="other">%2$s websites from %1$s</item>
+    </plurals>
     <string name="keyword_no_new_import">No new keywords to import</string>
     <string name="keyword_import_failed">Failed to import keywords</string>
     <string name="keyword_export_success">Keywords exported successfully</string>

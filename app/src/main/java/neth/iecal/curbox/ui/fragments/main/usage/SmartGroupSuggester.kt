@@ -8,6 +8,9 @@ import neth.iecal.curbox.data.models.AppUsageConfig
 import neth.iecal.curbox.data.models.AutoDndGroup
 import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.data.models.TimeInterval
+import neth.iecal.curbox.data.models.hasWebsites
+import neth.iecal.curbox.data.models.websiteCount
+import neth.iecal.curbox.utils.CompiledKeywords
 import neth.iecal.curbox.utils.KeywordMatcher
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -176,7 +179,7 @@ object SmartGroupSuggester {
      * What the user already has, so no suggestion repeats it. [limited] holds apps and
      * websites with a daily limit, [paused] holds apps that ask before each open, and
      * [blockedHours] holds the hours of the day already fully blocked by a time window.
-     * [limitedKeywords] are the website entries of limited groups as typed, since one
+     * [limitedSites] are the websites of limited groups as typed and imported, since one
      * entry like "reddit" covers many domains. [editable] holds the groups that new apps can join.
      */
     data class ExistingRules(
@@ -187,7 +190,7 @@ object SmartGroupSuggester {
         val hasAutoDnd: Boolean,
         val hasScheduledNotifications: Boolean,
         val editable: List<EditableGroup> = emptyList(),
-        val limitedKeywords: List<String> = emptyList(),
+        val limitedSites: List<CompiledKeywords> = emptyList(),
     )
 
     /**
@@ -211,12 +214,13 @@ object SmartGroupSuggester {
         hasScheduledNotifications: Boolean,
         usageOf: (AppGroup) -> LongArray,
         categoryOf: (String) -> SmartAppCategory?,
+        websitesOf: (AppGroup) -> CompiledKeywords = { KeywordMatcher.compileKeywords(it.selectedKeywords) },
     ): ExistingRules {
         val limited = mutableSetOf<String>()
         val paused = mutableSetOf<String>()
         val blockedHours = mutableSetOf<Int>()
         val editable = mutableListOf<EditableGroup>()
-        val limitedKeywords = mutableListOf<String>()
+        val limitedSites = mutableListOf<CompiledKeywords>()
         groups.forEach { group ->
             val config = group.config
             val packages = group.selectedPackages.map(String::trim)
@@ -237,7 +241,7 @@ object SmartGroupSuggester {
             // Apps that are stopped on every open need no daily limit on top.
             if (role == EditableGroup.Role.LIMIT || isAllDayBlock) {
                 limited += targets
-                limitedKeywords += group.selectedKeywords
+                if (group.hasWebsites) limitedSites += websitesOf(group)
             }
             // Adding to a group that is off or paused for now would change nothing.
             if (config == null || !group.isActive || group.temporarilyDisabledUntilMs > 0L) return@forEach
@@ -255,7 +259,7 @@ object SmartGroupSuggester {
         }
         return ExistingRules(
             limited, paused, blockedHours, hasGrayscale, hasAutoDnd, hasScheduledNotifications, editable,
-            limitedKeywords
+            limitedSites
         )
     }
 
@@ -396,12 +400,12 @@ object SmartGroupSuggester {
             }
         }
 
-        val limitedSites = KeywordMatcher.compileKeywords(existing.limitedKeywords)
         val freeSites = freeWebsites(websiteDaily, days) { domain ->
-            domain in existing.limited || KeywordMatcher.matchesPatterns(limitedSites, domain)
+            domain in existing.limited ||
+                existing.limitedSites.any { KeywordMatcher.matchesPatterns(it, domain) }
         }
-        val siteTarget = limitGroups.filter { it.group.selectedKeywords.isNotEmpty() }
-            .maxByOrNull { it.group.selectedKeywords.size }
+        val siteTarget = limitGroups.filter { it.group.hasWebsites }
+            .maxByOrNull { it.group.websiteCount }
         if (siteTarget == null || freeSites.isEmpty()) {
             websiteSuggestion(freeSites, days)?.let(suggestions::add)
         } else {

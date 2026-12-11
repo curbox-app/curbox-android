@@ -33,12 +33,13 @@ import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.trackers.GhostAppDetector
 import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.AppSuspendHelper
+import neth.iecal.curbox.utils.CompiledKeywords
 import neth.iecal.curbox.utils.GroupUsage
-import neth.iecal.curbox.utils.KeywordMatcher
 import neth.iecal.curbox.utils.LauncherSuspender
 import neth.iecal.curbox.utils.ShizukuRunner
 import neth.iecal.curbox.utils.TimerNotification
 import neth.iecal.curbox.utils.UsageStatsHelper
+import neth.iecal.curbox.utils.WebsiteLists
 import neth.iecal.curbox.utils.activeWindow
 import neth.iecal.curbox.utils.getCurrentKeyboardPackageName
 import neth.iecal.curbox.utils.nextChangeAfter
@@ -85,7 +86,7 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
         val groupId: String,
         val config: AppGroupConfig,
         val groupPackages: List<String>,
-        val websitePatterns: Pair<List<Regex>, List<String>>,
+        val websitePatterns: CompiledKeywords,
         val warningConfig: AppBlockerWarningScreenConfig
     )
 
@@ -332,11 +333,13 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
                     try {
                         val config = group.config ?: return@forEach
                         val groupPackages = group.selectedPackages.map(String::trim)
+                        // A group with only websites has nothing to block here. KeywordBlocker handles it.
+                        if (groupPackages.isEmpty()) return@forEach
                         val entry = AppGroupEntry(
                             group.id,
                             config,
                             groupPackages,
-                            KeywordMatcher.compileKeywords(group.selectedKeywords),
+                            WebsiteLists.compile(service, group),
                             group.warningScreenConfig
                         )
                         groupPackages.forEach { pkg ->

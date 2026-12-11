@@ -38,18 +38,21 @@ import neth.iecal.curbox.data.db.WebsiteStatsEntity
 import neth.iecal.curbox.data.models.AppUsageConfig
 import neth.iecal.curbox.data.models.FocusBlockMode
 import neth.iecal.curbox.data.models.AppGroup
+import neth.iecal.curbox.data.models.hasWebsites
 import neth.iecal.curbox.data.models.upgradeLegacyAppGroupConfigs
 import neth.iecal.curbox.hardcoded.URL_BAR_ID_LIST
 import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.trackers.WebsiteObservation
 import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.AccessibilityHelper
+import neth.iecal.curbox.utils.CompiledKeywords
 import neth.iecal.curbox.utils.ActiveTimeGroupWindow
 import neth.iecal.curbox.utils.GroupUsage
 import neth.iecal.curbox.utils.KeywordMatcher
 import neth.iecal.curbox.utils.TimerNotification
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.UsageStatsHelper
+import neth.iecal.curbox.utils.WebsiteLists
 import neth.iecal.curbox.utils.activeWindow
 import neth.iecal.curbox.utils.nextChangeAfter
 import java.util.Calendar
@@ -77,8 +80,8 @@ class KeywordBlocker : BaseBlocker() {
 
     // App groups that list websites. Their apps and websites share one usage limit.
     private var activeGroups = listOf<AppGroup>()
-    // Maps group ID → (compiled regexes, lowercase literal keywords)
-    private var groupPatternMap = mutableMapOf<String, Pair<List<Regex>, List<String>>>()
+    // Maps group ID → its compiled websites and keywords
+    private var groupPatternMap = mapOf<String, CompiledKeywords>()
 
     private val detectionCache = LruCache<String, List<AppGroup>>(200)
     private var isTurnedOn = false
@@ -95,10 +98,10 @@ class KeywordBlocker : BaseBlocker() {
     private var suppressionRecheck: Job? = null
     @Volatile private var lastWebsiteObservation: WebsiteObservation? = null
 
-    fun compileKeywords(keywords: Collection<String>): Pair<List<Regex>, List<String>> =
+    fun compileKeywords(keywords: Collection<String>): CompiledKeywords =
         KeywordMatcher.compileKeywords(keywords)
 
-    private fun matchesPatterns(patterns: Pair<List<Regex>, List<String>>, urlIdentifier: String): Boolean =
+    private fun matchesPatterns(patterns: CompiledKeywords, urlIdentifier: String): Boolean =
         KeywordMatcher.matchesPatterns(patterns, urlIdentifier)
 
     // Returns every active group whose keywords match, preserving activeGroups order so the
@@ -116,7 +119,7 @@ class KeywordBlocker : BaseBlocker() {
     // TODO: instead of this approach, add a datastore obj that automatically setups up focus mode blocker in the regular observer
     fun isFocusWebsiteBlocked(
         packageName: String,
-        compiledKeywords: Pair<List<Regex>, List<String>>,
+        compiledKeywords: CompiledKeywords,
         blockMode: FocusBlockMode
     ): Boolean {
         val date = TimeTools.getCurrentDate()
@@ -434,12 +437,12 @@ class KeywordBlocker : BaseBlocker() {
                 browserBlocker.isTurnedOn = isUnsupportedBrowserBlockingOn
 
                 activeGroups = settings.blockedAppGroups.upgradeLegacyAppGroupConfigs()
-                    .filter { it.isActive && it.selectedKeywords.isNotEmpty() }
+                    .filter { it.isActive && it.hasWebsites }
                 isTurnedOn = activeGroups.isNotEmpty()
 
                 groupPatternMap = activeGroups.associate { group ->
-                    group.id to compileKeywords(group.selectedKeywords)
-                }.toMutableMap()
+                    group.id to WebsiteLists.compile(service, group)
+                }
 
                 detectionCache.evictAll()
 

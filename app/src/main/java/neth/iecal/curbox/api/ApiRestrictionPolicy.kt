@@ -3,6 +3,7 @@ package neth.iecal.curbox.api
 import neth.iecal.curbox.Constants
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.Settings
+import neth.iecal.curbox.data.models.hasWebsites
 
 internal object ApiRestrictionPolicy {
     fun canReplaceFocus(settings: Settings, nowMs: Long): Boolean {
@@ -19,7 +20,7 @@ internal object ApiRestrictionPolicy {
             Constants.WARNING_SCREEN_MODE_APP_BLOCKER -> settings.blockedAppGroups
                 .firstOrNull { it.id == target && it.isActive }?.warningScreenConfig
             Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER -> settings.blockedAppGroups
-                .firstOrNull { it.id == target && it.isActive && it.selectedKeywords.isNotEmpty() }
+                .firstOrNull { it.id == target && it.isActive && it.hasWebsites }
                 ?.warningScreenConfig
             Constants.WARNING_SCREEN_MODE_VIEW_BLOCKER -> settings.reelBlockerConfig
                 .takeIf { it.isActive }?.warningScreenConfig

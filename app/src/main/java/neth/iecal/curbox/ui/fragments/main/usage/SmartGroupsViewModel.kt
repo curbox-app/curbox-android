@@ -29,6 +29,7 @@ import neth.iecal.curbox.utils.GroupUsage
 import neth.iecal.curbox.utils.KeywordMatcher
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.UsageStatsHelper
+import neth.iecal.curbox.utils.WebsiteLists
 import neth.iecal.curbox.utils.getDefaultLauncherPackageName
 import java.time.LocalDate
 import java.time.ZoneId
@@ -161,7 +162,8 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
             hasScheduledNotifications = settings.scheduledNotificationsConfig.isActive ||
                 settings.scheduledNotificationsConfig != ScheduledNotificationsConfig(),
             usageOf = { group -> groupDailyUsage(group, days, usageByDay, websiteDaily) },
-            categoryOf = ::categoryOf
+            categoryOf = ::categoryOf,
+            websitesOf = { group -> WebsiteLists.compile(getApplication(), group) }
         )
 
         val packageManager = getApplication<Application>().packageManager
@@ -203,7 +205,7 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
         websiteDaily: Map<String, LongArray>,
     ): LongArray {
         val packages = group.selectedPackages.map(String::trim).toSet()
-        val patterns = KeywordMatcher.compileKeywords(group.selectedKeywords)
+        val patterns = WebsiteLists.compile(getApplication(), group)
         val sites = websiteDaily.filterKeys { KeywordMatcher.matchesPatterns(patterns, it) }.values
         return LongArray(days.size) { day ->
             usageByDay[days[day]].orEmpty().filter { it.packageName in packages }.sumOf { it.totalTime } +
@@ -224,7 +226,7 @@ class SmartGroupsViewModel(application: Application) : AndroidViewModel(applicat
                 group.temporarilyDisabledUntilMs > 0L || group.warningScreenConfig.isOnOpenConfig
             ) return@mapNotNull null
             val packages = group.selectedPackages.map(String::trim).toSet()
-            val patterns = KeywordMatcher.compileKeywords(group.selectedKeywords)
+            val patterns = WebsiteLists.compile(getApplication(), group)
             val dailyUsage = recentDays.map { date ->
                 GroupUsage.between(
                     getApplication(),

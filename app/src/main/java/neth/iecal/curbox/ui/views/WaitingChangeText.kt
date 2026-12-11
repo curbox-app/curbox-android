@@ -20,6 +20,7 @@ import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.data.models.TimeInterval
 import neth.iecal.curbox.data.models.UiHiderConfig
 import neth.iecal.curbox.data.models.UiHiderScript
+import neth.iecal.curbox.data.models.WebsiteListRef
 import neth.iecal.curbox.data.models.upgradeLegacyConfig
 import neth.iecal.curbox.hardcoded.allScripts
 import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.WarningUnlockSelectionMapper
@@ -101,6 +102,7 @@ class WaitingChangeText(private val context: Context) {
         addApps(before.selectedPackages, after.selectedPackages)
         addNames(R.string.waiting_websites_removed, before.selectedKeywords - after.selectedKeywords.toSet())
         addNames(R.string.waiting_websites_added, after.selectedKeywords - before.selectedKeywords.toSet())
+        addWebsiteLists(before.websiteLists, after.websiteLists)
         addToggle(R.string.waiting_auto_add, before.autoAddNewApps, after.autoAddNewApps)
         val oldConfig = before.config
         val newConfig = after.config
@@ -379,6 +381,16 @@ class WaitingChangeText(private val context: Context) {
     private fun MutableList<String>.addExceptions(before: Collection<String>, after: Collection<String>) {
         addNames(R.string.waiting_exceptions_removed, before - after.toSet(), ::appLabel)
         addNames(R.string.waiting_exceptions_added, after - before.toSet(), ::appLabel)
+    }
+
+    // A list swapped for a new copy under the same name, like an updated pack, is one change.
+    private fun MutableList<String>.addWebsiteLists(before: List<WebsiteListRef>, after: List<WebsiteListRef>) {
+        val removed = (before - after.toSet()).map { it.name }
+        val added = (after - before.toSet()).map { it.name }
+        val changed = removed.filter { it in added }.distinct()
+        addNames(R.string.waiting_website_lists_changed, changed)
+        addNames(R.string.waiting_website_lists_removed, removed - changed.toSet())
+        addNames(R.string.waiting_website_lists_added, added - changed.toSet())
     }
 
     private fun MutableList<String>.addNames(

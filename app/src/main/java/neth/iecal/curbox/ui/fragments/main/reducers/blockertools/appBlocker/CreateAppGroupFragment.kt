@@ -93,6 +93,7 @@ class CreateAppGroupFragment : Fragment() {
                         autoAddNewApps = group.autoAddNewApps
                         updateSelectAppsButton()
                         viewModel.selectedKeywords = group.selectedKeywords.toCollection(LinkedHashSet())
+                        viewModel.websiteLists = group.websiteLists.toMutableList()
                         updateWebsitesButton()
 
                         binding.btnDeleteGroup.visibility = View.VISIBLE
@@ -157,7 +158,9 @@ class CreateAppGroupFragment : Fragment() {
             return
         }
 
-        if (selectedApps.isEmpty() && !autoAddNewApps && viewModel.selectedKeywords.isEmpty()) {
+        if (selectedApps.isEmpty() && !autoAddNewApps && viewModel.selectedKeywords.isEmpty() &&
+            viewModel.websiteLists.isEmpty()
+        ) {
             Toast.makeText(requireContext(), getString(R.string.please_select_at_least_one_app_or_website), Toast.LENGTH_SHORT).show()
             return
         }
@@ -178,6 +181,7 @@ class CreateAppGroupFragment : Fragment() {
             name = name,
             selectedPackages = selectedApps.toList(),
             selectedKeywords = viewModel.selectedKeywords.toList(),
+            websiteLists = viewModel.websiteLists.toList(),
             config = AppGroupConfig(
                 schedule = viewModel.currentTimeConfig,
                 usage = viewModel.currentUsageConfig
@@ -266,7 +270,7 @@ class CreateAppGroupFragment : Fragment() {
     }
 
     private fun updateWebsitesButton() {
-        val count = viewModel.selectedKeywords.size
+        val count = viewModel.selectedKeywords.size + viewModel.websiteLists.sumOf { it.count }
         binding.btnSelectWebsites.text = if (count == 0) {
             getString(R.string.add_websites_and_keywords)
         } else {

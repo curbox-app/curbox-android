@@ -18,6 +18,8 @@ import neth.iecal.curbox.data.models.ManualFocusGroup
 import neth.iecal.curbox.data.models.PomodoroPhase
 import neth.iecal.curbox.data.models.PomodoroState
 import neth.iecal.curbox.data.models.Settings
+import neth.iecal.curbox.data.models.hasWebsites
+import neth.iecal.curbox.data.models.websiteCount
 import neth.iecal.curbox.hardcoded.allScripts
 import neth.iecal.curbox.trackers.ReelsCountTracker
 import neth.iecal.curbox.utils.DataStoreManager
@@ -290,7 +292,7 @@ object CurboxApiCommands {
     // Website groups are app groups that list websites, so this toggles the whole group.
     private suspend fun setKeywordGroup(context: Context, dataStore: DataStoreManager, groupId: String, enable: Boolean) {
         val settings = dataStore.settings.first()
-        require(settings.blockedAppGroups.any { it.id == groupId && it.selectedKeywords.isNotEmpty() }) {
+        require(settings.blockedAppGroups.any { it.id == groupId && it.hasWebsites }) {
             "Unknown keyword group: $groupId"
         }
         dataStore.setAppGroupActive(groupId, enable)
@@ -412,12 +414,12 @@ object CurboxApiCommands {
                 )
             }
 
-            ApiList.KEYWORD_GROUPS -> settings.blockedAppGroups.filter { it.selectedKeywords.isNotEmpty() }.map { g ->
+            ApiList.KEYWORD_GROUPS -> settings.blockedAppGroups.filter { it.hasWebsites }.map { g ->
                 linkedMapOf(
                     "id" to g.id,
                     "name" to g.name,
                     "isActive" to g.isActive,
-                    "keywords" to g.selectedKeywords.size
+                    "keywords" to g.websiteCount
                 )
             }
 

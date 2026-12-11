@@ -37,6 +37,7 @@ import neth.iecal.curbox.services.AppBlockerService
 import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.AppSuspendHelper
+import neth.iecal.curbox.utils.CompiledKeywords
 import neth.iecal.curbox.utils.FocusModeSoundPlayer
 import neth.iecal.curbox.utils.LauncherSuspender
 import neth.iecal.curbox.utils.TimerNotification
@@ -66,7 +67,7 @@ class FocusModeBlocker : BaseBlocker() {
     private lateinit var soundPlayer: FocusModeSoundPlayer
     private lateinit var crashLogger: CrashLogger
     private val keywordBlocker = KeywordBlocker()
-    private var focusKeywordsPatterns = Pair(emptyList<Regex>(), emptyList<String>())
+    private var focusKeywordsPatterns = CompiledKeywords.EMPTY
     private val blockerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val statsMutex = Mutex()
     private val warningHandler = Handler(Looper.getMainLooper())

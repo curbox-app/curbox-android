@@ -156,6 +156,8 @@ object RestrictionComparator {
                 n.isActive, n.temporarilyDisabledUntilMs)) return false
         if (!n.selectedPackages.containsAll(o.selectedPackages)) return false
         if (!n.selectedKeywords.toHashSet().containsAll(o.selectedKeywords)) return false
+        // A list never changes once saved, so the same ID means the same websites.
+        if (!n.websiteLists.map { it.id }.containsAll(o.websiteLists.map { it.id })) return false
         if (o.autoAddNewApps && !n.autoAddNewApps) return false
         if (!warningConfig(o.warningScreenConfig, n.warningScreenConfig)) return false
         val oldConfig = o.config ?: return false

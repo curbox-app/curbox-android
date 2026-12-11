@@ -3,6 +3,7 @@ package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.appBlocker
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,12 +21,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.WebsiteListRef
 import neth.iecal.curbox.databinding.FragmentGroupWebsitesBinding
 import neth.iecal.curbox.utils.KeywordFileCodec
 import java.io.BufferedReader
 import java.io.BufferedWriter
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
+import java.text.NumberFormat
 
 /** Edits the websites and keywords of the app group being created or edited. */
 class GroupWebsitesFragment : Fragment() {
@@ -81,27 +84,31 @@ class GroupWebsitesFragment : Fragment() {
         }
     }
 
+    // An imported file becomes one list, kept outside settings. See WebsiteLists.
     private fun importKeywordsFromFile(uri: Uri) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val existingKeywords = viewModel.selectedKeywords.toHashSet()
-                val newKeywords = withContext(Dispatchers.IO) {
-                    requireContext().contentResolver.openInputStream(uri)?.use { inputStream ->
+                val context = requireContext()
+                val websites = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { inputStream ->
                         BufferedReader(
                             InputStreamReader(inputStream, Charsets.UTF_8),
                             FILE_BUFFER_SIZE
                         ).use { reader ->
-                            KeywordFileCodec.readNewKeywords(reader, existingKeywords)
+                            KeywordFileCodec.readNewKeywords(reader, emptySet())
                         }
                     } ?: throw IllegalStateException("Unable to open keyword file")
                 }
+                val name = withContext(Dispatchers.IO) { fileName(uri) }
+                    ?: getString(R.string.website_list_unnamed)
+                val list = if (websites.isEmpty()) null else viewModel.importWebsiteList(name, websites)
 
-                val addedCount = newKeywords.count { viewModel.selectedKeywords.add(it) }
-                if (addedCount > 0) {
+                if (list != null && viewModel.websiteLists.none { it.id == list.id }) {
+                    viewModel.websiteLists.add(list)
                     updateKeywordsList()
-                    Toast.makeText(requireContext(), getString(R.string.keyword_imported_count, addedCount), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, getString(R.string.keyword_imported_count, list.count), Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(requireContext(), R.string.keyword_no_new_import, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, R.string.keyword_no_new_import, Toast.LENGTH_SHORT).show()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -111,10 +118,16 @@ class GroupWebsitesFragment : Fragment() {
         }
     }
 
+    private fun fileName(uri: Uri): String? = runCatching {
+        requireContext().contentResolver
+            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }.getOrNull()?.takeIf(String::isNotBlank)
+
     private fun exportKeywordsToFile(uri: Uri) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val keywords = viewModel.selectedKeywords.toList()
+                val keywords = viewModel.allEditedWebsites()
                 withContext(Dispatchers.IO) {
                     requireContext().contentResolver.openOutputStream(uri)?.use { outputStream ->
                         BufferedWriter(
@@ -135,13 +148,20 @@ class GroupWebsitesFragment : Fragment() {
     }
 
     private fun updateKeywordsList() {
-        keywordAdapter.submitList(viewModel.selectedKeywords.toList())
+        keywordAdapter.submitList(
+            viewModel.websiteLists.map(Row::ImportedList) + viewModel.selectedKeywords.map(Row::Keyword)
+        )
     }
 
-    inner class KeywordAdapter : RecyclerView.Adapter<KeywordAdapter.ViewHolder>() {
-        private var items = listOf<String>()
+    private sealed interface Row {
+        data class ImportedList(val list: WebsiteListRef) : Row
+        data class Keyword(val keyword: String) : Row
+    }
 
-        fun submitList(newItems: List<String>) {
+    private inner class KeywordAdapter : RecyclerView.Adapter<KeywordAdapter.ViewHolder>() {
+        private var items = listOf<Row>()
+
+        fun submitList(newItems: List<Row>) {
             items = newItems
             notifyDataSetChanged()
         }
@@ -157,11 +177,22 @@ class GroupWebsitesFragment : Fragment() {
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            holder.tvKeyword.text = items[position]
+            holder.tvKeyword.text = when (val row = items[position]) {
+                is Row.ImportedList -> resources.getQuantityString(
+                    R.plurals.website_list_row,
+                    row.list.count,
+                    row.list.name,
+                    NumberFormat.getIntegerInstance().format(row.list.count)
+                )
+                is Row.Keyword -> row.keyword
+            }
             holder.btnRemove.setOnClickListener {
                 val currentPos = holder.adapterPosition
                 if (currentPos != RecyclerView.NO_POSITION) {
-                    viewModel.selectedKeywords.remove(items[currentPos])
+                    when (val row = items[currentPos]) {
+                        is Row.ImportedList -> viewModel.websiteLists.remove(row.list)
+                        is Row.Keyword -> viewModel.selectedKeywords.remove(row.keyword)
+                    }
                     updateKeywordsList()
                 }
             }

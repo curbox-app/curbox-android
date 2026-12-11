@@ -24,19 +24,28 @@ object SettingsBackupCodec {
     private const val VERSION = 1
     private val gson = Gson()
 
-    fun encode(settings: Settings): ByteArray {
+    /** A backup's settings, and the websites of their imported lists keyed by list ID. */
+    data class Backup(val settings: Settings, val websiteLists: Map<String, List<String>>)
+
+    fun encode(settings: Settings, websiteLists: Map<String, List<String>> = emptyMap()): ByteArray {
         val portable = portableSettings(settings)
         val root = JsonObject().apply {
             addProperty("format", FORMAT)
             addProperty("version", VERSION)
             add("settings", gson.toJsonTree(portable))
+            // One website per line. Older versions ignore this and restore the groups without them.
+            if (websiteLists.isNotEmpty()) add("websiteLists", JsonObject().apply {
+                websiteLists.forEach { (id, websites) -> addProperty(id, websites.joinToString("\n")) }
+            })
         }
         return gson.toJson(root).toByteArray(Charsets.UTF_8).also {
             require(it.size <= MAX_BYTES) { "Backup is too large" }
         }
     }
 
-    fun decode(input: InputStream): Settings {
+    fun decode(input: InputStream): Settings = decodeBackup(input).settings
+
+    fun decodeBackup(input: InputStream): Backup {
         val bytes = ByteArrayOutputStream()
         val buffer = ByteArray(8192)
         while (true) {
@@ -54,7 +63,16 @@ object SettingsBackupCodec {
         validateJson(payload)
         val settings = gson.fromJson(payload, Settings::class.java)
         validateSettings(settings)
-        return portableSettings(settings).also(::validateSettings)
+        return Backup(portableSettings(settings).also(::validateSettings), websiteLists(root))
+    }
+
+    private fun websiteLists(root: JsonObject): Map<String, List<String>> {
+        val lists = root.get("websiteLists") ?: return emptyMap()
+        require(lists.isJsonObject) { "Invalid website lists" }
+        return lists.asJsonObject.entrySet().associate { (id, websites) ->
+            require(websites.isJsonPrimitive && websites.asJsonPrimitive.isString) { "Invalid website list" }
+            id to websites.asString.lines().filter(String::isNotBlank)
+        }
     }
 
     fun forDevice(settings: Settings, supportsUiHider: Boolean, supportsGrayscale: Boolean): Settings {

@@ -2,6 +2,7 @@ package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.appBlocker
 
 import android.app.Application
 import android.content.Intent
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
@@ -21,14 +22,16 @@ import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.AppTimeConfig
 import neth.iecal.curbox.data.models.AppUsageConfig
+import neth.iecal.curbox.data.models.WebsiteListRef
 import neth.iecal.curbox.data.models.holdsWeakerChanges
 import neth.iecal.curbox.utils.AntiUninstallBridge
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.GroupUsage
-import neth.iecal.curbox.utils.KeywordMatcher
 import neth.iecal.curbox.utils.ListedGroup
 import neth.iecal.curbox.utils.UsageStatsHelper
+import neth.iecal.curbox.utils.WebsiteLists
 import neth.iecal.curbox.utils.activeWindow
+import java.io.IOException
 import java.util.Calendar
 
 class AppBlockerSettingViewModel(application: Application) : AndroidViewModel(application) {
@@ -37,6 +40,7 @@ class AppBlockerSettingViewModel(application: Application) : AndroidViewModel(ap
     var warningScrnConfig: AppBlockerWarningScreenConfig = AppBlockerWarningScreenConfig()
     // Kept here instead of in fragment arguments because website lists can be very large.
     var selectedKeywords: LinkedHashSet<String> = linkedSetOf()
+    var websiteLists: MutableList<WebsiteListRef> = mutableListOf()
 
     private val dataStoreManager = DataStoreManager(application)
     private val usageStats = UsageStatsHelper(application)
@@ -58,7 +62,7 @@ class AppBlockerSettingViewModel(application: Application) : AndroidViewModel(ap
                 application,
                 usageStats,
                 packages,
-                KeywordMatcher.compileKeywords(group.selectedKeywords),
+                WebsiteLists.compile(application, group),
                 window.startMs,
                 minOf(System.currentTimeMillis(), window.endMs)
             )
@@ -114,6 +118,21 @@ class AppBlockerSettingViewModel(application: Application) : AndroidViewModel(ap
     private suspend fun persistGroups(newGroups: List<AppGroup>) {
         dataStoreManager.updateAppGroups(newGroups)
         requestAppBlockerRefresh()
+        // The save is done, so a cleanup that fails only leaves a file behind until the next one.
+        try {
+            dataStoreManager.deleteUnusedWebsiteLists()
+        } catch (e: IOException) {
+            Log.w("AppBlockerSettings", "Unable to delete unused website lists", e)
+        }
+    }
+
+    /** Saves an imported list, ready to add to the group being edited. */
+    suspend fun importWebsiteList(name: String, websites: Collection<String>): WebsiteListRef =
+        withContext(Dispatchers.IO) { WebsiteLists.save(application, name, websites) }
+
+    /** The websites typed into the group being edited, then those in its imported lists. */
+    suspend fun allEditedWebsites(): List<String> = withContext(Dispatchers.IO) {
+        selectedKeywords.toList() + websiteLists.flatMap { WebsiteLists.read(application, it.id) }
     }
 
     fun addGroup(group: AppGroup) = viewModelScope.launch {

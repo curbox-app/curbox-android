@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.GatedSettingsField
@@ -137,6 +138,50 @@ private class ScheduledUsageConfigMigration(
     }.getOrNull()
 }
 
+/** Moves websites imported before lists existed out of settings, see [WebsiteLists]. */
+private class WebsiteListMigration(
+    private val context: Context,
+    private val gson: Gson
+) : DataMigration<Settings> {
+    override suspend fun shouldMigrate(currentData: Settings): Boolean =
+        currentData.blockedAppGroups.any(::hasTooManyTyped) ||
+            currentData.settingsChangeDelayConfig2.pendingChanges.any { change ->
+                change.field == GatedSettingsField.APP_GROUPS.name &&
+                    parseAppGroups(change.newValueJson)?.any(::hasTooManyTyped) == true
+            }
+
+    override suspend fun migrate(currentData: Settings): Settings {
+        val pending = currentData.settingsChangeDelayConfig2.pendingChanges.map { change ->
+            if (change.field != GatedSettingsField.APP_GROUPS.name) return@map change
+            val groups = parseAppGroups(change.newValueJson) ?: return@map change
+            change.copy(newValueJson = gson.toJson(groups.map(::moveToList)))
+        }
+        return currentData.copy(
+            blockedAppGroups = currentData.blockedAppGroups.map(::moveToList),
+            settingsChangeDelayConfig2 = currentData.settingsChangeDelayConfig2.copy(
+                pendingChanges = pending
+            )
+        )
+    }
+
+    override suspend fun cleanUp() = Unit
+
+    private fun hasTooManyTyped(group: AppGroup): Boolean =
+        group.selectedKeywords.size > WebsiteLists.MAX_TYPED_ENTRIES
+
+    // A list that fails to save stays in settings, where it still works.
+    private fun moveToList(group: AppGroup): AppGroup = try {
+        WebsiteLists.moveLargeTypedList(context, group)
+    } catch (e: IOException) {
+        CrashLogger(context).logNonFatalError(e)
+        group
+    }
+
+    private fun parseAppGroups(json: String): List<AppGroup>? = runCatching {
+        gson.fromJson<List<AppGroup>>(json, object : TypeToken<List<AppGroup>>() {}.type)
+    }.getOrNull()
+}
+
 class DataStoreManager(private val context: Context) {
     private val gson = Gson()
 
@@ -159,7 +204,10 @@ class DataStoreManager(private val context: Context) {
                         type = Settings::class.java,
                         defaultValue = Settings()
                     ),
-                    migrations = listOf(ScheduledUsageConfigMigration(gson)),
+                    migrations = listOf(
+                        ScheduledUsageConfigMigration(gson),
+                        WebsiteListMigration(context.applicationContext, gson)
+                    ),
                     produceFile = { File(context.applicationContext.filesDir, "datastore/settings.json") }
                 ).also { INSTANCE = it }
             }
@@ -186,6 +234,15 @@ class DataStoreManager(private val context: Context) {
             )
         }
         .flowOn(Dispatchers.Default)
+
+    /** Deletes imported website lists that no group uses, now or in a waiting change. */
+    suspend fun deleteUnusedWebsiteLists() = withContext(Dispatchers.IO) {
+        val current = settings.first()
+        val used = (current.blockedAppGroups + overlayPendingChanges(current).blockedAppGroups)
+            .flatMap { it.websiteLists }
+            .mapTo(mutableSetOf()) { it.id }
+        WebsiteLists.deleteUnused(context, used)
+    }
 
     suspend fun restoreSettingsDuringOnboarding(backup: Settings) {
         OnboardingState.restore(context) {

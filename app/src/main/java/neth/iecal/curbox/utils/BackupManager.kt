@@ -5,7 +5,6 @@ import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import neth.iecal.curbox.data.models.Settings
 import java.io.BufferedInputStream
 import java.io.IOException
 import java.util.zip.ZipEntry
@@ -17,7 +16,7 @@ class BackupManager(context: Context) {
     private val dataStore = DataStoreManager(app)
 
     suspend fun export(uri: Uri) = withContext(Dispatchers.IO) {
-        val bytes = SettingsBackupCodec.encode(dataStore.settings.first())
+        val bytes = encodeSettings()
         val output = app.contentResolver.openOutputStream(uri, "wt")
             ?: throw IOException("Unable to open backup file")
         output.use { it.write(bytes) }
@@ -30,7 +29,7 @@ class BackupManager(context: Context) {
         ZipOutputStream(output.buffered()).use { zip ->
             if (includeSettings) {
                 zip.putNextEntry(ZipEntry(SETTINGS_ENTRY))
-                zip.write(SettingsBackupCodec.encode(dataStore.settings.first()))
+                zip.write(encodeSettings())
                 zip.closeEntry()
             }
             UsageArchive.exportCsv(app, zip)
@@ -42,14 +41,24 @@ class BackupManager(context: Context) {
         check(OnboardingState.canRestore(app)) { "Restore is only available during onboarding" }
         val input = app.contentResolver.openInputStream(uri)
             ?: throw IOException("Unable to open backup file")
-        val settings = input.buffered().use { stream ->
-            if (isZip(stream)) restoreZip(stream) else SettingsBackupCodec.decode(stream)
+        val backup = input.buffered().use { stream ->
+            if (isZip(stream)) restoreZip(stream) else SettingsBackupCodec.decodeBackup(stream)
         } ?: return@withContext
+        val settings = backup.settings.copy(
+            blockedAppGroups = WebsiteLists.restore(app, backup.settings.blockedAppGroups, backup.websiteLists)
+        )
         dataStore.restoreSettingsDuringOnboarding(settings)
         if (settings.serviceProtectionConfig.isEnabled) {
             neth.iecal.curbox.services.ServiceWatchdogJob.schedule(app)
             ServiceProtectionManager.reinforceBackgroundExecution(app)
         }
+    }
+
+    private suspend fun encodeSettings(): ByteArray {
+        val settings = dataStore.settings.first()
+        val lists = settings.blockedAppGroups.flatMap { it.websiteLists }
+            .associate { it.id to WebsiteLists.read(app, it.id) }
+        return SettingsBackupCodec.encode(settings, lists)
     }
 
     private fun isZip(stream: BufferedInputStream): Boolean {
@@ -64,13 +73,13 @@ class BackupManager(context: Context) {
      * Restores the usage history in the zip and returns its settings, if it has any. Settings
      * are only read here and saved by the caller, so a usage table that fails leaves them alone.
      */
-    private suspend fun restoreZip(stream: BufferedInputStream): Settings? {
+    private suspend fun restoreZip(stream: BufferedInputStream): SettingsBackupCodec.Backup? {
         val zip = ZipInputStream(stream)
-        var settings: Settings? = null
+        var settings: SettingsBackupCodec.Backup? = null
         var hasUsage = false
         while (true) {
             val entry = zip.nextEntry ?: break
-            if (entry.name == SETTINGS_ENTRY) settings = SettingsBackupCodec.decode(zip)
+            if (entry.name == SETTINGS_ENTRY) settings = SettingsBackupCodec.decodeBackup(zip)
             else if (UsageArchive.restoreCsv(app, entry.name, zip)) hasUsage = true
         }
         if (settings == null && !hasUsage) throw IOException("Backup has no settings or usage history")

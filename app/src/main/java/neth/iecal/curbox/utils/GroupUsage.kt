@@ -14,7 +14,7 @@ object GroupUsage {
         context: Context,
         usageStats: UsageStatsHelper,
         packages: Set<String>,
-        websitePatterns: Pair<List<Regex>, List<String>>,
+        websitePatterns: CompiledKeywords,
         startMs: Long,
         endMs: Long
     ): Long = usageStats.getForegroundUsageBetween(packages, startMs, endMs) +
@@ -26,12 +26,12 @@ object GroupUsage {
      */
     suspend fun websiteUsageBetween(
         context: Context,
-        patterns: Pair<List<Regex>, List<String>>,
+        patterns: CompiledKeywords,
         appPackages: Set<String>,
         startMs: Long,
         endMs: Long
     ): Long {
-        if (patterns.first.isEmpty() && patterns.second.isEmpty()) return 0L
+        if (patterns.isEmpty) return 0L
         if (endMs <= startMs) return 0L
         val zone = ZoneId.systemDefault()
         val startDate = Instant.ofEpochMilli(startMs).atZone(zone).toLocalDate()
