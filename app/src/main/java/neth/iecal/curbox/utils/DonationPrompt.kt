@@ -138,6 +138,12 @@ object DonationPrompt {
             .show()
     }
 
+    /** When the dialog or the card last asked, or 0 if neither has yet. */
+    fun lastAskedAt(context: Context): Long {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return maxOf(prefs.getLong(KEY_LAST_SHOWN, 0L), prefs.getLong(KEY_CARD_LAST_SHOWN, 0L))
+    }
+
     /** Call once the user gives, so both the dialog and the card know the user already helped. */
     fun recordGiven(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -206,8 +212,9 @@ object DonationPrompt {
         }
         if (now - installedAt < CARD_MIN_INSTALL_DAYS * ONE_DAY_MS) return null
 
-        // Never stack on top of the dialog.
+        // Never stack on top of the dialog or a community ask.
         if (now - prefs.getLong(KEY_LAST_SHOWN, 0L) < CARD_GAP_DAYS * ONE_DAY_MS) return null
+        if (now - CommunityPrompt.shownAt(context) < CARD_GAP_DAYS * ONE_DAY_MS) return null
 
         val donatedAt = prefs.getLong(KEY_DONATE_CLICKED, 0L)
         val cooldownDays = if (donatedAt > 0L) {

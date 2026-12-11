@@ -44,6 +44,9 @@
     <!-- Curbox Anti Uninstall lends Curbox its rights. See utils/AntiUninstallBridge.kt. -->
     <queries>
         <package android:name="neth.iecal.curbox.antiuninstall" />
+        <!-- The community invite and the star ask only show to people who have these apps. -->
+        <package android:name="com.discord" />
+        <package android:name="com.github.android" />
     </queries>
 
     <application

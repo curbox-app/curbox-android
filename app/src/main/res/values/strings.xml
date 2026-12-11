@@ -371,6 +371,12 @@
     <string name="community_prompt_telegram">Join on Telegram</string>
     <string name="community_prompt_reddit">Join on Reddit</string>
     <string name="community_prompt_dismiss">No thanks</string>
+    <string name="community_prompt_footer_discord">Our Discord server is the only way we can get urgent news to you. You already have Discord, so joining takes one tap.</string>
+    <string name="star_prompt_label">A free way to help</string>
+    <string name="star_prompt_title">Give Curbox a star?</string>
+    <string name="star_prompt_body">Curbox is free and open source. Each star on GitHub helps more people find it when they need to cut back on screen time.</string>
+    <string name="star_prompt_footer">You already have the GitHub app, so it takes one tap.</string>
+    <string name="star_prompt_open">Star on GitHub</string>
     <string name="system_diagnostics">System Diagnostics</string>
     <string name="view_and_share_application_crash_logs">View and share application crash logs to help improve Curbox.</string>
     <string name="view_crash_logs">View Crash Logs</string>
