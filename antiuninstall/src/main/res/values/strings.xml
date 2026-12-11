@@ -14,7 +14,7 @@
     <string name="status_unlocked">Unlocked</string>
 
     <string name="setup_title">Set up</string>
-    <string name="setup_shizuku_ready">Tap the button and you are done. If accounts are signed in, their apps are paused for a few seconds and then come back. You stay signed in.</string>
+    <string name="setup_shizuku_ready">Tap the button and you are done. It takes a few seconds, and you stay signed in to everything.</string>
     <string name="setup_shizuku_missing">The easiest way is Shizuku. Install it, start it, then come back here.</string>
     <string name="setup_shizuku">Set up with Shizuku</string>
     <string name="setup_shizuku_start">Open Shizuku</string>
@@ -22,19 +22,14 @@
     <string name="setup_running">Setting up. This takes a few seconds.</string>
     <string name="setup_failed">Setup did not work. Here is what Android said:\n%1$s</string>
     <string name="setup_android_said">Here is what Android said:\n%1$s</string>
-    <string name="setup_problem_accounts">Some accounts are still signed in, and their apps could not be paused. Sign out of them in Settings, set this up, then sign back in.</string>
+    <string name="setup_problem_accounts">Accounts signed in on this phone are blocking setup. Sign out of them in Settings, set this up, then sign back in.</string>
     <string name="setup_problem_users">This phone has another user or a separate space for apps, like Secure Folder, Second space, Dual apps, a guest or a work profile. Android won\'t finish setup until you remove it.</string>
     <string name="setup_problem_curbox_owner">Curbox is already the device owner, and a phone can only have one. In Curbox, open Keep Curbox running and tap Turn off device admin. Then try again here.</string>
     <string name="setup_problem_other_owner">Another app already manages this phone as its device owner, and a phone can only have one. This is common on work or school phones.</string>
     <string name="setup_problem_blocked">Your phone blocked the setup. On Xiaomi, Redmi and POCO phones, turn on USB debugging (Security settings) in Developer options, then try again.</string>
     <string name="setup_problem_shizuku">Shizuku stopped before setup finished. Start it again, then try once more.</string>
-    <string name="paused_apps">These apps are still paused from setup: %1$s. Start Shizuku and come back here to turn them back on, or turn each one on in Settings.</string>
-    <string name="paused_apps_open">Open in Settings</string>
     <string name="setup_permission_denied">Shizuku needs your OK to set this up.</string>
     <string name="setup_computer">No Shizuku? Connect a computer and run this once. Sign out of every account on the phone first, then sign back in after.</string>
-    <string name="setup_accounts_title">Pause account apps?</string>
-    <string name="setup_accounts_message">Android won\'t finish setup while accounts are signed in. These apps will be paused for a few seconds and then come back on their own. Your accounts stay signed in.\n\nWhile an app is paused, your phone may take its widgets off the home screen. If one of them is your keyboard or phone app, you may have to pick it again in Settings.\n\n%1$s</string>
-    <string name="setup_accounts_go">Continue</string>
     <string name="setup_done">All set. Now pick how you want to unlock it later.</string>
     <string name="copy">Copy</string>
     <string name="copied">Copied</string>
@@ -104,6 +99,5 @@
     <string name="terms_url" translatable="false">https://curbox.app/terms.html</string>
     <string name="privacy_url" translatable="false">https://curbox.app/privacy.html</string>
 
-    <string name="setup_account_type" translatable="false">neth.iecal.curbox.antiuninstall.setup</string>
     <string name="command_setup" translatable="false">adb shell "pm grant neth.iecal.curbox.antiuninstall android.permission.WRITE_SECURE_SETTINGS; dpm set-device-owner neth.iecal.curbox.antiuninstall/.AdminReceiver"</string>
 </resources>

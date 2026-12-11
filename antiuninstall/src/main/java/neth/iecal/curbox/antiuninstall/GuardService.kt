@@ -41,8 +41,6 @@ class GuardService : Service() {
         override fun run() {
             Protection.keepAccessibilityOn(this@GuardService)
             Lock.tick(this@GuardService)
-            // Brings back account apps if setup was cut off while they were hidden.
-            ShizukuSetup.restoreInBackground(this@GuardService)
             handler.postDelayed(this, HEARTBEAT_MS)
         }
     }

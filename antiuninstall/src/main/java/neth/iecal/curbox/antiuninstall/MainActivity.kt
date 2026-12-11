@@ -11,7 +11,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import android.widget.Toast
@@ -75,9 +74,6 @@ class MainActivity : AppCompatActivity() {
         Shizuku.addRequestPermissionResultListener(shizukuPermission)
 
         binding.shizukuButton.setOnClickListener { onShizukuClicked() }
-        binding.pausedButton.setOnClickListener {
-            ShizukuSetup.pausedApps(this).firstOrNull()?.let { openAppSettings(it) }
-        }
         binding.copyButton.setOnClickListener {
             val text = getString(R.string.command_setup)
             getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(text, text))
@@ -107,7 +103,6 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         GuardService.start(this)
-        ShizukuSetup.restoreInBackground(this)
         handler.post(refreshLoop)
     }
 
@@ -138,7 +133,6 @@ class MainActivity : AppCompatActivity() {
         )
         binding.releasedText.isVisible = released && !isOwner
         binding.setupCard.isVisible = !setUp && !released
-        refreshPausedApps(busy)
         if (!setUp) refreshSetup(busy)
         // Shown while locked even if a grant was taken back since, so the lock can always be opened.
         val showLock = setUp || locked
@@ -187,28 +181,6 @@ class MainActivity : AppCompatActivity() {
         val failure = if (busy) null else lastFailure
         binding.setupError.isVisible = failure != null
         binding.setupError.text = failure
-    }
-
-    /**
-     * Warns about account apps a cut off setup left turned off. Android does not turn them back on
-     * by itself, and one of them is often Google Play services.
-     */
-    private fun refreshPausedApps(busy: Boolean) {
-        val paused = if (busy) emptyList() else ShizukuSetup.pausedApps(this)
-        binding.pausedGroup.isVisible = paused.isNotEmpty()
-        if (paused.isNotEmpty()) {
-            binding.pausedText.text = getString(
-                R.string.paused_apps,
-                paused.joinToString(", ") { ShizukuSetup.label(this, it) }
-            )
-        }
-    }
-
-    private fun openAppSettings(pkg: String) {
-        try {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null)))
-        } catch (_: ActivityNotFoundException) {
-        }
     }
 
     // Terms
@@ -297,35 +269,7 @@ class MainActivity : AppCompatActivity() {
         lastFailure = null
         setSettingUp(true)
         val app = applicationContext
-        Thread {
-            // Tried first without pausing anything, so a problem that pausing can't fix shows up
-            // before any app is paused.
-            val first = ShizukuSetup.run(app, emptyList())
-            val blockedByAccounts = !Protection.isSetUp(app) &&
-                ShizukuSetup.problem(app, first.output) == ShizukuSetup.Problem.ACCOUNTS
-            val apps = if (blockedByAccounts) ShizukuSetup.accountApps(app) else emptyList()
-            if (apps.isEmpty()) {
-                finishSetup(app, first)
-                return@Thread
-            }
-            val labels = apps.map { ShizukuSetup.label(app, it) }.distinct()
-            runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
-                MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.setup_accounts_title)
-                    .setMessage(getString(R.string.setup_accounts_message, labels.joinToString("\n")))
-                    .setNegativeButton(R.string.cancel) { _, _ -> setSettingUp(false) }
-                    .setOnCancelListener { setSettingUp(false) }
-                    .setPositiveButton(R.string.setup_accounts_go) { _, _ -> runSetup(apps) }
-                    .show()
-            }
-        }.start()
-    }
-
-    private fun runSetup(accountApps: List<String>) {
-        setSettingUp(true)
-        val app = applicationContext
-        Thread { finishSetup(app, ShizukuSetup.run(app, accountApps)) }.start()
+        Thread { finishSetup(app, ShizukuSetup.run(app)) }.start()
     }
 
     /** Runs on the setup thread. The failure is kept for a screen made again in the meantime. */
