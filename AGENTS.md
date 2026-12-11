@@ -230,7 +230,7 @@ Use the check that matches the change. Documentation only changes do not need a 
 - Compiling does not exercise R8. Check a release build when you change Gson models, reflection, or `app/proguard-rules.pro`.
 - Use the install task only when an emulator or device is available. It installs, grants accessibility through adb, and launches Debug Curbox. It also replaces the list of enabled accessibility services, which turns off any others on that device.
 - Lint does not abort builds, so inspect relevant warnings rather than treating a successful build as proof that lint is clean.
-- Debug builds use the `.debug` application ID suffix and the name `Debug Curbox`. Commitment Lock lends its rights to Debug Curbox only when both are signed with the same key, so test them with debug builds from the same computer.
+- Debug builds use the `.debug` application ID suffix and the name `Debug Curbox`. Commitment Lock lends its rights to Debug Curbox only when both are signed with the same key, so test them with debug builds from the same computer. Test Commitment Lock's setup with an APK installed through Gradle or adb, not Android Studio's Run: that marks the app test only, and Android then skips an account check that release builds face.
 
 ## Tuning detection on a real device
 

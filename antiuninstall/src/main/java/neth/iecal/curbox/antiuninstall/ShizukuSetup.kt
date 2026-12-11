@@ -126,7 +126,17 @@ object ShizukuSetup {
         results.map { it.output }.filter { it.isNotBlank() }.joinToString("\n")
 
     private fun shouldRetryOwner(output: String) =
-        output.contains("account", ignoreCase = true) || output.contains("being removed", ignoreCase = true)
+        isAboutAccounts(output) || output.contains("being removed", ignoreCase = true)
+
+    /**
+     * Android 14 and newer check accounts twice. The first check reads a list Android only updates
+     * when an account is added or removed, and a refusal there names accounts. The second reads
+     * the accounts right then, and refuses with only "Can't set package ... as device owner". A
+     * test build installed from Android Studio skips the second check, which is why setup could
+     * work there and still fail in a release build.
+     */
+    private fun isAboutAccounts(output: String) =
+        output.contains("account", ignoreCase = true) || output.contains("Can't set package", ignoreCase = true)
 
     /** Reads what Android said when it refused. Android checks accounts last, after everything else. */
     fun problem(context: Context, output: String): Problem = when {
@@ -134,7 +144,7 @@ object ShizukuSetup {
         // "already set" names another device owner. A profile owner blocks setup the same way.
         output.contains("already set", ignoreCase = true) || output.contains("profile owner", ignoreCase = true) ->
             if (isCurboxOwner(context)) Problem.CURBOX_OWNER else Problem.OTHER_OWNER
-        output.contains("account", ignoreCase = true) -> Problem.ACCOUNTS
+        isAboutAccounts(output) -> Problem.ACCOUNTS
         !isRunning() -> Problem.SHIZUKU_STOPPED
         // Xiaomi phones refuse these over USB debugging until a second switch is on.
         output.contains("Neither user", ignoreCase = true) -> Problem.BLOCKED_BY_PHONE
