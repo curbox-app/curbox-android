@@ -322,6 +322,8 @@ object TipJar {
         monthlyToken = purchase?.purchaseToken
         prefs(appContext).edit().putString(KEY_MONTHLY, tier?.productId).apply()
         _monthly.value = tier
+        // After a reinstall or on a new phone, the plan is already acknowledged, so onTipLanded never runs.
+        if (purchase?.isAcknowledged == true) DonationPrompt.recordGivenIfNew(appContext)
     }
 
     private fun toast(appContext: Context, @StringRes message: Int) {

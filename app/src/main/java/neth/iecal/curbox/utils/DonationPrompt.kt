@@ -146,6 +146,12 @@ object DonationPrompt {
             .apply()
     }
 
+    /** Like [recordGiven], but keeps the first date, for a gift the app learns about again on every launch. */
+    fun recordGivenIfNew(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getLong(KEY_DONATE_CLICKED, 0L) == 0L) recordGiven(context)
+    }
+
     // ---- Usage screen card ----
     //
     // Why it works the way it does:
