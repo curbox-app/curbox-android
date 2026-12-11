@@ -17,9 +17,16 @@ import rikka.shizuku.Shizuku
  * apps that own those accounts are turned off for a few seconds. Android keeps an account stored
  * while its app is still installed, it only stops listing it, so the accounts come back as they
  * were once the apps are turned on again. [SetupAccount] makes Android notice they are gone.
+ *
+ * Turning an app off is not free: Android can also drop its home screen widgets, and if it was a
+ * default app, such as the keyboard, pick another. So setup first tries without turning anything
+ * off, and does it only when Android refused over accounts, which it checks last.
  */
 object ShizukuSetup {
     class Result(val ok: Boolean, val output: String)
+
+    /** Why Android refused, so the screen can say what to do about it. */
+    enum class Problem { ACCOUNTS, OTHER_USERS, CURBOX_OWNER, OTHER_OWNER, BLOCKED_BY_PHONE, SHIZUKU_STOPPED, UNKNOWN }
 
     private const val PREFS = "shizuku_setup"
     /** Apps that are turned off right now, kept so they can be turned back on if setup is cut off. */
@@ -34,9 +41,14 @@ object ShizukuSetup {
     /** Shizuku owns these, and turning them off would stop the setup itself. */
     private val NEVER_HIDE = setOf("android", "moe.shizuku.privileged.api")
 
-    /** Keeps the heartbeat from turning the apps back on in the middle of a setup. */
+    /** Held while setting up and while turning apps back on, so neither runs in the middle of the other. */
+    private val lock = Any()
+
     @Volatile
     private var isSettingUp = false
+
+    /** True while a setup runs, also for a screen made again since it started. */
+    fun isBusy(): Boolean = isSettingUp
 
     fun isRunning(): Boolean = runCatching { Shizuku.pingBinder() && !Shizuku.isPreV11() }.getOrDefault(false)
 
@@ -65,40 +77,75 @@ object ShizukuSetup {
         pm.getApplicationLabel(pm.getApplicationInfo(pkg, PackageManager.MATCH_DISABLED_COMPONENTS)).toString()
     }.getOrDefault(pkg)
 
-    /** Grants WRITE_SECURE_SETTINGS and makes this app the device owner. Blocking. */
-    fun run(context: Context, accountApps: List<String>): Result {
-        restoreHiddenApps(context)
-        val pkg = context.packageName
-        val grant = shell("pm grant $pkg android.permission.WRITE_SECURE_SETTINGS")
-        if (Protection.isDeviceOwner(context)) return grant
-
+    /**
+     * Grants WRITE_SECURE_SETTINGS and makes this app the device owner. Blocking. With no
+     * [accountApps] it tries once and turns nothing off. Two calls never overlap.
+     */
+    fun run(context: Context, accountApps: List<String>): Result = synchronized(lock) {
         isSettingUp = true
-        prefs(context).edit().putStringSet(KEY_HIDDEN, accountApps.toSet()).commit()
         try {
-            SetupAccount.start(context)
-            val disable = if (accountApps.isEmpty()) null else shell(
-                accountApps.joinToString("\n") { "pm disable-user --user 0 '$it' > /dev/null" }
-            )
-            // Android notices the turned off apps a moment later, so a refusal over accounts is retried.
-            var owner = shell("dpm set-device-owner $pkg/.AdminReceiver")
-            var attempts = 1
-            while (!owner.ok && shouldRetryOwner(owner.output) && attempts < OWNER_ATTEMPTS) {
-                SetupAccount.nudge(context)
-                Thread.sleep(1_000L)
-                waitForAdminRemoval(context)
-                owner = shell("dpm set-device-owner $pkg/.AdminReceiver")
-                attempts++
-            }
-            val output = listOfNotNull(grant, disable, owner).map { it.output }.filter { it.isNotBlank() }
-            return Result(grant.ok && owner.ok, output.joinToString("\n"))
+            setUp(context, accountApps)
         } finally {
-            isSettingUp = false
             restoreHiddenApps(context)
+            isSettingUp = false
         }
     }
 
+    private fun setUp(context: Context, accountApps: List<String>): Result {
+        restoreHiddenApps(context)
+        val grant = shell("pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS")
+        if (Protection.isDeviceOwner(context)) return grant
+        if (accountApps.isEmpty()) {
+            val owner = setOwner(context)
+            return Result(grant.ok && owner.ok, joinOutput(grant, owner))
+        }
+
+        // Saved before they are turned off, so they can be turned back on if setup is cut off. Any
+        // left off by an earlier setup stay on the list.
+        prefs(context).edit().putStringSet(KEY_HIDDEN, accountApps.toSet() + pausedApps(context)).commit()
+        SetupAccount.start(context)
+        val disable = shell(accountApps.joinToString("\n") { "pm disable-user --user 0 '$it' > /dev/null" })
+        // Android notices the turned off apps a moment later, so a refusal over accounts is retried.
+        var owner = setOwner(context)
+        var attempts = 1
+        while (!Protection.isDeviceOwner(context) && shouldRetryOwner(owner.output) && attempts < OWNER_ATTEMPTS) {
+            SetupAccount.nudge(context)
+            Thread.sleep(1_000L)
+            owner = setOwner(context)
+            attempts++
+        }
+        return Result(grant.ok && owner.ok, joinOutput(grant, disable, owner))
+    }
+
+    private fun setOwner(context: Context): Result {
+        waitForAdminRemoval(context)
+        return shell("dpm set-device-owner ${context.packageName}/.AdminReceiver")
+    }
+
+    private fun joinOutput(vararg results: Result) =
+        results.map { it.output }.filter { it.isNotBlank() }.joinToString("\n")
+
     private fun shouldRetryOwner(output: String) =
         output.contains("account", ignoreCase = true) || output.contains("being removed", ignoreCase = true)
+
+    /** Reads what Android said when it refused. Android checks accounts last, after everything else. */
+    fun problem(context: Context, output: String): Problem = when {
+        output.contains("several users", ignoreCase = true) -> Problem.OTHER_USERS
+        // "already set" names another device owner. A profile owner blocks setup the same way.
+        output.contains("already set", ignoreCase = true) || output.contains("profile owner", ignoreCase = true) ->
+            if (isCurboxOwner(context)) Problem.CURBOX_OWNER else Problem.OTHER_OWNER
+        output.contains("account", ignoreCase = true) -> Problem.ACCOUNTS
+        !isRunning() -> Problem.SHIZUKU_STOPPED
+        // Xiaomi phones refuse these over USB debugging until a second switch is on.
+        output.contains("Neither user", ignoreCase = true) -> Problem.BLOCKED_BY_PHONE
+        else -> Problem.UNKNOWN
+    }
+
+    /** Curbox can make itself the device owner on its own, which leaves no room for this app. */
+    private fun isCurboxOwner(context: Context): Boolean {
+        val dpm = context.getSystemService(DevicePolicyManager::class.java) ?: return false
+        return Protection.CURBOX_PACKAGES.any { runCatching { dpm.isDeviceOwnerApp(it) }.getOrDefault(false) }
+    }
 
     /**
      * A refused `dpm set-device-owner` removes the admin it just added, but Android only finishes
@@ -116,14 +163,39 @@ object ShizukuSetup {
 
     /**
      * Undoes what a cut off setup left behind: turns the account apps back on and removes the
-     * [SetupAccount] type. Blocking.
+     * [SetupAccount] type. An app is only forgotten once Android says it is on again, or gone.
+     * Blocking.
      */
-    fun restoreHiddenApps(context: Context) {
+    fun restoreHiddenApps(context: Context): Unit = synchronized(lock) {
         SetupAccount.finish(context)
-        val hidden = prefs(context).getStringSet(KEY_HIDDEN, null).orEmpty()
-        if (hidden.isEmpty() || !isRunning() || !hasPermission()) return
-        val script = hidden.joinToString("\n") { "pm enable --user 0 '$it' > /dev/null" }
-        if (shell(script).ok) prefs(context).edit().remove(KEY_HIDDEN).commit()
+        // Apps the user already turned back on in Settings need nothing more.
+        var hidden = pausedApps(context)
+        if (hidden.isNotEmpty() && isRunning() && hasPermission()) {
+            val result = shell(
+                hidden.joinToString("\n") { "pm enable --user 0 '$it' > /dev/null" } +
+                    "\npm list packages -d --user 0"
+            )
+            if (result.ok) {
+                val stillOff = result.output.lines().map { it.trim().removePrefix("package:") }.toSet()
+                hidden = hidden.filter { it in stillOff }
+            }
+        }
+        prefs(context).edit().apply {
+            if (hidden.isEmpty()) remove(KEY_HIDDEN) else putStringSet(KEY_HIDDEN, hidden.toSet())
+        }.commit()
+    }
+
+    /** The apps setup turned off that are still off, so the screen can say how to bring them back. */
+    fun pausedApps(context: Context): List<String> =
+        prefs(context).getStringSet(KEY_HIDDEN, null).orEmpty().filter { isOff(context, it) }
+
+    private fun isOff(context: Context, pkg: String): Boolean = try {
+        context.packageManager.getApplicationEnabledSetting(pkg).let {
+            it != PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && it != PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        }
+    } catch (_: IllegalArgumentException) {
+        // Android won't say, so it counts as off rather than be forgotten while it still is.
+        true
     }
 
     fun restoreInBackground(context: Context) {

@@ -33,13 +33,15 @@ object CurboxBridge {
     fun grant(context: Context) {
         val dpm = dpm(context)
         val admin = admin(context)
-        Protection.installedCurbox(context).forEach { pkg ->
+        Protection.CURBOX_PACKAGES.filter { Protection.isInstalled(context, it) }.forEach { pkg ->
+            // An app only named like Curbox gets nothing, and loses what an older version gave it.
+            val scopes = if (Protection.isTrustedCurbox(context, pkg)) SCOPES else emptyList()
             try {
-                if (dpm.getDelegatedScopes(admin, pkg).toSet() != SCOPES.toSet()) {
-                    dpm.setDelegatedScopes(admin, pkg, SCOPES)
+                if (dpm.getDelegatedScopes(admin, pkg).toSet() != scopes.toSet()) {
+                    dpm.setDelegatedScopes(admin, pkg, scopes)
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Could not let $pkg pause apps", e)
+                Log.w(TAG, "Could not set what $pkg may do", e)
             }
         }
         // Shown in Android's dialog for apps Curbox paused and for everything the lock turns off.
@@ -99,7 +101,8 @@ object CurboxBridge {
 }
 
 /**
- * Does the few jobs Curbox asks of this app. Only Curbox can call it. Curbox's
+ * Does the few jobs Curbox asks of this app. Only Curbox can call it, see
+ * [Protection.isTrustedCurbox]. Curbox's
  * `utils/AntiUninstallBridge.kt` holds the same names, so change both together.
  */
 class CurboxBridgeProvider : ContentProvider() {
@@ -109,13 +112,16 @@ class CurboxBridgeProvider : ContentProvider() {
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
         val context = context ?: return result(false)
         val caller = callingPackage
-        if (caller == null || caller !in Protection.CURBOX_PACKAGES || !Protection.isSetUp(context)) {
+        if (caller == null || !Protection.isTrustedCurbox(context, caller) || !Protection.isDeviceOwner(context)) {
             return result(false)
         }
+        // Escape keys need only the lock, so they still work if the WRITE_SECURE_SETTINGS grant was
+        // taken back while locked.
+        val canWrite = Protection.canWriteSecureSettings(context)
         val ok = when (method) {
-            METHOD_GRAYSCALE -> setGrayscale(context, extras?.getBoolean(EXTRA_ON) == true)
+            METHOD_GRAYSCALE -> canWrite && setGrayscale(context, extras?.getBoolean(EXTRA_ON) == true)
             // Only the caller's own blocker, never another app's service.
-            METHOD_ACCESSIBILITY -> Protection.turnOnAccessibility(context, listOf(caller))
+            METHOD_ACCESSIBILITY -> canWrite && Protection.turnOnAccessibility(context, listOf(caller))
             METHOD_ESCAPE_REQUEST ->
                 return result(true).apply { putString(EXTRA_REQUEST, EscapeKey.requestCode(context)) }
             METHOD_ESCAPE -> EscapeKey.unlock(context, extras?.getString(EXTRA_KEY).orEmpty())

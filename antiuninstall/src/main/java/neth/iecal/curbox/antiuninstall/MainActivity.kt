@@ -3,12 +3,15 @@ package neth.iecal.curbox.antiuninstall
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import android.widget.Toast
@@ -26,6 +29,7 @@ import rikka.shizuku.Shizuku
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private var released = false
+    /** From the tap until setup ends, including while the account dialog is open. */
     private var settingUp = false
     private val handler = Handler(Looper.getMainLooper())
     private val refreshLoop = object : Runnable {
@@ -61,12 +65,19 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // Android 10 and older can't stop Curbox from being force stopped or cleared.
+        binding.intro.setText(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) R.string.intro else R.string.intro_old_android
+        )
 
         Shizuku.addBinderReceivedListenerSticky(shizukuChanged)
         Shizuku.addBinderDeadListener(shizukuDead)
         Shizuku.addRequestPermissionResultListener(shizukuPermission)
 
         binding.shizukuButton.setOnClickListener { onShizukuClicked() }
+        binding.pausedButton.setOnClickListener {
+            ShizukuSetup.pausedApps(this).firstOrNull()?.let { openAppSettings(it) }
+        }
         binding.copyButton.setOnClickListener {
             val text = getString(R.string.command_setup)
             getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(text, text))
@@ -116,22 +127,24 @@ class MainActivity : AppCompatActivity() {
         val isOwner = Protection.isDeviceOwner(this)
         val setUp = Protection.isSetUp(this)
         val locked = Lock.isLocked(this)
+        val busy = settingUp || ShizukuSetup.isBusy()
 
         binding.status.text = getString(
             when {
-                !setUp -> R.string.status_not_set_up
                 locked -> R.string.status_locked
+                !setUp -> R.string.status_not_set_up
                 else -> R.string.status_unlocked
             }
         )
         binding.releasedText.isVisible = released && !isOwner
         binding.setupCard.isVisible = !setUp && !released
-        binding.curboxMissing.isVisible = setUp && Protection.installedCurbox(this).isEmpty()
-        binding.lockSection.isVisible = setUp
-        if (!setUp) {
-            refreshSetup()
-            return
-        }
+        refreshPausedApps(busy)
+        if (!setUp) refreshSetup(busy)
+        // Shown while locked even if a grant was taken back since, so the lock can always be opened.
+        val showLock = setUp || locked
+        binding.curboxMissing.isVisible = showLock && Protection.installedCurbox(this).isEmpty()
+        binding.lockSection.isVisible = showLock
+        if (!showLock) return
 
         binding.lockedGroup.isVisible = locked
         binding.unlockedGroup.isVisible = !locked
@@ -153,11 +166,11 @@ class MainActivity : AppCompatActivity() {
             getString(if (Lock.blocksAdb(this)) R.string.adb_locked else R.string.adb_open)
     }
 
-    private fun refreshSetup() {
+    private fun refreshSetup(busy: Boolean) {
         val running = ShizukuSetup.isRunning()
         binding.setupText.text = getString(
             when {
-                settingUp -> R.string.setup_running
+                busy -> R.string.setup_running
                 running -> R.string.setup_shizuku_ready
                 else -> R.string.setup_shizuku_missing
             }
@@ -169,8 +182,33 @@ class MainActivity : AppCompatActivity() {
                 else -> R.string.setup_shizuku_get
             }
         )
-        binding.shizukuButton.isEnabled = !settingUp
-        binding.setupProgress.isVisible = settingUp
+        binding.shizukuButton.isEnabled = !busy
+        binding.setupProgress.isVisible = busy
+        val failure = if (busy) null else lastFailure
+        binding.setupError.isVisible = failure != null
+        binding.setupError.text = failure
+    }
+
+    /**
+     * Warns about account apps a cut off setup left turned off. Android does not turn them back on
+     * by itself, and one of them is often Google Play services.
+     */
+    private fun refreshPausedApps(busy: Boolean) {
+        val paused = if (busy) emptyList() else ShizukuSetup.pausedApps(this)
+        binding.pausedGroup.isVisible = paused.isNotEmpty()
+        if (paused.isNotEmpty()) {
+            binding.pausedText.text = getString(
+                R.string.paused_apps,
+                paused.joinToString(", ") { ShizukuSetup.label(this, it) }
+            )
+        }
+    }
+
+    private fun openAppSettings(pkg: String) {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null)))
+        } catch (_: ActivityNotFoundException) {
+        }
     }
 
     // Terms
@@ -236,7 +274,8 @@ class MainActivity : AppCompatActivity() {
     private fun onShizukuClicked() {
         when {
             ShizukuSetup.isRunning() && ShizukuSetup.hasPermission() -> startSetup()
-            ShizukuSetup.isRunning() -> Shizuku.requestPermission(SHIZUKU_REQUEST)
+            // Shizuku may stop between the check and the request.
+            ShizukuSetup.isRunning() -> runCatching { Shizuku.requestPermission(SHIZUKU_REQUEST) }
             isShizukuInstalled() ->
                 packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)?.let { startActivity(it) }
             else -> try {
@@ -254,17 +293,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startSetup() {
-        if (settingUp) return
+        if (settingUp || ShizukuSetup.isBusy()) return
+        lastFailure = null
         setSettingUp(true)
+        val app = applicationContext
         Thread {
-            val apps = ShizukuSetup.accountApps(this)
-            val labels = apps.map { ShizukuSetup.label(this, it) }.distinct()
+            // Tried first without pausing anything, so a problem that pausing can't fix shows up
+            // before any app is paused.
+            val first = ShizukuSetup.run(app, emptyList())
+            val blockedByAccounts = !Protection.isSetUp(app) &&
+                ShizukuSetup.problem(app, first.output) == ShizukuSetup.Problem.ACCOUNTS
+            val apps = if (blockedByAccounts) ShizukuSetup.accountApps(app) else emptyList()
+            if (apps.isEmpty()) {
+                finishSetup(app, first)
+                return@Thread
+            }
+            val labels = apps.map { ShizukuSetup.label(app, it) }.distinct()
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
-                if (apps.isEmpty()) {
-                    runSetup(apps)
-                    return@runOnUiThread
-                }
                 MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.setup_accounts_title)
                     .setMessage(getString(R.string.setup_accounts_message, labels.joinToString("\n")))
@@ -278,22 +324,35 @@ class MainActivity : AppCompatActivity() {
 
     private fun runSetup(accountApps: List<String>) {
         setSettingUp(true)
-        Thread {
-            val result = ShizukuSetup.run(applicationContext, accountApps)
-            runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
-                setSettingUp(false)
-                if (Protection.isSetUp(this)) {
-                    binding.setupError.isVisible = false
-                    GuardService.start(this)
-                    Toast.makeText(this, R.string.setup_done, Toast.LENGTH_LONG).show()
-                } else {
-                    binding.setupError.isVisible = true
-                    binding.setupError.text = getString(R.string.setup_failed, result.output)
-                }
-                refresh()
-            }
-        }.start()
+        val app = applicationContext
+        Thread { finishSetup(app, ShizukuSetup.run(app, accountApps)) }.start()
+    }
+
+    /** Runs on the setup thread. The failure is kept for a screen made again in the meantime. */
+    private fun finishSetup(app: Context, result: ShizukuSetup.Result) {
+        val done = Protection.isSetUp(app)
+        lastFailure = if (done) null else failureText(app, result)
+        if (done) GuardService.start(app)
+        runOnUiThread {
+            if (isDestroyed) return@runOnUiThread
+            setSettingUp(false)
+            if (done) Toast.makeText(this, R.string.setup_done, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** What Android said, after what to do about it when that is known. */
+    private fun failureText(context: Context, result: ShizukuSetup.Result): String {
+        val hint = when (ShizukuSetup.problem(context, result.output)) {
+            ShizukuSetup.Problem.ACCOUNTS -> R.string.setup_problem_accounts
+            ShizukuSetup.Problem.OTHER_USERS -> R.string.setup_problem_users
+            ShizukuSetup.Problem.CURBOX_OWNER -> R.string.setup_problem_curbox_owner
+            ShizukuSetup.Problem.OTHER_OWNER -> R.string.setup_problem_other_owner
+            ShizukuSetup.Problem.BLOCKED_BY_PHONE -> R.string.setup_problem_blocked
+            ShizukuSetup.Problem.SHIZUKU_STOPPED -> R.string.setup_problem_shizuku
+            ShizukuSetup.Problem.UNKNOWN -> return context.getString(R.string.setup_failed, result.output)
+        }
+        if (result.output.isBlank()) return context.getString(hint)
+        return context.getString(hint) + "\n\n" + context.getString(R.string.setup_android_said, result.output)
     }
 
     private fun setSettingUp(value: Boolean) {
@@ -357,8 +416,11 @@ class MainActivity : AppCompatActivity() {
             .setMessage(R.string.remove_message)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.remove) { _, _ ->
-                Protection.release(this)
-                released = true
+                if (Protection.release(this)) {
+                    released = true
+                } else {
+                    Toast.makeText(this, R.string.remove_failed, Toast.LENGTH_LONG).show()
+                }
                 refresh()
             }
             .show()
@@ -414,6 +476,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private companion object {
+        /** Why the last setup did not work. Kept here so a screen made again during setup still shows it. */
+        @Volatile
+        var lastFailure: String? = null
+
         const val SHIZUKU_REQUEST = 1
         const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
         const val SHIZUKU_DOWNLOAD = "https://shizuku.rikka.app/download/"

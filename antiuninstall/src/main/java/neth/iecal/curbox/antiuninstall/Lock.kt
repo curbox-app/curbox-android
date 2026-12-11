@@ -46,6 +46,7 @@ object Lock {
         ReleaseTimer(context).cancel()
         Protection.apply(context)
         CurboxBridge.tellCurboxLockChanged(context)
+        GuardService.start(context)
     }
 
     fun checkPassword(context: Context, password: String) =
@@ -74,6 +75,7 @@ object Lock {
         ReleaseTimer(context).cancel()
         Protection.apply(context)
         CurboxBridge.tellCurboxLockChanged(context)
+        GuardService.start(context)
     }
 
     private fun hash(password: String): String =

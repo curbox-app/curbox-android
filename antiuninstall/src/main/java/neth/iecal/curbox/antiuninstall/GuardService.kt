@@ -74,6 +74,8 @@ class GuardService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // Started again after every lock and unlock, so the notification says which it is.
+        startInForeground()
         Protection.apply(this)
         return START_STICKY
     }
@@ -98,7 +100,9 @@ class GuardService : Service() {
         )
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_lock)
-            .setContentTitle(getString(R.string.guard_notification))
+            .setContentTitle(
+                getString(if (Lock.isLocked(this)) R.string.guard_notification else R.string.guard_notification_unlocked)
+            )
             .setOngoing(true)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

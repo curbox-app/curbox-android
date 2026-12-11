@@ -3,8 +3,10 @@
     <string name="admin_description">Stops Curbox from being uninstalled or turned off.</string>
     <string name="guard_channel">Protection</string>
     <string name="guard_notification">Curbox is protected</string>
+    <string name="guard_notification_unlocked">Unlocked. Curbox isn\'t protected right now.</string>
 
-    <string name="intro">This app keeps Curbox on your phone. While it is locked, Curbox can\'t be uninstalled, force stopped or cleared, the phone can\'t be erased from Settings or start in safe mode, and Curbox\'s accessibility switch turns itself back on. Once it is set up, Curbox can also pause apps and turn your screen gray without Shizuku.</string>
+    <string name="intro">This app keeps Curbox on your phone. While it is locked, Curbox can\'t be uninstalled, force stopped or cleared, the phone can\'t be erased from Settings, start in safe mode or switch to another user, and Curbox\'s accessibility switch turns itself back on. Once it is set up, Curbox can also pause apps and turn your screen gray without Shizuku.</string>
+    <string name="intro_old_android">This app keeps Curbox on your phone. While it is locked, Curbox can\'t be uninstalled, the phone can\'t be erased from Settings, start in safe mode or switch to another user, and Curbox\'s accessibility switch turns itself back on. On Android 10 and older, Curbox can still be cleared in Settings, which erases its rules. Once it is set up, Curbox can also pause apps and turn your screen gray without Shizuku.</string>
     <string name="admin_support_message">Curbox turned this off. Open Curbox to see why.</string>
 
     <string name="status_not_set_up">Not set up yet</string>
@@ -19,10 +21,19 @@
     <string name="setup_shizuku_get">Get Shizuku</string>
     <string name="setup_running">Setting up. This takes a few seconds.</string>
     <string name="setup_failed">Setup did not work. Here is what Android said:\n%1$s</string>
+    <string name="setup_android_said">Here is what Android said:\n%1$s</string>
+    <string name="setup_problem_accounts">Some accounts are still signed in, and their apps could not be paused. Sign out of them in Settings, set this up, then sign back in.</string>
+    <string name="setup_problem_users">This phone has another user or a separate space for apps, like Secure Folder, Second space, Dual apps, a guest or a work profile. Android won\'t finish setup until you remove it.</string>
+    <string name="setup_problem_curbox_owner">Curbox is already the device owner, and a phone can only have one. In Curbox, open Keep Curbox running and tap Turn off device admin. Then try again here.</string>
+    <string name="setup_problem_other_owner">Another app already manages this phone as its device owner, and a phone can only have one. This is common on work or school phones.</string>
+    <string name="setup_problem_blocked">Your phone blocked the setup. On Xiaomi, Redmi and POCO phones, turn on USB debugging (Security settings) in Developer options, then try again.</string>
+    <string name="setup_problem_shizuku">Shizuku stopped before setup finished. Start it again, then try once more.</string>
+    <string name="paused_apps">These apps are still paused from setup: %1$s. Start Shizuku and come back here to turn them back on, or turn each one on in Settings.</string>
+    <string name="paused_apps_open">Open in Settings</string>
     <string name="setup_permission_denied">Shizuku needs your OK to set this up.</string>
     <string name="setup_computer">No Shizuku? Connect a computer and run this once. Sign out of every account on the phone first, then sign back in after.</string>
     <string name="setup_accounts_title">Pause account apps?</string>
-    <string name="setup_accounts_message">Android won\'t finish setup while accounts are signed in. These apps will be paused for a few seconds and then come back on their own. Your accounts stay signed in.\n\n%1$s</string>
+    <string name="setup_accounts_message">Android won\'t finish setup while accounts are signed in. These apps will be paused for a few seconds and then come back on their own. Your accounts stay signed in.\n\nWhile an app is paused, your phone may take its widgets off the home screen. If one of them is your keyboard or phone app, you may have to pick it again in Settings.\n\n%1$s</string>
     <string name="setup_accounts_go">Continue</string>
     <string name="setup_done">All set. Now pick how you want to unlock it later.</string>
     <string name="copy">Copy</string>
@@ -55,6 +66,7 @@
     <string name="remove">Remove this app</string>
     <string name="remove_title">Remove this app?</string>
     <string name="remove_message">It stops being the device owner, so you can uninstall it. To use it again, you have to set it up again.</string>
+    <string name="remove_failed">That did not work. Try again in a moment.</string>
 
     <string name="locked_password">Locked. You need your password to unlock it.</string>
     <plurals name="locked_wait">
