@@ -104,7 +104,7 @@ For any entity change, once the user agrees to it:
 3. Make the SQL match the entity exactly, including nullability and defaults. Schemas are not exported, so nothing checks this at build time. Test an upgrade over an older install.
 4. If the table holds daily usage, check `utils/UsageArchive.kt` and `data/models/UsageArchiveMonth.kt` too.
 
-Store large or growing records in Room. Store configuration in DataStore.
+Store large or growing records in Room. Store configuration in DataStore. Keep large lists out of `Settings`: every waiting change, screen, and save copies it.
 
 ### Build variants
 
@@ -146,6 +146,7 @@ Feature broadcasts use companion constants such as `AppBlocker.INTENT_ACTION_REF
 - `blockers/ReelBlocker.kt`: Instagram reels, YouTube shorts, and Facebook reels. Runs in the background worker.
 - `blockers/KeywordBlocker.kt`: reacts to website observations written by `WebsiteUsageTracker`; it does not scan visible screen text. Its unsupported browser check runs in the background worker.
 - `blockers/FocusModeBlocker.kt`: temporary app and keyword blocking, including Pomodoro.
+- `utils/WebsiteLists.kt`: website lists imported from files. Each is saved once in a file named after a hash of its websites, and a group keeps only a `WebsiteListRef` to it. Lists of a few hundred thousand websites kept in settings ran Curbox out of memory.
 - `utils/FriendUnlock.kt`: checks the 4 word phrases a friend makes on the static page in `tools/friend-unlock/index.html`. Both hold the same format and word list, and already paired phones depend on them, so change them together or not at all.
 - `utils/SystemPermission.kt`: opens the system screen for each special permission, highlights Curbox, and returns once it is granted. Use it instead of raw settings intents.
 - `ui/PermissionDisclosure.kt`: the dialog shown before every permission request. It says why the access is needed, what happens to the data, and acts out the taps. Add an entry for each new permission and keep its privacy text true to the code. The steps, and how they differ by phone maker and Android version, live in `hardcoded/PermissionGuides.kt`.

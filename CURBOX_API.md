@@ -567,7 +567,7 @@ Do not rely on array order, assume an item exists, or use a group name as a uniq
 | `FOCUS_GROUPS` | `id`: string, `name`: string, `apps`: integer count, `websites`: integer count, `blockMode`: string, `exitable`: boolean, `autoTurnOnDnd`: boolean |
 | `FOCUS_GROUP_DETAILS` | Version 7. Same as `FOCUS_GROUPS`, but `websites` is the sorted list of the group's website keywords and `packages` the sorted list of its apps (`apps` stays a count). |
 | `APP_BLOCKER_GROUPS` | `id`: string, `name`: string, `isActive`: boolean, `apps`: integer count |
-| `KEYWORD_GROUPS` | `id`: string, `name`: string, `isActive`: boolean, `keywords`: integer count. Lists the app blocker groups that have websites or keywords. |
+| `KEYWORD_GROUPS` | `id`: string, `name`: string, `isActive`: boolean, `keywords`: integer count, including the websites in imported lists. Lists the app blocker groups that have websites or keywords. |
 | `GRAYSCALE_GROUPS` | `id`: string, `name`: string, `isActive`: boolean, `apps`: integer count, `excludeSelectedApps`: boolean (when true, `apps` counts the apps that stay in color) |
 | `AUTO_DND_GROUPS` | `id`: string, `name`: string, `autoTurnOnDnd`: boolean |
 | `UI_HIDER_SCRIPTS` | `id`: string, `label`: string, `packageName`: string, `isEnabled`: boolean |
