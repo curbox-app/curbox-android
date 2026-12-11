@@ -1,7 +1,10 @@
 package neth.iecal.curbox.ui.fragments.main.reducers.advanced
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
+import android.os.Build
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
@@ -41,6 +44,15 @@ object EscapeKeyDialog {
             }
             binding.textEscapeRequest.text = request.shown
             binding.textEscapeUpdate.isVisible = isLocked && !request.opensLock
+            binding.btnEscapeCopy.isEnabled = true
+            binding.btnEscapeCopy.setOnClickListener {
+                context.getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText(context.getString(R.string.escape_key_title), request.shown))
+                // Android 13 and up show their own note when something is copied.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    Toast.makeText(context, R.string.escape_key_copied, Toast.LENGTH_SHORT).show()
+                }
+            }
             binding.btnEscapeSend.isEnabled = true
             binding.btnEscapeSend.setOnClickListener {
                 val share = Intent(Intent.ACTION_SEND)

@@ -9,11 +9,11 @@ Blocks themselves stay on.
 2. You make a key for that code and pick when it runs out:
 
    ```bash
-   node tools/escape-key/escape-key.mjs make ABCDE-12345 --expires 2h
+   node tools/escape-key/escape-key.mjs make ABCDE-12345 --expires 2h --copy
    ```
 
    `--expires` takes `30m`, `12h`, `3d`, `2w`, or a date such as `2026-12-31T18:00` in your
-   local time. The default is one day.
+   local time. The default is one day. `--copy` (or `-c`) also puts the key on your clipboard.
 3. The user pastes the key into the same screen.
 
 A key works only on the phone that showed the code, only once, and only until it runs out. Using

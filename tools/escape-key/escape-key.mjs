@@ -4,6 +4,7 @@
 // Curbox's utils/EscapeKey.kt and the anti uninstall app's EscapeKey.kt read the same format, so
 // change all three together.
 
+import { spawnSync } from 'node:child_process'
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -22,12 +23,12 @@ function fail(message) {
 
 function usage() {
   fail(`Usage:
-  node tools/escape-key/escape-key.mjs make <request code> [--expires 1d] [--key <file>]
+  node tools/escape-key/escape-key.mjs make <request code> [--expires 1d] [--copy] [--key <file>]
   node tools/escape-key/escape-key.mjs keygen [--key <file>]
   node tools/escape-key/escape-key.mjs public [--key <file>]
 
 --expires takes 30m, 12h, 3d, 2w, or a date such as 2026-12-31T18:00 (your local time).
-The default is ${DEFAULT_EXPIRY}. The private key file defaults to ${DEFAULT_KEY_FILE}.`)
+The default is ${DEFAULT_EXPIRY}. --copy also puts the key on the clipboard. The private key file defaults to ${DEFAULT_KEY_FILE}.`)
 }
 
 /** Upper case without spaces or dashes, reading O as 0 and I or L as 1. Null if anything else is left. */
@@ -84,7 +85,13 @@ function keygen(file) {
   console.log(`Put this public key in PUBLIC_KEY in both EscapeKey.kt files:\n${publicKeyText(privateKey)}`)
 }
 
-function make(requestText, expiresText, file) {
+/** Tries the clipboard tool of each system in turn. Returns false if none worked. */
+function copy(text) {
+  const tools = [['pbcopy'], ['wl-copy'], ['xclip', '-selection', 'clipboard'], ['clip']]
+  return tools.some(([command, ...args]) => spawnSync(command, args, { input: text }).status === 0)
+}
+
+function make(requestText, expiresText, file, shouldCopy) {
   const request = normalize(requestText ?? '')
   if (!request || request.length !== REQUEST_LENGTH) {
     fail(`"${requestText}" is not a request code. It has ${REQUEST_LENGTH} letters and numbers, like ABCDE-12345.`)
@@ -109,6 +116,7 @@ function make(requestText, expiresText, file) {
   const shownRequest = `${request.slice(0, 5)}-${request.slice(5)}`
   console.error(`Escape key for ${shownRequest}, works until ${new Date(expiresAtMinutes * 60_000).toLocaleString()}:`)
   console.log(key)
+  if (shouldCopy) console.error(copy(key) ? 'Copied to the clipboard.' : 'Could not reach the clipboard. Copy the key above.')
 }
 
 function option(args, name, fallback) {
@@ -124,11 +132,14 @@ const args = process.argv.slice(2)
 const command = args.shift()
 const keyFile = option(args, '--key', DEFAULT_KEY_FILE)
 const expires = option(args, '--expires', DEFAULT_EXPIRY)
+const copyIndex = args.findIndex((arg) => arg === '--copy' || arg === '-c')
+const shouldCopy = copyIndex >= 0
+if (shouldCopy) args.splice(copyIndex, 1)
 
 switch (command) {
   case 'make':
     if (args.length !== 1) usage()
-    make(args[0], expires, keyFile)
+    make(args[0], expires, keyFile, shouldCopy)
     break
   case 'keygen':
     keygen(keyFile)

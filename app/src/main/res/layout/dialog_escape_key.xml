@@ -13,21 +13,30 @@
         android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
         android:textColor="?attr/colorOnSurfaceVariant" />
 
-    <LinearLayout
+    <TextView
+        android:id="@+id/text_escape_request"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:gravity="center_vertical">
+        android:fontFamily="monospace"
+        android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+        android:textColor="?attr/colorOnSurface"
+        android:textIsSelectable="true" />
 
-        <TextView
-            android:id="@+id/text_escape_request"
-            android:layout_width="0dp"
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="end">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_escape_copy"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:fontFamily="monospace"
-            android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
-            android:textColor="?attr/colorOnSurface"
-            android:textIsSelectable="true" />
+            android:layout_marginEnd="8dp"
+            android:enabled="false"
+            android:text="@string/escape_key_copy" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_escape_send"

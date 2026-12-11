@@ -936,6 +936,8 @@
     <string name="escape_key_title">Escape key</string>
     <string name="escape_key_intro">If you are stuck, the Curbox developer can send you an escape key. It turns off every wait and unlocks anti uninstall, all at once. It works only on this phone, only once.\n\nSend them this code:</string>
     <string name="escape_key_send">Send code</string>
+    <string name="escape_key_copy">Copy</string>
+    <string name="escape_key_copied">Code copied</string>
     <string name="escape_key_share_text">Please send me a Curbox escape key. My code is %1$s</string>
     <string name="escape_key_update_anti_uninstall">Update Curbox Anti Uninstall first. If you don\'t, the key can\'t unlock it.</string>
     <string name="escape_key_hint">Paste the escape key</string>
