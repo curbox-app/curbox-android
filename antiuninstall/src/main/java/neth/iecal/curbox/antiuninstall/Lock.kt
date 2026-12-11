@@ -48,12 +48,6 @@ object Lock {
         CurboxBridge.tellCurboxLockChanged(context)
     }
 
-    /** Turning off USB debugging is stricter, so it needs no unlock. Turning it back on does. */
-    fun blockAdb(context: Context) {
-        prefs(context).edit().putBoolean(KEY_BLOCK_ADB, true).commit()
-        Protection.apply(context)
-    }
-
     fun checkPassword(context: Context, password: String) =
         mode(context) == Mode.PASSWORD && hash(password) == prefs(context).getString(KEY_PASSWORD, "")
 

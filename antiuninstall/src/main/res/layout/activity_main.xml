@@ -171,13 +171,6 @@
                     android:layout_marginTop="24dp"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textColor="?attr/colorOnSurfaceVariant" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/adbOffButton"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/adb_turn_off" />
             </LinearLayout>
 
             <!-- While unlocked: pick how to unlock later, then lock -->

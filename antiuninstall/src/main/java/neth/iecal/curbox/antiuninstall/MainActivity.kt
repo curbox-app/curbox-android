@@ -89,10 +89,6 @@ class MainActivity : AppCompatActivity() {
             Lock.keepLocked(this)
             refresh()
         }
-        binding.adbOffButton.setOnClickListener {
-            Lock.blockAdb(this)
-            refresh()
-        }
         renderForm()
         maybeShowTerms()
     }
@@ -152,9 +148,9 @@ class MainActivity : AppCompatActivity() {
         }
         binding.unlockButton.isVisible = left == null
         binding.keepLockedButton.isVisible = left != null
-        val adbBlocked = Lock.blocksAdb(this)
-        binding.adbLockedText.text = getString(if (adbBlocked) R.string.adb_locked else R.string.adb_open)
-        binding.adbOffButton.isVisible = !adbBlocked
+        // USB debugging is only chosen while setting the lock, so a stray tap here can't cut off adb.
+        binding.adbLockedText.text =
+            getString(if (Lock.blocksAdb(this)) R.string.adb_locked else R.string.adb_open)
     }
 
     private fun refreshSetup() {
