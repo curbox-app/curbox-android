@@ -36,10 +36,13 @@ import neth.iecal.curbox.data.models.moveKeywordGroupsIntoAppGroups
 import neth.iecal.curbox.data.models.upgradeLegacyConfig
 import neth.iecal.curbox.hardcoded.normalized
 import neth.iecal.curbox.services.TemporaryGroupDisableJob
+import java.io.BufferedWriter
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.InputStreamReader
 import java.io.OutputStream
+import java.io.OutputStreamWriter
 import java.lang.reflect.Type
 import kotlin.jvm.java
 
@@ -49,9 +52,11 @@ class GsonSerializer<T>(
     override val defaultValue: T
 ) : Serializer<T> {
 
+    // Streamed both ways: with a long website list, holding the whole file as one string
+    // needs several times its size in memory at once.
     override suspend fun readFrom(input: InputStream): T {
         return try {
-            gson.fromJson<T>(input.readBytes().decodeToString(), type)
+            gson.fromJson<T>(InputStreamReader(input, Charsets.UTF_8), type)
                 ?: throw IOException("Settings file is empty or null")
         } catch (e: JsonParseException) {
             // A failed read must block updates, not replace the saved settings with defaults.
@@ -60,7 +65,10 @@ class GsonSerializer<T>(
     }
 
     override suspend fun writeTo(t: T, output: OutputStream) {
-        output.write(gson.toJson(t).toByteArray())
+        // DataStore closes the stream, so the writer is only flushed.
+        val writer = BufferedWriter(OutputStreamWriter(output, Charsets.UTF_8))
+        gson.toJson(t, writer)
+        writer.flush()
     }
 }
 
