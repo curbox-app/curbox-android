@@ -39,6 +39,7 @@ import neth.iecal.curbox.data.models.PomodoroState
 import neth.iecal.curbox.databinding.DialogFocusSessionConfigBinding
 import neth.iecal.curbox.hardcoded.URL_BAR_ID_LIST
 import neth.iecal.curbox.services.FocusTimelapseService
+import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusTimelapse
 import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 
@@ -777,9 +778,12 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
         binding.timelapseBreaks.setOnCheckedChangeListener { _, isChecked ->
             viewModel.setTimelapseRecordingBreaks(isChecked)
         }
+        setupTimelapseLength()
 
         fun updateVisibility() {
-            binding.timelapseCameraGroup.visibility = if (binding.switchTimelapse.isChecked) View.VISIBLE else View.GONE
+            val visibility = if (binding.switchTimelapse.isChecked) View.VISIBLE else View.GONE
+            binding.timelapseCameraGroup.visibility = visibility
+            binding.timelapseLengthSection.visibility = visibility
             updateTimelapseBreaksVisibility()
         }
 
@@ -795,6 +799,26 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
             animateSheetHeight { updateVisibility() }
         }
         updateVisibility()
+    }
+
+    /** Chips for the video length. Longer videos take more photos, so they stay just as smooth. */
+    private fun setupTimelapseLength() {
+        val group = binding.timelapseLengthGroup
+        val inflater = LayoutInflater.from(requireContext())
+        for (seconds in FocusTimelapse.LENGTHS) {
+            val chip = inflater.inflate(R.layout.item_focus_group_chip, group, false) as Chip
+            chip.id = View.generateViewId()
+            chip.tag = seconds
+            chip.text = getString(R.string.focus_card_length, seconds)
+            chip.contentDescription = getString(R.string.focus_card_length_description, seconds)
+            group.addView(chip)
+            if (seconds == viewModel.timelapseSeconds) group.check(chip.id)
+        }
+        group.setOnCheckedStateChangeListener { _, checkedIds ->
+            val seconds = checkedIds.firstOrNull()?.let { group.findViewById<View>(it)?.tag as? Int }
+                ?: return@setOnCheckedStateChangeListener
+            viewModel.setTimelapseSeconds(seconds)
+        }
     }
 
     // Breaks only exist in a Pomodoro, so the option only shows with both turned on.

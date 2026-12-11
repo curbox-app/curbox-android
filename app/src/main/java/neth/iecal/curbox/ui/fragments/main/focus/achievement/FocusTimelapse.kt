@@ -16,17 +16,36 @@ import java.io.File
 import java.util.Locale
 
 /**
- * The desk photos taken during one focus session, which become the 10 second timelapse.
- * Only the newest session is kept, and it never holds more than [MAX_FRAMES] small JPEGs.
+ * The desk photos taken during one focus session, which become the timelapse video.
+ * Only the newest session is kept, and it never holds more than [photoLimit] small JPEGs.
  * The video itself is only made when the user shares it.
  */
 object FocusTimelapse {
     const val FPS = 24
-    private const val VIDEO_SECONDS = 10
-    const val OUTPUT_FRAMES = FPS * VIDEO_SECONDS
 
-    /** One photo per video frame. Longer sessions drop every second photo instead of growing. */
-    const val MAX_FRAMES = OUTPUT_FRAMES
+    /** The video lengths the user can pick, in seconds. */
+    val LENGTHS = listOf(5, 10, 15, 30)
+    const val DEFAULT_SECONDS = 10
+    private const val PREFS = "AppPreferences"
+    private const val KEY_SECONDS = "focusTimelapseSeconds"
+
+    fun frameCount(seconds: Int) = FPS * seconds
+
+    /**
+     * The most photos kept for a [seconds] long video: one for each of its frames, so a longer video
+     * stays just as smooth. Longer sessions drop every second photo instead of growing.
+     */
+    fun photoLimit(seconds: Int) = frameCount(seconds)
+
+    /** The video length picked before focus or on the last card. The recorder takes enough photos for it. */
+    fun chosenSeconds(context: Context): Int =
+        prefs(context).getInt(KEY_SECONDS, DEFAULT_SECONDS).takeIf { it in LENGTHS } ?: DEFAULT_SECONDS
+
+    fun saveSeconds(context: Context, seconds: Int) {
+        prefs(context).edit().putInt(KEY_SECONDS, seconds).apply()
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private const val MIN_FRAMES = 10
     private const val DIR = "focus_timelapse"
@@ -236,10 +255,15 @@ object FocusTimelapse {
     }
 
     /**
-     * Picks the photos for each of the [OUTPUT_FRAMES] video frames by following the session's real time.
-     * Between two photos, the earlier one fades into the later, so sparse photos still look smooth.
+     * Picks the photos for each of the [frameCount] frames of a [seconds] long video by following the session's real time.
+     * Between two photos, the earlier one fades into the later, so sparse photos still look smooth,
+     * such as when the user makes the video longer than the one the photos were taken for.
      */
-    class FramePlayer(private val frames: List<Frame>, private val timeline: Timeline) {
+    class FramePlayer(private val frames: List<Frame>, private val timeline: Timeline, seconds: Int) {
+        val frameCount = frameCount(seconds)
+
+        // The photos and clock finish a little before the video does, so the full time stays on screen at the end.
+        private val playShare = 1f - HOLD_SECONDS / seconds
         private val decoder = FrameDecoder()
         private var currentIndex = -1
         private var current: Bitmap? = null
@@ -250,8 +274,7 @@ object FocusTimelapse {
 
         /** Played in order, this decodes at most one new photo per call. */
         fun shotAt(position: Int): Shot {
-            // The photos and clock finish a little before the video does, so the full time stays on screen at the end.
-            val played = (position.toFloat() / ((OUTPUT_FRAMES - 1) * PLAY_SHARE)).coerceAtMost(1f)
+            val played = (position.toFloat() / ((frameCount - 1) * playShare)).coerceAtMost(1f)
             if (!timeline.isUsable) {
                 val exact = played * (frames.size - 1)
                 val index = exact.toInt().coerceAtMost(frames.size - 1)
@@ -279,7 +302,7 @@ object FocusTimelapse {
         }
 
         private companion object {
-            const val PLAY_SHARE = 0.9f
+            const val HOLD_SECONDS = 1f
         }
     }
 

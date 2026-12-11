@@ -92,6 +92,10 @@
     <string name="focus_card_format_story">Story 9:16</string>
     <string name="focus_card_format_post">Post 4:5</string>
     <string name="focus_card_format_square">Square 1:1</string>
+    <!-- How long the shared timelapse video is, such as "10 sec". -->
+    <string name="focus_card_length">%1$d sec</string>
+    <string name="focus_card_length_description">Make the video %1$d seconds long</string>
+    <string name="focus_card_music_none">No music</string>
     <string name="focus_card_making_video">Making video</string>
     <string name="focus_card_making_video_hint">This takes a few seconds.</string>
     <string name="focus_card_percent">%1$d%%</string>
@@ -112,8 +116,9 @@
     <string name="focus_card_phase_focus">focusing…</string>
     <string name="focus_card_phase_break">on a break</string>
     <string name="focus_timelapse_breaks">Record breaks too</string>
+    <string name="focus_timelapse_length">Video length</string>
     <string name="focus_timelapse">Record timelapse</string>
-    <string name="focus_timelapse_summary">Curbox takes a photo with your camera, or a picture of your screen, every few seconds. When you finish, you get a 10 second video to share.</string>
+    <string name="focus_timelapse_summary">Curbox takes a photo with your camera, or a picture of your screen, every few seconds. When you finish, you get a short video to share. You can pick how long it is and add music.</string>
     <string name="focus_timelapse_camera_denied">Curbox needs the camera to record a timelapse.</string>
     <string name="focus_timelapse_channel">Focus timelapse</string>
     <string name="focus_timelapse_notif_title">Recording your focus timelapse</string>

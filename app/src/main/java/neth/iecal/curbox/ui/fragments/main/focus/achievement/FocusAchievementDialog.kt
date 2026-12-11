@@ -52,8 +52,11 @@ import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.annotation.DrawableRes
+import androidx.core.widget.TextViewCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,6 +65,8 @@ import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.DialogFocusAchievementBinding
 import neth.iecal.curbox.databinding.DialogMakingVideoBinding
+import neth.iecal.curbox.services.FocusBeatsService
+import neth.iecal.curbox.services.FocusBeatsStyle
 import neth.iecal.curbox.ui.PermissionDisclosure
 import java.io.File
 
@@ -79,6 +84,26 @@ class FocusAchievementDialog : DialogFragment() {
     private var revealAnimator: ValueAnimator? = null
     private var timelapseFrames: List<FocusTimelapse.Frame>? = null
     private var timelapseTimeline: FocusTimelapse.Timeline? = null
+
+    /** How long the timelapse video is, in seconds. */
+    private var videoSeconds = FocusTimelapse.DEFAULT_SECONDS
+
+    /** The focus beats under the timelapse video, or null for none. */
+    private var musicStyle: FocusBeatsStyle? = null
+
+    /** The music last made for the video. It is made again when the length or style changes. */
+    private var music: TimelapseMusic? = null
+    private var musicJob: Job? = null
+
+    /**
+     * The card plays its music out loud. Only after the user picks music, and only while the options are open,
+     * so finishing a session never suddenly makes sound.
+     */
+    private var previewSound = false
+    private var musicPreview: TimelapseMusicPreview? = null
+
+    /** Changes when the length or music does, so the playing timelapse starts over with them. */
+    private var playbackVersion = 0
 
     /** The user chose the timelapse as the picture for the photo themes. */
     private var photoUsesTimelapse = false
@@ -170,8 +195,19 @@ class FocusAchievementDialog : DialogFragment() {
         binding.achievementCard.photoUsesTimelapse = photoUsesTimelapse
         backgroundEnabled = savedInstanceState?.getBoolean(STATE_BACKGROUND) ?: false
         binding.achievementCard.backgroundEnabled = backgroundEnabled
+        // The length picked before focus, which the photos were taken for.
+        videoSeconds = savedInstanceState?.getInt(STATE_LENGTH)?.takeIf { it in FocusTimelapse.LENGTHS }
+            ?: FocusTimelapse.chosenSeconds(requireContext())
+        musicStyle = if (savedInstanceState != null) {
+            styleNamed(savedInstanceState.getString(STATE_MUSIC))
+        } else {
+            savedMusic()
+        }
+        musicPreview = TimelapseMusicPreview(requireContext()) { previewSound = false }
         buildSwatches()
         buildFormatOptions()
+        buildLengthOptions()
+        buildMusicOptions()
         setupImageGestures()
         binding.achievementCard.imagePanX = savedInstanceState?.getFloat(STATE_PAN_X) ?: 0f
         binding.achievementCard.imagePanY = savedInstanceState?.getFloat(STATE_PAN_Y) ?: 0f
@@ -211,6 +247,8 @@ class FocusAchievementDialog : DialogFragment() {
         outState.putBoolean(STATE_BACKGROUND, backgroundEnabled)
         outState.putBoolean(STATE_EDITING, isEditing)
         outState.putString(STATE_FORMAT, format.name)
+        outState.putInt(STATE_LENGTH, videoSeconds)
+        outState.putString(STATE_MUSIC, musicStyle?.name ?: MUSIC_NONE)
         _binding?.achievementCard?.let {
             outState.putFloat(STATE_PAN_X, it.imagePanX)
             outState.putFloat(STATE_PAN_Y, it.imagePanY)
@@ -222,6 +260,8 @@ class FocusAchievementDialog : DialogFragment() {
     override fun onDestroyView() {
         revealAnimator?.cancel()
         hideVideoDialog()
+        musicPreview?.release()
+        musicPreview = null
         super.onDestroyView()
         _binding = null
     }
@@ -243,6 +283,7 @@ class FocusAchievementDialog : DialogFragment() {
             timelapseFrames = frames
             binding.achievementCard.hasBreaks = timeline.includesBreaks
             refreshRotateOption()
+            refreshVideoOptions()
             // Every card uses the timelapse, Mono and Ink as their background. A photo picked later still replaces it,
             // and after a rotation the user's last choice is kept.
             if (isFresh) {
@@ -260,26 +301,82 @@ class FocusAchievementDialog : DialogFragment() {
         }
     }
 
-    /** Loops the photos on the card at video speed, the same way the shared video plays them. */
+    /**
+     * Loops the photos on the card at video speed, the same way the shared video plays them.
+     * While the user picks music, it plays from the start of each loop.
+     */
     private fun playTimelapse(frames: List<FocusTimelapse.Frame>, timeline: FocusTimelapse.Timeline) {
-        val player = FocusTimelapse.FramePlayer(frames, timeline)
-        val frameMs = 1000L / FocusTimelapse.FPS
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                var version = playbackVersion
+                var player = FocusTimelapse.FramePlayer(frames, timeline, videoSeconds)
                 var position = 0
-                while (true) {
-                    val card = _binding?.achievementCard ?: return@repeatOnLifecycle
-                    if (!card.isAnimated) {
-                        delay(IDLE_CHECK_MS)
-                        continue
+                var loopStart = 0L
+                try {
+                    while (true) {
+                        val card = _binding?.achievementCard ?: return@repeatOnLifecycle
+                        if (!card.isAnimated) {
+                            musicPreview?.stop()
+                            position = 0
+                            delay(IDLE_CHECK_MS)
+                            continue
+                        }
+                        if (version != playbackVersion) {
+                            version = playbackVersion
+                            player = FocusTimelapse.FramePlayer(frames, timeline, videoSeconds)
+                            position = 0
+                        }
+                        if (position == 0) {
+                            loopStart = SystemClock.uptimeMillis()
+                            val sound = previewMusic()
+                            if (sound != null) musicPreview?.playFromStart(sound) else musicPreview?.stop()
+                        }
+                        val shot = withContext(Dispatchers.IO) { runCatching { player.shotAt(position) }.getOrNull() }
+                        if (shot != null) _binding?.achievementCard?.showShot(shot)
+                        position++
+                        // Each frame is timed from the start of the loop, so the picture stays in step with the music.
+                        val nextAt = loopStart + position * 1000L / FocusTimelapse.FPS
+                        if (position >= player.frameCount) position = 0
+                        delay(nextAt - SystemClock.uptimeMillis())
                     }
-                    val started = SystemClock.uptimeMillis()
-                    val shot = withContext(Dispatchers.IO) { runCatching { player.shotAt(position) }.getOrNull() }
-                    if (shot != null) _binding?.achievementCard?.showShot(shot)
-                    position = (position + 1) % FocusTimelapse.OUTPUT_FRAMES
-                    delay(frameMs - (SystemClock.uptimeMillis() - started))
+                } finally {
+                    musicPreview?.stop()
                 }
             }
+        }
+    }
+
+    /** The music to play on the card right now, once it is made for the chosen style and length. */
+    private fun previewMusic(): TimelapseMusic? =
+        music?.takeIf { previewSound && it.style == musicStyle && it.seconds == videoSeconds }
+
+    /** The music for the chosen style and length, made the first time it is needed. */
+    private suspend fun currentMusic(): TimelapseMusic? {
+        val style = musicStyle ?: return null
+        val seconds = videoSeconds
+        music?.takeIf { it.style == style && it.seconds == seconds }?.let { return it }
+        // Seeded by the session, so the same choice always gives this card the same tune.
+        val made = withContext(Dispatchers.Default) { TimelapseMusic.render(style, seconds, achievement.endMs) }
+        music = made
+        return made
+    }
+
+    /** Starts the timelapse over with the chosen length and music, once the music is made. */
+    private fun restartPlayback() {
+        musicJob?.cancel()
+        musicPreview?.stop()
+        val context = requireContext().applicationContext
+        musicJob = viewLifecycleOwner.lifecycleScope.launch {
+            if (previewSound) {
+                try {
+                    currentMusic()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    CrashLogger(context).logNonFatalError(e)
+                }
+            }
+            playbackVersion++
         }
     }
 
@@ -337,8 +434,24 @@ class FocusAchievementDialog : DialogFragment() {
         b.achievementSwatchScroller.visibility = visibility
         b.achievementThemeRow.visibility = visibility
         b.achievementFormatRow.visibility = visibility
+        refreshVideoOptions()
         b.achievementEdit.imageTintList = ColorStateList.valueOf(if (editing) Color.WHITE else 0xB3FFFFFF.toInt())
         if (editing) refreshSwatches(animate = false)
+        if (!editing) stopPreviewSound()
+    }
+
+    private fun stopPreviewSound() {
+        previewSound = false
+        musicPreview?.stop()
+    }
+
+    // The length and music only change a timelapse video, so they wait until one has loaded.
+    private fun refreshVideoOptions() {
+        val b = _binding ?: return
+        val visibility = if (isEditing && timelapseFrames != null) View.VISIBLE else View.GONE
+        b.achievementLengthRow.visibility = visibility
+        b.achievementMusicScroller.visibility = visibility
+        if (visibility == View.VISIBLE) scrollToSelectedMusic()
     }
 
     /** Pills for the social media sizes, so the card and its video fit where they will be posted. */
@@ -347,18 +460,7 @@ class FocusAchievementDialog : DialogFragment() {
         row.removeAllViews()
         val density = resources.displayMetrics.density
         formats.forEach { option ->
-            val pill = TextView(requireContext()).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, (30 * density).toInt()
-                ).apply { setMargins((4 * density).toInt(), 0, (4 * density).toInt(), 0) }
-                gravity = android.view.Gravity.CENTER
-                setPadding((12 * density).toInt(), 0, (12 * density).toInt(), 0)
-                setText(option.label)
-                textSize = 13f
-                typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.inter)
-                setOnClickListener { selectFormat(option) }
-            }
-            row.addView(pill)
+            row.addView(newPill(getString(option.label)) { selectFormat(option) })
         }
         val size = (30 * density).toInt()
         val rotate = ImageView(requireContext()).apply {
@@ -401,16 +503,128 @@ class FocusAchievementDialog : DialogFragment() {
 
     private fun refreshFormatOptions() {
         val row = _binding?.achievementFormatRow ?: return
-        val density = resources.displayMetrics.density
         formats.forEachIndexed { i, option ->
-            val pill = row.getChildAt(i) as? TextView ?: return@forEachIndexed
-            val selected = option == format
-            pill.background = GradientDrawable().apply {
-                cornerRadius = 100 * density
-                if (selected) setColor(0xFFF5F1E8.toInt()) else setStroke((1 * density).toInt(), 0x4DFFFFFF)
-            }
-            pill.setTextColor(if (selected) 0xFF121212.toInt() else 0xCCFFFFFF.toInt())
+            (row.getChildAt(i) as? TextView)?.let { paintPill(it, selected = option == format) }
         }
+    }
+
+    /** A rounded choice for the rows under the card. [icon] shows before the text. */
+    private fun newPill(text: String, @DrawableRes icon: Int? = null, onClick: () -> Unit): TextView {
+        val density = resources.displayMetrics.density
+        return TextView(requireContext()).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, (30 * density).toInt()
+            ).apply { setMargins((4 * density).toInt(), 0, (4 * density).toInt(), 0) }
+            gravity = android.view.Gravity.CENTER
+            setPadding((12 * density).toInt(), 0, (12 * density).toInt(), 0)
+            this.text = text
+            textSize = 13f
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.inter)
+            if (icon != null) {
+                val drawable = ContextCompat.getDrawable(requireContext(), icon)?.mutate()
+                val side = (16 * density).toInt()
+                drawable?.setBounds(0, 0, side, side)
+                setCompoundDrawablesRelative(drawable, null, null, null)
+                compoundDrawablePadding = (6 * density).toInt()
+            }
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun paintPill(pill: TextView, selected: Boolean) {
+        val density = resources.displayMetrics.density
+        pill.background = GradientDrawable().apply {
+            cornerRadius = 100 * density
+            if (selected) setColor(0xFFF5F1E8.toInt()) else setStroke((1 * density).toInt(), 0x4DFFFFFF)
+        }
+        val color = if (selected) 0xFF121212.toInt() else 0xCCFFFFFF.toInt()
+        pill.setTextColor(color)
+        TextViewCompat.setCompoundDrawableTintList(pill, ColorStateList.valueOf(color))
+    }
+
+    /** Pills for how long the timelapse video is. */
+    private fun buildLengthOptions() {
+        val row = binding.achievementLengthRow
+        row.removeAllViews()
+        FocusTimelapse.LENGTHS.forEach { seconds ->
+            val pill = newPill(getString(R.string.focus_card_length, seconds)) { selectLength(seconds) }
+            pill.contentDescription = getString(R.string.focus_card_length_description, seconds)
+            row.addView(pill)
+        }
+        refreshLengthOptions()
+    }
+
+    private fun refreshLengthOptions() {
+        val row = _binding?.achievementLengthRow ?: return
+        FocusTimelapse.LENGTHS.forEachIndexed { i, seconds ->
+            (row.getChildAt(i) as? TextView)?.let { paintPill(it, selected = seconds == videoSeconds) }
+        }
+    }
+
+    private fun selectLength(seconds: Int) {
+        if (seconds == videoSeconds) return
+        videoSeconds = seconds
+        FocusTimelapse.saveSeconds(requireContext(), seconds)
+        binding.achievementCard.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        refreshLengthOptions()
+        restartPlayback()
+    }
+
+    /** Pills for the music under the timelapse video: none, or any focus beats style. */
+    private fun buildMusicOptions() {
+        val row = binding.achievementMusic
+        row.removeAllViews()
+        row.addView(newPill(getString(R.string.focus_card_music_none)) { selectMusic(null) })
+        FocusBeatsStyle.values().forEach { style ->
+            row.addView(newPill(getString(FocusBeatsService.labelOf(style)), FocusBeatsService.iconOf(style)) { selectMusic(style) })
+        }
+        refreshMusicOptions()
+    }
+
+    private fun refreshMusicOptions() {
+        val row = _binding?.achievementMusic ?: return
+        for (i in 0 until row.childCount) {
+            val style = if (i == 0) null else FocusBeatsStyle.values()[i - 1]
+            (row.getChildAt(i) as? TextView)?.let { paintPill(it, selected = style == musicStyle) }
+        }
+    }
+
+    private fun scrollToSelectedMusic() {
+        val index = musicStyle?.let { it.ordinal + 1 } ?: 0
+        binding.achievementMusicScroller.post {
+            val scroller = _binding?.achievementMusicScroller ?: return@post
+            val selected = _binding?.achievementMusic?.getChildAt(index) ?: return@post
+            scroller.smoothScrollTo(selected.left - (scroller.width - selected.width) / 2, 0)
+        }
+    }
+
+    /** Picks the music and plays it on the card, so the user hears each style while choosing. */
+    private fun selectMusic(style: FocusBeatsStyle?) {
+        val wasPlaying = previewSound
+        previewSound = style != null
+        // Tapping the picked style again plays it when it was quiet.
+        if (style == musicStyle && (style == null || wasPlaying)) return
+        binding.achievementCard.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        musicStyle = style
+        prefs().edit().putString(PREF_MUSIC, style?.name ?: MUSIC_NONE).apply()
+        refreshMusicOptions()
+        if (style != null) {
+            restartPlayback()
+        } else {
+            musicJob?.cancel()
+            musicPreview?.stop()
+        }
+    }
+
+    private fun styleNamed(name: String?): FocusBeatsStyle? = FocusBeatsStyle.values().firstOrNull { it.name == name }
+
+    /** The music last picked for a card. Before any is picked, the beats the user plays during focus. */
+    private fun savedMusic(): FocusBeatsStyle? {
+        val saved = prefs().getString(PREF_MUSIC, null) ?: run {
+            val context = requireContext()
+            return if (FocusBeatsService.isEnabled(context)) FocusBeatsService.chosenStyle(context) else null
+        }
+        return styleNamed(saved)
     }
 
     private fun selectFormat(option: FocusAchievementCardView.Format) {
@@ -692,9 +906,11 @@ class FocusAchievementDialog : DialogFragment() {
         }
         val root = binding.root
         var shownPercent = -1
+        val seconds = videoSeconds
+        val sound = currentMusic()
         val file = withContext(Dispatchers.Default) {
             newShareFile(context, "mp4").also {
-                FocusTimelapseExporter.export(exportCard, frames, timeline, it) { done ->
+                FocusTimelapseExporter.export(exportCard, frames, timeline, seconds, sound, it) { done ->
                     // Only whole percents reach the screen, so the main thread is not flooded.
                     val percent = (done * 100).toInt()
                     if (percent != shownPercent) {
@@ -732,6 +948,8 @@ class FocusAchievementDialog : DialogFragment() {
 
     private fun setBusy(busy: Boolean) {
         isBusy = busy
+        // The user is done picking, and the share screen should not play over the music.
+        if (busy) stopPreviewSound()
         if (!busy) hideVideoDialog()
         val b = _binding ?: return
         val makingVideo = busy && b.achievementCard.isAnimated
@@ -850,7 +1068,11 @@ class FocusAchievementDialog : DialogFragment() {
         private const val STATE_PAN_Y = "pan_y"
         private const val STATE_ZOOM = "zoom"
         private const val STATE_ROTATION = "timelapse_rotation"
+        private const val STATE_LENGTH = "video_seconds"
+        private const val STATE_MUSIC = "music"
         private const val PREF_FORMAT = "focusCardFormatName"
+        private const val PREF_MUSIC = "focusCardMusicName"
+        private const val MUSIC_NONE = "none"
         private const val PREF_THEME = "focusCardThemeName"
         private const val PHOTO_FILE = "focus_card_photo.jpg"
         private const val MAX_PHOTO_SIDE = 2000

@@ -54,8 +54,9 @@ import neth.iecal.curbox.utils.DataStoreManager
  * so the user can aim the phone, and it turns itself off soon after nothing shows it.
  * The screen is only recorded once focus runs, because Android asks the user for each recording.
  * Once focus starts it records the timelapse until the session ends. Photos are spaced so the planned session
- * fills [FocusTimelapse.MAX_FRAMES]. If the session runs longer, every second photo is dropped and the
- * gap doubles, so storage stays capped however long the user focuses. Pomodoro breaks are skipped.
+ * gives one photo for each frame of the video length the user picked, so longer videos stay smooth.
+ * If the session runs longer, every second photo is dropped and the gap doubles, so storage stays capped
+ * however long the user focuses. Pomodoro breaks are skipped.
  */
 class FocusTimelapseService : Service() {
 
@@ -65,6 +66,7 @@ class FocusTimelapseService : Service() {
         private const val ACTION_STOP = "neth.iecal.curbox.timelapse.STOP"
         private const val EXTRA_FRONT_CAMERA = "front_camera"
         private const val EXTRA_RECORD_BREAKS = "record_breaks"
+        private const val EXTRA_VIDEO_SECONDS = "video_seconds"
         private const val EXTRA_SCREEN_CONSENT = "screen_consent"
 
         // How long the camera waits unseen for focus to start before it turns off.
@@ -85,13 +87,17 @@ class FocusTimelapseService : Service() {
             context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
-        /** Must be called while Curbox is on screen, or Android will not let the service use the camera. */
-        fun start(context: Context, useFrontCamera: Boolean, recordBreaks: Boolean) {
+        /**
+         * Must be called while Curbox is on screen, or Android will not let the service use the camera.
+         * [videoSeconds] is the video length the photos are taken for.
+         */
+        fun start(context: Context, useFrontCamera: Boolean, recordBreaks: Boolean, videoSeconds: Int) {
             if (!canRecord(context)) return
             try {
                 val intent = Intent(context, FocusTimelapseService::class.java)
                     .putExtra(EXTRA_FRONT_CAMERA, useFrontCamera)
                     .putExtra(EXTRA_RECORD_BREAKS, recordBreaks)
+                    .putExtra(EXTRA_VIDEO_SECONDS, videoSeconds)
                 ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {
                 CrashLogger(context).logNonFatalError(e)
@@ -106,11 +112,12 @@ class FocusTimelapseService : Service() {
          * Records the screen, using [consent], the data the screen recording prompt returned. It can only be used once.
          * Switches over from the camera when that is already recording.
          */
-        fun startScreen(context: Context, consent: Intent, recordBreaks: Boolean) {
+        fun startScreen(context: Context, consent: Intent, recordBreaks: Boolean, videoSeconds: Int) {
             try {
                 val intent = Intent(context, FocusTimelapseService::class.java)
                     .putExtra(EXTRA_SCREEN_CONSENT, consent)
                     .putExtra(EXTRA_RECORD_BREAKS, recordBreaks)
+                    .putExtra(EXTRA_VIDEO_SECONDS, videoSeconds)
                 ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {
                 CrashLogger(context).logNonFatalError(e)
@@ -134,6 +141,9 @@ class FocusTimelapseService : Service() {
     // Can change while recording, from the setup sheet.
     @Volatile
     private var recordBreaks = false
+
+    @Volatile
+    private var videoSeconds = FocusTimelapse.DEFAULT_SECONDS
     private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -150,6 +160,7 @@ class FocusTimelapseService : Service() {
         }
         latestStartId = startId
         recordBreaks = intent?.getBooleanExtra(EXTRA_RECORD_BREAKS, false) ?: false
+        videoSeconds = intent?.getIntExtra(EXTRA_VIDEO_SECONDS, FocusTimelapse.DEFAULT_SECONDS) ?: FocusTimelapse.DEFAULT_SECONDS
         val useFront = intent?.getBooleanExtra(EXTRA_FRONT_CAMERA, false) ?: false
         val current = source.value
         if (isRunning && consent == null && current is TimelapseCamera) {
@@ -265,7 +276,8 @@ class FocusTimelapseService : Service() {
                 if (failures++ == 0) CrashLogger(context).logNonFatalError(e)
                 if (failures >= MAX_FAILURES_IN_A_ROW) return
             }
-            if (stored >= FocusTimelapse.MAX_FRAMES) {
+            // A loop, since a shorter length picked mid session can leave several times too many.
+            while (stored >= FocusTimelapse.photoLimit(videoSeconds)) {
                 stored = FocusTimelapse.thin(context)
                 interval *= 2
             }
@@ -296,7 +308,7 @@ class FocusTimelapseService : Service() {
         } else {
             settings.activeManualFocusGroupId.second - System.currentTimeMillis()
         }
-        return (plannedMs / FocusTimelapse.MAX_FRAMES).coerceAtLeast(MIN_INTERVAL_MS)
+        return (plannedMs / FocusTimelapse.photoLimit(videoSeconds)).coerceAtLeast(MIN_INTERVAL_MS)
     }
 
     private fun Settings.isFocusActive() = activeManualFocusGroupId.first != null

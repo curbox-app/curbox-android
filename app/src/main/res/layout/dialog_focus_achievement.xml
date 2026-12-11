@@ -121,6 +121,33 @@
             android:visibility="gone" />
 
         <LinearLayout
+            android:id="@+id/achievement_length_row"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:visibility="gone" />
+
+        <HorizontalScrollView
+            android:id="@+id/achievement_music_scroller"
+            android:visibility="gone"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginTop="4dp"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/achievement_music"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+
+        <LinearLayout
             android:id="@+id/achievement_actions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

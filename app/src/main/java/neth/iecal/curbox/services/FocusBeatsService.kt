@@ -74,9 +74,11 @@ class FocusBeatsService : Service() {
         private const val END_GRACE_MS = 30_000L
         private const val FADE_OUT_WAIT_MS = 3_000L
         private const val BLOCK_FRAMES = 2048
-        // The music has nothing above 12 kHz, so it is made at half the usual rate and Android's mixer
-        // converts it. This halves the work.
-        private const val SAMPLE_RATE = 24_000
+        /**
+         * The music has nothing above 12 kHz, so it is made at half the usual rate and Android's mixer
+         * converts it. This halves the work. The engine's filters are tuned for this rate.
+         */
+        const val SAMPLE_RATE = 24_000
 
         @Volatile
         private var running = false

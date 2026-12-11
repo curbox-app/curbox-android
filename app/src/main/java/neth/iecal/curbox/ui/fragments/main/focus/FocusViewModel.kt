@@ -21,6 +21,7 @@ import neth.iecal.curbox.hardcoded.allScripts
 import neth.iecal.curbox.services.FocusBeatsService
 import neth.iecal.curbox.services.FocusBeatsStyle
 import neth.iecal.curbox.services.FocusTimelapseService
+import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusTimelapse
 import neth.iecal.curbox.utils.DataStoreManager
 
 class FocusViewModel(application: Application) : AndroidViewModel(application) {
@@ -61,6 +62,9 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var isTimelapseRecordingBreaks = prefs.getBoolean("lastTimelapseBreaks", false)
         private set
+
+    /** The timelapse video length, in seconds. The focus card can change it too, so it is read each time. */
+    val timelapseSeconds: Int get() = FocusTimelapse.chosenSeconds(application)
     private val _focusBeatsEnabled = MutableStateFlow(FocusBeatsService.isEnabled(application))
     val focusBeatsEnabled: StateFlow<Boolean> = _focusBeatsEnabled
     var focusBeatsStyle = FocusBeatsService.chosenStyle(application)
@@ -216,7 +220,9 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
             FocusBeatsService.startIfEnabled(application)
             if (_timelapseEnabled.value) {
                 if (isTimelapseScreen) {
-                    screenConsent?.let { FocusTimelapseService.startScreen(application, it, isTimelapseRecordingBreaks) }
+                    screenConsent?.let {
+                        FocusTimelapseService.startScreen(application, it, isTimelapseRecordingBreaks, timelapseSeconds)
+                    }
                 } else {
                     startTimelapseCamera()
                 }
@@ -262,7 +268,7 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
             .putBoolean("lastTimelapseEnabled", true)
             .apply()
         if (consent != null) {
-            FocusTimelapseService.startScreen(application, consent, isTimelapseRecordingBreaks)
+            FocusTimelapseService.startScreen(application, consent, isTimelapseRecordingBreaks, timelapseSeconds)
         } else {
             // The camera was only on so the user could aim it.
             FocusTimelapseService.stop(application)
@@ -276,10 +282,17 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         if (_timelapseEnabled.value) startTimelapseCamera()
     }
 
+    /** Takes enough photos for a [seconds] long video, so it is just as smooth as a short one. */
+    fun setTimelapseSeconds(seconds: Int) {
+        if (seconds == timelapseSeconds) return
+        FocusTimelapse.saveSeconds(application, seconds)
+        if (_timelapseEnabled.value) startTimelapseCamera()
+    }
+
     /** Starts the camera, or passes it the current choices when it is already on. Does nothing for the screen. */
     fun startTimelapseCamera() {
         if (isTimelapseScreen) return
-        FocusTimelapseService.start(application, isTimelapseFrontCamera, isTimelapseRecordingBreaks)
+        FocusTimelapseService.start(application, isTimelapseFrontCamera, isTimelapseRecordingBreaks, timelapseSeconds)
     }
 
     /**
