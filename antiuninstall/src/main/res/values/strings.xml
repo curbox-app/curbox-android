@@ -87,6 +87,7 @@
 
     <string name="terms_title">Before you start</string>
     <string name="terms_body">Commitment Lock is strong on purpose. Here is what that means for you.</string>
+    <string name="terms_not_curbox">These terms are different from the Curbox app\'s terms. Read them even if you already agreed to Curbox\'s.</string>
     <string name="terms_points">It can lock you out of parts of your own phone, and unlocking can take days.\n\nIf you lose your password, nobody has to help you. You may have to erase your phone to get out, so back up anything important first.\n\nYou use it at your own risk. It comes with no promises, and the developer is not responsible for what happens.\n\nIt has no internet access. Nothing leaves your phone.</string>
     <string name="terms_footer">Tapping \"I agree\" means you are 18 or older, or a parent or guardian agrees for you, and that you accept the Terms of Use and the Privacy Policy.</string>
     <string name="terms_read_terms">Read the Terms of Use</string>
