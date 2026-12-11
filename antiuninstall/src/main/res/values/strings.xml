@@ -85,19 +85,118 @@
     <string name="remaining_with_days">%1$dd %2$dh %3$dm %4$ds</string>
     <string name="released">This app is no longer the device owner. You can uninstall it now.</string>
 
-    <string name="terms_title">One quick thing</string>
-    <string name="terms_body">Before you start, please read our Terms and Conditions and Privacy Policy.</string>
-    <string name="terms_footer">Tapping \"I agree\" means you accept both.</string>
-    <string name="terms_read_terms">Read the Terms and Conditions</string>
+    <string name="terms_title">Before you start</string>
+    <string name="terms_body">Commitment Lock is strong on purpose. Here is what that means for you.</string>
+    <string name="terms_points">It can lock you out of parts of your own phone, and unlocking can take days.\n\nIf you lose your password, nobody has to help you. You may have to erase your phone to get out, so back up anything important first.\n\nYou use it at your own risk. It comes with no promises, and the developer is not responsible for what happens.\n\nIt has no internet access. Nothing leaves your phone.</string>
+    <string name="terms_footer">Tapping \"I agree\" means you are 18 or older, or a parent or guardian agrees for you, and that you accept the Terms of Use and the Privacy Policy.</string>
+    <string name="terms_read_terms">Read the Terms of Use</string>
     <string name="terms_read_privacy">Read the Privacy Policy</string>
     <string name="terms_agree">I agree</string>
     <string name="terms_exit">Not now</string>
+    <string name="terms_of_use">Terms of Use</string>
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="close">Close</string>
+
+    <!-- Shown in full inside the app. Change the date and MainActivity.TERMS_VERSION with any change. -->
+    <string name="terms_full"><b>Commitment Lock Terms of Use</b>
+        \nLast updated: 11 December 2026
+        \n\nThese terms are an agreement between you and the developer of Commitment Lock, known online as Nethical (\"we\" or \"us\"). They cover the Commitment Lock app. Curbox is a separate app with its own terms.
+        \n\nWhen you tap \"I agree\", or use the app, you accept these terms and the Privacy Policy. If you do not accept them, do not use the app.
+        \n\n<b>1. Who can use it</b>
+        \nYou must be 18 or older. If you are younger, a parent or guardian must read these terms and agree to them for you. They are then responsible for how you use the app.
+        \n\n<b>2. Use it only on your own phone</b>
+        \nUse Commitment Lock only on a phone you own, or a phone you have the legal right to manage, and only with the knowledge and consent of the person who uses it. Never use it to control, watch, trap, or harm anyone.
+        \n\n<b>3. What it does</b>
+        \nCommitment Lock makes itself the device owner of your phone. That is the strongest control Android gives any app. While it is locked, it can:
+        \n• stop Curbox and Commitment Lock from being uninstalled, force stopped, or cleared
+        \n• stop the phone from being erased from Settings
+        \n• stop the phone from starting in safe mode
+        \n• stop anyone from adding or switching to another user
+        \n• turn off USB debugging if you choose this, which also stops apps like Shizuku
+        \n• turn Curbox\'s accessibility switch back on when it is turned off
+        \n\nFor as long as it is the device owner, it also lets Curbox pause apps and turn your screen gray.
+        \n\nTo set itself up, the app briefly changes a hidden Android setting and uses ways that Android does not officially support. Phones differ, and phone makers change how these work. Setup can fail, or work differently on your phone.
+        \n\n<b>4. Risks you accept</b>
+        \nCommitment Lock is strong on purpose. You understand and accept that:
+        \n• You can lock yourself out of parts of your own phone. Unlocking can take as many days as you chose. Time while your phone is off does not count.
+        \n• If you lose or forget your password, you may never be able to unlock it. The only way out may be to erase your phone from recovery mode, which deletes everything on it.
+        \n• After an erase, your phone may ask for your Google account password before you can use it again.
+        \n• You may not be able to add a guest, a work profile, or a separate space for apps. Some apps may not work fully on a phone with a device owner, and your phone may say it is managed by an organization.
+        \n• Updates to Android, your phone, or other apps, and bugs in this app, may stop it from working or stop it from unlocking.
+        \n• Curbox may block apps you need, even at a time when you really need them.
+        \n\nYou choose to use Commitment Lock knowing these risks.
+        \n\n<b>5. Your responsibilities</b>
+        \nYou are responsible for your phone, your choices in the app, and your password. Back up anything important before you set it up. Keep your password somewhere safe, or give it to someone you trust. Follow the law where you live.
+        \n\n<b>6. Not for emergencies or health care</b>
+        \nDo not rely on Commitment Lock, or on a phone it locks, for emergencies, health, safety, or work you cannot miss. Always keep another way to get help. Commitment Lock is not medical advice or treatment. If you think you have an addiction or a health problem, talk to a doctor.
+        \n\n<b>7. Escape keys and help</b>
+        \nIf you get stuck, you can ask us for an escape key. Sending one is a favor, not a service. We do not promise to answer, to answer quickly, or to send a key at all. A key may not work on your phone. We do not owe you any other help either.
+        \n\n<b>8. No promises</b>
+        \n<b>We give you Commitment Lock for free, \"as is\" and \"as available\", with all its faults. To the fullest extent the law allows, we make no promises of any kind, whether written, spoken, or implied by law. We do not promise that it works, works without errors, is safe, fits any purpose, keeps Curbox running, can be unlocked, does not break anyone else\'s rights, or will not harm your phone or your data.</b>
+        \n\n<b>9. Limits on our responsibility</b>
+        \n<b>To the fullest extent the law allows, we are not responsible for any loss or harm that comes from using Commitment Lock, not being able to use it, or not being able to unlock it. This includes lost data, lost money or income, a phone that stops working or has to be erased, missed calls or messages, missed chances, harm to your health or safety, and anything Curbox or any other app does. This is true even if we knew such harm could happen, and whatever the legal reason for a claim, including contract and negligence.</b>
+        \n\n<b>If we are found responsible anyway, the most we will owe you, for all claims together, is what you paid us for Commitment Lock or 1,000 Indian rupees, whichever is more.</b>
+        \n\nSome places do not allow some of these limits. There, they apply as far as the law allows. Nothing in these terms limits a responsibility that the law says cannot be limited.
+        \n\n<b>10. If someone makes a claim against us</b>
+        \nIf anyone makes a claim against us because of how you used Commitment Lock, or because you broke these terms or the law, you agree to cover our losses and costs, including fair legal fees.
+        \n\n<b>11. Free software</b>
+        \nCommitment Lock is free software under the GNU General Public License, version 3. You may read, change, and share its code under that license, which also says the app comes with no warranty. These terms add to that license. Nothing here takes away a right it gives you. If you use a version that someone else built or changed, we are not responsible for that version.
+        \n\n<b>12. Test version and changes to the app</b>
+        \nCommitment Lock is still being tested. We may change it, stop updating it, or stop offering it at any time, without telling you first. We do not have to fix bugs or keep it working with new phones or new versions of Android.
+        \n\n<b>13. Stopping</b>
+        \nYou can stop at any time. To remove the app, unlock it, tap Remove this app, then uninstall it. Sections 4 to 11, 15, and 16 still apply after you stop.
+        \n\n<b>14. Changes to these terms</b>
+        \nWe may change these terms. When we do, the app asks you to agree to the new ones. If you do not agree, stop using it. You can still unlock the app and remove it.
+        \n\n<b>15. Disputes, law, and courts</b>
+        \nIf you have a problem with Commitment Lock, email us first and give us 30 days to try to fix it.
+        \n\nThese terms are governed by the laws of India. Only the courts of India can decide a dispute about Commitment Lock or these terms, and you agree that those courts can decide it. To the extent the law allows, you may bring a claim only for yourself, not as part of a group or class action.
+        \n\n<b>16. Everything else</b>
+        \nThese terms and the Privacy Policy are the whole agreement between you and us about Commitment Lock. If a court finds that part of these terms cannot be enforced, that part changes only as much as needed, and the rest still applies. If we do not enforce part of these terms, we can still enforce it later. You cannot pass these terms on to anyone else, but we can. If these terms are translated, the English version is the one that counts.
+        \n\n<b>Contact</b>
+        \nquestphone@proton.me</string>
+
+    <string name="privacy_full"><b>Commitment Lock Privacy Policy</b>
+        \nLast updated: 11 December 2026
+        \n\n<b>The short version</b>
+        \nCommitment Lock has no internet access. It cannot send anything off your phone, and we never see your data.
+        \n\n<b>What it keeps on your phone</b>
+        \n• Your lock settings: whether it is locked, how you unlock it, how many days you wait, and whether USB debugging is turned off.
+        \n• A scrambled code made from your password, called a hash, instead of the password itself. Someone who gets into the app\'s files could still work out a short password from it, so do not use a password you use anywhere else.
+        \n• How long you have waited to unlock.
+        \n• A random code for escape keys. It says nothing about you.
+        \n• Which version of the terms you agreed to, and whether you saw the setup warning.
+        \n\nAll of this stays in the app\'s private storage. It is left out of backups and is not copied to a new phone. Uninstalling the app deletes it.
+        \n\n<b>What it looks at without keeping it</b>
+        \n• Which apps have a home screen icon. If Curbox is removed, the app uses this list to unpause the apps Curbox paused.
+        \n• Whether Curbox and Shizuku are installed.
+        \n• Which accessibility services are on, so it can turn Curbox\'s back on.
+        \n\nIt does not read your messages, photos, files, contacts, location, accounts, or anything on your screen.
+        \n\n<b>What it changes on your phone</b>
+        \n• The device owner settings described in the Terms of Use.
+        \n• Grayscale and Curbox\'s accessibility switch, when Curbox asks.
+        \n• During setup, a hidden setting that says your phone finished its first setup. The app turns it off for a moment, then back on.
+        \n\n<b>Other apps on your phone</b>
+        \n• Curbox. The app tells Curbox when the lock opens or closes, and nothing else. Curbox can ask it to turn grayscale on or off, turn Curbox\'s accessibility back on, get the escape key code to show you, and check an escape key. It answers only Curbox.
+        \n• Shizuku. The app uses it only during setup, to run the setup commands.
+        \n\nNeither gets any personal information from Commitment Lock.
+        \n\n<b>Android\'s system log</b>
+        \nWhen something goes wrong, the app may write a short technical note, like the name of an app, to Android\'s system log. That log stays on your phone.
+        \n\n<b>If you contact us</b>
+        \nIf you ask for an escape key or write to us, we see what you send, like your email address, your request code, and your message. We use it only to answer you. We keep it only as long as we need to help you, and delete it sooner if you ask. Your email or chat service handles your message under its own privacy policy.
+        \n\n<b>What we never do</b>
+        \nWe show no ads. We use no analytics, no tracking, and no accounts. We do not sell or share your data. We do not run any server that collects it.
+        \n\n<b>Children</b>
+        \nCommitment Lock collects nothing from anyone, including children.
+        \n\n<b>Your choices</b>
+        \nYour data is on your phone, so you control it. Removing the app deletes all of it. If you wrote to us, you can ask to see or delete what you sent.
+        \n\n<b>Changes</b>
+        \nIf this policy changes, the app asks you to agree again.
+        \n\n<b>Contact</b>
+        \nquestphone@proton.me</string>
     <string name="try_first_title">Try Curbox on its own first</string>
     <string name="try_first_message">Once this app is set up and locked, you can\'t uninstall Curbox or turn it off. To unlock it, you need your password or have to wait the days you picked.\n\nUse Curbox without this app for a few days first. Lock it only once your limits feel right.</string>
     <string name="try_first_agree">I understand</string>
     <string name="try_first_agree_wait">I understand (%1$d)</string>
-    <string name="terms_url" translatable="false">https://curbox.app/terms.html</string>
-    <string name="privacy_url" translatable="false">https://curbox.app/privacy.html</string>
 
     <string name="command_setup" translatable="false">adb shell "pm grant neth.iecal.curbox.antiuninstall android.permission.WRITE_SECURE_SETTINGS; dpm set-device-owner neth.iecal.curbox.antiuninstall/.AdminReceiver"</string>
 </resources>

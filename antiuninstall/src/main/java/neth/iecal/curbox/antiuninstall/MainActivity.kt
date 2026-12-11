@@ -14,6 +14,7 @@ import android.os.Looper
 import android.view.View
 import android.widget.Button
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.children
@@ -21,6 +22,7 @@ import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import neth.iecal.curbox.antiuninstall.databinding.ActivityMainBinding
+import neth.iecal.curbox.antiuninstall.databinding.DialogDocumentBinding
 import neth.iecal.curbox.antiuninstall.databinding.DialogPasswordBinding
 import neth.iecal.curbox.antiuninstall.databinding.DialogTermsBinding
 import rikka.shizuku.Shizuku
@@ -88,6 +90,8 @@ class MainActivity : AppCompatActivity() {
         binding.inputConfirm.doAfterTextChanged { binding.inputLayoutConfirm.error = null }
         binding.lockButton.setOnClickListener { onLockClicked() }
         binding.removeButton.setOnClickListener { confirmRemove() }
+        binding.termsButton.setOnClickListener { showTerms() }
+        binding.privacyButton.setOnClickListener { showPrivacy() }
 
         binding.unlockButton.setOnClickListener {
             if (Lock.mode(this) == Lock.Mode.PASSWORD) askForPassword() else confirmUnlockWait()
@@ -187,23 +191,40 @@ class MainActivity : AppCompatActivity() {
 
     private fun maybeShowTerms() {
         val prefs = getSharedPreferences(PREFS_APP, MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_ACCEPTED_TERMS, false)) {
+        if (prefs.getInt(KEY_TERMS_VERSION, 0) >= TERMS_VERSION) {
             maybeShowTryFirst()
             return
         }
 
         val termsBinding = DialogTermsBinding.inflate(layoutInflater)
-        termsBinding.termsLink.setOnClickListener { openUrl(getString(R.string.terms_url)) }
-        termsBinding.privacyLink.setOnClickListener { openUrl(getString(R.string.privacy_url)) }
+        termsBinding.termsLink.setOnClickListener { showTerms() }
+        termsBinding.privacyLink.setOnClickListener { showPrivacy() }
 
         MaterialAlertDialogBuilder(this)
             .setView(termsBinding.root)
             .setCancelable(false)
             .setPositiveButton(R.string.terms_agree) { _, _ ->
-                prefs.edit().putBoolean(KEY_ACCEPTED_TERMS, true).apply()
+                prefs.edit().putInt(KEY_TERMS_VERSION, TERMS_VERSION).apply()
                 maybeShowTryFirst()
             }
-            .setNegativeButton(R.string.terms_exit) { _, _ -> finishAffinity() }
+            .setNegativeButton(R.string.terms_exit) { _, _ ->
+                // Refusing newer terms must not take away the way to unlock and remove the app.
+                if (!Protection.isSetUp(this) && !Lock.isLocked(this)) finishAffinity()
+            }
+            .show()
+    }
+
+    private fun showTerms() = showDocument(R.string.terms_of_use, R.string.terms_full)
+
+    private fun showPrivacy() = showDocument(R.string.privacy_policy, R.string.privacy_full)
+
+    private fun showDocument(@StringRes title: Int, @StringRes text: Int) {
+        val documentBinding = DialogDocumentBinding.inflate(layoutInflater)
+        documentBinding.documentText.text = getText(text)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setView(documentBinding.root)
+            .setPositiveButton(R.string.close, null)
             .show()
     }
 
@@ -232,13 +253,6 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.try_first_agree_wait, secondsLeft)
         }
         if (secondsLeft > 0) button.postDelayed({ countDown(button, secondsLeft - 1) }, 1_000L)
-    }
-
-    private fun openUrl(url: String) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (_: ActivityNotFoundException) {
-        }
     }
 
     // Setup
@@ -429,7 +443,9 @@ class MainActivity : AppCompatActivity() {
         const val SHIZUKU_DOWNLOAD = "https://shizuku.rikka.app/download/"
         const val MIN_PASSWORD_LENGTH = 4
         const val PREFS_APP = "app"
-        const val KEY_ACCEPTED_TERMS = "hasAcceptedTerms"
+        const val KEY_TERMS_VERSION = "acceptedTermsVersion"
+        /** Raise this when the terms or privacy policy change, so everyone agrees to the new ones. */
+        const val TERMS_VERSION = 1
         const val KEY_SAW_TRY_FIRST = "sawTryFirst"
         const val TRY_FIRST_SECONDS = 20
     }

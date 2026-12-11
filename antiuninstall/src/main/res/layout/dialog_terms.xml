@@ -29,10 +29,18 @@
             android:textColor="?attr/colorOnSurfaceVariant" />
 
         <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/terms_points"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
             android:id="@+id/termsLink"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="16dp"
             android:background="?attr/selectableItemBackground"
             android:paddingVertical="8dp"
             android:text="@string/terms_read_terms"
