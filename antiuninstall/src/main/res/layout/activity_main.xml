@@ -35,31 +35,6 @@
             android:text="@string/intro"
             android:textAppearance="?attr/textAppearanceBodyLarge" />
 
-        <!-- Account apps a cut off setup left turned off -->
-        <LinearLayout
-            android:id="@+id/pausedGroup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <TextView
-                android:id="@+id/pausedText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorError" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/pausedButton"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="end"
-                android:text="@string/paused_apps_open" />
-        </LinearLayout>
-
         <!-- Setup. Hidden once both grants are in place -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/setupCard"

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<account-authenticator xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accountType="@string/setup_account_type"
-    android:icon="@android:drawable/ic_lock_lock"
-    android:label="@string/app_name"
-    android:smallIcon="@android:drawable/ic_lock_lock" />

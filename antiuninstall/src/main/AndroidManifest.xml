@@ -12,10 +12,6 @@
         <package android:name="neth.iecal.curbox" />
         <package android:name="neth.iecal.curbox.debug" />
         <package android:name="moe.shizuku.privileged.api" />
-        <!-- Finds the apps that own the phone's accounts, so setup can hide them for a moment. -->
-        <intent>
-            <action android:name="android.accounts.AccountAuthenticator" />
-        </intent>
         <!-- Curbox only pauses apps with a home screen icon. Lets this app unpause them all. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -68,19 +64,6 @@
             android:name=".GuardService"
             android:exported="false"
             android:foregroundServiceType="systemExempted" />
-
-        <!-- Turned on only during setup. See SetupAccount. -->
-        <service
-            android:name=".SetupAccountService"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.accounts.AccountAuthenticator" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accounts.AccountAuthenticator"
-                android:resource="@xml/setup_account" />
-        </service>
 
         <!-- Curbox asks for grayscale and its accessibility switch here. It checks who is calling. -->
         <provider
