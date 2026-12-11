@@ -178,8 +178,8 @@ object ServiceProtectionManager {
     }
 
     /**
-     * Older versions had a lock that made Curbox a device admin. The lock is now the Curbox Anti
-     * Uninstall app, so give that admin back. Device ownership stays, since the user set it up on
+     * Older versions had a lock that made Curbox a device admin. The lock is now the Commitment Lock
+     * app, so give that admin back. Device ownership stays, since the user set it up on
      * the service protection screen and removes it there.
      */
     fun releaseOldLock(context: Context) {

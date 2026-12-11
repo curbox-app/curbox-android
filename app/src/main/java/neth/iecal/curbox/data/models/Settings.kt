@@ -45,6 +45,10 @@ data class Settings(
     val nextWebsiteRecheckTime: Long = 0L,
     val serviceProtectionConfig: ServiceProtectionConfig = ServiceProtectionConfig(),
     val settingsChangeDelayConfig2: SettingsChangeDelayConfig = SettingsChangeDelayConfig(),
+    /** The old built in uninstall lock, kept under its old name so it loads. Null once undone. */
+    val antiUninstallConfig2: OldUninstallLock? = null,
+    /** The old lock was undone on update, so the user is asked once to set it up again. */
+    val askToSetUpLockAgain: Boolean = false,
     /** Measures the settings change delay. */
     val waitClock: WaitClock = WaitClock()
 )

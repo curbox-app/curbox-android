@@ -99,6 +99,8 @@ object SettingsBackupCodec {
         serviceProtectionConfig = settings.serviceProtectionConfig.copy(appBlockerLastAliveMs = 0L),
         settingsChangeDelayConfig2 = settings.settingsChangeDelayConfig2.copy(pendingChanges = emptyList()),
         waitClock = WaitClock(),
+        antiUninstallConfig2 = null,
+        askToSetUpLockAgain = false,
         // The picture files stay on this phone and are not part of the backup.
         mindfulMessageConfig = settings.mindfulMessageConfig.copy(pictures = emptyList())
         )

@@ -1,6 +1,8 @@
 package neth.iecal.curbox.antiuninstall
 
 import android.accounts.AccountManager
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
@@ -23,6 +25,7 @@ object ShizukuSetup {
     /** Apps that are turned off right now, kept so they can be turned back on if setup is cut off. */
     private const val KEY_HIDDEN = "hidden_account_apps"
     private const val OWNER_ATTEMPTS = 10
+    private const val ADMIN_REMOVAL_WAIT_MS = 5_000L
 
     private val ACCOUNT_LINE = Regex("""^\s+Account \{name=.*, type=([^}]+)\}\s*$""", RegexOption.MULTILINE)
     private val AUTHENTICATOR_LINE =
@@ -79,9 +82,10 @@ object ShizukuSetup {
             // Android notices the turned off apps a moment later, so a refusal over accounts is retried.
             var owner = shell("dpm set-device-owner $pkg/.AdminReceiver")
             var attempts = 1
-            while (!owner.ok && owner.output.contains("account", ignoreCase = true) && attempts < OWNER_ATTEMPTS) {
+            while (!owner.ok && shouldRetryOwner(owner.output) && attempts < OWNER_ATTEMPTS) {
                 SetupAccount.nudge(context)
                 Thread.sleep(1_000L)
+                waitForAdminRemoval(context)
                 owner = shell("dpm set-device-owner $pkg/.AdminReceiver")
                 attempts++
             }
@@ -90,6 +94,23 @@ object ShizukuSetup {
         } finally {
             isSettingUp = false
             restoreHiddenApps(context)
+        }
+    }
+
+    private fun shouldRetryOwner(output: String) =
+        output.contains("account", ignoreCase = true) || output.contains("being removed", ignoreCase = true)
+
+    /**
+     * A refused `dpm set-device-owner` removes the admin it just added, but Android only finishes
+     * once [AdminReceiver] gets its disabled broadcast. Trying again before that fails with
+     * "Trying to set an admin which is being removed".
+     */
+    private fun waitForAdminRemoval(context: Context) {
+        val dpm = context.getSystemService(DevicePolicyManager::class.java) ?: return
+        val admin = ComponentName(context, AdminReceiver::class.java)
+        val deadline = System.currentTimeMillis() + ADMIN_REMOVAL_WAIT_MS
+        while (dpm.isAdminActive(admin) && System.currentTimeMillis() < deadline) {
+            Thread.sleep(200L)
         }
     }
 

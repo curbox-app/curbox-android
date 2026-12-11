@@ -182,6 +182,36 @@ private class WebsiteListMigration(
     }.getOrNull()
 }
 
+/**
+ * Versions up to 7 had an uninstall lock built into Curbox, which is gone now. When it was on, the
+ * lock, the settings change delay and "After I unlock" are all turned off, every waiting change is
+ * made due so the next check applies it, and the user is asked to set things up again. Someone who
+ * only used the delay keeps it as it was.
+ */
+private class OldUninstallLockMigration(private val context: Context) : DataMigration<Settings> {
+    override suspend fun shouldMigrate(currentData: Settings): Boolean =
+        currentData.antiUninstallConfig2 != null
+
+    override suspend fun migrate(currentData: Settings): Settings {
+        if (currentData.antiUninstallConfig2?.isEnabled != true) {
+            return currentData.copy(antiUninstallConfig2 = null)
+        }
+        ServiceProtectionManager.releaseOldLock(context)
+        val delayConfig = currentData.settingsChangeDelayConfig2
+        return currentData.copy(
+            antiUninstallConfig2 = null,
+            askToSetUpLockAgain = true,
+            settingsChangeDelayConfig2 = delayConfig.copy(
+                isEnabled = false,
+                requireTamperProtectionOff = false,
+                pendingChanges = delayConfig.pendingChanges.map { it.copy(appliesAtMs = 0L) }
+            )
+        )
+    }
+
+    override suspend fun cleanUp() = Unit
+}
+
 class DataStoreManager(private val context: Context) {
     private val gson = Gson()
 
@@ -206,7 +236,8 @@ class DataStoreManager(private val context: Context) {
                     ),
                     migrations = listOf(
                         ScheduledUsageConfigMigration(gson),
-                        WebsiteListMigration(context.applicationContext, gson)
+                        WebsiteListMigration(context.applicationContext, gson),
+                        OldUninstallLockMigration(context.applicationContext)
                     ),
                     produceFile = { File(context.applicationContext.filesDir, "datastore/settings.json") }
                 ).also { INSTANCE = it }
@@ -607,6 +638,10 @@ class DataStoreManager(private val context: Context) {
                 dismissedApps = (old.dismissedApps - ghostApps.toSet() + removed).distinct()
             )
         }
+    }
+
+    suspend fun updateAskToSetUpLockAgain(ask: Boolean) {
+        settingsDataStore.updateData { it.copy(askToSetUpLockAgain = ask) }
     }
 
     suspend fun updateGhostAppsTipHidden(hidden: Boolean) {

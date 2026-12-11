@@ -39,6 +39,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -175,9 +176,13 @@ class FragmentActivity : AppCompatActivity() {
                 if (savedInstanceState == null) TipJar.refresh(this)
 
                 // A rotation or a theme change recreates the activity but is not a new launch.
-                if (!showedAnnouncement && savedInstanceState == null) {
-                    val showedCommunity = CommunityPrompt.maybeShow(this)
-                    if (!showedCommunity) neth.iecal.curbox.utils.DonationPrompt.maybeShow(this)
+                if (savedInstanceState == null) {
+                    lifecycleScope.launch {
+                        // Comes before the other prompts, since the user's protection is off until they act.
+                        if (maybeAskToSetUpLockAgain() || showedAnnouncement) return@launch
+                        val showedCommunity = CommunityPrompt.maybeShow(this@FragmentActivity)
+                        if (!showedCommunity) neth.iecal.curbox.utils.DonationPrompt.maybeShow(this@FragmentActivity)
+                    }
                 }
                 watchFocusAchievements()
                 if (savedInstanceState == null) maybeShowDebugFocusCard()
@@ -328,6 +333,25 @@ class FragmentActivity : AppCompatActivity() {
             .setMessage(changelog)
             .setPositiveButton(R.string.whats_new_dismiss, null)
             .setOnDismissListener { if (!isFinishing) ExtensionPromo.maybeShow(this) }
+            .show()
+        return true
+    }
+
+    // Asked once after the update that undid the old built in lock. Returns true when shown.
+    private suspend fun maybeAskToSetUpLockAgain(): Boolean {
+        val dataStoreManager = DataStoreManager(this)
+        if (!dataStoreManager.settings.first().askToSetUpLockAgain) return false
+        dataStoreManager.updateAskToSetUpLockAgain(false)
+        if (isFinishing) return false
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.old_lock_removed_title)
+            .setMessage(R.string.old_lock_removed_message)
+            .setNegativeButton(R.string.old_lock_removed_later, null)
+            .setPositiveButton(R.string.old_lock_removed_set_up) { _, _ ->
+                startActivity(Intent(this, FragmentActivity::class.java).apply {
+                    putExtra("fragment", TamperProtectionFragment.FRAGMENT_ID)
+                })
+            }
             .show()
         return true
     }

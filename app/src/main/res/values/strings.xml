@@ -526,6 +526,10 @@
     <string name="usage_welcome_star_repo">Star our repository</string>
     <string name="whats_new_title">What\'s new</string>
     <string name="whats_new_dismiss">Got it</string>
+    <string name="old_lock_removed_title">Set up your lock again</string>
+    <string name="old_lock_removed_message">This update took out the old lock that was built into Curbox. So your uninstall lock and your settings delay are both off now, and any changes that were waiting have gone through.\n\nIf you still want them, take a minute to set them up again.</string>
+    <string name="old_lock_removed_set_up">Set up again</string>
+    <string name="old_lock_removed_later">Not now</string>
     <string name="no_auto_dnd_groups_yet_create">No Auto DND Groups yet. Create one!</string>
     <string name="desc_10_apps_included">10 Apps • Included</string>
     <string name="create_autodnd_group">Create Auto DND Group</string>
