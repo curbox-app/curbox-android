@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.widget.Button
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -19,6 +20,7 @@ import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import neth.iecal.curbox.antiuninstall.databinding.ActivityMainBinding
 import neth.iecal.curbox.antiuninstall.databinding.DialogPasswordBinding
+import neth.iecal.curbox.antiuninstall.databinding.DialogTermsBinding
 import rikka.shizuku.Shizuku
 
 class MainActivity : AppCompatActivity() {
@@ -92,6 +94,7 @@ class MainActivity : AppCompatActivity() {
             refresh()
         }
         renderForm()
+        maybeShowTerms()
     }
 
     override fun onResume() {
@@ -172,6 +175,64 @@ class MainActivity : AppCompatActivity() {
         )
         binding.shizukuButton.isEnabled = !settingUp
         binding.setupProgress.isVisible = settingUp
+    }
+
+    // Terms
+
+    private fun maybeShowTerms() {
+        val prefs = getSharedPreferences(PREFS_APP, MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_ACCEPTED_TERMS, false)) {
+            maybeShowTryFirst()
+            return
+        }
+
+        val termsBinding = DialogTermsBinding.inflate(layoutInflater)
+        termsBinding.termsLink.setOnClickListener { openUrl(getString(R.string.terms_url)) }
+        termsBinding.privacyLink.setOnClickListener { openUrl(getString(R.string.privacy_url)) }
+
+        MaterialAlertDialogBuilder(this)
+            .setView(termsBinding.root)
+            .setCancelable(false)
+            .setPositiveButton(R.string.terms_agree) { _, _ ->
+                prefs.edit().putBoolean(KEY_ACCEPTED_TERMS, true).apply()
+                maybeShowTryFirst()
+            }
+            .setNegativeButton(R.string.terms_exit) { _, _ -> finishAffinity() }
+            .show()
+    }
+
+    /** Warns before setup that a lock can't be taken back quickly. The button waits so it gets read. */
+    private fun maybeShowTryFirst() {
+        val prefs = getSharedPreferences(PREFS_APP, MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_SAW_TRY_FIRST, false) || Protection.isSetUp(this)) return
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.try_first_title)
+            .setMessage(R.string.try_first_message)
+            .setCancelable(false)
+            .setPositiveButton(R.string.try_first_agree) { _, _ ->
+                prefs.edit().putBoolean(KEY_SAW_TRY_FIRST, true).apply()
+            }
+            .setNegativeButton(R.string.terms_exit) { _, _ -> finishAffinity() }
+            .show()
+        countDown(dialog.getButton(AlertDialog.BUTTON_POSITIVE), TRY_FIRST_SECONDS)
+    }
+
+    private fun countDown(button: Button, secondsLeft: Int) {
+        button.isEnabled = secondsLeft <= 0
+        button.text = if (secondsLeft <= 0) {
+            getString(R.string.try_first_agree)
+        } else {
+            getString(R.string.try_first_agree_wait, secondsLeft)
+        }
+        if (secondsLeft > 0) button.postDelayed({ countDown(button, secondsLeft - 1) }, 1_000L)
+    }
+
+    private fun openUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: ActivityNotFoundException) {
+        }
     }
 
     // Setup
@@ -361,5 +422,9 @@ class MainActivity : AppCompatActivity() {
         const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
         const val SHIZUKU_DOWNLOAD = "https://shizuku.rikka.app/download/"
         const val MIN_PASSWORD_LENGTH = 4
+        const val PREFS_APP = "app"
+        const val KEY_ACCEPTED_TERMS = "hasAcceptedTerms"
+        const val KEY_SAW_TRY_FIRST = "sawTryFirst"
+        const val TRY_FIRST_SECONDS = 20
     }
 }

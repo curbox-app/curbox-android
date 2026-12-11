@@ -79,6 +79,20 @@
     <string name="remaining_with_days">%1$dd %2$dh %3$dm %4$ds</string>
     <string name="released">This app is no longer the device owner. You can uninstall it now.</string>
 
+    <string name="terms_title">One quick thing</string>
+    <string name="terms_body">Before you start, please read our Terms and Conditions and Privacy Policy.</string>
+    <string name="terms_footer">Tapping \"I agree\" means you accept both.</string>
+    <string name="terms_read_terms">Read the Terms and Conditions</string>
+    <string name="terms_read_privacy">Read the Privacy Policy</string>
+    <string name="terms_agree">I agree</string>
+    <string name="terms_exit">Not now</string>
+    <string name="try_first_title">Try Curbox on its own first</string>
+    <string name="try_first_message">Once this app is set up and locked, you can\'t uninstall Curbox or turn it off. To unlock it, you need your password or have to wait the days you picked.\n\nUse Curbox without this app for a few days first. Lock it only once your limits feel right.</string>
+    <string name="try_first_agree">I understand</string>
+    <string name="try_first_agree_wait">I understand (%1$d)</string>
+    <string name="terms_url" translatable="false">https://curbox.app/terms.html</string>
+    <string name="privacy_url" translatable="false">https://curbox.app/privacy.html</string>
+
     <string name="setup_account_type" translatable="false">neth.iecal.curbox.antiuninstall.setup</string>
     <string name="command_setup" translatable="false">adb shell "pm grant neth.iecal.curbox.antiuninstall android.permission.WRITE_SECURE_SETTINGS; dpm set-device-owner neth.iecal.curbox.antiuninstall/.AdminReceiver"</string>
 </resources>
