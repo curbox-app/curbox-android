@@ -180,7 +180,7 @@
     <string name="track_the_number_of_reels_consumed">見たショート動画の本数を数える</string>
     <string name="grayscale_filter">グレースケールフィルター</string>
     <string name="reduce_visual_stimulation">画面を白黒にする</string>
-    <string name="hello_this_is_nethical_the_creator">こんにちは、Curboxを作ったNethicalです。18歳で、高校を卒業したばかり。テクノロジーやアート、ゼロから何かを作ることに少し夢中です。以前、自分が本当に求めているとおりに動く無料のアプリブロッカーを探していましたが、見つからなかったので自分で作りました。それがCurboxです。2年以上、ほぼ毎日これに向き合ってきました。来てくれてうれしいです。あなたの時間を取り戻す助けになればと思います。</string>
+    <string name="hello_this_is_nethical_the_creator">こんにちは。Curboxをご利用いただきありがとうございます。\n\n私はNethicalです。インドのヒマラヤ山麓で生まれ育った18歳の開発者です。プログラミングを始めて約10年になり、その多くをAndroidアプリの開発に費やしてきました。幼い頃から芸術と科学の両方に惹かれてきました。\n\nCurboxを始めたのは約3年前です。オープンソースのスクリーンタイム管理ツールがなく、有料のものも出来が良くなかったからです。このアプリがあなたの生活に良い変化をもたらすことを願っています。</string>
     <string name="join_the_focus_pack">フォーカス仲間に参加する</string>
     <string name="dont_fix_your_screen_time_alone">スクリーンタイムの問題を一人で抱え込まないでください。同じ思いを持つ仲間が支え合い、集中のコツを共有するDiscordに参加しましょう。</string>
     <string name="join_the_discord">Discordに参加する</string>

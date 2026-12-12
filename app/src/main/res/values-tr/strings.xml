@@ -185,7 +185,7 @@
     <string name="track_the_number_of_reels_consumed">İzlediğin kısa videoları say</string>
     <string name="grayscale_filter">Gri Tonlama Filtresi</string>
     <string name="reduce_visual_stimulation">Ekranını siyah beyaz yap</string>
-    <string name="hello_this_is_nethical_the_creator">Selam, ben Curbox’un arkasındaki kişi Nethical. 18 yaşındayım, liseden yeni mezun oldum ve teknolojiye, sanata ve sıfırdan güzel şeyler üretmeye biraz fazla meraklıyım. Bir süre önce gerçekten istediğim gibi çalışan ücretsiz bir uygulama engelleyici aradım. Hiçbiri yaklaşamayınca kendim yaptım. Curbox işte o uygulama; iki yılı aşkın süredir neredeyse her gün ona emek veriyorum. Burada olmana çok sevindim. Umarım zamanını geri kazanmana yardımcı olur.</string>
+    <string name="hello_this_is_nethical_the_creator">Merhaba, Curbox\'u kullandığın için teşekkürler!\n\nBen Nethical, Hint Himalayalarının eteklerinde doğup büyümüş 18 yaşında bir geliştiriciyim. Yaklaşık on yıldır programlama yapıyorum, bunun çoğunu Android uygulamaları geliştirerek geçirdim ve küçüklüğümden beri hem sanata hem bilime ilgi duydum.\n\nCurbox\'u yaklaşık 3 yıl önce başlattım, çünkü özgür ve açık kaynaklı ekran süresi aracı yoktu, ücretli olanlar da kötü yapılmıştı. Umarım hayatına olumlu bir şey katar.</string>
     <string name="join_the_focus_pack">Odak Ekibine Katıl</string>
     <string name="dont_fix_your_screen_time_alone">Ekran süreni tek başına azaltmaya çalışma. Birbirini motive eden, hedeflerine bağlı kalmalarına yardımcı olan ve odaklanma yöntemlerini paylaşan insanların bulunduğu Discord topluluğumuza katıl.</string>
     <string name="join_the_discord">Discord\'a Katıl</string>

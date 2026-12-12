@@ -182,7 +182,7 @@
     <string name="track_the_number_of_reels_consumed">统计你看过的短视频数量</string>
     <string name="grayscale_filter">灰度滤镜</string>
     <string name="reduce_visual_stimulation">让屏幕变成黑白</string>
-    <string name="hello_this_is_nethical_the_creator">嗨，我是 Nethical，Curbox 的开发者。我今年18岁，刚高中毕业，对科技、艺术和从零开始做东西有点着迷。之前我一直在找一款真正好用的免费应用拦截工具，可惜找不到，于是我自己做了一个。Curbox 就是这样诞生的，两年多来我几乎每天都在打磨它。很高兴你能用上它，希望它能帮你把时间找回来。</string>
+    <string name="hello_this_is_nethical_the_creator">你好，感谢你使用 Curbox！\n\n我是 Nethical，一名 18 岁的开发者，在印度喜马拉雅山麓出生并长大。我已经编程近十年，其中大部分时间在开发 Android 应用，从小就同时被艺术和科学吸引。\n\n大约 3 年前我开始做 Curbox，因为当时没有开源的屏幕使用时间工具，付费的又做得很差。希望它能给你的生活带来一些积极的改变。</string>
     <string name="join_the_focus_pack">加入专注小队</string>
     <string name="dont_fix_your_screen_time_alone">不用一个人对抗屏幕使用时间。加入我们的 Discord，和一群志同道合的人互相监督，分享专注的方法。</string>
     <string name="join_the_discord">加入 Discord</string>
