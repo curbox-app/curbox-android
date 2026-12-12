@@ -1,11 +1,16 @@
 package neth.iecal.curbox.trackers
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.joinAll
@@ -16,6 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.BuildConfig
+import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.db.WebsiteStatsDao
 import neth.iecal.curbox.data.db.WebsiteStatsEntity
@@ -64,6 +70,16 @@ class WebsiteUsageTracker {
         }
     }
 
+    // Nothing else ends the visit when the screen turns off, so the heartbeat kept counting
+    // while the phone was awake in a pocket. The browser's events start a new visit on return.
+    private var screenReceiverRegistered = false
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (destroyed || intent?.action != Intent.ACTION_SCREEN_OFF) return
+            leaveCurrentWebsite()
+        }
+    }
+
     fun setup(
         service: BaseBlockingService,
         onWebsiteObserved: (WebsiteObservation?) -> Unit = {}
@@ -74,6 +90,17 @@ class WebsiteUsageTracker {
         this.websiteStatsDao = db.websiteStatsDao()
         startObservingRecheckTime()
         mainHandler.postDelayed(heartbeat, HEARTBEAT_MS)
+        try {
+            ContextCompat.registerReceiver(
+                service,
+                screenReceiver,
+                IntentFilter(Intent.ACTION_SCREEN_OFF),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            screenReceiverRegistered = true
+        } catch (e: Exception) {
+            CrashLogger(service).logNonFatalError(e)
+        }
     }
 
     private fun startObservingRecheckTime() {
@@ -151,7 +178,12 @@ class WebsiteUsageTracker {
         val packageName = event.packageName?.toString() ?: return
         
         if (!URL_BAR_ID_LIST.containsKey(packageName)) {
-            mainHandler.post { if (!destroyed) leaveCurrentWebsite() }
+            // A notification from another app, Curbox included, does not take the user out of
+            // the browser. Firefox sends few events while a page is read, so leaving here lost
+            // the rest of the visit.
+            if (event.eventType != AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+                mainHandler.post { if (!destroyed) leaveCurrentWebsite() }
+            }
             return
         }
 
@@ -384,6 +416,14 @@ class WebsiteUsageTracker {
         } finally {
             onWebsiteObserved = {}
             scope.cancel()
+            if (screenReceiverRegistered) {
+                try {
+                    service.unregisterReceiver(screenReceiver)
+                } catch (e: Exception) {
+                    CrashLogger(service).logNonFatalError(e)
+                }
+                screenReceiverRegistered = false
+            }
         }
     }
 }
