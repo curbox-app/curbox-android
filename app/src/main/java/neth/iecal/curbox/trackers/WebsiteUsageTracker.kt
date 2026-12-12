@@ -178,10 +178,11 @@ class WebsiteUsageTracker {
         val packageName = event.packageName?.toString() ?: return
         
         if (!URL_BAR_ID_LIST.containsKey(packageName)) {
-            // A notification from another app, Curbox included, does not take the user out of
-            // the browser. Firefox sends few events while a page is read, so leaving here lost
-            // the rest of the visit.
-            if (event.eventType != AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+            // Events from the keyboard, a notification or a small popup come from other apps
+            // while the browser stays in front. Firefox sends few events while a page is read,
+            // so leaving on them lost the rest of the visit.
+            val activePackage = service.rootInActiveWindow?.packageName?.toString()
+            if (activePackage == null || !URL_BAR_ID_LIST.containsKey(activePackage)) {
                 mainHandler.post { if (!destroyed) leaveCurrentWebsite() }
             }
             return
@@ -214,12 +215,15 @@ class WebsiteUsageTracker {
             if (BuildConfig.DEBUG) Log.d("found node", nodes.toString())
             val text = (nodes.text ?: nodes.contentDescription).toString()
 
-            if (text.isNotEmpty()) {
-                val filteredUrl = filterOutUrlFromPlainText(text)
-                val siteInfo = extractSiteInfo(filteredUrl?:text)
-                if (siteInfo.domain.isNotEmpty()) {
-                    mainHandler.post { observeWebsite(packageName, siteInfo) }
-                }
+            // Firefox's start page labels its empty address box "Search", which is not a website.
+            val filteredUrl = filterOutUrlFromPlainText(text)
+            if (filteredUrl == null) {
+                mainHandler.post { if (!destroyed) leaveCurrentWebsite() }
+                return
+            }
+            val siteInfo = extractSiteInfo(filteredUrl)
+            if (siteInfo.domain.isNotEmpty()) {
+                mainHandler.post { observeWebsite(packageName, siteInfo) }
             }
         } catch (e: Exception) {
             Log.e("WebsiteUsageTracker", "Failed to find node", e)
