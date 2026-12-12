@@ -193,10 +193,12 @@ private class OldUninstallLockMigration(private val context: Context) : DataMigr
         currentData.antiUninstallConfig2 != null
 
     override suspend fun migrate(currentData: Settings): Settings {
+        // The admin can outlive the lock, for example when the user granted it but never finished
+        // turning the lock on, so give it back either way.
+        ServiceProtectionManager.releaseOldLock(context)
         if (currentData.antiUninstallConfig2?.isEnabled != true) {
             return currentData.copy(antiUninstallConfig2 = null)
         }
-        ServiceProtectionManager.releaseOldLock(context)
         val delayConfig = currentData.settingsChangeDelayConfig2
         return currentData.copy(
             antiUninstallConfig2 = null,
