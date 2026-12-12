@@ -210,7 +210,7 @@ Edit `hardcoded/BrowserUrlBarIds.kt` or `hardcoded/ReelAppConfig.kt`. Copy the c
 
 ### Prepare a release
 
-Bump `versionCode` and `versionName` in `app/build.gradle.kts`, and write `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. The release workflow fails without that file, and the in-app "what's new" dialog reads it.
+Bump `versionCode` and `versionName` in `app/build.gradle.kts`, and write `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. The release workflow fails without that file, and the in-app "what's new" dialog reads it. The `playstore` flavor sets its own code 2 higher, since Play test builds used up 8 and 9. Do not bump it separately. Tag the GitHub release with the shared `versionCode`: F-Droid downloads the APK from that tag to check its build.
 
 ## Build and verification
 

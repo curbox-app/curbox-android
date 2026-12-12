@@ -78,10 +78,12 @@ android {
         applicationId = "neth.iecal.curbox"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "8-internal1"
+        versionCode = 8
+        versionName = "8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "app_name", "Curbox")
+        // Changelogs are named by this code in every flavor, even where the flavor's own code differs.
+        buildConfigField("int", "CHANGELOG_VERSION_CODE", "$versionCode")
 
         // Every flavor ships every feature unless it opts out below.
         buildConfigField("Boolean", "SUPPORTS_UI_HIDER", "true")
@@ -122,6 +124,9 @@ android {
         create("playstore") {
             dimension = "version"
             versionNameSuffix = "-playstore"
+            // Play test builds already used codes 8 and 9, so Play stays 2 ahead of the other
+            // flavors. Its changelog still follows the shared code.
+            versionCode = defaultConfig.versionCode!! + 2
             buildConfigField("Boolean", "FDROID_VARIANT", "true")
             buildConfigField("Boolean", "SUPPORTS_UI_HIDER", "false")
             buildConfigField("Boolean", "SUPPORTS_ANTI_UNINSTALL", "false")

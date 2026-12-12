@@ -1,0 +1,55 @@
+This release is special. Its version name, 8, looks just like the Curbox logo. It is also the biggest update yet.
+
+IF YOU USED ANTI UNINSTALL:
+• Anti uninstall moved out of Curbox into its own free app, Commitment Lock. While it is locked, Curbox can't be uninstalled or switched off, and the phone can't be reset or started in safe mode.
+• This update turns off the old lock that was built into Curbox. If you had it on, your settings change delay is off too, and any changes that were waiting have gone through. Curbox will ask you to set them up again.
+
+NEW:
+• Apps and Websites: the app blocker and the website blocker are now one place.
+• Smart groups: Curbox looks at your last two weeks and suggests groups that fit your habits. It all happens on your phone.
+• Nudges: a friendly ping when you slip into a long scroll, lots of short videos, or opening the same apps again and again.
+• Screen time recaps every night, every week, or every month.
+• Ask a friend to unlock. Your friend sends you a 4 word phrase and chooses how much time you get.
+• Focus beats: calm music your phone makes while you focus. Pick from 13 styles, like soft piano, café jazz, rain, and brown noise.
+• Focus timelapse: film your desk or your screen, and get a short video when you finish.
+• Share your focus sessions as cards, and add more time to a session that is running.
+• Turn the screen gray or hide parts of apps only while you focus.
+• Pause blocked apps. They turn gray on your home screen and won't open, even when Curbox is closed. Needs Shizuku or Commitment Lock.
+• Add your own pictures to mindful messages, and use the new {remaining_usage} and {reels_left} variables.
+• Grayscale can keep the apps you pick in color and turn everything else gray.
+• Bring in past screen time from Digital Wellbeing, and fill in the time Curbox missed while it was off.
+• Share a picture of your screen time.
+• Dot Art widget: a calm dot picture with your screen time today.
+• Themes: Wallpaper, Paper, Ink, Sage, Sky, Lavender, Blush, and Clay.
+• Clear your app or website usage history.
+• Locked out? The developer can send you an escape key. It works once, and only on your phone.
+• Browser support for Bare Browser and Aerium.
+• Added Simplified Chinese, and finished the Arabic, German, Italian, Japanese, Portuguese, Russian, Spanish, Turkish, and Vietnamese translations.
+
+IMPROVEMENTS:
+• A new warning screen. It is a small card over the app, and your message comes first. You earn an unlock, then pick how long. Hold + to add time. Each minute is heavier than the last.
+• Turning off a blocker now asks you to finish its challenge. Lost your QR code or NFC tag? Wait 5 minutes instead.
+• Tamper protection and the settings change delay are now on one screen. A waiting change shows what it will do, like "Usage limit: 30m → 1h".
+• Closed many ways around the settings change delay. For example, moving the phone's clock forward no longer ends the wait.
+• Grayscale now works even without its special permission.
+• Usage history is never deleted now. Backups can save all of it as tables you can open in a spreadsheet app.
+• The usage stats screen opens much faster.
+• Huge imported website lists no longer make Curbox run out of memory.
+• Keywords now match anywhere in a website's address.
+• Better reel counting and blocking on Snapchat and Facebook, and updated hiding rules for YouTube and Instagram.
+• A new welcome flow, and permission screens that show you where to tap.
+• A bolder yellow app icon and smoother screen changes.
+
+FIXES:
+• Web apps added to your home screen could get around every block.
+• Chrome's "preview page" could get around keyword blocks.
+• Focus Mode could be skipped by quickly reopening a blocked app. It now shows the warning screen too.
+• Focus Mode with "block all except selected" kept waking the screen.
+• Website usage in Firefox based browsers was wrong, and browsers kept counting time with the screen off.
+• Grayscale and the warning screen could flicker when hidden apps opened in the background.
+• Curbox no longer touches grayscale when you have no grayscale groups.
+• Groups set to "Show every time I open these apps" showed a 24 hour countdown notification.
+• An empty custom warning message crashed Curbox. To show a comma inside a message, type \, now.
+• Mindful messages ignored their position in landscape.
+• Instagram reels sometimes didn't get blocked.
+• Screens broke when you switched tabs quickly.

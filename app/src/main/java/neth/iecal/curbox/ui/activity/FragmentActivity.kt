@@ -301,7 +301,8 @@ class FragmentActivity : AppCompatActivity() {
     }
 
     // The changelog shown here is the same file fastlane ships to the stores,
-    // copied into assets/changelogs/<versionCode>.txt at build time.
+    // copied into assets/changelogs/<versionCode>.txt at build time. The Play build's own code
+    // runs ahead, so the file is picked by the shared code.
     // Returns true when the dialog was shown.
     private fun maybeShowWhatsNew(): Boolean {
         val prefs = getSharedPreferences("AppPreferences", Context.MODE_PRIVATE)
@@ -330,7 +331,7 @@ class FragmentActivity : AppCompatActivity() {
         if (!isFirstLaunchComplete) return false
 
         val changelog = try {
-            assets.open("changelogs/$currentVersion.txt").bufferedReader().use { it.readText() }.trim()
+            assets.open("changelogs/${neth.iecal.curbox.BuildConfig.CHANGELOG_VERSION_CODE}.txt").bufferedReader().use { it.readText() }.trim()
         } catch (e: Exception) {
             return false
         }
