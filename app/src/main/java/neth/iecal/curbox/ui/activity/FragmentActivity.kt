@@ -305,6 +305,15 @@ class FragmentActivity : AppCompatActivity() {
     // Returns true when the dialog was shown.
     private fun maybeShowWhatsNew(): Boolean {
         val prefs = getSharedPreferences("AppPreferences", Context.MODE_PRIVATE)
+        val currentVersion = neth.iecal.curbox.BuildConfig.VERSION_CODE
+
+        // An app that was never updated since install has nothing new to show. Record the
+        // version now, since the terms and onboarding launches below skip recording it.
+        val packageInfo = packageManager.getPackageInfo(packageName, 0)
+        if (packageInfo.firstInstallTime == packageInfo.lastUpdateTime) {
+            prefs.edit().putInt("lastSeenVersionCode", currentVersion).apply()
+            return false
+        }
 
         // A user who has not agreed to the terms yet is looking at that dialog.
         // Leave the version unrecorded so the changelog shows on the next launch.
@@ -314,7 +323,6 @@ class FragmentActivity : AppCompatActivity() {
         val isFirstLaunchComplete = prefs.getBoolean("isFirstLaunchComplete", false)
         if (isFirstLaunchComplete && OnboardingState.shouldShow(this)) return false
 
-        val currentVersion = neth.iecal.curbox.BuildConfig.VERSION_CODE
         if (prefs.getInt("lastSeenVersionCode", 0) == currentVersion) return false
         prefs.edit().putInt("lastSeenVersionCode", currentVersion).apply()
 
