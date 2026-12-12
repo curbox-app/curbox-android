@@ -99,7 +99,7 @@ jobs:
           CURBOX="curbox-${{ steps.tag.outputs.name }}-fdroid.apk"
           cp "${{ steps.sign_app_fdroid.outputs.signedReleaseFile }}" "$CURBOX"
 
-          LOCK_VERSION="$(grep -m1 -E '^[[:space:]]*versionName[[:space:]]*=' antiuninstall/build.gradle.kts | cut -d'"' -f2)"
+          LOCK_VERSION="$(grep -m1 -E '^[[:space:]]*versionName[[:space:]]*=' app/build.gradle.kts | cut -d'"' -f2)"
           LOCK="commitment-lock-v${LOCK_VERSION}.apk"
           cp "${{ steps.sign_app_lock.outputs.signedReleaseFile }}" "$LOCK"
 

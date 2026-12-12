@@ -3,6 +3,11 @@ plugins {
     alias(libs.plugins.kotlin.android)
 }
 
+// Commitment Lock ships with Curbox and takes its version, so a release bumps only app/build.gradle.kts.
+val curboxBuildFile = providers.fileContents(rootProject.layout.projectDirectory.file("app/build.gradle.kts")).asText.get()
+fun curboxVersion(pattern: String) = Regex(pattern, RegexOption.MULTILINE).find(curboxBuildFile)?.groupValues?.get(1)
+    ?: error("No match for $pattern in app/build.gradle.kts")
+
 android {
     namespace = "neth.iecal.curbox.antiuninstall"
     compileSdk = 35
@@ -11,8 +16,8 @@ android {
         applicationId = "neth.iecal.curbox.antiuninstall"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = curboxVersion("""^\s*versionCode\s*=\s*(\d+)""").toInt()
+        versionName = curboxVersion("""^\s*versionName\s*=\s*"([^"]+)"""")
     }
 
     buildTypes {

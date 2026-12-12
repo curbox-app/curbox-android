@@ -65,7 +65,7 @@ jobs:
           APK_NAME=$(basename "$APK_PATH")
           APK_SIZE=$(du -h "$APK_PATH" | cut -f1)
 
-          LOCK_VERSION="$(grep -m1 -E '^[[:space:]]*versionName[[:space:]]*=' antiuninstall/build.gradle.kts | cut -d'"' -f2)"
+          LOCK_VERSION="$(grep -m1 -E '^[[:space:]]*versionName[[:space:]]*=' app/build.gradle.kts | cut -d'"' -f2)"
           LOCK_PATH="commitment-lock-v${LOCK_VERSION}.apk"
           cp "${{ steps.sign_app_lock.outputs.signedReleaseFile }}" "$LOCK_PATH"
           LOCK_SIZE=$(du -h "$LOCK_PATH" | cut -f1)
