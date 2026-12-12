@@ -1,0 +1,37 @@
+O Curbox Commitment Lock mantém o Curbox no seu celular. Enquanto ele estiver bloqueado, o Curbox não pode ser desinstalado nem desativado. Ele funciona junto com o Curbox, um bloqueador de apps e monitor de tempo de tela grátis, e não faz nada sozinho.
+
+<b>O que ele impede enquanto está bloqueado</b>
+
+• Desinstalar o Curbox, forçar a parada ou limpar os dados dele
+• Desativar a chave de acessibilidade do Curbox. Ela volta a ligar sozinha
+• Apagar o celular pelas Configurações
+• Iniciar o celular no modo de segurança
+• Adicionar outro usuário ou trocar para ele
+• A depuração USB, se você quiser. Alguém com um computador poderia contornar o bloqueio com ela
+
+No Android 10 e anteriores, ainda é possível limpar os dados do Curbox nas Configurações, o que apaga as regras dele.
+
+<b>Escolha como desbloquear</b>
+
+• <b>Esperar alguns dias</b>: quando quiser desbloquear, você primeiro espera os dias que escolheu, como uma semana inteira. Você pode parar a espera quando quiser
+• <b>Senha</b>: desbloqueia na hora em que você digita a senha. Dê a senha para um amigo, assim você não consegue desbloquear sozinho
+
+<b>Mais para o Curbox</b>
+
+Enquanto ele estiver configurado, o Curbox pode pausar apps e deixar sua tela cinza sem o Shizuku.
+
+<b>Como configurar</b>
+
+O Commitment Lock vira o proprietário do dispositivo. É o maior controle que o Android dá a um app.
+
+• Com o Shizuku, leva poucos segundos e você continua conectado em tudo
+• Sem o Shizuku, você roda um comando em um computador. Antes, saia de todas as contas do celular e depois entre de novo
+• Outro usuário ou um espaço separado para apps, como a Pasta Segura ou um perfil de trabalho, precisa ser removido antes
+
+<b>Antes de bloquear</b>
+
+O Commitment Lock é rígido de propósito. Se você perder a senha, talvez precise apagar o celular para sair, então faça backup de tudo o que importa antes. Use o Curbox sozinho por alguns dias e só bloqueie este app quando seus limites parecerem certos.
+
+<b>Privado</b>
+
+O Commitment Lock não tem permissão de internet, então nada sai do seu celular. Sem anúncios, sem rastreamento, sem conta.

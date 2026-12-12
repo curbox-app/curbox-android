@@ -1,0 +1,1 @@
+Impede que o Curbox seja desinstalado ou desativado enquanto estiver bloqueado

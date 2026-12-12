@@ -9,7 +9,7 @@ Curbox 是一款免费、开源的应用拦截器、网站拦截器和屏幕使�
 • <b>关键词拦截</b>：按关键词拦截网站，比如成人网站，还可以导入现成的关键词列表
 • <b>短视频拦截</b>：屏蔽 Instagram Reels、YouTube Shorts、Facebook Reels、TikTok 和 Snapchat Spotlight，应用的其余部分照常使用。可以每天允许几个视频或几分钟，并保留别人在 Instagram 私信里发给你的 Reels
 • <b>界面隐藏器</b>：只隐藏应用里让你分心的部分。比如隐藏 YouTube 首页推荐，但保留搜索
-• <b>暂停应用</b>：被拦截的应用会在主屏幕上变灰，即使关闭 Curbox 也打不开。需要 Shizuku 或 Curbox Anti Uninstall
+• <b>暂停应用</b>：被拦截的应用会在主屏幕上变灰，即使关闭 Curbox 也打不开。需要 Shizuku 或 Curbox Commitment Lock
 • 之后安装的应用也可以自动加入拦截
 
 <b>保持专注</b>
@@ -55,7 +55,7 @@ Curbox 是一款免费、开源的应用拦截器、网站拦截器和屏幕使�
 <b>难以撤销</b>
 
 • <b>设置更改延迟</b>：放宽规则的更改会按你选择的时间等待后才生效，比如一整天。更严格的更改会立即生效
-• <b>Curbox Anti Uninstall</b>：一款免费的辅助应用，防止 Curbox 被卸载
+• <b>Curbox Commitment Lock</b>：一款免费的辅助应用，防止 Curbox 被卸载
 
 <b>私密又轻巧</b>
 

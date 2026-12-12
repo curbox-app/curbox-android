@@ -1,0 +1,1 @@
+Schützt Curbox vor Deinstallieren und Abschalten, solange es gesperrt ist

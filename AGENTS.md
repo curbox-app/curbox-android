@@ -210,7 +210,7 @@ Edit `hardcoded/BrowserUrlBarIds.kt` or `hardcoded/ReelAppConfig.kt`. Copy the c
 
 ### Prepare a release
 
-Bump `versionCode` and `versionName` in `app/build.gradle.kts`, and write `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. The release workflow fails without that file, and the in-app "what's new" dialog reads it. The `playstore` flavor sets its own code 2 higher, since Play test builds used up 8 and 9. Do not bump it separately. Commitment Lock reads the same code and name from `app/build.gradle.kts`, so it needs no bump of its own. Tag the GitHub release with the shared `versionCode`: F-Droid downloads the APK from that tag to check its build.
+Bump `versionCode` and `versionName` in `app/build.gradle.kts`, and write `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. The release workflow fails without that file, and the in-app "what's new" dialog reads it. The `playstore` flavor sets its own code 2 higher, since Play test builds used up 8 and 9. Do not bump it separately. Commitment Lock reads the same code and name from `app/build.gradle.kts`, so it needs no bump of its own, but write its own `antiuninstall/fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` too, even one line. F-Droid also reads the root `fastlane` folder for it, so a missing file there can show Curbox's notes on Commitment Lock's page. Tag the GitHub release with the shared `versionCode`: F-Droid downloads the APK from that tag to check its build.
 
 ## Build and verification
 

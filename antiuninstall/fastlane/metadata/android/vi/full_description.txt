@@ -1,0 +1,37 @@
+Curbox Commitment Lock giữ Curbox lại trên điện thoại của bạn. Khi đang khóa, không thể gỡ cài đặt hay tắt Curbox. Ứng dụng này chạy cùng Curbox, một ứng dụng chặn ứng dụng và theo dõi thời gian dùng màn hình miễn phí, và tự nó không làm gì cả.
+
+<b>Những gì bị chặn khi đang khóa</b>
+
+• Gỡ cài đặt Curbox, buộc dừng hoặc xóa dữ liệu của nó
+• Tắt công tắc hỗ trợ tiếp cận của Curbox. Nó sẽ tự bật lại
+• Xóa sạch điện thoại từ Cài đặt
+• Khởi động điện thoại ở chế độ an toàn
+• Thêm người dùng khác hoặc chuyển sang người dùng khác
+• Gỡ lỗi USB, nếu bạn muốn. Người có máy tính có thể dùng nó để vượt qua khóa
+
+Trên Android 10 trở xuống, dữ liệu của Curbox vẫn có thể bị xóa trong Cài đặt, và các quy tắc của nó cũng mất theo.
+
+<b>Chọn cách mở khóa</b>
+
+• <b>Chờ vài ngày</b>: khi muốn mở khóa, bạn phải chờ đủ số ngày đã chọn trước, ví dụ cả một tuần. Bạn có thể dừng việc chờ bất cứ lúc nào
+• <b>Mật khẩu</b>: khóa mở ngay khi bạn nhập mật khẩu. Hãy đưa mật khẩu cho một người bạn để bạn không thể tự mở khóa
+
+<b>Thêm cho Curbox</b>
+
+Khi đã được thiết lập, Curbox có thể tạm dừng ứng dụng và chuyển màn hình sang màu xám mà không cần Shizuku.
+
+<b>Cách thiết lập</b>
+
+Commitment Lock tự đặt mình làm chủ sở hữu thiết bị. Đây là quyền kiểm soát mạnh nhất mà Android trao cho một ứng dụng.
+
+• Với Shizuku, việc thiết lập chỉ mất vài giây và bạn vẫn giữ đăng nhập mọi thứ
+• Không có Shizuku, bạn chạy một lệnh từ máy tính. Trước đó hãy đăng xuất mọi tài khoản trên điện thoại, rồi đăng nhập lại sau
+• Phải xóa người dùng khác hoặc không gian riêng cho ứng dụng, như Secure Folder hay hồ sơ công việc, trước khi thiết lập
+
+<b>Trước khi khóa</b>
+
+Commitment Lock nghiêm ngặt có chủ đích. Nếu mất mật khẩu, bạn có thể phải xóa sạch điện thoại để thoát ra, vì vậy hãy sao lưu những gì quan trọng trước. Hãy dùng Curbox một mình vài ngày, và chỉ khóa ứng dụng này khi thấy các giới hạn của mình đã ổn.
+
+<b>Riêng tư</b>
+
+Commitment Lock không có quyền truy cập internet, nên không gì rời khỏi điện thoại của bạn. Không quảng cáo, không theo dõi, không tài khoản.

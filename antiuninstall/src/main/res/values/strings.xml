@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Commitment Lock</string>
+    <string name="app_name">Curbox Commitment Lock</string>
     <string name="admin_description">Stops Curbox from being uninstalled or turned off.</string>
     <string name="guard_channel">Protection</string>
     <string name="guard_notification">Curbox is protected</string>

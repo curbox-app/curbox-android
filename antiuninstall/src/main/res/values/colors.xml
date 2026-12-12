@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Curbox's icon yellow, so the two apps read as a pair. -->
+    <color name="ic_launcher_background">#FFD34E</color>
+</resources>

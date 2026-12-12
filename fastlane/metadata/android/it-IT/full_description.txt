@@ -9,7 +9,7 @@ Per il benessere digitale, un detox digitale, lo studio o contro il doomscrollin
 • <b>Blocco parole chiave</b>: blocca i siti per parola chiave, come i siti per adulti, e importa elenchi già pronti
 • <b>Blocco video brevi</b>: ferma Instagram Reels, YouTube Shorts, Facebook Reels, TikTok e Snapchat Spotlight, il resto dell'app funziona. Concedi pochi video o minuti al giorno e tieni i reel che ti mandano su Instagram
 • <b>Nascondi interfaccia</b>: nascondi solo la parte che ti distrae. Togli il feed della home di YouTube e tieni la ricerca
-• <b>Pausa app</b>: le app bloccate diventano grigie e non si aprono, anche con Curbox chiuso. Serve Shizuku o Curbox Anti Uninstall
+• <b>Pausa app</b>: le app bloccate diventano grigie e non si aprono, anche con Curbox chiuso. Serve Shizuku o Curbox Commitment Lock
 • Le app che installi dopo possono entrare da sole in un blocco
 
 <b>Resta concentrato</b>
@@ -54,7 +54,7 @@ Quando il tempo finisce, scegli cosa serve per rientrare:
 <b>Difficile da annullare</b>
 
 • <b>Ritardo delle modifiche</b>: una modifica che allenta una regola aspetta quanto vuoi, per esempio un giorno. Una più severa vale subito
-• <b>Curbox Anti Uninstall</b>: un'app di supporto gratis che impedisce di disinstallare Curbox
+• <b>Curbox Commitment Lock</b>: un'app di supporto gratis che impedisce di disinstallare Curbox
 
 <b>Privato e leggero</b>
 

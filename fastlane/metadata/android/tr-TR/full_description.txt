@@ -9,7 +9,7 @@ Dijital denge, dijital detoks, ders çalışmak ya da doomscrolling ve telefon b
 • <b>Anahtar kelime engelleyici</b>: yetişkin siteleri gibi siteleri anahtar kelimeyle engelle, hazır listeleri içe aktar
 • <b>Kısa video engelleyici</b>: uygulamanın geri kalanı çalışırken Instagram Reels, YouTube Shorts, Facebook Reels, TikTok ve Snapchat Spotlight'ı durdur. Günde birkaç videoya ya da dakikaya izin ver, Instagram mesajlarındaki reels videoları kalsın
 • <b>Arayüz Gizleyici</b>: uygulamanın yalnızca dikkat dağıtan kısmını gizle. YouTube ana sayfasını gizle, arama kalsın
-• <b>Uygulama duraklatma</b>: engellenen uygulamalar griye döner ve Curbox kapalıyken bile açılmaz. Shizuku ya da Curbox Anti Uninstall gerekir
+• <b>Uygulama duraklatma</b>: engellenen uygulamalar griye döner ve Curbox kapalıyken bile açılmaz. Shizuku ya da Curbox Commitment Lock gerekir
 • Sonradan yüklediğin uygulamalar engele kendiliğinden katılabilir
 
 <b>Odaklı kal</b>
@@ -54,7 +54,7 @@ Süren bittiğinde, yeniden girmek için ne gerektiğini seç:
 <b>Geri alması zor</b>
 
 • <b>Değişiklik gecikmesi</b>: kuralı gevşeten bir değişiklik seçtiğin süre kadar bekler, örneğin bir gün. Daha sıkı değişiklikler hemen başlar
-• <b>Curbox Anti Uninstall</b>: Curbox'ın kaldırılmasını engelleyen ücretsiz bir yardımcı uygulama
+• <b>Curbox Commitment Lock</b>: Curbox'ın kaldırılmasını engelleyen ücretsiz bir yardımcı uygulama
 
 <b>Gizlilik dostu ve hafif</b>
 

@@ -1,0 +1,37 @@
+Curbox Commitment Lock hält Curbox auf deinem Handy. Solange es gesperrt ist, kann Curbox nicht deinstalliert oder abgeschaltet werden. Es arbeitet mit Curbox zusammen, einer kostenlosen App, die Apps blockiert und deine Bildschirmzeit misst. Allein tut es nichts.
+
+<b>Was es verhindert, solange es gesperrt ist</b>
+
+• Curbox deinstallieren, das Beenden erzwingen oder den Speicher leeren
+• Curbox in den Bedienungshilfen ausschalten. Es schaltet sich von selbst wieder ein
+• Das Handy über die Einstellungen zurücksetzen
+• Das Handy im abgesicherten Modus starten
+• Einen anderen Nutzer hinzufügen oder zu ihm wechseln
+• USB Debugging, wenn du willst. Jemand mit einem Computer könnte damit die Sperre umgehen
+
+Auf Android 10 und älter kann der Speicher von Curbox in den Einstellungen trotzdem geleert werden. Dabei gehen seine Regeln verloren.
+
+<b>Wähle, wie du entsperrst</b>
+
+• <b>Ein paar Tage warten</b>: Wenn du entsperren willst, wartest du zuerst die gewählten Tage, zum Beispiel eine ganze Woche. Du kannst das Warten jederzeit abbrechen
+• <b>Passwort</b>: Es entsperrt sofort, wenn du das Passwort eingibst. Gib es einem Freund, damit du nicht allein entsperren kannst
+
+<b>Mehr für Curbox</b>
+
+Solange es eingerichtet ist, kann Curbox Apps pausieren und deinen Bildschirm grau machen, ganz ohne Shizuku.
+
+<b>Einrichten</b>
+
+Commitment Lock macht sich zum Geräteinhaber deines Handys. Das ist die stärkste Kontrolle, die Android einer App gibt.
+
+• Mit Shizuku dauert die Einrichtung ein paar Sekunden, und du bleibst überall angemeldet
+• Ohne Shizuku führst du einen Befehl auf einem Computer aus. Melde dich vorher von allen Konten auf dem Handy ab und danach wieder an
+• Ein anderer Nutzer oder ein eigener Bereich für Apps, etwa Secure Folder oder ein Arbeitsprofil, muss vorher entfernt werden
+
+<b>Bevor du sperrst</b>
+
+Commitment Lock ist mit Absicht streng. Wenn du dein Passwort verlierst, musst du dein Handy vielleicht zurücksetzen, um herauszukommen. Sichere also vorher alles Wichtige. Nutze Curbox ein paar Tage allein und sperre diese App erst, wenn sich deine Limits richtig anfühlen.
+
+<b>Privat</b>
+
+Commitment Lock hat keine Internetberechtigung, also verlässt nichts dein Handy. Keine Werbung, kein Tracking, kein Konto.

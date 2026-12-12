@@ -9,7 +9,7 @@ Dùng Curbox để chăm sóc sức khỏe số, cai nghiện điện thoại, t
 • <b>Chặn từ khóa</b>: chặn trang web theo từ khóa, như trang người lớn, và nhập danh sách từ khóa có sẵn
 • <b>Chặn video ngắn</b>: dừng Instagram Reels, YouTube Shorts, Facebook Reels, TikTok và Snapchat Spotlight mà phần còn lại của ứng dụng vẫn chạy. Cho phép vài video hoặc vài phút mỗi ngày, và giữ lại reels được gửi qua tin nhắn Instagram
 • <b>UI Hider</b>: chỉ ẩn phần gây xao nhãng của ứng dụng. Ẩn bảng tin trang chủ YouTube nhưng vẫn giữ tìm kiếm
-• <b>Tạm dừng ứng dụng</b>: ứng dụng bị chặn chuyển sang màu xám và không mở được, kể cả khi Curbox đã đóng. Cần Shizuku hoặc Curbox Anti Uninstall
+• <b>Tạm dừng ứng dụng</b>: ứng dụng bị chặn chuyển sang màu xám và không mở được, kể cả khi Curbox đã đóng. Cần Shizuku hoặc Curbox Commitment Lock
 • Ứng dụng cài sau này có thể tự động vào nhóm chặn
 
 <b>Giữ tập trung</b>
@@ -54,7 +54,7 @@ Khi hết giờ, hãy chọn điều bạn phải làm để vào lại:
 <b>Khó hoàn tác</b>
 
 • <b>Thời gian chờ thay đổi</b>: thay đổi làm lỏng quy tắc sẽ phải chờ lâu như bạn chọn, ví dụ cả một ngày. Thay đổi chặt hơn có hiệu lực ngay
-• <b>Curbox Anti Uninstall</b>: ứng dụng hỗ trợ miễn phí giúp ngăn gỡ cài đặt Curbox
+• <b>Curbox Commitment Lock</b>: ứng dụng hỗ trợ miễn phí giúp ngăn gỡ cài đặt Curbox
 
 <b>Riêng tư và nhẹ</b>
 

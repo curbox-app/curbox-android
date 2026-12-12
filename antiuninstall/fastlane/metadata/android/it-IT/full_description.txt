@@ -1,0 +1,37 @@
+Curbox Commitment Lock tiene Curbox sul tuo telefono. Finché è bloccato, Curbox non si può disinstallare né disattivare. Funziona insieme a Curbox, un blocco app e monitoraggio del tempo di utilizzo gratuito, e da solo non fa nulla.
+
+<b>Cosa impedisce quando è bloccato</b>
+
+• Disinstallare Curbox, forzarne l'arresto o cancellarne i dati
+• Disattivare l'interruttore di accessibilità di Curbox. Si riattiva da solo
+• Ripristinare il telefono dalle Impostazioni
+• Avviare il telefono in modalità provvisoria
+• Aggiungere un altro utente o passare a un altro utente
+• Il debug USB, se vuoi. Qualcuno con un computer potrebbe usarlo per aggirare il blocco
+
+Su Android 10 e versioni precedenti, i dati di Curbox si possono ancora cancellare dalle Impostazioni, e con loro le sue regole.
+
+<b>Scegli come sbloccarlo</b>
+
+• <b>Aspetta qualche giorno</b>: quando vuoi sbloccarlo, prima aspetti i giorni che hai scelto, per esempio una settimana intera. Puoi fermare l'attesa quando vuoi
+• <b>Password</b>: si sblocca appena scrivi la password. Dalla a un amico, così non puoi sbloccarlo da solo
+
+<b>Di più per Curbox</b>
+
+Finché è configurato, Curbox può mettere in pausa le app e rendere grigio lo schermo senza Shizuku.
+
+<b>Come configurarlo</b>
+
+Commitment Lock diventa il proprietario del dispositivo. È il controllo più forte che Android dà a un'app.
+
+• Con Shizuku bastano pochi secondi, e resti connesso a tutti i tuoi account
+• Senza Shizuku, esegui un comando da un computer. Prima esci da tutti gli account del telefono, poi rientra
+• Prima devi rimuovere altri utenti o spazi separati per le app, come Secure Folder o un profilo di lavoro
+
+<b>Prima di bloccarlo</b>
+
+Commitment Lock è severo di proposito. Se perdi la password, potresti dover ripristinare il telefono per uscirne, quindi prima fai un backup di ciò che conta. Prova Curbox da solo per qualche giorno e blocca questa app solo quando i tuoi limiti ti sembrano giusti.
+
+<b>Privato</b>
+
+Commitment Lock non ha il permesso di accedere a internet, quindi nulla lascia il tuo telefono. Niente pubblicità, niente tracciamento, nessun account.

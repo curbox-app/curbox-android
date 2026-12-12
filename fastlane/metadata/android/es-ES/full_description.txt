@@ -9,7 +9,7 @@ Para tu bienestar digital, un detox digital, estudiar o dejar el doomscrolling y
 • <b>Bloqueador de palabras clave</b>: bloquea webs por palabra clave, como sitios para adultos, e importa listas ya hechas
 • <b>Bloqueador de videos cortos</b>: frena Instagram Reels, YouTube Shorts, Facebook Reels, TikTok y Snapchat Spotlight y deja usar el resto de la app. Permite unos videos o minutos al día y conserva los reels que te mandan por Instagram
 • <b>Ocultador de interfaz</b>: oculta solo la parte que te distrae. Quita el inicio de YouTube y deja la búsqueda
-• <b>Pausa de apps</b>: las apps bloqueadas se ven en gris y no se abren, aunque Curbox esté cerrado. Necesita Shizuku o Curbox Anti Uninstall
+• <b>Pausa de apps</b>: las apps bloqueadas se ven en gris y no se abren, aunque Curbox esté cerrado. Necesita Shizuku o Curbox Commitment Lock
 • Las apps que instales después pueden unirse solas a un bloqueo
 
 <b>Mantén la concentración</b>
@@ -54,7 +54,7 @@ Cuando se acabe el tiempo, elige qué hace falta para volver:
 <b>Difícil de deshacer</b>
 
 • <b>Retraso de cambios</b>: un cambio que relaja una regla espera lo que elijas, por ejemplo un día. Uno más estricto se aplica al momento
-• <b>Curbox Anti Uninstall</b>: una app auxiliar gratis que impide desinstalar Curbox
+• <b>Curbox Commitment Lock</b>: una app auxiliar gratis que impide desinstalar Curbox
 
 <b>Privado y ligero</b>
 

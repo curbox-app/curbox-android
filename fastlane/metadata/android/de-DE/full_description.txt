@@ -9,7 +9,7 @@ Für digitales Wohlbefinden, einen Digital Detox, zum Lernen oder gegen Doomscro
 • <b>Stichwort-Sperre</b>: Sperre Websites per Stichwort, etwa Seiten für Erwachsene, und importiere fertige Listen
 • <b>Kurzvideo-Sperre</b>: Stoppt Instagram Reels, YouTube Shorts, Facebook Reels, TikTok und Snapchat Spotlight, der Rest der App geht weiter. Erlaube ein paar Videos oder Minuten täglich, Reels aus Instagram-Chats bleiben
 • <b>UI ausblenden</b>: Blende nur den ablenkenden Teil einer App aus, etwa den YouTube-Startfeed, aber nicht die Suche
-• <b>Apps pausieren</b>: Gesperrte Apps werden grau und öffnen sich nicht, selbst wenn Curbox geschlossen ist. Braucht Shizuku oder Curbox Anti Uninstall
+• <b>Apps pausieren</b>: Gesperrte Apps werden grau und öffnen sich nicht, selbst wenn Curbox geschlossen ist. Braucht Shizuku oder Curbox Commitment Lock
 • Neu installierte Apps können automatisch einer Sperre beitreten
 
 <b>Fokussiert bleiben</b>
@@ -54,7 +54,7 @@ Ist deine Zeit um, wählst du, was es braucht, um wieder reinzukommen:
 <b>Schwer rückgängig zu machen</b>
 
 • <b>Änderungsverzögerung</b>: Lockerere Regeln gelten erst nach einer Wartezeit, die du wählst, etwa einem Tag. Strengere gelten sofort
-• <b>Curbox Anti Uninstall</b>: Eine kostenlose Hilfs-App, die das Deinstallieren von Curbox verhindert
+• <b>Curbox Commitment Lock</b>: Eine kostenlose Hilfs-App, die das Deinstallieren von Curbox verhindert
 
 <b>Privat und leicht</b>
 

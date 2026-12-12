@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A padlock in the same stroke as Curbox's loop mark, sized for the adaptive icon safe zone. Also
+     used as the monochrome layer, so it must stay a single color on a transparent background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M44.5,51V41.5A9.5,9.5 0,0 1,63.5 41.5V51"
+        android:strokeColor="#1A1A1F"
+        android:strokeWidth="6.72"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M44,51H64A7,7 0,0 1,71 58V68A7,7 0,0 1,64 75H44A7,7 0,0 1,37 68V58A7,7 0,0 1,44 51Z"
+        android:strokeColor="#1A1A1F"
+        android:strokeWidth="6.72"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M54,63m-3.4,0a3.4,3.4 0,1 1,6.8 0a3.4,3.4 0,1 1,-6.8 0"
+        android:fillColor="#1A1A1F" />
+</vector>

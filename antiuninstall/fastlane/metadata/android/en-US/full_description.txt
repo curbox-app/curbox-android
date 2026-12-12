@@ -1,0 +1,37 @@
+Curbox Commitment Lock keeps Curbox on your phone. While it is locked, Curbox can't be uninstalled or turned off. It works with Curbox, a free app blocker and screen time tracker, and does nothing on its own.
+
+<b>What it stops while locked</b>
+
+• Uninstalling, force stopping or clearing Curbox
+• Turning off Curbox's accessibility switch. It turns itself back on
+• Erasing the phone from Settings
+• Starting the phone in safe mode
+• Adding or switching to another user
+• USB debugging, if you choose. Someone with a computer could use it to get around the lock
+
+On Android 10 and older, Curbox can still be cleared in Settings, which erases its rules.
+
+<b>Pick how you unlock it</b>
+
+• <b>Wait some days</b>: when you want to unlock, you wait the days you picked first, like a full week. You can stop the wait anytime
+• <b>Password</b>: it unlocks the moment you type the password. Give it to a friend so you can't unlock it alone
+
+<b>More for Curbox</b>
+
+While it is set up, Curbox can pause apps and turn your screen gray without Shizuku.
+
+<b>Setting it up</b>
+
+Commitment Lock makes itself the device owner of your phone. That is the strongest control Android gives an app.
+
+• With Shizuku, setup takes a few seconds and you stay signed in to everything
+• Without Shizuku, you run one command from a computer. Sign out of every account on the phone first, then sign back in after
+• Another user or a separate space for apps, like Secure Folder or a work profile, has to be removed first
+
+<b>Before you lock it</b>
+
+Commitment Lock is strong on purpose. If you lose your password, you may have to erase your phone to get out, so back up anything important first. Try Curbox on its own for a few days, and lock this app only once your limits feel right.
+
+<b>Private</b>
+
+Commitment Lock has no internet permission, so nothing leaves your phone. No ads, no tracking, no account.

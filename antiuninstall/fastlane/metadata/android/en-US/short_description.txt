@@ -1,0 +1,1 @@
+Stops Curbox from being uninstalled or turned off while it is locked

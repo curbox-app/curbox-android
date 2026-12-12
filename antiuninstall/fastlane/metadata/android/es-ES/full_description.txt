@@ -1,0 +1,37 @@
+Curbox Commitment Lock mantiene Curbox en tu móvil. Mientras está bloqueado, Curbox no se puede desinstalar ni desactivar. Funciona con Curbox, un bloqueador de apps y control de tiempo en pantalla gratis, y no hace nada por sí solo.
+
+<b>Qué impide mientras está bloqueado</b>
+
+• Desinstalar Curbox, forzar su detención o borrar sus datos
+• Desactivar el interruptor de accesibilidad de Curbox. Se vuelve a activar solo
+• Borrar el móvil desde Ajustes
+• Iniciar el móvil en modo seguro
+• Añadir otro usuario o cambiar a él
+• La depuración USB, si quieres. Alguien con un ordenador podría usarla para saltarse el bloqueo
+
+En Android 10 y anteriores, aún se pueden borrar los datos de Curbox desde Ajustes, y con ellos sus reglas.
+
+<b>Elige cómo desbloquearlo</b>
+
+• <b>Esperar unos días</b>: cuando quieras desbloquearlo, primero esperas los días que elegiste, por ejemplo una semana entera. Puedes parar la espera cuando quieras
+• <b>Contraseña</b>: se desbloquea en cuanto escribes la contraseña. Dásela a un amigo para no poder desbloquearlo tú solo
+
+<b>Más para Curbox</b>
+
+Mientras está configurado, Curbox puede pausar apps y poner tu pantalla en gris sin Shizuku.
+
+<b>Cómo configurarlo</b>
+
+Commitment Lock se convierte en el propietario del dispositivo. Es el mayor control que Android le da a una app.
+
+• Con Shizuku tarda unos segundos, y no cierras sesión en nada
+• Sin Shizuku, ejecutas un comando desde un ordenador. Antes, cierra sesión en todas las cuentas del móvil y vuelve a entrar después
+• Antes hay que quitar cualquier otro usuario o espacio aparte para apps, como Carpeta Segura o un perfil de trabajo
+
+<b>Antes de bloquearlo</b>
+
+Commitment Lock es estricto a propósito. Si pierdes la contraseña, puede que tengas que borrar el móvil para salir, así que haz antes una copia de lo importante. Prueba Curbox solo unos días y bloquea esta app solo cuando tus límites te parezcan bien.
+
+<b>Privado</b>
+
+Commitment Lock no tiene permiso de internet, así que nada sale de tu móvil. Sin anuncios, sin rastreo, sin cuenta.

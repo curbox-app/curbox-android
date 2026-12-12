@@ -9,7 +9,7 @@ Use it for digital wellbeing, a digital detox, to study, or to stop doomscrollin
 • <b>Keyword blocker</b>: block websites by keyword, like adult sites, and import ready made keyword lists
 • <b>Short video blocker</b>: stop Instagram Reels, YouTube Shorts, Facebook Reels, TikTok and Snapchat Spotlight while the rest of the app works. Allow a few videos or minutes a day, and keep reels sent to you in Instagram messages
 • <b>UI hider</b>: hide only the distracting part of an app. Hide the YouTube home feed but keep search
-• <b>App pause</b>: blocked apps turn gray on your home screen and will not open, even if Curbox is closed. Needs Shizuku or Commitment Lock
+• <b>App pause</b>: blocked apps turn gray on your home screen and will not open, even if Curbox is closed. Needs Shizuku or Curbox Commitment Lock
 • Apps you install later can join a block on their own
 
 <b>Stay focused</b>
@@ -55,7 +55,7 @@ When your time runs out, choose what it takes to get back in:
 <b>Hard to undo</b>
 
 • <b>Change delay</b>: a change that loosens a rule waits as long as you choose, like a full day. A stricter change starts right away
-• <b>Commitment Lock</b>: a free helper app that stops Curbox from being uninstalled
+• <b>Curbox Commitment Lock</b>: a free helper app that stops Curbox from being uninstalled
 
 <b>Private and light</b>
 

@@ -1,0 +1,7 @@
+The first release of Commitment Lock. It keeps Curbox on your phone.
+
+• While it is locked, Curbox can't be uninstalled, force stopped or cleared, and its accessibility switch turns back on.
+• The phone can't be erased from Settings, start in safe mode or switch to another user.
+• Unlock by waiting the days you picked, or with a password you give a friend.
+• Set it up in seconds with Shizuku, or one command on a computer.
+• Lets Curbox pause apps and turn your screen gray without Shizuku.

@@ -1,0 +1,37 @@
+Curbox Commitment Lock, Curbox'ı telefonunda tutar. Kilitliyken Curbox kaldırılamaz ve kapatılamaz. Ücretsiz bir uygulama engelleyici ve ekran süresi takipçisi olan Curbox ile birlikte çalışır, tek başına bir şey yapmaz.
+
+<b>Kilitliyken neleri engeller</b>
+
+• Curbox'ı kaldırmayı, durmaya zorlamayı veya verilerini silmeyi
+• Curbox'ın erişilebilirlik anahtarını kapatmayı. Kendiliğinden tekrar açılır
+• Telefonu Ayarlar'dan sıfırlamayı
+• Telefonu güvenli modda başlatmayı
+• Başka bir kullanıcı eklemeyi veya ona geçmeyi
+• İstersen USB hata ayıklamayı. Bilgisayarı olan biri bununla kilidi aşabilir
+
+Android 10 ve öncesinde, Curbox'ın verileri Ayarlar'dan yine de silinebilir ve bu, kurallarını da siler.
+
+<b>Kilidi nasıl açacağını seç</b>
+
+• <b>Birkaç gün bekle</b>: kilidi açmak istediğinde önce seçtiğin gün sayısı kadar beklersin, örneğin bir hafta. Beklemeyi istediğin zaman durdurabilirsin
+• <b>Şifre</b>: şifreyi yazdığın anda kilit açılır. Şifreyi bir arkadaşına ver, böylece kilidi tek başına açamazsın
+
+<b>Curbox için daha fazlası</b>
+
+Kurulu olduğu sürece Curbox, Shizuku olmadan uygulamaları duraklatabilir ve ekranını griye çevirebilir.
+
+<b>Kurulum</b>
+
+Commitment Lock kendini telefonunun cihaz sahibi yapar. Bu, Android'in bir uygulamaya verdiği en güçlü kontroldür.
+
+• Shizuku ile kurulum birkaç saniye sürer ve hiçbir hesaptan çıkmazsın
+• Shizuku yoksa bir bilgisayardan tek bir komut çalıştırırsın. Önce telefondaki tüm hesaplardan çık, sonra tekrar gir
+• Başka bir kullanıcı veya uygulamalar için ayrı bir alan, örneğin Secure Folder ya da iş profili, önce kaldırılmalı
+
+<b>Kilitlemeden önce</b>
+
+Commitment Lock bilerek katıdır. Şifreni kaybedersen çıkmak için telefonunu sıfırlaman gerekebilir, bu yüzden önemli her şeyi önce yedekle. Curbox'ı birkaç gün tek başına dene ve bu uygulamayı ancak sınırların doğru geldiğinde kilitle.
+
+<b>Gizlilik</b>
+
+Commitment Lock'un internet izni yok, bu yüzden hiçbir şey telefonundan çıkmaz. Reklam yok, takip yok, hesap yok.
