@@ -23,16 +23,25 @@ class AccessibilityHelper {
             return targetNode
         }
 
+        fun findWebView(root: AccessibilityNodeInfo): AccessibilityNodeInfo? =
+            walk(root) { it.className == WEB_VIEW_CLASS && it.isVisibleToUser }
+
+        private fun findByWalking(root: AccessibilityNodeInfo, id: String): AccessibilityNodeInfo? =
+            walk(root) { it.viewIdResourceName == id }
+
         // Breadth first, since toolbars sit near the top. Web pages are skipped: they hold most of
         // the nodes, and a page could give one of its elements the same id.
-        private fun findByWalking(root: AccessibilityNodeInfo, id: String): AccessibilityNodeInfo? {
+        private fun walk(
+            root: AccessibilityNodeInfo,
+            matches: (AccessibilityNodeInfo) -> Boolean
+        ): AccessibilityNodeInfo? {
             val queue = ArrayDeque<AccessibilityNodeInfo>()
             queue.add(root)
             var visited = 0
             while (queue.isNotEmpty() && visited < MAX_WALKED_NODES) {
                 val node = queue.removeFirst()
                 visited++
-                if (node.viewIdResourceName == id) return node
+                if (matches(node)) return node
                 if (node.className == WEB_VIEW_CLASS) continue
                 for (i in 0 until node.childCount) {
                     node.getChild(i)?.let { queue.add(it) }
