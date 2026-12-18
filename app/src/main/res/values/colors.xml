@@ -11,4 +11,13 @@
     <color name="ic_launcher_background_lavender">#BDAEF5</color>
     <color name="ic_launcher_background_blush">#F4AFBD</color>
     <color name="ic_launcher_background_clay">#F4A27A</color>
+    <!-- Colors that tell chart groups apart. Each theme has too few distinct colors for this. The order keeps neighbors apart for color blind readers, so keep it. -->
+    <color name="chart_series_1">#257DE0</color>
+    <color name="chart_series_2">#F47230</color>
+    <color name="chart_series_3">#00B894</color>
+    <color name="chart_series_4">#F2A600</color>
+    <color name="chart_series_5">#EE7FAC</color>
+    <color name="chart_series_6">#008A17</color>
+    <color name="chart_series_7">#6A4CE2</color>
+    <color name="chart_series_8">#EC4647</color>
 </resources>

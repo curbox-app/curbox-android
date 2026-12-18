@@ -67,6 +67,27 @@
     <string name="focus_stats_finished">Finished</string>
     <string name="focus_stats_ended_early">Ended early</string>
     <string name="focus_stats_running">Running now</string>
+    <string name="focus_stats_last_days">Last %1$d days</string>
+    <string name="focus_stats_all_time">All time</string>
+    <string name="focus_stats_week_of">Week of %1$s</string>
+    <string name="focus_stats_show_all">Show all</string>
+    <string name="focus_stats_tap_day">Tap a bar to see just that day.</string>
+    <string name="focus_stats_tap_week">Tap a bar to see just that week.</string>
+    <string name="focus_stats_tap_month">Tap a bar to see just that month.</string>
+    <string name="focus_stats_more_than_average">%1$s more than your daily average</string>
+    <string name="focus_stats_less_than_average">%1$s less than your daily average</string>
+    <string name="focus_stats_same_as_average">About the same as your daily average</string>
+    <string name="focus_stats_a_day">%1$s a day on average</string>
+    <string name="focus_stats_period_empty">No focus during this time.</string>
+    <string name="focus_stats_days_focused">Days focused</string>
+    <string name="focus_stats_days_of">%1$d of %2$d</string>
+    <string name="focus_stats_peak_hour">You focus most around %1$s.</string>
+    <string name="focus_stats_hour_value">%1$s to %2$s: %3$s</string>
+    <string name="focus_stats_deleted_groups">Deleted groups</string>
+    <plurals name="focus_stats_group_share">
+        <item quantity="one">%1$d session, %2$d%% of your focus</item>
+        <item quantity="other">%1$d sessions, %2$d%% of your focus</item>
+    </plurals>
     <string name="focus_pomodoro">Pomodoro timer</string>
     <string name="focus_pomodoro_summary">Repeat the selected focus time with a short break between each round.</string>
     <string name="focus_pomodoro_break_minutes">Break minutes</string>

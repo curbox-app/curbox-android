@@ -103,30 +103,52 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:animateLayoutChanges="true"
                     android:orientation="vertical"
-                    android:paddingTop="24dp">
+                    android:paddingTop="20dp"
+                    android:paddingBottom="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="24dp"
+                        android:layout_marginEnd="12dp"
+                        android:gravity="center_vertical"
+                        android:minHeight="36dp">
+
+                        <TextView
+                            android:id="@+id/tvPeriodLabel"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnShowAll"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minHeight="36dp"
+                            android:text="@string/focus_stats_show_all"
+                            android:visibility="gone" />
+                    </LinearLayout>
 
                     <TextView
-                        android:id="@+id/tvDayLabel"
+                        android:id="@+id/tvPeriodValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginHorizontal="24dp"
-                        android:text="@string/focus_stats_today"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
-
-                    <TextView
-                        android:id="@+id/tvDayValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="24dp"
-                        android:layout_marginTop="4dp"
                         android:text="@string/value_zero_minutes"
                         android:textAppearance="?attr/textAppearanceDisplaySmall"
                         android:textColor="?attr/colorOnSurface" />
 
                     <TextView
-                        android:id="@+id/tvStreak"
+                        android:id="@+id/tvPeriodDetail"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginHorizontal="24dp"
@@ -135,13 +157,32 @@
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:visibility="gone" />
 
-                    <!-- The graph reserves blank space below its labels; the negative margin trims it. -->
-                    <neth.iecal.curbox.ui.views.WeeklyBarGraphView
-                        android:id="@+id/weeklyBarGraph"
+                    <neth.iecal.curbox.ui.views.StackedBarChartView
+                        android:id="@+id/chartFocus"
                         android:layout_width="match_parent"
-                        android:layout_height="168dp"
+                        android:layout_height="180dp"
+                        android:layout_marginTop="12dp"
+                        android:paddingStart="20dp"
+                        android:paddingEnd="16dp" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/legend"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="24dp"
                         android:layout_marginTop="8dp"
-                        android:layout_marginBottom="-14dp" />
+                        android:visibility="gone"
+                        app:chipSpacingHorizontal="16dp"
+                        app:chipSpacingVertical="6dp" />
+
+                    <TextView
+                        android:id="@+id/tvChartHint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="24dp"
+                        android:layout_marginTop="10dp"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -180,15 +221,18 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:animateLayoutChanges="true"
                     android:orientation="vertical"
                     android:padding="20dp">
 
                     <LinearLayout
+                        android:id="@+id/rowRangeStats"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="20dp">
 
                         <include
-                            android:id="@+id/statTotalTime"
+                            android:id="@+id/statDailyAverage"
                             layout="@layout/item_focus_stat"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -196,7 +240,7 @@
                             android:layout_weight="1" />
 
                         <include
-                            android:id="@+id/statDailyAverage"
+                            android:id="@+id/statDaysFocused"
                             layout="@layout/item_focus_stat"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -206,8 +250,7 @@
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="20dp">
+                        android:layout_height="wrap_content">
 
                         <include
                             android:id="@+id/statSessions"
@@ -349,12 +392,24 @@
                     app:strokeWidth="0dp">
 
                     <LinearLayout
-                        android:id="@+id/llTimeOfDay"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:paddingHorizontal="20dp"
-                        android:paddingVertical="10dp" />
+                        android:padding="20dp">
+
+                        <TextView
+                            android:id="@+id/tvHourDetail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="?attr/colorOnSurface" />
+
+                        <neth.iecal.curbox.ui.views.AnalyticsBarChartView
+                            android:id="@+id/chartHours"
+                            android:layout_width="match_parent"
+                            android:layout_height="130dp"
+                            android:layout_marginTop="12dp" />
+                    </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
@@ -402,6 +457,7 @@
                 android:visibility="gone">
 
                 <TextView
+                    android:id="@+id/tvSessionsTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"

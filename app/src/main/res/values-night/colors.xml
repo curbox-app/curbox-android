@@ -2,4 +2,13 @@
 <resources>
     <color name="text_color">#FFFFFF</color>
     <color name="error_color">#F44336</color>
+    <!-- The same chart colors, stepped for dark backgrounds. -->
+    <color name="chart_series_1">#338CED</color>
+    <color name="chart_series_2">#E76624</color>
+    <color name="chart_series_3">#00A888</color>
+    <color name="chart_series_4">#D28E05</color>
+    <color name="chart_series_5">#E24D8B</color>
+    <color name="chart_series_6">#0AAC23</color>
+    <color name="chart_series_7">#9887EF</color>
+    <color name="chart_series_8">#EB6263</color>
 </resources>

@@ -114,7 +114,10 @@ class AnalyticsBarChartView @JvmOverloads constructor(
                 labelPaint.isFakeBoldText = index == selectedIndex
                 labelPaint.color = if (index == selectedIndex) selectedBarPaint.color
                 else MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant)
-                canvas.drawText(labels[index], cx, chartBottom + labelArea * 0.75f, labelPaint)
+                // Keeps the first and last labels from running off the edges.
+                val halfWidth = labelPaint.measureText(labels[index]) / 2f
+                val labelX = cx.coerceIn(halfWidth, (width - halfWidth).coerceAtLeast(halfWidth))
+                canvas.drawText(labels[index], labelX, chartBottom + labelArea * 0.75f, labelPaint)
             }
         }
 

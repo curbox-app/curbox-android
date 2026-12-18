@@ -1,18 +1,26 @@
 package neth.iecal.curbox.ui.fragments.main.focus
 
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.text.format.DateUtils
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.annotation.ColorInt
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.color.MaterialColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
@@ -23,12 +31,20 @@ import neth.iecal.curbox.data.db.FocusStatsEntity
 import neth.iecal.curbox.databinding.FragmentFocusStatsBinding
 import neth.iecal.curbox.databinding.ItemAnalyticsRowBinding
 import neth.iecal.curbox.databinding.ItemFocusStatBinding
-import neth.iecal.curbox.ui.views.WeeklyBarGraphView
+import neth.iecal.curbox.ui.fragments.main.focus.FocusStatsCalculator.BarSize
+import neth.iecal.curbox.ui.fragments.main.focus.FocusStatsCalculator.Period
+import neth.iecal.curbox.ui.fragments.main.focus.achievement.SavedFocusCardsFragment
 import neth.iecal.curbox.ui.openScreen
-import java.time.Instant
+import neth.iecal.curbox.ui.views.StackedBarChartView
+import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.WeekFields
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 class FocusStatsFragment : Fragment() {
@@ -41,8 +57,10 @@ class FocusStatsFragment : Fragment() {
 
     private var selectedGroupId: String? = null // null means "All Groups"
     private var rangeDays: Int? = 7 // null means all time
+    /** The bar the user tapped. Null shows the whole range. */
+    private var selectedPeriod: Period? = null
     private var latestSessions: List<FocusStatsEntity>? = null
-    private var weekFocusByDay: Map<Long, Long> = emptyMap()
+    private var shownChart: FocusStatsCalculator.Chart? = null
     private var renderJob: Job? = null
 
     private val rangeChips by lazy {
@@ -52,6 +70,13 @@ class FocusStatsFragment : Fragment() {
             R.id.chipAllTime to null
         )
     }
+
+    private class Shown(
+        val chart: FocusStatsCalculator.Chart,
+        val range: FocusStatsCalculator.Report,
+        val period: Period?,
+        val periodReport: FocusStatsCalculator.Report?
+    )
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -66,7 +91,7 @@ class FocusStatsFragment : Fragment() {
         binding.toolbar.inflateMenu(R.menu.menu_focus_stats)
         binding.toolbar.setOnMenuItemClickListener { item ->
             if (item.itemId != R.id.menu_saved_cards) return@setOnMenuItemClickListener false
-            parentFragmentManager.openScreen(neth.iecal.curbox.ui.fragments.main.focus.achievement.SavedFocusCardsFragment())
+            parentFragmentManager.openScreen(SavedFocusCardsFragment())
             true
         }
 
@@ -76,8 +101,8 @@ class FocusStatsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        setLabel(binding.statTotalTime, R.string.focus_total_time_label)
         setLabel(binding.statDailyAverage, R.string.focus_stats_daily_average)
+        setLabel(binding.statDaysFocused, R.string.focus_stats_days_focused)
         setLabel(binding.statSessions, R.string.focus_sessions_label)
         setLabel(binding.statCompletion, R.string.focus_completion_rate)
         setLabel(binding.statAvgSession, R.string.focus_avg_duration)
@@ -89,10 +114,23 @@ class FocusStatsFragment : Fragment() {
         binding.chipGroupRange.setOnCheckedStateChangeListener { _, checkedIds ->
             val checkedId = checkedIds.firstOrNull() ?: return@setOnCheckedStateChangeListener
             rangeDays = rangeChips[checkedId]
+            selectedPeriod = null
             render()
         }
 
-        binding.weeklyBarGraph.setOnBarSelectedListener { bar -> showDay(bar) }
+        binding.chartFocus.setOnBarTappedListener { index ->
+            val chart = shownChart ?: return@setOnBarTappedListener
+            val period = chart.bars.getOrNull(index)?.period ?: return@setOnBarTappedListener
+            // Tapping the picked bar again goes back to the whole range.
+            selectedPeriod = if (period == selectedPeriod) null else period
+            binding.chartFocus.setSelectedIndex(if (selectedPeriod == null) -1 else index)
+            render()
+        }
+        binding.btnShowAll.setOnClickListener {
+            selectedPeriod = null
+            binding.chartFocus.setSelectedIndex(-1)
+            render()
+        }
 
         setupGroupFilter()
 
@@ -130,12 +168,16 @@ class FocusStatsFragment : Fragment() {
         val popup = PopupMenu(requireContext(), binding.chipGroup)
         options.forEachIndexed { index, option -> popup.menu.add(0, index, index, option.second) }
         popup.setOnMenuItemClickListener { item ->
-            selectedGroupId = options.getOrNull(item.itemId)?.first
-            updateGroupChip()
-            render()
+            selectGroup(options.getOrNull(item.itemId)?.first)
             true
         }
         popup.show()
+    }
+
+    private fun selectGroup(groupId: String?) {
+        selectedGroupId = groupId
+        updateGroupChip()
+        render()
     }
 
     // Auto DND groups never record focus sessions, so only manual groups are offered.
@@ -151,33 +193,51 @@ class FocusStatsFragment : Fragment() {
     }
 
     private fun render() {
+        val sessions = latestSessions ?: return
         val groupId = selectedGroupId
         val days = rangeDays
-        val sessions = latestSessions ?: return
+        val period = selectedPeriod
+        val knownGroups = viewModel.groups.value.map { it.groupId }.toSet()
+        val firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
         renderJob?.cancel()
         renderJob = viewLifecycleOwner.lifecycleScope.launch {
-            val report = withContext(Dispatchers.Default) {
-                FocusStatsCalculator.build(
-                    rows = sessions.filter { groupId == null || it.groupId == groupId },
-                    rangeDays = days,
-                    now = System.currentTimeMillis(),
-                    zone = ZoneId.systemDefault()
+            val shown = withContext(Dispatchers.Default) {
+                val now = System.currentTimeMillis()
+                val zone = ZoneId.systemDefault()
+                // Every deleted group shares one name, so they are counted as one.
+                val rows = sessions
+                    .filter { groupId == null || it.groupId == groupId }
+                    .map { if (it.groupId in knownGroups) it else it.copy(groupId = DELETED_GROUP) }
+                val chart = FocusStatsCalculator.chart(rows, days, now, zone, firstDayOfWeek)
+                val stillShown = period?.takeIf { picked -> chart.bars.any { it.period == picked } }
+                Shown(
+                    chart = chart,
+                    range = FocusStatsCalculator.build(rows, chart.range, now, zone),
+                    period = stillShown,
+                    periodReport = stillShown?.let { FocusStatsCalculator.build(rows, it, now, zone) }
                 )
             }
-            if (_binding != null) showReport(report)
+            if (_binding != null) show(shown)
         }
     }
 
-    private fun showReport(report: FocusStatsCalculator.Report) {
-        val hasSessions = report.sessionCount > 0
+    private fun show(shown: Shown) {
+        selectedPeriod = shown.period
+        shownChart = shown.chart
+        val report = shown.periodReport ?: shown.range
+        val isDay = shown.period != null && shown.chart.size == BarSize.DAY
 
-        updateWeeklyGraph(report.lastSevenDays)
-        updateStreak(report)
+        showChart(shown)
+        showHeader(shown)
 
-        binding.tvEmpty.isVisible = !hasSessions
-        binding.cardOverview.isVisible = hasSessions
-        binding.statTotalTime.tvValue.text = formatDuration(report.totalFocusMs)
+        val hasFocus = report.sessionCount > 0 || report.totalFocusMs > 0
+        binding.tvEmpty.setText(if (shown.period != null) R.string.focus_stats_period_empty else R.string.focus_stats_empty)
+        binding.tvEmpty.isVisible = !hasFocus
+        binding.cardOverview.isVisible = hasFocus
+        // One day has no average to show, and the date is already in the header.
+        binding.rowRangeStats.isVisible = !isDay
         binding.statDailyAverage.tvValue.text = formatDuration(report.dailyAverageMs)
+        binding.statDaysFocused.tvValue.text = getString(R.string.focus_stats_days_of, report.daysFocused, report.daysInPeriod)
         binding.statSessions.tvValue.text = report.sessionCount.toString()
         binding.statCompletion.tvValue.text = getString(R.string.percent_value, report.completionPercent)
         binding.statAvgSession.tvValue.text = formatDuration(report.averageSessionMs)
@@ -188,42 +248,151 @@ class FocusStatsFragment : Fragment() {
         binding.statPomodoroRounds.tvValue.text = report.pomodoroRounds.toString()
         binding.statPomodoroTime.tvValue.text = formatDuration(report.pomodoroFocusMs)
 
-        updateTimeOfDay(report)
+        updateHours(report)
         updateGroups(report)
-        updateRecentSessions(report)
+        updateSessions(report, isDay)
     }
 
-    private fun updateWeeklyGraph(days: List<FocusStatsCalculator.DayTotal>) {
-        val zone = ZoneId.systemDefault()
-        val bars = days.map { day ->
-            WeeklyBarGraphView.BarData(
-                label = day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
-                value = day.focusMs / 3_600_000f,
-                dateMillis = day.date.atStartOfDay(zone).toInstant().toEpochMilli()
+    private fun showChart(shown: Shown) {
+        val chart = shown.chart
+        val bars = chart.bars.mapIndexed { index, bar ->
+            val segments = bar.focusByGroup.entries
+                .sortedBy { colorSlot(it.key) }
+                .map { StackedBarChartView.Segment(it.value / 60_000f, groupColor(it.key)) }
+            StackedBarChartView.Bar(mergeSameColor(segments), barLabel(chart, index))
+        }
+        val selected = chart.bars.indexOfFirst { it.period == shown.period }
+        binding.chartFocus.setData(bars, ticks(bars.maxOfOrNull { it.total } ?: 0f), selected)
+
+        val groupIds = chart.bars.flatMap { it.focusByGroup.keys }.distinct().sortedBy { colorSlot(it) }
+        binding.legend.removeAllViews()
+        binding.legend.isVisible = groupIds.size > 1
+        if (groupIds.size > 1) {
+            for (groupId in groupIds) binding.legend.addView(legendItem(groupId))
+        }
+    }
+
+    // Groups past the palette and deleted groups share one gray, so their parts join.
+    private fun mergeSameColor(segments: List<StackedBarChartView.Segment>): List<StackedBarChartView.Segment> {
+        val merged = mutableListOf<StackedBarChartView.Segment>()
+        for (segment in segments) {
+            val last = merged.lastOrNull()
+            if (last != null && last.color == segment.color) {
+                merged[merged.lastIndex] = last.copy(value = last.value + segment.value)
+            } else {
+                merged.add(segment)
+            }
+        }
+        return merged
+    }
+
+    private fun barLabel(chart: FocusStatsCalculator.Chart, index: Int): String? {
+        val start = chart.bars[index].period.start
+        val fromEnd = chart.bars.lastIndex - index
+        return when (chart.size) {
+            BarSize.DAY ->
+                if (chart.bars.size <= 7) start.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                else if (fromEnd % 7 == 0) start.format(datePattern("MMMd")) else null
+            BarSize.WEEK -> if (fromEnd % 4 == 0) start.format(datePattern("MMMd")) else null
+            BarSize.MONTH -> {
+                val every = ceil(chart.bars.size / 6f).toInt().coerceAtLeast(1)
+                if (fromEnd % every == 0) start.format(datePattern(if (chart.bars.size > 12) "MMMyy" else "MMM")) else null
+            }
+        }
+    }
+
+    private fun datePattern(skeleton: String): DateTimeFormatter =
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), skeleton))
+
+    /** Round gridlines in minutes: at most three above zero, the top one over the tallest bar. */
+    private fun ticks(maxMinutes: Float): List<StackedBarChartView.Tick> {
+        val step = TICK_STEPS_MINUTES.firstOrNull { maxMinutes / it <= 3f }
+            ?: (ceil(maxMinutes / 3f / MINUTES_PER_DAY) * MINUTES_PER_DAY).toInt()
+        val count = ceil(maxMinutes / step).toInt().coerceAtLeast(1)
+        return (0..count).map { i ->
+            val minutes = i * step
+            StackedBarChartView.Tick(minutes.toFloat(), if (i == 0) "" else formatDuration(minutes * 60_000L))
+        }
+    }
+
+    private fun showHeader(shown: Shown) {
+        val period = shown.period
+        val report = shown.periodReport
+        binding.btnShowAll.isVisible = period != null
+
+        val label: String
+        val detail: String?
+        if (period == null || report == null) {
+            label = rangeDays?.let { getString(R.string.focus_stats_last_days, it) }
+                ?: getString(R.string.focus_stats_all_time)
+            binding.tvPeriodValue.text = formatDuration(shown.range.totalFocusMs)
+            detail = streakText(shown.range)
+        } else {
+            label = periodLabel(period, shown.chart.size)
+            binding.tvPeriodValue.text = formatDuration(report.totalFocusMs)
+            detail = if (shown.chart.size == BarSize.DAY) {
+                comparedToAverage(report.totalFocusMs, shown.range.dailyAverageMs)
+            } else {
+                getString(R.string.focus_stats_a_day, formatDuration(report.dailyAverageMs))
+            }
+        }
+        binding.tvPeriodLabel.text = label
+        binding.tvPeriodDetail.isVisible = detail != null
+        binding.tvPeriodDetail.text = detail
+        binding.chartFocus.contentDescription = "$label, ${binding.tvPeriodValue.text}"
+
+        val hasFocus = shown.range.totalFocusMs > 0
+        binding.tvChartHint.isVisible = period == null && hasFocus
+        binding.tvChartHint.setText(
+            when (shown.chart.size) {
+                BarSize.DAY -> R.string.focus_stats_tap_day
+                BarSize.WEEK -> R.string.focus_stats_tap_week
+                BarSize.MONTH -> R.string.focus_stats_tap_month
+            }
+        )
+    }
+
+    private fun periodLabel(period: Period, size: BarSize): String {
+        val millis = period.start.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        return when (size) {
+            BarSize.DAY -> if (period.start == LocalDate.now()) {
+                getString(R.string.focus_stats_today)
+            } else {
+                getString(
+                    R.string.focus_stats_focused_on,
+                    DateUtils.formatDateTime(
+                        requireContext(),
+                        millis,
+                        DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
+                    )
+                )
+            }
+            BarSize.WEEK -> getString(
+                R.string.focus_stats_week_of,
+                DateUtils.formatDateTime(requireContext(), millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
+            )
+            BarSize.MONTH -> DateUtils.formatDateTime(
+                requireContext(),
+                millis,
+                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_MONTH_DAY or DateUtils.FORMAT_SHOW_YEAR
             )
         }
-        weekFocusByDay = bars.zip(days).associate { (bar, day) -> bar.dateMillis to day.focusMs }
-        binding.weeklyBarGraph.setData(bars, selected = bars.lastIndex)
-        bars.lastOrNull()?.let { showDay(it) }
     }
 
-    /** The big number shows today until the user taps another day in the graph. */
-    private fun showDay(bar: WeeklyBarGraphView.BarData) {
-        val zone = ZoneId.systemDefault()
-        val date = Instant.ofEpochMilli(bar.dateMillis).atZone(zone).toLocalDate()
-        val isToday = date == Instant.ofEpochMilli(System.currentTimeMillis()).atZone(zone).toLocalDate()
-        binding.tvDayLabel.text = if (isToday) {
-            getString(R.string.focus_stats_today)
-        } else {
-            getString(R.string.focus_stats_focused_on, date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault()))
+    private fun comparedToAverage(dayMs: Long, averageMs: Long): String? {
+        if (averageMs <= 0L) return null
+        val difference = dayMs - averageMs
+        return when {
+            abs(difference) < SAME_AS_AVERAGE_MS -> getString(R.string.focus_stats_same_as_average)
+            difference > 0 -> getString(R.string.focus_stats_more_than_average, formatDuration(difference))
+            else -> getString(R.string.focus_stats_less_than_average, formatDuration(-difference))
         }
-        binding.tvDayValue.text = formatDuration(weekFocusByDay[bar.dateMillis] ?: 0L)
     }
 
-    private fun updateStreak(report: FocusStatsCalculator.Report) {
+    private fun streakText(report: FocusStatsCalculator.Report): String? {
+        if (report.bestStreak <= 0) return null
         val best = resources.getQuantityString(R.plurals.focus_stats_days, report.bestStreak, report.bestStreak)
-        binding.tvStreak.isVisible = report.bestStreak > 0
-        binding.tvStreak.text = if (report.currentStreak > 0) {
+        return if (report.currentStreak > 0) {
             val current = resources.getQuantityString(R.plurals.focus_stats_days, report.currentStreak, report.currentStreak)
             getString(R.string.focus_stats_streak, current, best)
         } else {
@@ -231,57 +400,77 @@ class FocusStatsFragment : Fragment() {
         }
     }
 
-    private fun updateTimeOfDay(report: FocusStatsCalculator.Report) {
-        val total = report.partsOfDay.sum()
-        binding.sectionTimeOfDay.isVisible = total > 0
-        binding.llTimeOfDay.removeAllViews()
-        if (total <= 0) return
+    private fun updateHours(report: FocusStatsCalculator.Report) {
+        val hourly = report.hourly
+        binding.sectionTimeOfDay.isVisible = hourly.any { it > 0L }
+        if (!binding.sectionTimeOfDay.isVisible) return
 
-        val labels = listOf(
-            R.string.analytics_part_night,
-            R.string.analytics_part_morning,
-            R.string.analytics_part_afternoon,
-            R.string.analytics_part_evening
+        val peak = hourly.indices.maxByOrNull { hourly[it] } ?: 0
+        binding.tvHourDetail.text = getString(R.string.focus_stats_peak_hour, hourLabel(peak))
+        binding.chartHours.setData(
+            values = hourly.map { it / 60_000f },
+            labels = (0 until 24).map { hourLabel(it) },
+            labelEvery = 6
         )
-        val maxPart = report.partsOfDay.maxOrNull() ?: 0L
-        report.partsOfDay.forEachIndexed { index, ms ->
-            addRow(
-                container = binding.llTimeOfDay,
-                label = getString(labels[index]),
-                value = formatDuration(ms),
-                progress = if (maxPart > 0) ms.toFloat() / maxPart else 0f
+        binding.chartHours.setOnBarSelectedListener { hour ->
+            binding.tvHourDetail.text = getString(
+                R.string.focus_stats_hour_value,
+                hourLabel(hour),
+                hourLabel((hour + 1) % 24),
+                formatDuration(hourly[hour])
             )
         }
     }
 
     private fun updateGroups(report: FocusStatsCalculator.Report) {
-        binding.sectionGroups.isVisible = selectedGroupId == null && report.groups.isNotEmpty()
+        val groups = report.groups.filter { it.focusMs > 0L }
+        binding.sectionGroups.isVisible = selectedGroupId == null && groups.size > 1
         binding.llGroups.removeAllViews()
         if (!binding.sectionGroups.isVisible) return
 
-        val maxGroup = report.groups.maxOf { it.focusMs }
-        for (group in report.groups) {
-            addRow(
+        val total = groups.sumOf { it.focusMs }
+        val maxGroup = groups.maxOf { it.focusMs }
+        for (group in groups) {
+            val percent = (group.focusMs * 100f / total).roundToInt()
+            val row = addRow(
                 container = binding.llGroups,
                 label = groupName(group.groupId),
                 value = formatDuration(group.focusMs),
-                progress = if (maxGroup > 0) group.focusMs.toFloat() / maxGroup else 0f,
-                detail = resources.getQuantityString(R.plurals.focus_stats_group_detail, group.sessions, group.sessions)
+                progress = group.focusMs.toFloat() / maxGroup,
+                detail = resources.getQuantityString(R.plurals.focus_stats_group_share, group.sessions, group.sessions, percent)
             )
+            val color = groupColor(group.groupId)
+            row.rowProgress.setIndicatorColor(color)
+            setDot(row.rowLabel, color)
+            if (group.groupId != DELETED_GROUP) {
+                row.root.setBackgroundResource(selectableBackground())
+                row.root.setOnClickListener { selectGroup(group.groupId) }
+            }
         }
     }
 
-    private fun updateRecentSessions(report: FocusStatsCalculator.Report) {
-        binding.sectionRecent.isVisible = report.recentSessions.isNotEmpty()
+    private fun updateSessions(report: FocusStatsCalculator.Report, isDay: Boolean) {
+        val sessions = if (isDay) report.sessions else report.sessions.take(RECENT_SESSION_COUNT)
+        binding.sectionRecent.isVisible = sessions.isNotEmpty()
+        binding.tvSessionsTitle.setText(if (isDay) R.string.focus_sessions_label else R.string.focus_stats_recent)
         binding.llRecent.removeAllViews()
 
-        for (session in report.recentSessions) {
-            val whenText = DateUtils.formatDateTime(
-                requireContext(),
-                session.startMs,
-                DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or
-                    DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL
-            )
+        for (session in sessions) {
+            val whenText = if (isDay) {
+                val start = DateUtils.formatDateTime(requireContext(), session.startMs, DateUtils.FORMAT_SHOW_TIME)
+                if (session.isRunning) start else getString(
+                    R.string.analytics_range_label,
+                    start,
+                    DateUtils.formatDateTime(requireContext(), session.endMs, DateUtils.FORMAT_SHOW_TIME)
+                )
+            } else {
+                DateUtils.formatDateTime(
+                    requireContext(),
+                    session.startMs,
+                    DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or
+                        DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL
+                )
+            }
             val status = getString(
                 when {
                     session.isRunning -> R.string.focus_stats_running
@@ -292,13 +481,14 @@ class FocusStatsFragment : Fragment() {
             val pomodoro = if (session.isPomodoro) {
                 resources.getQuantityString(R.plurals.focus_stats_pomodoro_rounds, session.rounds, session.rounds)
             } else null
-            addRow(
+            val row = addRow(
                 container = binding.llRecent,
                 label = groupName(session.groupId),
                 value = formatDuration(session.focusMs),
                 detail = listOfNotNull(whenText, pomodoro, status)
                     .joinToString(getString(R.string.analytics_detail_separator))
             )
+            setDot(row.rowLabel, groupColor(session.groupId))
         }
     }
 
@@ -308,7 +498,7 @@ class FocusStatsFragment : Fragment() {
         value: String,
         progress: Float? = null,
         detail: String? = null
-    ) {
+    ): ItemAnalyticsRowBinding {
         val row = ItemAnalyticsRowBinding.inflate(layoutInflater, container, false)
         row.rowLabel.text = label
         row.rowValue.text = value
@@ -317,11 +507,52 @@ class FocusStatsFragment : Fragment() {
         row.rowDetail.isVisible = !detail.isNullOrEmpty()
         row.rowDetail.text = detail
         container.addView(row.root)
+        return row
+    }
+
+    private fun legendItem(groupId: String): TextView = TextView(requireContext()).apply {
+        TextViewCompat.setTextAppearance(this, com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
+        setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+        gravity = Gravity.CENTER_VERTICAL
+        maxLines = 1
+        text = groupName(groupId)
+        setDot(this, groupColor(groupId))
+    }
+
+    /** Group colors ride on a dot beside the name; text stays in text colors. */
+    private fun setDot(view: TextView, @ColorInt color: Int) {
+        val dot = ContextCompat.getDrawable(view.context, R.drawable.bg_legend_dot)?.mutate() ?: return
+        dot.setTint(color)
+        view.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null)
+        view.compoundDrawablePadding = (8 * resources.displayMetrics.density).roundToInt()
+    }
+
+    private fun selectableBackground(): Int {
+        val value = TypedValue()
+        requireContext().theme.resolveAttribute(android.R.attr.selectableItemBackground, value, true)
+        return value.resourceId
+    }
+
+    /** A group keeps its color in every range and filter, set by where it sits in the group list. */
+    private fun colorSlot(groupId: String): Int =
+        viewModel.groups.value.indexOfFirst { it.groupId == groupId }.takeIf { it >= 0 } ?: Int.MAX_VALUE
+
+    @ColorInt
+    private fun groupColor(groupId: String): Int {
+        val slot = colorSlot(groupId)
+        return if (slot < GROUP_COLORS.size) {
+            ContextCompat.getColor(requireContext(), GROUP_COLORS[slot])
+        } else {
+            MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOutline)
+        }
     }
 
     private fun groupName(groupId: String): String =
-        viewModel.groups.value.find { it.groupId == groupId }?.groupName
+        if (groupId == DELETED_GROUP) getString(R.string.focus_stats_deleted_groups)
+        else viewModel.groups.value.find { it.groupId == groupId }?.groupName
             ?: getString(R.string.focus_unknown_group)
+
+    private fun hourLabel(hour: Int): String = LocalTime.of(hour, 0).format(HOUR_FORMAT)
 
     private fun formatDuration(millis: Long): String {
         val totalMinutes = millis / 60_000L
@@ -340,6 +571,27 @@ class FocusStatsFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         renderJob = null
+        shownChart = null
         _binding = null
+    }
+
+    private companion object {
+        /** Stands in for every group that was deleted. Real ids are UUIDs, so it cannot clash. */
+        const val DELETED_GROUP = ""
+        const val RECENT_SESSION_COUNT = 5
+        const val SAME_AS_AVERAGE_MS = 5 * 60_000L
+        const val MINUTES_PER_DAY = 24 * 60
+        val TICK_STEPS_MINUTES = listOf(15, 30, 60, 120, 180, 240, 360, 480, 720, 1440)
+        val HOUR_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("h a")
+        val GROUP_COLORS = listOf(
+            R.color.chart_series_1,
+            R.color.chart_series_2,
+            R.color.chart_series_3,
+            R.color.chart_series_4,
+            R.color.chart_series_5,
+            R.color.chart_series_6,
+            R.color.chart_series_7,
+            R.color.chart_series_8
+        )
     }
 }
