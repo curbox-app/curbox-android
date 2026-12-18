@@ -180,6 +180,7 @@ class WarningActivity : AppCompatActivity() {
     private var isFocusGoalVerified = true
     private var isPrimaryUnlockActionReady = false
     private var isConfirmOnly = false
+    private var isOpenedInApp = false
     private var isUnlockMethodLost = false
     private var lostUnlockMethodTimer: CountDownTimer? = null
 
@@ -221,6 +222,7 @@ class WarningActivity : AppCompatActivity() {
 
         val mode = intent.getIntExtra("mode", 0)
         isConfirmOnly = intent.getBooleanExtra(EXTRA_CONFIRM_ONLY, false)
+        isOpenedInApp = intent.getBooleanExtra(EXTRA_OPENED_IN_APP, false)
 
         val warningScreenConfig = Gson().fromJson<AppBlockerWarningScreenConfig>(
             intent.getStringExtra("warning_config"),
@@ -284,7 +286,8 @@ class WarningActivity : AppCompatActivity() {
                 .toInt()
         )
         isCancelable =
-            mode != Constants.WARNING_SCREEN_MODE_APP_BLOCKER || isHomePressRequested || isConfirmOnly
+            mode != Constants.WARNING_SCREEN_MODE_APP_BLOCKER || isHomePressRequested ||
+                isConfirmOnly || isOpenedInApp
 
         if (isProceedDisabled || isProceedLimitExceeded) {
             binding.btnProceed.visibility = View.GONE
@@ -459,7 +462,7 @@ class WarningActivity : AppCompatActivity() {
 
         binding.btnCancel.setOnClickListener {
             resetUnlockStreak()
-            if (!isConfirmOnly && (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER || mode == Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER || isHomePressRequested)) {
+            if (!isConfirmOnly && !isOpenedInApp && (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER || mode == Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER || isHomePressRequested)) {
                 val intent = Intent(Intent.ACTION_MAIN)
                 intent.addCategory(Intent.CATEGORY_HOME)
                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -593,6 +596,17 @@ class WarningActivity : AppCompatActivity() {
                             unlockMinutes()
                         )
                     }
+            }
+
+            if (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER && isOpenedInApp) {
+                intent.getStringExtra("result_id")?.let { groupId ->
+                    sendRefreshRequest(groupId, AppBlocker.INTENT_ACTION_REFRESH_APP_BLOCKER_COOLDOWN, unlockMinutes())
+                    if (intent.getBooleanExtra(EXTRA_UNLOCKS_WEBSITES, false)) {
+                        sendRefreshRequest(groupId, KeywordBlocker.INTENT_ACTION_REFRESH_KEYWORD_BLOCKER_COOLDOWN, unlockMinutes())
+                    }
+                }
+                closeWarningScreen()
+                return@setOnClickListener
             }
 
             if (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER) {
@@ -1367,9 +1381,9 @@ class WarningActivity : AppCompatActivity() {
         finishWarning()
     }
 
-    // Opened from inside Curbox to confirm turning a blocker off, so only this screen closes.
+    // Opened from inside Curbox, so only this screen closes.
     private fun finishWarning() {
-        if (isConfirmOnly) finish() else finishAffinity()
+        if (isConfirmOnly || isOpenedInApp) finish() else finishAffinity()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             @Suppress("DEPRECATION")
             overridePendingTransition(0, R.anim.fade_out)
@@ -1444,6 +1458,10 @@ class WarningActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_CONFIRM_ONLY = "confirm_only"
+        /** Opened from Curbox's unlock button, so no blocked app waits behind it. */
+        const val EXTRA_OPENED_IN_APP = "opened_in_app"
+        /** With [EXTRA_OPENED_IN_APP], the group's websites unlock along with its apps. */
+        const val EXTRA_UNLOCKS_WEBSITES = "unlocks_websites"
         private const val LOST_UNLOCK_METHOD_WAIT_MS = 5 * 60_000L
         private const val KEY_MATH_RETRY_ENDS_AT_MS = "math_retry_ends_at_ms"
         private const val URGE_SURF_PREFS = "urge_surf"

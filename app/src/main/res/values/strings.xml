@@ -1096,6 +1096,16 @@
     <string name="warning_show_on_each_open">Show every time I open these apps</string>
     <string name="warning_current_app_session">Current app session</string>
 
+    <!-- Unlock button on the blocker tools screen -->
+    <string name="unlock_button">Unlock</string>
+    <string name="unlock_sheet_title">Unlock for a while</string>
+    <string name="unlock_sheet_body">Pick a group to use it for a little while. You will see the same check as when you open one of its apps.</string>
+    <string name="unlock_sheet_empty">You have no groups turned on.</string>
+    <string name="unlock_status_blocked">Blocked now</string>
+    <string name="unlock_status_not_blocked">Not blocked right now</string>
+    <string name="unlock_status_never">This group can\'t be unlocked</string>
+    <string name="unlock_status_on_each_open">Open one of its apps to unlock it</string>
+
     <!-- Sync account -->
 
     <!-- Language -->

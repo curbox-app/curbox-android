@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
@@ -17,10 +18,14 @@ import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.utils.ViewUtils
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import neth.iecal.curbox.ui.fragments.main.reducers.anti_stimulants.grayscale.GrayscaleFragment
 import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.appBlocker.AppBlockerGroupsFragment
 
 class ReducersFragment : Fragment() {
+    private var bottomNav: View? = null
+    private var bottomNavListener: View.OnLayoutChangeListener? = null
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
@@ -33,6 +38,15 @@ class ReducersFragment : Fragment() {
         view.findViewById<MaterialButton>(R.id.btn_help).setOnClickListener {
             ViewUtils.showHelpPopup(it, getString(R.string.help_reducers), "https://curbox.app/docs/reducers/overview/")
         }
+
+        val unlockButton = view.findViewById<ExtendedFloatingActionButton>(R.id.fab_unlock)
+        unlockButton.setOnClickListener { UnlockSheet.show(childFragmentManager) }
+        view.findViewById<NestedScrollView>(R.id.reducers_scroll).setOnScrollChangeListener(
+            NestedScrollView.OnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+                if (scrollY > oldScrollY) unlockButton.shrink() else if (scrollY < oldScrollY) unlockButton.extend()
+            }
+        )
+        keepAboveBottomNav(unlockButton)
 
         appBlockerCard.setOnClickListener {
             val intent = Intent(requireContext(), FragmentActivity::class.java).apply {
@@ -191,5 +205,33 @@ class ReducersFragment : Fragment() {
         }
 
         return view
+    }
+
+    override fun onDestroyView() {
+        bottomNavListener?.let { bottomNav?.removeOnLayoutChangeListener(it) }
+        bottomNavListener = null
+        bottomNav = null
+        super.onDestroyView()
+    }
+
+    /**
+     * This screen draws behind the bottom navigation, which grows once it pads itself for the
+     * gesture bar. Changing layout from inside its layout pass must wait a frame.
+     */
+    private fun keepAboveBottomNav(button: View) {
+        val nav = activity?.findViewById<View>(R.id.bottom_nav) ?: return
+        val baseMargin = (button.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
+        val listener = View.OnLayoutChangeListener { navView, _, _, _, _, _, _, _, _ ->
+            val params = button.layoutParams as ViewGroup.MarginLayoutParams
+            val margin = baseMargin + if (navView.isShown) navView.height else 0
+            if (params.bottomMargin != margin) {
+                params.bottomMargin = margin
+                button.post { button.layoutParams = params }
+            }
+        }
+        bottomNav = nav
+        bottomNavListener = listener
+        nav.addOnLayoutChangeListener(listener)
+        if (nav.isLaidOut) listener.onLayoutChange(nav, 0, 0, 0, 0, 0, 0, 0, 0)
     }
 }
