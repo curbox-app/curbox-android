@@ -232,6 +232,8 @@ class InfoFragment : Fragment() {
         Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
         binding.checkboxLauncherSuspension.setOnCheckedChangeListener { _, checked ->
             if (renderingLauncherSuspension) return@setOnCheckedChangeListener
+            // The checkbox shows what works right now, so it only moves once the change is live.
+            renderLauncherSuspension(!checked)
             when {
                 !checked -> viewLifecycleOwner.lifecycleScope.launch {
                     dataStore.updateLauncherSuspensionEnabled(false)
@@ -239,21 +241,18 @@ class InfoFragment : Fragment() {
                 AntiUninstallBridge.canPauseApps(requireContext()) -> viewLifecycleOwner.lifecycleScope.launch {
                     dataStore.updateLauncherSuspensionEnabled(true)
                 }
-                !BuildConfig.SUPPORTS_SHIZUKU_SUSPENSION -> renderLauncherSuspension(false)
-                !PermissionUtils.isShizukuAvailable() -> {
-                    renderLauncherSuspension(false)
+                !BuildConfig.SUPPORTS_SHIZUKU_SUSPENSION -> Unit
+                !PermissionUtils.isShizukuAvailable() ->
                     Toast.makeText(requireContext(), R.string.launcher_suspension_needs_shizuku, Toast.LENGTH_LONG).show()
-                }
-                !PermissionUtils.hasShizukuPermission() -> {
-                    // Checked again by the permission listener once the user allows it.
-                    renderLauncherSuspension(false)
+                // Checked again by the permission listener once the user allows it.
+                !PermissionUtils.hasShizukuPermission() ->
                     Shizuku.requestPermission(LAUNCHER_SUSPENSION_SHIZUKU_REQUEST)
-                }
                 else -> viewLifecycleOwner.lifecycleScope.launch {
                     dataStore.updateLauncherSuspensionEnabled(true)
                 }
             }
         }
+        binding.waitingLauncherSuspension.bindTo(viewLifecycleOwner, GatedSettingsField.LAUNCHER_SUSPENSION)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 dataStore.settings

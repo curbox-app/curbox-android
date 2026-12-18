@@ -258,6 +258,13 @@
                     android:minHeight="56dp"
                     android:text="@string/launcher_suspension_checkbox" />
 
+                <neth.iecal.curbox.ui.views.WaitingChangeView
+                    android:id="@+id/waiting_launcher_suspension"
+                    style="@style/Widget.Curbox.WaitingChange"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp" />
+
                 <TextView
                     android:id="@+id/text_launcher_suspension_warning"
                     android:layout_width="match_parent"

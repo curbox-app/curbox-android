@@ -80,6 +80,8 @@ object RestrictionComparator {
                     !current.isAppUsageTrackingEnabled || proposed.isAppUsageTrackingEnabled
                 GatedSettingsField.WEBSITE_USAGE_TRACKING ->
                     !current.isWebsiteUsageTrackingEnabled || proposed.isWebsiteUsageTrackingEnabled
+                GatedSettingsField.LAUNCHER_SUSPENSION ->
+                    !current.isLauncherSuspensionEnabled || proposed.isLauncherSuspensionEnabled
                 GatedSettingsField.CHANGE_DELAY -> {
                     // While unlocked, "After I unlock" holds nothing, so dropping it is not weaker
                     val old = current.settingsChangeDelayConfig2

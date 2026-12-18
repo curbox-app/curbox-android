@@ -66,6 +66,7 @@ object SettingsChangeDelayUtils {
                 GatedSettingsField.UI_HIDER -> R.string.change_delay_field_ui_hider
                 GatedSettingsField.APP_USAGE_TRACKING -> R.string.app_usage_tracking
                 GatedSettingsField.WEBSITE_USAGE_TRACKING -> R.string.website_usage_tracking
+                GatedSettingsField.LAUNCHER_SUSPENSION -> R.string.launcher_suspension_title
                 GatedSettingsField.CHANGE_DELAY, null -> R.string.change_delay_field_change_delay
             }
         )

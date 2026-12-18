@@ -427,6 +427,7 @@ class DataStoreManager(private val context: Context) {
                 ghostAppsConfig = current.ghostAppsConfig,
                 isAppUsageTrackingEnabled = current.isAppUsageTrackingEnabled,
                 isWebsiteUsageTrackingEnabled = current.isWebsiteUsageTrackingEnabled,
+                isLauncherSuspensionEnabled = current.isLauncherSuspensionEnabled,
                 mindfulMessageConfig = current.mindfulMessageConfig,
                 sipStretchConfig = current.sipStretchConfig,
                 scheduledNotificationsConfig = current.scheduledNotificationsConfig,
@@ -684,7 +685,7 @@ class DataStoreManager(private val context: Context) {
     }
 
     suspend fun updateLauncherSuspensionEnabled(isEnabled: Boolean) {
-        settingsDataStore.updateData { it.copy(isLauncherSuspensionEnabled = isEnabled) }
+        updateGated(GatedSettingsField.LAUNCHER_SUSPENSION) { isEnabled }
     }
 
     suspend fun updateWellbeingUsageImported(imported: Boolean) {
@@ -1087,6 +1088,9 @@ class DataStoreManager(private val context: Context) {
                 GatedSettingsField.WEBSITE_USAGE_TRACKING -> settings.copy(
                     isWebsiteUsageTrackingEnabled = gson.fromJson(valueJson, Boolean::class.java)
                 )
+                GatedSettingsField.LAUNCHER_SUSPENSION -> settings.copy(
+                    isLauncherSuspensionEnabled = gson.fromJson(valueJson, Boolean::class.java)
+                )
                 GatedSettingsField.CHANGE_DELAY -> {
                     val prefs = gson.fromJson(valueJson, SettingsChangeDelayPrefs::class.java)
                     settings.copy(settingsChangeDelayConfig2 = settings.settingsChangeDelayConfig2.copy(
@@ -1115,6 +1119,7 @@ class DataStoreManager(private val context: Context) {
                 GatedSettingsField.UI_HIDER -> settings.uiHiderConfig
                 GatedSettingsField.APP_USAGE_TRACKING -> settings.isAppUsageTrackingEnabled
                 GatedSettingsField.WEBSITE_USAGE_TRACKING -> settings.isWebsiteUsageTrackingEnabled
+                GatedSettingsField.LAUNCHER_SUSPENSION -> settings.isLauncherSuspensionEnabled
                 GatedSettingsField.CHANGE_DELAY -> SettingsChangeDelayPrefs(
                     isEnabled = settings.settingsChangeDelayConfig2.isEnabled,
                     delayMinutes = settings.settingsChangeDelayConfig2.delayMinutes.coerceIn(

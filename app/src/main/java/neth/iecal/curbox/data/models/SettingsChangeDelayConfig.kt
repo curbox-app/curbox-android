@@ -19,7 +19,8 @@ enum class GatedSettingsField {
     CHANGE_DELAY,
     SIP_STRETCH,
     SCHEDULED_NOTIFICATIONS,
-    GHOST_APPS
+    GHOST_APPS,
+    LAUNCHER_SUSPENSION
 }
 
 /**
