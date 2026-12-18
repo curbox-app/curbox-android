@@ -1526,6 +1526,12 @@
     <string name="theme_lavender">Lavender</string>
     <string name="theme_blush">Blush</string>
     <string name="theme_clay">Clay</string>
+    <string name="app_icon_title">App icon</string>
+    <string name="app_icon_description">Pick how Curbox looks on your home screen. Some phones take a few seconds to show the new icon.</string>
+    <string name="app_icon_butter">Butter</string>
+    <string name="app_icon_classic">Classic</string>
+    <string name="app_icon_night">Night</string>
+    <string name="app_icon_failed">Could not change the app icon. Please try again.</string>
     <string name="art_animations_title">Art animations</string>
     <string name="art_animations_description">The art behind your usage stats moves and reacts to your touch. Turn this off if Curbox feels slow or you want to save battery. You will still see the art.</string>
     <string name="art_animations_checkbox">Turn off art animations</string>

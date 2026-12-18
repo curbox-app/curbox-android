@@ -12,6 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import neth.iecal.curbox.BuildConfig
+import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.models.GatedSettingsField
@@ -39,6 +41,8 @@ import neth.iecal.curbox.tipjar.TipJar
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.fragments.BackupViewModel
 import neth.iecal.curbox.ui.views.dots.DotMotion
+import neth.iecal.curbox.utils.AppIcon
+import neth.iecal.curbox.utils.AppIcons
 import neth.iecal.curbox.utils.AppThemes
 import neth.iecal.curbox.utils.CommunityPrompt
 import neth.iecal.curbox.utils.CrashLogPreview
@@ -112,6 +116,7 @@ class InfoFragment : Fragment() {
         setupUsageTrackingSettings()
         setupLauncherSuspension()
         setupThemePicker(restoring = savedInstanceState != null)
+        setupIconPicker(restoring = savedInstanceState != null)
         setupArtAnimations()
         setupGhostApps()
         setupClickListeners()
@@ -308,6 +313,49 @@ class InfoFragment : Fragment() {
         if (!restoring && pickedItem != null) {
             binding.themeScroll.post {
                 binding.themeScroll.scrollTo(pickedItem.left - (binding.themeScroll.width - pickedItem.width) / 2, 0)
+            }
+        }
+    }
+
+    private fun setupIconPicker(restoring: Boolean) {
+        val picked = AppIcons.current(requireContext())
+        val options = AppIcon.values().map { icon ->
+            val item = ItemThemeOptionBinding.inflate(layoutInflater, binding.iconOptions, false)
+            ContextCompat.getDrawable(requireContext(), icon.icon)?.let(item.swatch::setIcon)
+            item.swatch.setPicked(icon == picked, animate = false)
+            item.label.setText(icon.label)
+            item.root.contentDescription = getString(icon.label)
+            item.root.isSelected = icon == picked
+            binding.iconOptions.addView(item.root)
+            icon to item
+        }
+
+        fun showPicked(picked: AppIcon) {
+            for ((icon, item) in options) {
+                item.swatch.setPicked(icon == picked, animate = true)
+                item.root.isSelected = icon == picked
+            }
+        }
+
+        for ((icon, item) in options) {
+            item.root.setOnClickListener {
+                if (item.root.isSelected) return@setOnClickListener
+                showPicked(icon)
+                // On the main thread, so two quick taps cannot switch icons at the same time.
+                try {
+                    AppIcons.choose(requireContext(), icon)
+                } catch (e: Exception) {
+                    CrashLogger(requireContext()).logNonFatalError(e)
+                    showPicked(AppIcons.current(requireContext()))
+                    Toast.makeText(requireContext(), R.string.app_icon_failed, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        val pickedItem = options.firstOrNull { it.first == picked }?.second?.root
+        if (!restoring && pickedItem != null) {
+            binding.iconScroll.post {
+                binding.iconScroll.scrollTo(pickedItem.left - (binding.iconScroll.width - pickedItem.width) / 2, 0)
             }
         }
     }

@@ -4,4 +4,11 @@
     <color name="text_color">#000000</color>
     <color name="warning_scrim">#52000000</color>
     <color name="ic_launcher_background">#FFD34E</color>
+    <color name="ic_launcher_background_classic">#FFFFFF</color>
+    <color name="ic_launcher_background_night">#1A1A1F</color>
+    <color name="ic_launcher_background_sage">#A8CC9C</color>
+    <color name="ic_launcher_background_sky">#9FC3EE</color>
+    <color name="ic_launcher_background_lavender">#BDAEF5</color>
+    <color name="ic_launcher_background_blush">#F4AFBD</color>
+    <color name="ic_launcher_background_clay">#F4A27A</color>
 </resources>

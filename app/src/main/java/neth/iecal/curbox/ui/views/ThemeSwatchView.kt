@@ -2,17 +2,23 @@ package neth.iecal.curbox.ui.views
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.View
 import com.google.android.material.color.MaterialColors
 import kotlin.math.min
 
 /**
- * A round sample of a theme: its main color on top and two helper colors below. The picked one
- * shrinks inside a ring, like the system's own color picker.
+ * A round sample of a theme: its main color on top and two helper colors below. It can show an app
+ * icon instead. The picked one shrinks inside a ring, like the system's own color picker.
  */
 class ThemeSwatchView @JvmOverloads constructor(
     context: Context,
@@ -34,6 +40,16 @@ class ThemeSwatchView @JvmOverloads constructor(
     }
     private val oval = RectF()
 
+    private var icon: Drawable? = null
+    private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val iconMatrix = Matrix()
+    // Keeps a white icon from melting into a light card.
+    private val iconOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = density
+        color = MaterialColors.getColor(this@ThemeSwatchView, com.google.android.material.R.attr.colorOutlineVariant)
+    }
+
     private var picked = 0f
     private var animator: ValueAnimator? = null
 
@@ -41,6 +57,12 @@ class ThemeSwatchView @JvmOverloads constructor(
         topPaint.color = top
         startPaint.color = bottomStart
         endPaint.color = bottomEnd
+        invalidate()
+    }
+
+    fun setIcon(drawable: Drawable) {
+        icon = drawable
+        makeIconShader()
         invalidate()
     }
 
@@ -62,6 +84,35 @@ class ThemeSwatchView @JvmOverloads constructor(
         }
     }
 
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        makeIconShader()
+    }
+
+    /**
+     * Draws the icon's layers without the phone's icon shape, so every phone shows the same circle.
+     * The phone shows only the middle two thirds of each layer, so they spill past the edges here.
+     */
+    private fun makeIconShader() {
+        val icon = icon ?: return
+        val size = min(width, height)
+        if (size <= 0) return
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bitmapCanvas = Canvas(bitmap)
+        val layers = (icon as? AdaptiveIconDrawable)?.let { listOfNotNull(it.background, it.foreground) }
+        if (layers != null) {
+            val spill = size / 4
+            for (layer in layers) {
+                layer.setBounds(-spill, -spill, size + spill, size + spill)
+                layer.draw(bitmapCanvas)
+            }
+        } else {
+            icon.setBounds(0, 0, size, size)
+            icon.draw(bitmapCanvas)
+        }
+        iconPaint.shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+    }
+
     override fun onDraw(canvas: Canvas) {
         val cx = width / 2f
         val cy = height / 2f
@@ -71,6 +122,17 @@ class ThemeSwatchView @JvmOverloads constructor(
         if (picked > 0f) {
             ringPaint.alpha = (255 * picked).toInt()
             canvas.drawCircle(cx, cy, outer - ringWidth / 2f, ringPaint)
+        }
+
+        val iconShader = iconPaint.shader
+        if (iconShader != null) {
+            val scale = 2f * radius / min(width, height)
+            iconMatrix.setScale(scale, scale)
+            iconMatrix.postTranslate(cx - radius, cy - radius)
+            iconShader.setLocalMatrix(iconMatrix)
+            canvas.drawCircle(cx, cy, radius, iconPaint)
+            canvas.drawCircle(cx, cy, radius - iconOutlinePaint.strokeWidth / 2f, iconOutlinePaint)
+            return
         }
 
         oval.set(cx - radius, cy - radius, cx + radius, cy + radius)
