@@ -1120,12 +1120,18 @@
     <!-- Unlock button on the blocker tools screen -->
     <string name="unlock_button">Unlock</string>
     <string name="unlock_sheet_title">Unlock for a while</string>
-    <string name="unlock_sheet_body">Pick a group to use it for a little while. You will see the same check as when you open one of its apps.</string>
+    <string name="unlock_sheet_body">Pick an app or website to use it for a little while. You will see the same checks as when you open it.</string>
     <string name="unlock_sheet_empty">You have no groups turned on.</string>
-    <string name="unlock_status_blocked">Blocked now</string>
-    <string name="unlock_status_not_blocked">Not blocked right now</string>
-    <string name="unlock_status_never">This group can\'t be unlocked</string>
-    <string name="unlock_status_on_each_open">Open one of its apps to unlock it</string>
+    <string name="unlock_sheet_nothing_blocked">Nothing is blocked right now.</string>
+    <string name="unlock_section_apps">Apps</string>
+    <string name="unlock_section_websites">Websites</string>
+    <!-- %1$s names the groups that block it right now, such as "Social and Bedtime". -->
+    <string name="unlock_status_blocked">Blocked by %1$s</string>
+    <string name="unlock_status_never">Blocked by %1$s. It can\'t be unlocked.</string>
+    <string name="unlock_status_on_each_open">Blocked by %1$s. Open the app to unlock it.</string>
+    <string name="unlock_status_on_each_visit">Blocked by %1$s. Go to the website to unlock it.</string>
+    <string name="unlock_two_names">%1$s and %2$s</string>
+    <string name="unlock_and_more">%1$s and %2$d more</string>
 
     <!-- Sync account -->
 
@@ -1511,7 +1517,7 @@
     <string name="launcher_suspension_warning">Paused apps unpause on their own when you uninstall Curbox or restart your phone, even if Shizuku has stopped.</string>
     <string name="launcher_suspension_warning_device_owner">The Commitment Lock app keeps apps paused, even after you restart your phone. They unpause when you uninstall Curbox.</string>
     <string name="launcher_suspension_needs_shizuku">Start Shizuku or set up the Commitment Lock app first, then try again.</string>
-    <string name="launcher_suspension_dialog_message">Curbox is blocking %1$s right now.</string>
+    <string name="launcher_suspension_dialog_message">Curbox is blocking %1$s right now. To unlock it, open Curbox, go to Reducers, and tap Unlock.</string>
 
     <!-- Units -->
     <string name="unit_minutes">Minutes</string>

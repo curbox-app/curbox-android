@@ -71,6 +71,7 @@ class LauncherSuspender {
         private const val TAG = "LauncherSuspender"
         private const val PREFS = "launcher_suspension"
         private const val KEY_SUSPENDED = "suspended_packages"
+        private const val KEY_APPLIED_MESSAGES = "applied_dialog_messages"
         private const val KEY_OWNER_SUSPENDED = "owner_suspended_packages"
         private const val KEY_TURNED_ON_FOR_OWNER = "turned_on_for_device_owner"
         private const val SHIZUKU_MANAGER_PACKAGE = "moe.shizuku.privileged.api"
@@ -300,17 +301,21 @@ class LauncherSuspender {
             if (!runCommands(toUnsuspend.map(::unsuspendCommand))) return@runSafely
         }
 
-        // Checked against Android, since the watchdog may have unpaused apps while Curbox was off.
-        val alreadyPaused = (saved - toUnsuspend).filterTo(mutableSetOf(), ::isSuspended)
+        val messageFor = messages.entries.associate { it.value to it.key }
+        // An app paused with an older message (after an update or a language change) is paused
+        // again, since its dialog would no longer be recognized. Checked against Android, since
+        // the watchdog may have unpaused apps while Curbox was off.
+        val applied = appliedMessages()
+        val alreadyPaused = (saved - toUnsuspend).filterTo(mutableSetOf()) {
+            applied[it] == messageFor[it] && isSuspended(it)
+        }
         val toSuspend = wanted - alreadyPaused
         // Saved first, so an interrupted run can still be undone later.
         savePackages(wanted)
-        if (toSuspend.isNotEmpty()) {
-            val messageFor = messages.entries.associate { it.value to it.key }
-            runCommands(toSuspend.map { pkg ->
-                "cmd package suspend --dialogMessage ${shellQuote(messageFor.getValue(pkg))} $pkg >/dev/null 2>&1"
-            })
-        }
+        val done = toSuspend.isEmpty() || runCommands(toSuspend.map { pkg ->
+            "cmd package suspend --dialogMessage ${shellQuote(messageFor.getValue(pkg))} $pkg >/dev/null 2>&1"
+        })
+        if (done) saveAppliedMessages(wanted.associateWith { messageFor.getValue(it) })
     }
 
     /**
@@ -526,6 +531,18 @@ class LauncherSuspender {
 
     private fun savePackages(packages: Set<String>) {
         prefs.edit(commit = true) { putStringSet(KEY_SUSPENDED, packages) }
+    }
+
+    // Stored as "package<TAB>message". Neither holds a tab, see buildDialogMessages.
+    private fun appliedMessages(): Map<String, String> =
+        prefs.getStringSet(KEY_APPLIED_MESSAGES, emptySet()).orEmpty()
+            .mapNotNull { line -> line.split('\t', limit = 2).takeIf { it.size == 2 } }
+            .associate { it[0] to it[1] }
+
+    private fun saveAppliedMessages(messages: Map<String, String>) {
+        prefs.edit(commit = true) {
+            putStringSet(KEY_APPLIED_MESSAGES, messages.mapTo(mutableSetOf()) { "${it.key}\t${it.value}" })
+        }
     }
 
     private fun ownerPackages(): Set<String> =

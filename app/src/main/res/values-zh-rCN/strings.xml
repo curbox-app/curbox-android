@@ -1230,7 +1230,7 @@
     <string name="launcher_suspension_warning">当你卸载 Curbox 或重启手机时，即使 Shizuku 已停止，被暂停的应用也会自动恢复。</string>
     <string name="launcher_suspension_warning_device_owner">Curbox Anti Uninstall 会让应用保持暂停，即使重启手机也一样。卸载 Curbox 后它们才会恢复。</string>
     <string name="launcher_suspension_needs_shizuku">请先启动 Shizuku 或设置 Curbox Anti Uninstall 应用，然后重试。</string>
-    <string name="launcher_suspension_dialog_message">Curbox 正在拦截 %1$s。</string>
+    <string name="launcher_suspension_dialog_message">Curbox 正在拦截 %1$s。 To unlock it, open Curbox, go to Reducers, and tap Unlock.</string>
     <string name="unit_minutes">分钟</string>
     <string name="unit_hours">小时</string>
     <string name="unit_days">天</string>

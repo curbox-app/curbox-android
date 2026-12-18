@@ -598,12 +598,12 @@ class WarningActivity : AppCompatActivity() {
                     }
             }
 
+            // Tells the unlock sheet to show the next group's warning, if another one blocks too.
+            if (isOpenedInApp) setResult(RESULT_OK)
+
             if (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER && isOpenedInApp) {
                 intent.getStringExtra("result_id")?.let { groupId ->
                     sendRefreshRequest(groupId, AppBlocker.INTENT_ACTION_REFRESH_APP_BLOCKER_COOLDOWN, unlockMinutes())
-                    if (intent.getBooleanExtra(EXTRA_UNLOCKS_WEBSITES, false)) {
-                        sendRefreshRequest(groupId, KeywordBlocker.INTENT_ACTION_REFRESH_KEYWORD_BLOCKER_COOLDOWN, unlockMinutes())
-                    }
                 }
                 closeWarningScreen()
                 return@setOnClickListener
@@ -1460,8 +1460,6 @@ class WarningActivity : AppCompatActivity() {
         const val EXTRA_CONFIRM_ONLY = "confirm_only"
         /** Opened from Curbox's unlock button, so no blocked app waits behind it. */
         const val EXTRA_OPENED_IN_APP = "opened_in_app"
-        /** With [EXTRA_OPENED_IN_APP], the group's websites unlock along with its apps. */
-        const val EXTRA_UNLOCKS_WEBSITES = "unlocks_websites"
         private const val LOST_UNLOCK_METHOD_WAIT_MS = 5 * 60_000L
         private const val KEY_MATH_RETRY_ENDS_AT_MS = "math_retry_ends_at_ms"
         private const val URGE_SURF_PREFS = "urge_surf"

@@ -1271,7 +1271,7 @@
     <string name="launcher_suspension_warning">Приостановленные приложения сами возобновятся, когда вы удалите Curbox или перезагрузите телефон, даже если Shizuku остановлен.</string>
     <string name="launcher_suspension_warning_device_owner">Curbox Anti Uninstall держит приложения приостановленными даже после перезагрузки телефона. Они возобновятся, когда вы удалите Curbox.</string>
     <string name="launcher_suspension_needs_shizuku">Сначала запустите Shizuku или настройте приложение Curbox Anti Uninstall, затем попробуйте снова.</string>
-    <string name="launcher_suspension_dialog_message">Curbox сейчас блокирует %1$s.</string>
+    <string name="launcher_suspension_dialog_message">Curbox сейчас блокирует %1$s. To unlock it, open Curbox, go to Reducers, and tap Unlock.</string>
     <string name="unit_minutes">Минуты</string>
     <string name="unit_hours">Часы</string>
     <string name="unit_days">Дни</string>

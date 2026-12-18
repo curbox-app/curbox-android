@@ -1241,7 +1241,7 @@
     <string name="launcher_suspension_warning">Duraklatılan uygulamalar, Shizuku durmuş olsa bile Curbox\'ı kaldırdığında veya telefonunu yeniden başlattığında kendiliğinden devam eder.</string>
     <string name="launcher_suspension_warning_device_owner">Curbox Anti Uninstall, telefonunu yeniden başlatsan bile uygulamaları duraklatılmış tutar. Curbox\'ı kaldırdığında devam ederler.</string>
     <string name="launcher_suspension_needs_shizuku">Önce Shizuku\'yu başlat ya da Curbox Anti Uninstall uygulamasını kur, sonra tekrar dene.</string>
-    <string name="launcher_suspension_dialog_message">Curbox şu anda %1$s uygulamasını engelliyor.</string>
+    <string name="launcher_suspension_dialog_message">Curbox şu anda %1$s uygulamasını engelliyor. To unlock it, open Curbox, go to Reducers, and tap Unlock.</string>
     <string name="unit_minutes">Dakika</string>
     <string name="unit_hours">Saat</string>
     <string name="unit_days">Gün</string>

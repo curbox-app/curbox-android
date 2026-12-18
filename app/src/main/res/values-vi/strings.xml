@@ -1228,7 +1228,7 @@
     <string name="launcher_suspension_warning">Ứng dụng đã tạm dừng sẽ tự chạy lại khi bạn gỡ Curbox hoặc khởi động lại điện thoại, kể cả khi Shizuku đã dừng.</string>
     <string name="launcher_suspension_warning_device_owner">Curbox Anti Uninstall giữ ứng dụng ở trạng thái tạm dừng, kể cả sau khi khởi động lại điện thoại. Chúng sẽ chạy lại khi bạn gỡ Curbox.</string>
     <string name="launcher_suspension_needs_shizuku">Hãy khởi động Shizuku hoặc thiết lập ứng dụng Curbox Anti Uninstall trước, rồi thử lại.</string>
-    <string name="launcher_suspension_dialog_message">Curbox đang chặn %1$s.</string>
+    <string name="launcher_suspension_dialog_message">Curbox đang chặn %1$s. To unlock it, open Curbox, go to Reducers, and tap Unlock.</string>
     <string name="unit_minutes">Phút</string>
     <string name="unit_hours">Giờ</string>
     <string name="unit_days">Ngày</string>

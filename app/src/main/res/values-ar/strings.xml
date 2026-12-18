@@ -1301,7 +1301,7 @@
     <string name="launcher_suspension_warning">تعود التطبيقات المتوقفة مؤقتًا للعمل تلقائيًا عند إلغاء تثبيت Curbox أو إعادة تشغيل هاتفك، حتى لو توقف Shizuku.</string>
     <string name="launcher_suspension_warning_device_owner">يُبقي Curbox Anti Uninstall التطبيقات متوقفة مؤقتًا حتى بعد إعادة تشغيل هاتفك. تعود للعمل عند إلغاء تثبيت Curbox.</string>
     <string name="launcher_suspension_needs_shizuku">شغّل Shizuku أو اضبط تطبيق Curbox Anti Uninstall أولًا، ثم حاول مجددًا.</string>
-    <string name="launcher_suspension_dialog_message">يحظر Curbox %1$s الآن.</string>
+    <string name="launcher_suspension_dialog_message">يحظر Curbox %1$s الآن. To unlock it, open Curbox, go to Reducers, and tap Unlock.</string>
     <string name="unit_minutes">دقائق</string>
     <string name="unit_hours">ساعات</string>
     <string name="unit_days">أيام</string>

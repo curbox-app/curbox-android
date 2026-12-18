@@ -1241,7 +1241,7 @@
     <string name="launcher_suspension_warning">Pausierte Apps werden von selbst wieder freigegeben, wenn du Curbox deinstallierst oder dein Handy neu startest, auch wenn Shizuku nicht mehr läuft.</string>
     <string name="launcher_suspension_warning_device_owner">Curbox Anti Uninstall hält Apps pausiert, auch nachdem du dein Handy neu startest. Sie werden wieder freigegeben, wenn du Curbox deinstallierst.</string>
     <string name="launcher_suspension_needs_shizuku">Starte zuerst Shizuku oder richte die App Curbox Anti Uninstall ein und versuche es dann noch mal.</string>
-    <string name="launcher_suspension_dialog_message">Curbox sperrt gerade %1$s.</string>
+    <string name="launcher_suspension_dialog_message">Curbox sperrt gerade %1$s. To unlock it, open Curbox, go to Reducers, and tap Unlock.</string>
     <string name="unit_minutes">Minuten</string>
     <string name="unit_hours">Stunden</string>
     <string name="unit_days">Tage</string>

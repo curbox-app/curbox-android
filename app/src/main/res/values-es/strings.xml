@@ -1256,7 +1256,7 @@
     <string name="launcher_suspension_warning">Las apps en pausa se reanudan solas cuando desinstalas Curbox o reinicias el teléfono, aunque Shizuku se haya detenido.</string>
     <string name="launcher_suspension_warning_device_owner">Curbox Anti Uninstall mantiene las apps en pausa, incluso después de reiniciar el teléfono. Se reanudan cuando desinstalas Curbox.</string>
     <string name="launcher_suspension_needs_shizuku">Inicia Shizuku o configura primero la app Curbox Anti Uninstall y vuelve a intentarlo.</string>
-    <string name="launcher_suspension_dialog_message">Curbox está bloqueando %1$s ahora mismo.</string>
+    <string name="launcher_suspension_dialog_message">Curbox está bloqueando %1$s ahora mismo. To unlock it, open Curbox, go to Reducers, and tap Unlock.</string>
     <string name="unit_minutes">Minutos</string>
     <string name="unit_hours">Horas</string>
     <string name="unit_days">Días</string>

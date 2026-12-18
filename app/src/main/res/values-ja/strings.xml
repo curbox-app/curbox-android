@@ -1226,7 +1226,7 @@
     <string name="launcher_suspension_warning">Curbox をアンインストールするか、スマホを再起動すると、Shizuku が止まっていても一時停止中のアプリは自動で元に戻ります。</string>
     <string name="launcher_suspension_warning_device_owner">Curbox Anti Uninstall は、スマホを再起動してもアプリを一時停止したままにします。Curbox をアンインストールすると元に戻ります。</string>
     <string name="launcher_suspension_needs_shizuku">先に Shizuku を起動するか、Curbox Anti Uninstall アプリを設定してから、もう一度試してください。</string>
-    <string name="launcher_suspension_dialog_message">Curbox は現在%1$sをブロックしています。</string>
+    <string name="launcher_suspension_dialog_message">Curbox は現在%1$sをブロックしています。 To unlock it, open Curbox, go to Reducers, and tap Unlock.</string>
     <string name="unit_minutes">分</string>
     <string name="unit_hours">時間</string>
     <string name="unit_days">日</string>
