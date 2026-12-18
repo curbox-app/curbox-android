@@ -24,6 +24,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,6 +47,7 @@ class SelectAppsActivity : AppCompatActivity() {
 
     private var appItemList: MutableList<AppItem> = mutableListOf()
     private var appsAdapter: ApplicationAdapter? = null
+    private var loadJob: Job? = null
     private var newInstallsChecked: Boolean? = null
     private var showAllApps = false
     // Packages added by "Show all apps" that the normal launcher list doesn't contain.
@@ -115,6 +117,8 @@ class SelectAppsActivity : AppCompatActivity() {
 
         binding.selectAppsMagic.setOnClickListener {
             lifecycleScope.launch {
+                // The categories come from the list of apps.
+                loadJob?.join()
                 val settings = dataStoreManager.settings.first()
                 allGroups = buildList {
                     settings.blockedAppGroups.forEach { add(it.name to it.selectedPackages.toSet()) }
@@ -198,6 +202,7 @@ class SelectAppsActivity : AppCompatActivity() {
 
         //manages the behaviour of the select all button
         binding.selectAll.setOnClickListener {
+            if (loadJob?.isActive == true) return@setOnClickListener
             val currentListAdapter = appsAdapter
             currentListAdapter?.let { adapter ->
                 adapter.apps.forEach { appItem ->
@@ -212,63 +217,6 @@ class SelectAppsActivity : AppCompatActivity() {
             }
             updateSelectAllButton()
         }
-        if (intent.hasExtra("APP_LIST")) {
-            val appList = intent.getStringArrayListExtra("APP_LIST")
-            appList?.forEach { packageName ->
-                try {
-                    val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                    appItemList.add(
-                        AppItem(
-                            packageName,
-                            appInfo,
-                            appInfo.loadLabel(packageManager).toString()
-                        )
-                    )
-                } catch (e: Exception) {
-                    if (selectedAppList.contains(packageName)) {
-                        appItemList.add(AppItem(packageName))
-                    }
-                }
-            }
-        } else {
-            val launcherApps = getSystemService(LAUNCHER_APPS_SERVICE) as LauncherApps
-            val profiles = launcherApps.profiles
-            val installedPackages = mutableSetOf<String>()
-
-            for (profile in profiles) {
-                val apps = launcherApps.getActivityList(null, profile)
-                    .map { it.applicationInfo }
-                    .filter { !ignoredApps.contains(it.packageName) }
-                apps.forEach { appInfo ->
-                    installedPackages.add(appInfo.packageName)
-                    val profileType = if (profile == Process.myUserHandle()) "" else "(Work)"
-                    val appLabel = appInfo.loadLabel(packageManager).toString()
-                    val displayName = "$appLabel $profileType"
-                    appItemList.add(AppItem(appInfo.packageName, appInfo, displayName))
-                }
-            }
-
-            // Add uninstalled apps from selectedAppList that aren't already included
-            selectedAppList.forEach { packageName ->
-                if (!installedPackages.contains(packageName)) {
-                    try {
-                        val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                        appItemList.add(
-                            AppItem(
-                                packageName,
-                                appInfo,
-                                appInfo.loadLabel(packageManager).toString()
-                            )
-                        )
-                    } catch (e: Exception) {
-                        appItemList.add(AppItem(packageName))
-                    }
-                }
-            }
-
-            appItemList.sortBy { it.displayName.lowercase() }
-            updateSelectAllButton()
-        }
 
         binding.confirmSelection.setOnClickListener {
             val selectedAppsArrayList = ArrayList(selectedAppList)
@@ -280,12 +228,11 @@ class SelectAppsActivity : AppCompatActivity() {
             finish()
         }
 
-        val sortedAppItemList = sortSelectedItemsToTop(appItemList)
         binding.appList.layoutManager = LinearLayoutManager(this)
         if (intent.hasExtra(EXTRA_AUTO_ADD_NEW_APPS)) {
             newInstallsChecked = intent.getBooleanExtra(EXTRA_AUTO_ADD_NEW_APPS, false)
         }
-        val adapter = ApplicationAdapter(sortedAppItemList, selectedAppList).also { appsAdapter = it }
+        val adapter = ApplicationAdapter(emptyList(), selectedAppList).also { appsAdapter = it }
         binding.appList.adapter = adapter
 
         binding.searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
@@ -299,7 +246,72 @@ class SelectAppsActivity : AppCompatActivity() {
                 return true
             }
         })
-        updateSelectAllButton()
+        loadApps()
+    }
+
+    /** Reading an app's name opens its resources, so a phone with many apps takes seconds. */
+    private fun loadApps() {
+        val appList = if (intent.hasExtra("APP_LIST")) intent.getStringArrayListExtra("APP_LIST").orEmpty() else null
+        val selected = selectedAppList.toSet()
+        val ignored = ignoredApps.toSet()
+        binding.loading.show()
+        loadJob = lifecycleScope.launch {
+            val apps = withContext(Dispatchers.IO) {
+                if (appList != null) listedApps(appList, selected) else launcherApps(selected, ignored)
+            }
+            appItemList.addAll(apps)
+            binding.loading.hide()
+            refreshVisibleApps()
+        }
+    }
+
+    private fun listedApps(packages: List<String>, selected: Set<String>): List<AppItem> {
+        val apps = mutableListOf<AppItem>()
+        packages.forEach { packageName ->
+            try {
+                val appInfo = packageManager.getApplicationInfo(packageName, 0)
+                apps.add(AppItem(packageName, appInfo, appInfo.loadLabel(packageManager).toString()))
+            } catch (e: Exception) {
+                if (selected.contains(packageName)) {
+                    apps.add(AppItem(packageName))
+                }
+            }
+        }
+        return apps
+    }
+
+    private fun launcherApps(selected: Set<String>, ignored: Set<String>): List<AppItem> {
+        val apps = mutableListOf<AppItem>()
+        val launcherApps = getSystemService(LAUNCHER_APPS_SERVICE) as LauncherApps
+        val installedPackages = mutableSetOf<String>()
+
+        for (profile in launcherApps.profiles) {
+            val profileApps = launcherApps.getActivityList(null, profile)
+                .map { it.applicationInfo }
+                .filter { !ignored.contains(it.packageName) }
+            profileApps.forEach { appInfo ->
+                installedPackages.add(appInfo.packageName)
+                val profileType = if (profile == Process.myUserHandle()) "" else "(Work)"
+                val appLabel = appInfo.loadLabel(packageManager).toString()
+                val displayName = "$appLabel $profileType"
+                apps.add(AppItem(appInfo.packageName, appInfo, displayName))
+            }
+        }
+
+        // Add uninstalled apps from selectedAppList that aren't already included
+        selected.forEach { packageName ->
+            if (!installedPackages.contains(packageName)) {
+                try {
+                    val appInfo = packageManager.getApplicationInfo(packageName, 0)
+                    apps.add(AppItem(packageName, appInfo, appInfo.loadLabel(packageManager).toString()))
+                } catch (e: Exception) {
+                    apps.add(AppItem(packageName))
+                }
+            }
+        }
+
+        apps.sortBy { it.displayName.lowercase() }
+        return apps
     }
 
     private fun refreshVisibleApps() {
@@ -328,6 +340,7 @@ class SelectAppsActivity : AppCompatActivity() {
             return
         }
         lifecycleScope.launch {
+            loadJob?.join()
             val shown = appItemList.mapTo(hashSetOf()) { it.packageName }
             val extras = withContext(Dispatchers.IO) {
                 packageManager.getInstalledApplications(0)
