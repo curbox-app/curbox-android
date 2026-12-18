@@ -320,6 +320,7 @@ class AppBlockerService : BaseBlockingService() {
         cleanupFeature("app usage") { appUsageTracker.onDestroy() }
         cleanupFeature("ghost apps") { ghostAppDetector.onDestroy() }
         cleanupFeature("launcher suspension") { launcherSuspender.onDestroy() }
+        cleanupFeature("block log") { blockLog.onDestroy() }
     }
 
     private inline fun cleanupFeature(name: String, cleanup: () -> Unit) {

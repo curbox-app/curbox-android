@@ -2239,4 +2239,35 @@
     <string name="story_card_share_title">Share your story card</string>
     <!-- %1$s is what the card says, like "YouTube: 47m" -->
     <string name="story_card_share_text">%1$s. Tracked with curbox.app</string>
+
+    <!-- Blocked attempts log -->
+    <string name="block_log_title">Blocked attempts</string>
+    <string name="block_log_card_desc">See each time Curbox stopped an app</string>
+    <plurals name="block_log_count_caption">
+        <item quantity="one">time Curbox stopped you</item>
+        <item quantity="other">times Curbox stopped you</item>
+    </plurals>
+    <plurals name="block_log_times">
+        <item quantity="one">%d time</item>
+        <item quantity="other">%d times</item>
+    </plurals>
+    <string name="block_log_most_blocked">Most blocked</string>
+    <string name="block_log_today">Today</string>
+    <string name="block_log_yesterday">Yesterday</string>
+    <!-- %1$s is the name of the app group, like "Social" -->
+    <string name="block_log_reason_group">Group: %1$s</string>
+    <string name="block_log_reason_group_unnamed">App group</string>
+    <string name="block_log_reason_focus">Focus mode</string>
+    <!-- %1$s is the name of the focus group, like "Study" -->
+    <string name="block_log_reason_focus_named">Focus mode: %1$s</string>
+    <!-- %1$s is a website, like "youtube.com" -->
+    <string name="block_log_reason_website">Website: %1$s</string>
+    <string name="block_log_reason_website_unnamed">Website</string>
+    <string name="block_log_reason_short_video">Short videos</string>
+    <string name="block_log_reason_unknown">Blocked</string>
+    <string name="block_log_empty_title">Nothing blocked yet</string>
+    <string name="block_log_empty_desc">When Curbox stops an app, it shows up here.</string>
+    <string name="block_log_clear">Clear log</string>
+    <string name="block_log_clear_title">Clear the log?</string>
+    <string name="block_log_clear_message">This removes every blocked attempt from the list. You can\'t get them back.</string>
 </resources>

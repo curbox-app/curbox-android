@@ -34,6 +34,7 @@ import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.Constants
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.db.AppDatabase
+import neth.iecal.curbox.data.db.BlockEventEntity
 import neth.iecal.curbox.data.db.WebsiteStatsEntity
 import neth.iecal.curbox.data.models.AppUsageConfig
 import neth.iecal.curbox.data.models.FocusBlockMode
@@ -186,7 +187,7 @@ class KeywordBlocker : BaseBlocker() {
                     isShowingNow(latest) &&
                     markSnapshotAsObserved(latest)
                 ) {
-                    evaluateAndBlock(latest.packageName, latest.urlIdentifier)
+                    evaluateAndBlock(latest.packageName, latest.urlIdentifier, latest.domain)
                     if (BuildConfig.DEBUG) Log.d("KeywordBlocker", "Evaluated $latest")
                 }
             }
@@ -228,10 +229,10 @@ class KeywordBlocker : BaseBlocker() {
         if (destroyed) return
         lastWebsiteObservation = observation
         if (observation == null || !isTurnedOn) return
-        evaluateAndBlock(observation.packageName, observation.urlIdentifier)
+        evaluateAndBlock(observation.packageName, observation.urlIdentifier, observation.domain)
     }
 
-    private fun evaluateAndBlock(packageName: String, urlIdentifier: String) {
+    private fun evaluateAndBlock(packageName: String, urlIdentifier: String, domain: String) {
         if (destroyed) return
         val matched = findMatchingGroups(urlIdentifier)
         if (matched.isEmpty()) return
@@ -254,6 +255,7 @@ class KeywordBlocker : BaseBlocker() {
                     recheckWhenSuppressionEnds()
                     return
                 }
+                service.blockLog.record(BlockEventEntity.SOURCE_WEBSITE, packageName, domain)
                 handleBlocking(group, packageName)
                 return
             }
@@ -483,7 +485,7 @@ class KeywordBlocker : BaseBlocker() {
         if (currentPackage != observation.packageName) return
 
         try {
-            evaluateAndBlock(observation.packageName, observation.urlIdentifier)
+            evaluateAndBlock(observation.packageName, observation.urlIdentifier, observation.domain)
         } catch (error: Throwable) {
             if (error is CancellationException) throw error
             Log.e("KeywordBlocker", "Failed to recheck current website", error)
@@ -536,7 +538,7 @@ class KeywordBlocker : BaseBlocker() {
             val latest = AppDatabase.getInstance(service).websiteStatsDao()
                 .getStatsForDate(date).maxByOrNull { it.lastVisited }
             if (latest != null && latest.lastVisited > (System.currentTimeMillis() - 5000)) {
-                evaluateAndBlock(latest.packageName, latest.urlIdentifier)
+                evaluateAndBlock(latest.packageName, latest.urlIdentifier, latest.domain)
             }
         }
     }

@@ -26,6 +26,7 @@ import neth.iecal.curbox.Constants
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.db.AppDatabase
+import neth.iecal.curbox.data.db.BlockEventEntity
 import neth.iecal.curbox.data.db.FocusStatsEntity
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.FocusBlockMode
@@ -238,7 +239,7 @@ class FocusModeBlocker : BaseBlocker() {
             (isNewApp || service.activeAppPackage() == packageName)
         ) {
             service.pressHome()
-            showBlockedScreen(isPressHome = true)
+            showBlockedScreen(packageName, isPressHome = true)
             Log.d("focus mode","home pressed $packageName")
             return
         }
@@ -253,7 +254,7 @@ class FocusModeBlocker : BaseBlocker() {
                 if (keywordBlocker.isFocusWebsiteBlocked(packageName, focusKeywordsPatterns, currentFocusModeData.focusGroupData.blockMode)) {
                     if (now - lastBlockTime > 1500) {
                         service.pressBack()
-                        showBlockedScreen(isPressHome = false)
+                        showBlockedScreen(packageName, isPressHome = false)
                         Log.d("focus mode","back pressed")
                         lastBlockTime = now
                     }
@@ -278,11 +279,16 @@ class FocusModeBlocker : BaseBlocker() {
         if (!isAppBlocked(currentFocusModeData.focusGroupData, packageName)) return false
         lastPackage = ""
         service.pressHome()
-        showBlockedScreen(isPressHome = true)
+        showBlockedScreen(packageName, isPressHome = true)
         return true
     }
 
-    private fun showBlockedScreen(isPressHome: Boolean) {
+    private fun showBlockedScreen(packageName: String, isPressHome: Boolean) {
+        service.blockLog.record(
+            BlockEventEntity.SOURCE_FOCUS,
+            packageName,
+            focusModeData?.focusGroupData?.groupName.orEmpty()
+        )
         warningHandler.removeCallbacksAndMessages(null)
         warningHandler.postDelayed({
             try {

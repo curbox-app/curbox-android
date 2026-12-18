@@ -142,6 +142,14 @@ class ReducersFragment : Fragment() {
             startActivity(intent)
         }
 
+        val blockLogCard = view.findViewById<MaterialCardView>(R.id.card_block_log)
+        blockLogCard.setOnClickListener {
+            val intent = Intent(requireContext(), FragmentActivity::class.java).apply {
+                putExtra("fragment", neth.iecal.curbox.ui.fragments.main.reducers.analytics.BlockLogFragment.FRAGMENT_ID)
+            }
+            startActivity(intent)
+        }
+
         val advancedAnalyticsCard = view.findViewById<MaterialCardView>(R.id.card_advanced_analytics)
         advancedAnalyticsCard.setOnClickListener {
             val intent = Intent(requireContext(), FragmentActivity::class.java).apply {

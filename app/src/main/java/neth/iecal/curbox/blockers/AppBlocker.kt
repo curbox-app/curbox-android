@@ -25,6 +25,7 @@ import kotlinx.coroutines.sync.withLock
 import neth.iecal.curbox.Constants
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.db.BlockEventEntity
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.AppGroupConfig
 import neth.iecal.curbox.data.models.AppUsageConfig
@@ -84,6 +85,7 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
 
     private data class AppGroupEntry(
         val groupId: String,
+        val groupName: String,
         val config: AppGroupConfig,
         val groupPackages: List<String>,
         val websitePatterns: CompiledKeywords,
@@ -337,6 +339,7 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
                         if (groupPackages.isEmpty()) return@forEach
                         val entry = AppGroupEntry(
                             group.id,
+                            group.name,
                             config,
                             groupPackages,
                             WebsiteLists.compile(service, group),
@@ -679,10 +682,17 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
                 Log.e("AppBlocker", "Shizuku force-stop failed", e)
             }
 
+            val warning = ShownWarning(packageName, groupId, warningConfig, coveredGroupIds)
+            // The same warning is still up when the blocked app only reopened itself on top of it.
+            if (shownWarning != warning) {
+                val groupName = blockedAppsList[packageName]
+                    ?.firstOrNull { it.groupId == groupId }?.groupName.orEmpty()
+                service.blockLog.record(BlockEventEntity.SOURCE_APP_GROUP, packageName, groupName)
+            }
+
             if (warningConfig.isWarningDialogHidden) return
             isWarningScreenVisible = true
 
-            val warning = ShownWarning(packageName, groupId, warningConfig, coveredGroupIds)
             val launchFlags = if (shownWarning == warning) {
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             } else {

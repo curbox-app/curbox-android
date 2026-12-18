@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
+import neth.iecal.curbox.trackers.BlockLog
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.ServiceProtectionManager
 import neth.iecal.curbox.utils.WebAppResolver
@@ -31,6 +32,8 @@ open class BaseBlockingService : AccessibilityService() {
     }
 
     val webAppResolver by lazy { WebAppResolver(this) }
+
+    val blockLog by lazy { BlockLog(this) }
 
     private val protectionScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var lastHeartbeatMs = 0L

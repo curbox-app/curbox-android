@@ -23,6 +23,7 @@ import neth.iecal.curbox.data.models.ReelTimeConfig
 import neth.iecal.curbox.data.models.ReelCountConfig
 import neth.iecal.curbox.data.models.upgradeLegacyConfig
 import neth.iecal.curbox.data.db.AppDatabase
+import neth.iecal.curbox.data.db.BlockEventEntity
 import neth.iecal.curbox.hardcoded.ReelAppConfig
 import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.ui.activity.WarningActivity
@@ -81,6 +82,7 @@ class ReelBlocker : BaseBlocker() {
         fun showWarningScreen(viewId: String){
             if(service.isDelayOver(3000)) {
                 service.pressBack()
+                service.blockLog.record(BlockEventEntity.SOURCE_SHORT_VIDEO, viewId)
 
                 if (reelBlockerConfig.warningScreenConfig.isWarningDialogHidden) return
                 val dialogIntent = Intent(service, WarningActivity::class.java)
