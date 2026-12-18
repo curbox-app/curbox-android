@@ -26,6 +26,10 @@ class ScheduledNotificationsViewModel(application: Application) : AndroidViewMod
         .map { it.scheduledNotificationsConfig.isActive }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    val allowPriorityConversations: StateFlow<Boolean> = dataStoreManager.settings
+        .map { it.scheduledNotificationsConfig.allowPriorityConversations }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     init {
         viewModelScope.launch {
             dataStoreManager.settingsForEditing.collectLatest { settings ->
@@ -42,6 +46,13 @@ class ScheduledNotificationsViewModel(application: Application) : AndroidViewMod
     fun updateAllowedApps(allowedApps: List<String>) {
         val current = _configState.value
         if (current.allowedApps != allowedApps) updateConfig(current.copy(allowedApps = allowedApps))
+    }
+
+    fun updateAllowPriorityConversations(allow: Boolean) {
+        val current = _configState.value
+        if (current.allowPriorityConversations != allow) {
+            updateConfig(current.copy(allowPriorityConversations = allow))
+        }
     }
 
     fun addDeliveryTime(minutes: Int) {

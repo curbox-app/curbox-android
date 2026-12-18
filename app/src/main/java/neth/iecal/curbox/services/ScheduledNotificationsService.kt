@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.service.notification.NotificationListenerService
@@ -82,12 +83,12 @@ class ScheduledNotificationsService : NotificationListenerService() {
         }
     }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+    override fun onNotificationPosted(sbn: StatusBarNotification?, rankingMap: RankingMap?) {
         runSafely {
             sbn ?: return
             val now = System.currentTimeMillis()
             pingIfDue(now)
-            if (!config.isActive || !shouldHold(sbn)) return
+            if (!config.isActive || !shouldHold(sbn, rankingMap)) return
 
             val last = config.lastDeliveryAtMs(now)
             if (last != null && now - last < RELEASE_WINDOW_MS) return
@@ -99,14 +100,29 @@ class ScheduledNotificationsService : NotificationListenerService() {
         }
     }
 
-    private fun shouldHold(sbn: StatusBarNotification): Boolean {
+    private fun shouldHold(
+        sbn: StatusBarNotification,
+        rankingMap: RankingMap? = currentRanking
+    ): Boolean {
         if (sbn.packageName == packageName || sbn.packageName in config.allowedApps) return false
+        if (config.allowPriorityConversations && isPriorityConversation(sbn, rankingMap)) return false
         if (sbn.isOngoing || !sbn.isClearable) return false
         val notification = sbn.notification ?: return false
         // Calls and alarms need the user right now.
         if (notification.fullScreenIntent != null) return false
         return notification.category != Notification.CATEGORY_CALL &&
             notification.category != Notification.CATEGORY_ALARM
+    }
+
+    private fun isPriorityConversation(
+        sbn: StatusBarNotification,
+        rankingMap: RankingMap?
+    ): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+        val map = rankingMap ?: currentRanking ?: return false
+        val ranking = Ranking()
+        if (!map.getRanking(sbn.key, ranking)) return false
+        return ranking.channel?.isImportantConversation == true
     }
 
     private fun StatusBarNotification.isGroupSummary() =
