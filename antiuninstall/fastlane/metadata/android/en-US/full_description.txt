@@ -8,6 +8,7 @@ Curbox Commitment Lock keeps Curbox on your phone. While it is locked, Curbox ca
 • Starting the phone in safe mode
 • Adding or switching to another user
 • USB debugging, if you choose. Someone with a computer could use it to get around the lock
+• Changing the DNS, if you choose. Pick a DNS service that blocks adult or harmful sites, and it stays in place on Android 10 and newer
 
 On Android 10 and older, Curbox can still be cleared in Settings, which erases its rules.
 

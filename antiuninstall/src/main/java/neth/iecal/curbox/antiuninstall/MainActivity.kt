@@ -88,6 +88,10 @@ class MainActivity : AppCompatActivity() {
         binding.inputDays.doAfterTextChanged { binding.inputLayoutDays.error = null }
         binding.inputPassword.doAfterTextChanged { binding.inputLayoutPassword.error = null }
         binding.inputConfirm.doAfterTextChanged { binding.inputLayoutConfirm.error = null }
+        binding.dnsGroup.isVisible = PrivateDns.isSupported()
+        binding.dnsSwitch.setOnCheckedChangeListener { _, _ -> renderForm() }
+        binding.inputDns.doAfterTextChanged { renderDns() }
+        if (savedInstanceState == null) PrivateDns.currentHost(this)?.let { binding.inputDns.setText(it) }
         binding.lockButton.setOnClickListener { onLockClicked() }
         binding.removeButton.setOnClickListener { confirmRemove() }
         binding.termsButton.setOnClickListener { showTerms() }
@@ -148,6 +152,7 @@ class MainActivity : AppCompatActivity() {
         binding.unlockedGroup.isVisible = !locked
         if (!locked) {
             binding.lockStatus.text = getString(R.string.unlocked_help)
+            renderDns()
             return
         }
 
@@ -162,6 +167,9 @@ class MainActivity : AppCompatActivity() {
         // USB debugging is only chosen while setting the lock, so a stray tap here can't cut off adb.
         binding.adbLockedText.text =
             getString(if (Lock.blocksAdb(this)) R.string.adb_locked else R.string.adb_open)
+        val dnsHost = Lock.dnsHost(this)
+        binding.dnsLockedText.isVisible = dnsHost != null
+        if (dnsHost != null) binding.dnsLockedText.text = getString(R.string.dns_locked, dnsHost)
     }
 
     private fun refreshSetup(busy: Boolean) {
@@ -331,17 +339,37 @@ class MainActivity : AppCompatActivity() {
         binding.groupPassword.isVisible = usePassword
         binding.groupWait.isVisible = !usePassword
         binding.inputLayoutDays.isVisible = binding.chipDaysOther.isChecked
+        binding.inputLayoutDns.isVisible = binding.dnsSwitch.isChecked
+    }
+
+    /** Shows the DNS check while it runs, and why it failed for as long as the same name is typed. */
+    private fun renderDns() {
+        val checking = checkingDns
+        val failure = dnsFailure?.takeIf { it.first == binding.inputDns.text?.toString().orEmpty() }
+        val error = if (checking || failure == null) null else getString(failure.second)
+        val helper = getString(if (checking) R.string.dns_checking else R.string.dns_helper)
+        // Set only when changed, since this runs every second and each set restarts the animation.
+        // The helper goes first: setting it takes the place of an error already shown.
+        if (binding.inputLayoutDns.helperText?.toString() != helper) binding.inputLayoutDns.helperText = helper
+        if (binding.inputLayoutDns.error?.toString() != error) binding.inputLayoutDns.error = error
+        binding.dnsProgress.isVisible = checking
+        binding.lockButton.isEnabled = !checking
+        binding.lockButton.setText(if (checking) R.string.lock_checking else R.string.lock)
     }
 
     private fun selectedDays(): Int =
         chipDays[binding.chipsDays.checkedChipId] ?: binding.inputDays.text?.toString()?.toIntOrNull() ?: 0
 
     private fun onLockClicked() {
+        if (checkingDns) return
         binding.inputLayoutDays.error = null
         binding.inputLayoutPassword.error = null
         binding.inputLayoutConfirm.error = null
         val usePassword = binding.radioPassword.isChecked
         val password = binding.inputPassword.text?.toString().orEmpty()
+        val lockDns = PrivateDns.isSupported() && binding.dnsSwitch.isChecked
+        val dnsText = binding.inputDns.text?.toString().orEmpty()
+        val dnsHost = if (lockDns) PrivateDns.parseHost(dnsText) else null
         when {
             !usePassword && selectedDays() < 1 -> {
                 binding.inputLayoutDays.error = getString(R.string.days_error)
@@ -355,14 +383,43 @@ class MainActivity : AppCompatActivity() {
                 binding.inputLayoutConfirm.error = getString(R.string.password_mismatch)
                 return
             }
+            lockDns && dnsHost == null -> {
+                dnsFailure = dnsText to R.string.dns_error_name
+                renderDns()
+                return
+            }
         }
-        Lock.lock(
-            this,
-            if (usePassword) Lock.Mode.PASSWORD else Lock.Mode.WAIT,
-            selectedDays().coerceAtLeast(1),
-            password,
-            binding.adbSwitch.isChecked
-        )
+        val mode = if (usePassword) Lock.Mode.PASSWORD else Lock.Mode.WAIT
+        val days = selectedDays().coerceAtLeast(1)
+        val blockAdb = binding.adbSwitch.isChecked
+        if (dnsHost == null) {
+            Lock.lock(this, mode, days, password, blockAdb, null)
+            onLocked()
+            return
+        }
+
+        // The phone moves to the new DNS first, and locks only if its internet still works on it.
+        checkingDns = true
+        dnsFailure = null
+        renderDns()
+        val app = applicationContext
+        Thread {
+            val check = PrivateDns.tryHost(app, dnsHost)
+            if (check == PrivateDns.Check.WORKS) Lock.lock(app, mode, days, password, blockAdb, dnsHost)
+            dnsFailure = when (check) {
+                PrivateDns.Check.WORKS -> null
+                PrivateDns.Check.UNREACHABLE -> dnsText to R.string.dns_error_unreachable
+                PrivateDns.Check.REFUSED -> dnsText to R.string.dns_error_refused
+            }
+            checkingDns = false
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                if (check == PrivateDns.Check.WORKS) onLocked() else refresh()
+            }
+        }.start()
+    }
+
+    private fun onLocked() {
         binding.inputPassword.text = null
         binding.inputConfirm.text = null
         refresh()
@@ -438,6 +495,14 @@ class MainActivity : AppCompatActivity() {
         @Volatile
         var lastFailure: String? = null
 
+        /** Whether the DNS is being checked before locking, which outlasts a screen made again. */
+        @Volatile
+        var checkingDns = false
+
+        /** The text typed when the last DNS check failed, and why it failed. */
+        @Volatile
+        var dnsFailure: Pair<String, Int>? = null
+
         const val SHIZUKU_REQUEST = 1
         const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
         const val SHIZUKU_DOWNLOAD = "https://shizuku.rikka.app/download/"
@@ -445,7 +510,7 @@ class MainActivity : AppCompatActivity() {
         const val PREFS_APP = "app"
         const val KEY_TERMS_VERSION = "acceptedTermsVersion"
         /** Raise this when the terms or privacy policy change, so everyone agrees to the new ones. */
-        const val TERMS_VERSION = 1
+        const val TERMS_VERSION = 2
         const val KEY_SAW_TRY_FIRST = "sawTryFirst"
         const val TRY_FIRST_SECONDS = 20
     }

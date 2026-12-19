@@ -16,6 +16,7 @@ object Lock {
     private const val KEY_DAYS = "days"
     private const val KEY_PASSWORD = "password_hash"
     private const val KEY_BLOCK_ADB = "block_adb"
+    private const val KEY_DNS_HOST = "dns_host"
 
     private const val DAY_MS = 24 * 60 * 60_000L
 
@@ -30,11 +31,15 @@ object Lock {
 
     fun blocksAdb(context: Context) = prefs(context).getBoolean(KEY_BLOCK_ADB, false)
 
+    /** The Private DNS host kept in place while locked, or null when the DNS is left alone. */
+    fun dnsHost(context: Context): String? =
+        prefs(context).getString(KEY_DNS_HOST, null)?.takeIf { it.isNotEmpty() && PrivateDns.isSupported() }
+
     /** Debug builds count a day as one minute, so the wait can be tested. */
     private fun waitMs(context: Context): Long =
         waitDays(context) * if (BuildConfig.DEBUG) 60_000L else DAY_MS
 
-    fun lock(context: Context, mode: Mode, days: Int, password: String, blockAdb: Boolean) {
+    fun lock(context: Context, mode: Mode, days: Int, password: String, blockAdb: Boolean, dnsHost: String?) {
         if (!Protection.isSetUp(context)) return
         prefs(context).edit()
             .putBoolean(KEY_LOCKED, true)
@@ -42,6 +47,7 @@ object Lock {
             .putInt(KEY_DAYS, days)
             .putString(KEY_PASSWORD, if (mode == Mode.PASSWORD) hash(password) else "")
             .putBoolean(KEY_BLOCK_ADB, blockAdb)
+            .putString(KEY_DNS_HOST, dnsHost.orEmpty())
             .commit()
         ReleaseTimer(context).cancel()
         Protection.apply(context)

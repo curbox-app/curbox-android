@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
@@ -18,6 +19,8 @@ object Protection {
     private const val CURBOX_DEBUG = "neth.iecal.curbox.debug"
     val CURBOX_PACKAGES = listOf(CURBOX, CURBOX_DEBUG)
     private const val BLOCKER_SERVICE = "neth.iecal.curbox.services.AppBlockerService"
+    private val CHROME_PACKAGES = listOf("com.android.chrome", "com.chrome.beta", "com.chrome.dev", "com.chrome.canary")
+    private const val CHROME_SECURE_DNS_POLICY = "DnsOverHttpsMode"
 
     private fun dpm(context: Context) = context.getSystemService(DevicePolicyManager::class.java)
 
@@ -56,8 +59,8 @@ object Protection {
 
     /**
      * While locked, blocks uninstalling, force stopping and clearing Curbox and this app, starting
-     * in safe mode, erasing the phone from Settings, other users, and USB debugging if the user
-     * chose that.
+     * in safe mode, erasing the phone from Settings, other users, and USB debugging and changing
+     * the Private DNS if the user chose those.
      * Lifts all of it while unlocked. Lends Curbox this app's rights either way, see [CurboxBridge].
      * Safe to call repeatedly.
      */
@@ -96,7 +99,42 @@ object Protection {
         // A shell user can undo almost anything an app sets up, for example by revoking this
         // app's WRITE_SECURE_SETTINGS grant. Turning off debugging closes every adb route at once.
         setRestriction(dpm, admin, UserManager.DISALLOW_DEBUGGING_FEATURES, locked && Lock.blocksAdb(context))
+        if (PrivateDns.isSupported()) {
+            // Unlocking only lets the DNS be changed again. It stays on the host the user picked.
+            val lockDns = locked && Lock.dnsHost(context) != null
+            if (lockDns) keepDnsLocked(context)
+            setRestriction(dpm, admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS, lockDns)
+            setChromeSecureDnsOff(dpm, admin, lockDns)
+        }
         if (locked) keepAccessibilityOn(context)
+    }
+
+    /** Puts the Private DNS back on the locked host if something changed it. */
+    fun keepDnsLocked(context: Context) {
+        if (!PrivateDns.isSupported() || !isDeviceOwner(context) || !Lock.isLocked(context)) return
+        val host = Lock.dnsHost(context) ?: return
+        if (PrivateDns.currentHost(context) == host) return
+        // Android can refuse the write while its own restriction is on, so it is lifted for a moment.
+        val dpm = dpm(context)
+        val admin = admin(context)
+        setRestriction(dpm, admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS, false)
+        if (PrivateDns.use(context, host)) Log.w(TAG, "Put the private DNS back to $host")
+        setRestriction(dpm, admin, UserManager.DISALLOW_CONFIG_PRIVATE_DNS, true)
+    }
+
+    /** Chrome can send its DNS to a service of its own choosing, which would skip the locked one. */
+    private fun setChromeSecureDnsOff(dpm: DevicePolicyManager, admin: ComponentName, off: Boolean) {
+        CHROME_PACKAGES.forEach { pkg ->
+            try {
+                val isOff = dpm.getApplicationRestrictions(admin, pkg).getString(CHROME_SECURE_DNS_POLICY) == "off"
+                if (isOff == off) return@forEach
+                val policies = Bundle()
+                if (off) policies.putString(CHROME_SECURE_DNS_POLICY, "off")
+                dpm.setApplicationRestrictions(admin, pkg, policies)
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not change secure DNS in $pkg", e)
+            }
+        }
     }
 
     // One that Android refuses must not keep the others, or the lock state, from being set.

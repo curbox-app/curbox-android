@@ -57,7 +57,16 @@
     <string name="password_mismatch">The two passwords do not match.</string>
     <string name="adb_switch">Also turn off USB debugging</string>
     <string name="adb_switch_help">Someone with a computer can use USB debugging to get around the lock. Apps that need it, like Shizuku, stop working until you unlock.</string>
+    <string name="dns_switch">Also lock the DNS</string>
+    <string name="dns_switch_help">Your phone uses a DNS service to find websites. Some of them block adult or harmful sites in every app. This keeps the one you pick in place until you unlock. Some apps and browsers can still use their own.</string>
+    <string name="dns_hint">DNS name</string>
+    <string name="dns_helper">Use the Private DNS name your DNS service gives you, like family.dns.mullvad.net.</string>
+    <string name="dns_checking">Checking that your internet still works with it. This takes about 20 seconds.</string>
+    <string name="dns_error_name">Type a name like family.dns.mullvad.net. A number or a link won\'t work.</string>
+    <string name="dns_error_unreachable">Your phone couldn\'t reach this DNS, so it went back to how it was and nothing was locked. Check the name and your internet, then try again.</string>
+    <string name="dns_error_refused">Android didn\'t let this app change the DNS, so nothing was locked.</string>
     <string name="lock">Lock</string>
+    <string name="lock_checking">Checking the DNS</string>
     <string name="remove">Remove this app</string>
     <string name="remove_title">Remove this app?</string>
     <string name="remove_message">It stops being the device owner, so you can uninstall it. To use it again, you have to set it up again.</string>
@@ -81,6 +90,7 @@
     <string name="wrong_password">That password is wrong.</string>
     <string name="adb_locked">USB debugging is off. It stays off until you unlock.</string>
     <string name="adb_open">USB debugging is allowed. Someone with a computer can use it to get around the lock.</string>
+    <string name="dns_locked">The DNS is locked to %1$s. It stays this way until you unlock.</string>
     <string name="remaining">%1$dh %2$dm %3$ds</string>
     <string name="remaining_with_days">%1$dd %2$dh %3$dm %4$ds</string>
     <string name="released">This app is no longer the device owner. You can uninstall it now.</string>
@@ -100,7 +110,7 @@
 
     <!-- Shown in full inside the app. Change the date and MainActivity.TERMS_VERSION with any change. -->
     <string name="terms_full"><b>Commitment Lock Terms of Use</b>
-        \nLast updated: 11 December 2026
+        \nLast updated: 18 December 2026
         \n\nThese terms are an agreement between you and the developer of Commitment Lock, known online as Nethical (\"we\" or \"us\"). They cover the Commitment Lock app. Curbox is a separate app with its own terms.
         \n\nWhen you tap \"I agree\", or use the app, you accept these terms and the Privacy Policy. If you do not accept them, do not use the app.
         \n\n<b>1. Who can use it</b>
@@ -114,6 +124,7 @@
         \n• stop the phone from starting in safe mode
         \n• stop anyone from adding or switching to another user
         \n• turn off USB debugging if you choose this, which also stops apps like Shizuku
+        \n• keep your phone\'s Private DNS on the DNS service you pick, if you choose this, and turn off Chrome\'s own secure DNS so Chrome uses it too
         \n• turn Curbox\'s accessibility switch back on when it is turned off
         \n\nFor as long as it is the device owner, it also lets Curbox pause apps and turn your screen gray.
         \n\nTo set itself up, the app briefly changes a hidden Android setting and uses ways that Android does not officially support. Phones differ, and phone makers change how these work. Setup can fail, or work differently on your phone.
@@ -125,6 +136,7 @@
         \n• You may not be able to add a guest, a work profile, or a separate space for apps. Some apps may not work fully on a phone with a device owner, and your phone may say it is managed by an organization.
         \n• Updates to Android, your phone, or other apps, and bugs in this app, may stop it from working or stop it from unlocking.
         \n• Curbox may block apps you need, even at a time when you really need them.
+        \n• If you lock the DNS and that DNS service stops working, or a network blocks it, your phone may have no internet until you unlock. Chrome may say it is managed by your organization while the DNS is locked.
         \n\nYou choose to use Commitment Lock knowing these risks.
         \n\n<b>5. Your responsibilities</b>
         \nYou are responsible for your phone, your choices in the app, and your password. Back up anything important before you set it up. Keep your password somewhere safe, or give it to someone you trust. Follow the law where you live.
@@ -157,11 +169,11 @@
         \nquestphone@proton.me</string>
 
     <string name="privacy_full"><b>Commitment Lock Privacy Policy</b>
-        \nLast updated: 11 December 2026
+        \nLast updated: 18 December 2026
         \n\n<b>The short version</b>
         \nCommitment Lock has no internet access. It cannot send anything off your phone, and we never see your data.
         \n\n<b>What it keeps on your phone</b>
-        \n• Your lock settings: whether it is locked, how you unlock it, how many days you wait, and whether USB debugging is turned off.
+        \n• Your lock settings: whether it is locked, how you unlock it, how many days you wait, whether USB debugging is turned off, and which DNS service you locked.
         \n• A scrambled code made from your password, called a hash, instead of the password itself. Someone who gets into the app\'s files could still work out a short password from it, so do not use a password you use anywhere else.
         \n• How long you have waited to unlock.
         \n• A random code for escape keys. It says nothing about you.
@@ -171,15 +183,20 @@
         \n• Which apps have a home screen icon. If Curbox is removed, the app uses this list to unpause the apps Curbox paused.
         \n• Whether Curbox and Shizuku are installed.
         \n• Which accessibility services are on, so it can turn Curbox\'s back on.
+        \n• Your phone\'s Private DNS setting, so it can put it back if it changes while locked.
+        \n• Whether your phone\'s internet works, only while it checks a DNS service you picked, so it can switch back if that DNS fails.
         \n\nIt does not read your messages, photos, files, contacts, location, accounts, or anything on your screen.
         \n\n<b>What it changes on your phone</b>
         \n• The device owner settings described in the Terms of Use.
         \n• Grayscale and Curbox\'s accessibility switch, when Curbox asks.
+        \n• Your phone\'s Private DNS, and Chrome\'s secure DNS setting, if you choose to lock the DNS.
         \n• During setup, a hidden setting that says your phone finished its first setup. The app turns it off for a moment, then back on.
         \n\n<b>Other apps on your phone</b>
         \n• Curbox. The app tells Curbox when the lock opens or closes, and nothing else. Curbox can ask it to turn grayscale on or off, turn Curbox\'s accessibility back on, get the escape key code to show you, and check an escape key. It answers only Curbox.
         \n• Shizuku. The app uses it only during setup, to run the setup commands.
         \n\nNeither gets any personal information from Commitment Lock.
+        \n\n<b>The DNS service you pick</b>
+        \nIf you lock the DNS, your phone asks the DNS service you picked for the address of each website and app server it connects to. That service sees those names under its own privacy policy. Commitment Lock never sees them.
         \n\n<b>Android\'s system log</b>
         \nWhen something goes wrong, the app may write a short technical note, like the name of an app, to Android\'s system log. That log stays on your phone.
         \n\n<b>If you contact us</b>

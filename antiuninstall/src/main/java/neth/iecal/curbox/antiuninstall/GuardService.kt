@@ -17,13 +17,22 @@ import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
 
-/** Keeps this process alive so it can react the moment Curbox's accessibility switch is turned off. */
+/**
+ * Keeps this process alive so it can react the moment Curbox's accessibility switch is turned off,
+ * or the locked Private DNS is changed.
+ */
 class GuardService : Service() {
     private val handler = Handler(Looper.getMainLooper())
 
     private val accessibilityObserver = object : ContentObserver(handler) {
         override fun onChange(selfChange: Boolean, uri: Uri?) {
             Protection.keepAccessibilityOn(this@GuardService)
+        }
+    }
+
+    private val dnsObserver = object : ContentObserver(handler) {
+        override fun onChange(selfChange: Boolean, uri: Uri?) {
+            Protection.keepDnsLocked(this@GuardService)
         }
     }
 
@@ -40,6 +49,7 @@ class GuardService : Service() {
     private val heartbeat = object : Runnable {
         override fun run() {
             Protection.keepAccessibilityOn(this@GuardService)
+            Protection.keepDnsLocked(this@GuardService)
             Lock.tick(this@GuardService)
             handler.postDelayed(this, HEARTBEAT_MS)
         }
@@ -58,6 +68,9 @@ class GuardService : Service() {
             false,
             accessibilityObserver
         )
+        listOf(PrivateDns.SETTING_MODE, PrivateDns.SETTING_HOST).forEach { name ->
+            contentResolver.registerContentObserver(Settings.Global.getUriFor(name), false, dnsObserver)
+        }
         registerReceiver(packageReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REPLACED)
@@ -81,6 +94,7 @@ class GuardService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(heartbeat)
         contentResolver.unregisterContentObserver(accessibilityObserver)
+        contentResolver.unregisterContentObserver(dnsObserver)
         runCatching { unregisterReceiver(packageReceiver) }
         super.onDestroy()
     }
