@@ -37,6 +37,7 @@ import neth.iecal.curbox.hardcoded.URL_BAR_ID_LIST
 import neth.iecal.curbox.services.AppBlockerService
 import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.ui.activity.WarningActivity
+import neth.iecal.curbox.utils.AntiUninstallBridge
 import neth.iecal.curbox.utils.AppSuspendHelper
 import neth.iecal.curbox.utils.CompiledKeywords
 import neth.iecal.curbox.utils.FocusModeSoundPlayer
@@ -267,7 +268,7 @@ class FocusModeBlocker : BaseBlocker() {
         when (group.blockMode) {
             FocusBlockMode.BLOCK_SELECTED -> group.packages.contains(packageName)
             FocusBlockMode.BLOCK_ALL_EXCEPT_SELECTED -> !group.packages.contains(packageName)
-        }
+        } && !AntiUninstallBridge.isCommitmentLock(service, packageName)
 
     /**
      * Called when the user taps an app that [LauncherSuspender] paused.

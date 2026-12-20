@@ -30,7 +30,7 @@ import java.util.concurrent.Executors
  */
 object AntiUninstallBridge {
     private const val TAG = "AntiUninstallBridge"
-    private const val PACKAGE = "neth.iecal.curbox.antiuninstall"
+    const val PACKAGE = "neth.iecal.curbox.antiuninstall"
     const val DOWNLOAD_URL = "https://curbox.app/anti-uninstall"
     /** Also in the manifest, for `receivers/AntiUninstallLockReceiver`. */
     const val ACTION_LOCK_CHANGED = "$PACKAGE.LOCK_CHANGED"
@@ -82,6 +82,15 @@ object AntiUninstallBridge {
     } catch (e: Exception) {
         false
     }
+
+    /**
+     * True for the Commitment Lock app while it is the device owner. Its own screen is where the
+     * lock opens, so Curbox never blocks, pauses or hides it: a block there could never be lifted,
+     * since "After I unlock" holds that change until the lock opens. Any app can use its package
+     * name while it is not installed, so only the device owner counts.
+     */
+    fun isCommitmentLock(context: Context, packageName: String): Boolean =
+        packageName == PACKAGE && isDeviceOwner(context)
 
     /** True when the anti uninstall app is set up and can change secure settings for Curbox. */
     fun canWriteSettings(context: Context): Boolean = try {

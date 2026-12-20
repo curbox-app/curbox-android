@@ -29,6 +29,7 @@ import neth.iecal.curbox.data.models.UiHiderConfig
 import neth.iecal.curbox.data.models.runningFocusGroup
 import neth.iecal.curbox.hardcoded.allScripts
 import neth.iecal.curbox.services.BaseBlockingService
+import neth.iecal.curbox.utils.AntiUninstallBridge
 
 /**
  * Advanced, scriptable view hider. Each user script is bound to a package and runs in the
@@ -163,7 +164,7 @@ class UiHider : BaseBlocker() {
         if (pkg == service.packageName) return
 
         val scripts = scriptsByPackage[pkg]
-        if (scripts.isNullOrEmpty()) {
+        if (scripts.isNullOrEmpty() || AntiUninstallBridge.isCommitmentLock(service, pkg)) {
             if (lastPackage != pkg) {
                 settleRetryJob?.cancel()
                 clearOverlays()

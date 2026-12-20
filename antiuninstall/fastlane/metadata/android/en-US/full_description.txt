@@ -31,7 +31,7 @@ Commitment Lock makes itself the device owner of your phone. That is the stronge
 
 <b>Before you lock it</b>
 
-Commitment Lock is strong on purpose. If you lose your password, you may have to erase your phone to get out, so back up anything important first. Try Curbox on its own for a few days, and lock this app only once your limits feel right.
+Commitment Lock is strong on purpose. If you lose your password, unlocking takes 90 days of waiting. Try Curbox on its own for a few days, and lock this app only once your limits feel right.
 
 <b>Private</b>
 

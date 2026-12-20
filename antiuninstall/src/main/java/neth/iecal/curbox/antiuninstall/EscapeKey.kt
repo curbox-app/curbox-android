@@ -12,8 +12,9 @@ import java.util.Locale
 
 /**
  * Lets an escape key from the Curbox developer unlock this app, for someone stuck behind their own
- * lock. Curbox shows this app's request code, so the key is made for this phone, then passes the
- * key on. This app checks it again itself, since any app named like a Curbox debug build could ask.
+ * lock. This app's screen shows the request code and takes the key, and so does Curbox, which asks
+ * this app for the code and passes the key on. Either still works if the other app's screen breaks.
+ * This app checks every key itself, since any app named like a Curbox debug build could ask.
  * Once used, the request code changes, so a key works only once.
  *
  * Curbox's `utils/EscapeKey.kt` and tools/escape-key hold the same format and public key, so change
@@ -41,22 +42,25 @@ object EscapeKey {
         return code
     }
 
+    enum class Check { VALID, WRONG, EXPIRED }
+
     /** Unlocks if [text] is a key for the current request code that has not run out. */
-    fun unlock(context: Context, text: String): Boolean {
-        if (!isValid(requestCode(context), text, System.currentTimeMillis())) return false
+    fun unlock(context: Context, text: String): Check {
+        val check = check(requestCode(context), text, System.currentTimeMillis())
+        if (check != Check.VALID) return check
         prefs(context).edit().remove(KEY_REQUEST).commit()
         if (Lock.isLocked(context)) Lock.unlock(context)
-        return true
+        return check
     }
 
-    private fun isValid(request: String, text: String, nowMs: Long): Boolean {
+    /** Checks the signature first, so a key for another phone never reads as run out. */
+    private fun check(request: String, text: String, nowMs: Long): Check {
         val code = text.uppercase(Locale.ROOT).filter { it in 'A'..'Z' || it in '0'..'9' }
             .replace('O', '0').replace('I', '1').replace('L', '1')
-        if (code.length != KEY_LENGTH || code.any { it !in ALPHABET }) return false
+        if (code.length != KEY_LENGTH || code.any { it !in ALPHABET }) return Check.WRONG
         val bytes = decode(code)
         val expiresAtMinutes = ByteBuffer.wrap(bytes, 0, EXPIRY_BYTES).int.toLong() and 0xFFFFFFFFL
-        if (nowMs >= expiresAtMinutes * 60_000L) return false
-        return try {
+        val isSigned = try {
             Signature.getInstance("SHA256withECDSA").run {
                 initVerify(
                     KeyFactory.getInstance("EC")
@@ -67,6 +71,11 @@ object EscapeKey {
             }
         } catch (e: GeneralSecurityException) {
             false
+        }
+        return when {
+            !isSigned -> Check.WRONG
+            nowMs >= expiresAtMinutes * 60_000L -> Check.EXPIRED
+            else -> Check.VALID
         }
     }
 

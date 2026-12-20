@@ -469,6 +469,8 @@ class LauncherSuspender {
         getDefaultLauncherPackageName(packageManager)?.let(protected::add)
         getCurrentKeyboardPackageName(service)?.let(protected::add)
         settingsPackageName()?.let(protected::add)
+        // Android refuses to pause the device owner anyway. This keeps it from being asked.
+        if (AntiUninstallBridge.isDeviceOwner(service)) protected += AntiUninstallBridge.PACKAGE
         try {
             service.getSystemService(TelecomManager::class.java)?.defaultDialerPackage
                 ?.let(protected::add)

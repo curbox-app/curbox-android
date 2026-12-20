@@ -20,6 +20,12 @@ object Lock {
 
     private const val DAY_MS = 24 * 60 * 60_000L
 
+    /** About three months. Only time with the phone on counts, so the real wait is longer still. */
+    const val MAX_WAIT_DAYS = 90
+
+    /** A lost password can still unlock it by waiting this long, so no lock lasts forever. */
+    const val FORGOT_PASSWORD_DAYS = 90
+
     private fun prefs(context: Context) = context.getSharedPreferences("lock", Context.MODE_PRIVATE)
 
     fun isLocked(context: Context) = prefs(context).getBoolean(KEY_LOCKED, false)
@@ -27,7 +33,8 @@ object Lock {
     fun mode(context: Context): Mode =
         runCatching { Mode.valueOf(prefs(context).getString(KEY_MODE, null)!!) }.getOrDefault(Mode.WAIT)
 
-    fun waitDays(context: Context) = prefs(context).getInt(KEY_DAYS, 1)
+    // Older versions took up to 999 days, so locks made then are held to the cap too.
+    fun waitDays(context: Context) = prefs(context).getInt(KEY_DAYS, 1).coerceIn(1, MAX_WAIT_DAYS)
 
     fun blocksAdb(context: Context) = prefs(context).getBoolean(KEY_BLOCK_ADB, false)
 
@@ -36,15 +43,17 @@ object Lock {
         prefs(context).getString(KEY_DNS_HOST, null)?.takeIf { it.isNotEmpty() && PrivateDns.isSupported() }
 
     /** Debug builds count a day as one minute, so the wait can be tested. */
-    private fun waitMs(context: Context): Long =
-        waitDays(context) * if (BuildConfig.DEBUG) 60_000L else DAY_MS
+    private fun waitMs(context: Context): Long {
+        val days = if (mode(context) == Mode.PASSWORD) FORGOT_PASSWORD_DAYS else waitDays(context)
+        return days * if (BuildConfig.DEBUG) 60_000L else DAY_MS
+    }
 
     fun lock(context: Context, mode: Mode, days: Int, password: String, blockAdb: Boolean, dnsHost: String?) {
         if (!Protection.isSetUp(context)) return
         prefs(context).edit()
             .putBoolean(KEY_LOCKED, true)
             .putString(KEY_MODE, mode.name)
-            .putInt(KEY_DAYS, days)
+            .putInt(KEY_DAYS, days.coerceIn(1, MAX_WAIT_DAYS))
             .putString(KEY_PASSWORD, if (mode == Mode.PASSWORD) hash(password) else "")
             .putBoolean(KEY_BLOCK_ADB, blockAdb)
             .putString(KEY_DNS_HOST, dnsHost.orEmpty())
@@ -58,8 +67,9 @@ object Lock {
     fun checkPassword(context: Context, password: String) =
         mode(context) == Mode.PASSWORD && hash(password) == prefs(context).getString(KEY_PASSWORD, "")
 
+    /** With a password, this is the way out when the password is lost. The password still works meanwhile. */
     fun startUnlockWait(context: Context) {
-        if (isLocked(context) && mode(context) == Mode.WAIT) ReleaseTimer(context).request()
+        if (isLocked(context)) ReleaseTimer(context).request()
     }
 
     fun keepLocked(context: Context) = ReleaseTimer(context).cancel()

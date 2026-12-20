@@ -124,7 +124,7 @@ class CurboxBridgeProvider : ContentProvider() {
             METHOD_ACCESSIBILITY -> canWrite && Protection.turnOnAccessibility(context, listOf(caller))
             METHOD_ESCAPE_REQUEST ->
                 return result(true).apply { putString(EXTRA_REQUEST, EscapeKey.requestCode(context)) }
-            METHOD_ESCAPE -> EscapeKey.unlock(context, extras?.getString(EXTRA_KEY).orEmpty())
+            METHOD_ESCAPE -> EscapeKey.unlock(context, extras?.getString(EXTRA_KEY).orEmpty()) == EscapeKey.Check.VALID
             else -> false
         }
         return result(ok)

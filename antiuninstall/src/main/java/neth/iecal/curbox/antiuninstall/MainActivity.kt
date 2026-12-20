@@ -23,6 +23,7 @@ import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import neth.iecal.curbox.antiuninstall.databinding.ActivityMainBinding
 import neth.iecal.curbox.antiuninstall.databinding.DialogDocumentBinding
+import neth.iecal.curbox.antiuninstall.databinding.DialogEscapeKeyBinding
 import neth.iecal.curbox.antiuninstall.databinding.DialogPasswordBinding
 import neth.iecal.curbox.antiuninstall.databinding.DialogTermsBinding
 import rikka.shizuku.Shizuku
@@ -88,6 +89,7 @@ class MainActivity : AppCompatActivity() {
         binding.inputDays.doAfterTextChanged { binding.inputLayoutDays.error = null }
         binding.inputPassword.doAfterTextChanged { binding.inputLayoutPassword.error = null }
         binding.inputConfirm.doAfterTextChanged { binding.inputLayoutConfirm.error = null }
+        binding.inputLayoutConfirm.helperText = getString(R.string.password_note, Lock.FORGOT_PASSWORD_DAYS)
         binding.dnsGroup.isVisible = PrivateDns.isSupported()
         binding.dnsSwitch.setOnCheckedChangeListener { _, _ -> renderForm() }
         binding.inputDns.doAfterTextChanged { renderDns() }
@@ -100,10 +102,8 @@ class MainActivity : AppCompatActivity() {
         binding.unlockButton.setOnClickListener {
             if (Lock.mode(this) == Lock.Mode.PASSWORD) askForPassword() else confirmUnlockWait()
         }
-        binding.keepLockedButton.setOnClickListener {
-            Lock.keepLocked(this)
-            refresh()
-        }
+        binding.keepLockedButton.setOnClickListener { confirmKeepLocked() }
+        binding.escapeButton.setOnClickListener { showEscapeKey() }
         renderForm()
         maybeShowTerms()
     }
@@ -162,7 +162,8 @@ class MainActivity : AppCompatActivity() {
             Lock.mode(this) == Lock.Mode.PASSWORD -> getString(R.string.locked_password)
             else -> Lock.waitDays(this).let { resources.getQuantityString(R.plurals.locked_wait, it, it) }
         }
-        binding.unlockButton.isVisible = left == null
+        // The password still works during the wait for a lost one.
+        binding.unlockButton.isVisible = left == null || Lock.mode(this) == Lock.Mode.PASSWORD
         binding.keepLockedButton.isVisible = left != null
         // USB debugging is only chosen while setting the lock, so a stray tap here can't cut off adb.
         binding.adbLockedText.text =
@@ -375,6 +376,10 @@ class MainActivity : AppCompatActivity() {
                 binding.inputLayoutDays.error = getString(R.string.days_error)
                 return
             }
+            !usePassword && selectedDays() > Lock.MAX_WAIT_DAYS -> {
+                binding.inputLayoutDays.error = getString(R.string.days_too_many, Lock.MAX_WAIT_DAYS)
+                return
+            }
             usePassword && password.length < MIN_PASSWORD_LENGTH -> {
                 binding.inputLayoutPassword.error = getString(R.string.password_too_short)
                 return
@@ -445,12 +450,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun askForPassword() {
         val dialogBinding = DialogPasswordBinding.inflate(layoutInflater)
-        val dialog = MaterialAlertDialogBuilder(this)
+        val builder = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.enter_password_title)
             .setView(dialogBinding.root)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.unlock, null)
-            .show()
+        // Hidden once the wait for a lost password runs.
+        if (Lock.timeLeft(this) == null) {
+            builder.setNeutralButton(R.string.forgot_password) { _, _ -> confirmForgotPassword() }
+        }
+        val dialog = builder.show()
         dialogBinding.inputPassword.doAfterTextChanged { dialogBinding.inputLayoutPassword.error = null }
         // Set after show so a wrong password keeps the dialog open.
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -460,6 +469,80 @@ class MainActivity : AppCompatActivity() {
                 refresh()
             } else {
                 dialogBinding.inputLayoutPassword.error = getString(R.string.wrong_password)
+            }
+        }
+    }
+
+    private fun confirmForgotPassword() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.forgot_title)
+            .setMessage(getString(R.string.forgot_message, Lock.FORGOT_PASSWORD_DAYS))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.unlock_start) { _, _ ->
+                Lock.startUnlockWait(this)
+                refresh()
+            }
+            .show()
+    }
+
+    /** Stopping throws away all the time already waited, so it asks first. */
+    private fun confirmKeepLocked() {
+        val left = Lock.timeLeft(this) ?: return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.keep_locked_title)
+            .setMessage(getString(R.string.keep_locked_message, formatRemaining(left)))
+            .setNegativeButton(R.string.keep_waiting, null)
+            .setPositiveButton(R.string.keep_locked) { _, _ ->
+                Lock.keepLocked(this)
+                refresh()
+            }
+            .show()
+    }
+
+    /**
+     * Shows the request code to send to the Curbox developer, and takes the key they send back.
+     * Curbox has the same screen, but this one still works when Curbox can't be opened.
+     */
+    private fun showEscapeKey() {
+        val dialogBinding = DialogEscapeKeyBinding.inflate(layoutInflater)
+        val shown = EscapeKey.requestCode(this).chunked(5).joinToString("-")
+        dialogBinding.textRequest.text = shown
+        dialogBinding.copyButton.setOnClickListener {
+            getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(shown, shown))
+            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+        }
+        dialogBinding.sendButton.setOnClickListener {
+            val share = Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, getString(R.string.escape_key_share_text, shown))
+            try {
+                startActivity(Intent.createChooser(share, null))
+            } catch (_: ActivityNotFoundException) {
+            }
+        }
+        dialogBinding.inputKey.doAfterTextChanged { dialogBinding.inputLayoutKey.error = null }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.escape_key_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.escape_key_use, null)
+            .show()
+        // Set after show so a wrong key keeps the dialog open.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            when (EscapeKey.unlock(this, dialogBinding.inputKey.text?.toString().orEmpty())) {
+                EscapeKey.Check.VALID -> {
+                    dialog.dismiss()
+                    refresh()
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.escape_key_done_title)
+                        .setMessage(R.string.escape_key_done)
+                        .setPositiveButton(R.string.close, null)
+                        .show()
+                }
+                EscapeKey.Check.WRONG ->
+                    dialogBinding.inputLayoutKey.error = getString(R.string.escape_key_wrong)
+                EscapeKey.Check.EXPIRED ->
+                    dialogBinding.inputLayoutKey.error = getString(R.string.escape_key_expired)
             }
         }
     }

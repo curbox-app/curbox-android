@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.core.content.edit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.nio.ByteBuffer
 import java.security.GeneralSecurityException
@@ -66,9 +65,10 @@ object EscapeKey {
     suspend fun use(context: Context, text: String): Result = withContext(Dispatchers.IO) {
         val dataStore = DataStoreManager(context)
         val request = request(context)
-        // The later of both clocks, so setting the phone's clock back does not bring an old key back.
-        val now = maxOf(System.currentTimeMillis(), dataStore.settings.first().waitClock.now().timeMs)
-        when (check(request.code, text, now)) {
+        // The phone's clock, as in Commitment Lock. The wait clock stays ahead for good if the
+        // phone's clock was ahead when it started, and then every key would read as run out.
+        // Setting the clock back can only bring back a key made for this code and never used.
+        when (check(request.code, text, System.currentTimeMillis())) {
             Check.WRONG -> Result.Wrong
             Check.EXPIRED -> Result.Expired
             // Finished even if the screen closes, so a key never opens only half of the locks.

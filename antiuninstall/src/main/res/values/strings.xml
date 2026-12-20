@@ -39,7 +39,7 @@
 
     <string name="unlocked_help">Pick how you want to unlock it later, then lock it.</string>
     <string name="mode_wait_title">Wait some days</string>
-    <string name="mode_wait_desc">When you want to unlock, you wait this long first. You can stop the wait anytime.</string>
+    <string name="mode_wait_desc">When you want to unlock, you wait this long first. Only time with the phone on counts. You can stop the wait anytime.</string>
     <string name="days_1">1 day</string>
     <string name="days_3">3 days</string>
     <string name="days_7">1 week</string>
@@ -48,11 +48,12 @@
     <string name="days_other">Other</string>
     <string name="days_hint">Days to wait</string>
     <string name="days_error">Enter at least one day.</string>
+    <string name="days_too_many">Pick %1$d days or fewer.</string>
     <string name="mode_password_title">Password</string>
-    <string name="mode_password_desc">It unlocks the moment you type the password. Give it to a friend so you can\'t unlock it alone.</string>
+    <string name="mode_password_desc">It unlocks the moment you type the password. Give it to a friend so you can\'t unlock it quickly on your own.</string>
     <string name="password_hint">Password</string>
     <string name="password_confirm_hint">Type it again</string>
-    <string name="password_note">If you lose it, you can\'t unlock this app.</string>
+    <string name="password_note">If you lose it, you can still unlock by waiting %1$d days.</string>
     <string name="password_too_short">Pick a password with at least four letters.</string>
     <string name="password_mismatch">The two passwords do not match.</string>
     <string name="adb_switch">Also turn off USB debugging</string>
@@ -72,7 +73,7 @@
     <string name="remove_message">It stops being the device owner, so you can uninstall it. To use it again, you have to set it up again.</string>
     <string name="remove_failed">That did not work. Try again in a moment.</string>
 
-    <string name="locked_password">Locked. You need your password to unlock it.</string>
+    <string name="locked_password">Locked. Type your password to unlock it.</string>
     <plurals name="locked_wait">
         <item quantity="one">Locked. To unlock, you wait %d day first.</item>
         <item quantity="other">Locked. To unlock, you wait %d days first.</item>
@@ -86,8 +87,26 @@
         <item quantity="other">It unlocks after %d days. You can stop the wait anytime before that.</item>
     </plurals>
     <string name="unlock_start">Start waiting</string>
+    <string name="keep_locked_title">Stop the wait?</string>
+    <string name="keep_locked_message">It unlocks in %1$s. If you stop now, the next wait starts over from the beginning.</string>
+    <string name="keep_waiting">Keep waiting</string>
     <string name="enter_password_title">Enter your password</string>
     <string name="wrong_password">That password is wrong.</string>
+    <string name="forgot_password">I lost it</string>
+    <string name="forgot_title">Unlock without the password?</string>
+    <string name="forgot_message">It unlocks after %1$d days. Only time with the phone on counts. You can stop the wait anytime, and the password still works while you wait.</string>
+
+    <string name="escape_key_button">Locked out? Use an escape key</string>
+    <string name="escape_key_title">Escape key</string>
+    <string name="escape_key_intro">If you are stuck, the Curbox developer can send you an escape key. It unlocks this app. It works only on this phone, only once.\n\nIf Curbox still opens, use the key there instead. It also turns off the waits in Curbox.\n\nSend them this code:</string>
+    <string name="escape_key_send">Send code</string>
+    <string name="escape_key_share_text">Please send me a Curbox escape key. My code is %1$s</string>
+    <string name="escape_key_hint">Paste the escape key</string>
+    <string name="escape_key_use">Use key</string>
+    <string name="escape_key_wrong">This key does not fit this phone. Check that you pasted all of it.</string>
+    <string name="escape_key_expired">This key ran out. Ask for a new one.</string>
+    <string name="escape_key_done_title">Unlocked</string>
+    <string name="escape_key_done">This app is unlocked. You can change the lock or remove this app now.</string>
     <string name="adb_locked">USB debugging is off. It stays off until you unlock.</string>
     <string name="adb_open">USB debugging is allowed. Someone with a computer can use it to get around the lock.</string>
     <string name="dns_locked">The DNS is locked to %1$s. It stays this way until you unlock.</string>

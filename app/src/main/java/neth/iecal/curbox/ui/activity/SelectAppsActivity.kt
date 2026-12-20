@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 import neth.iecal.curbox.R
 import neth.iecal.curbox.databinding.ActivitySelectAppsBinding
 import neth.iecal.curbox.databinding.DialogAddKeywordBinding
+import neth.iecal.curbox.utils.AntiUninstallBridge
 import neth.iecal.curbox.utils.DataStoreManager
 
 class SelectAppsActivity : AppCompatActivity() {
@@ -106,6 +107,8 @@ class SelectAppsActivity : AppCompatActivity() {
         if (!intent.getBooleanExtra(EXTRA_ALLOW_CURBOX, false)) {
             ignoredApps.add(packageName)
         }
+        // Curbox never restricts it, so picking it would do nothing.
+        if (AntiUninstallBridge.isDeviceOwner(this)) ignoredApps.add(AntiUninstallBridge.PACKAGE)
 
         Log.d("pre-selected-apps", selectedAppList.toString())
 

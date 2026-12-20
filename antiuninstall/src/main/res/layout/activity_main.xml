@@ -160,10 +160,19 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/keepLockedButton"
+                    style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:text="@string/keep_locked" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/escapeButton"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/escape_key_button" />
 
                 <TextView
                     android:id="@+id/adbLockedText"
@@ -396,7 +405,7 @@
                                 android:layout_height="wrap_content"
                                 android:hint="@string/password_confirm_hint"
                                 app:endIconMode="password_toggle"
-                                app:helperText="@string/password_note">
+                                app:helperTextEnabled="true">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/inputConfirm"

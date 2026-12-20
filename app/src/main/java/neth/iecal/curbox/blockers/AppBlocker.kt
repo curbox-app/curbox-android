@@ -33,6 +33,7 @@ import neth.iecal.curbox.data.models.upgradeLegacyAppGroupConfigs
 import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.trackers.GhostAppDetector
 import neth.iecal.curbox.ui.activity.WarningActivity
+import neth.iecal.curbox.utils.AntiUninstallBridge
 import neth.iecal.curbox.utils.AppSuspendHelper
 import neth.iecal.curbox.utils.CompiledKeywords
 import neth.iecal.curbox.utils.GroupUsage
@@ -168,7 +169,9 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
         val now = System.currentTimeMillis()
         usageDeadline = null
 
-        blockedAppsList[packageName]?.let { entries ->
+        val groupEntries = blockedAppsList[packageName]
+            ?.takeUnless { AntiUninstallBridge.isCommitmentLock(service, packageName) }
+        groupEntries?.let { entries ->
             for (entry in entries) {
                 if (!entry.warningConfig.isOnOpenConfig ||
                     isGroupInCooldown(entry.groupId, now)
