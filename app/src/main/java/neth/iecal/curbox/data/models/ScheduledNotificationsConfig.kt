@@ -4,12 +4,14 @@ import java.util.Calendar
 
 /**
  * Notifications are held when they arrive and handed back together at the next delivery time.
- * [deliveryMinutes] are minutes since midnight. [allowedApps] always notify right away.
+ * [deliveryMinutes] are minutes since midnight. [allowedApps] always notify right away, and
+ * [allowPriorityConversations] exempts Android Priority conversations when enabled.
  */
 data class ScheduledNotificationsConfig(
     val isActive: Boolean = false,
     val allowedApps: List<String> = emptyList(),
-    val deliveryMinutes: List<Int> = listOf(9 * 60, 13 * 60, 18 * 60)
+    val deliveryMinutes: List<Int> = listOf(9 * 60, 13 * 60, 18 * 60),
+    val allowPriorityConversations: Boolean = false
 ) {
     companion object {
         const val MAX_DELIVERY_TIMES = 12

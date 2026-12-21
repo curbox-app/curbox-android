@@ -1825,6 +1825,8 @@
     <string name="scheduled_notifications_add_time">Add a time</string>
     <string name="scheduled_notifications_pick_time">Pick a delivery time</string>
     <string name="scheduled_notifications_allowed_apps">APPS THAT CAN ALWAYS NOTIFY</string>
+    <string name="scheduled_notifications_allow_priority">Allow priority conversations</string>
+    <string name="scheduled_notifications_allow_priority_desc">Messages from chats you mark as Priority in Android always come through right away, even when other chats in that app wait for a delivery time.</string>
     <string name="scheduled_notifications_note">Calls, alarms, and ongoing notifications like music or maps always come through. A notification may make a short sound before Curbox holds it. If you turn this off, notifications that are already held still come back at the next delivery time.</string>
     <string name="scheduled_notifications_access_title">Allow notification access</string>
     <string name="scheduled_notifications_access_missing">Notification access is off, so nothing is being held.</string>
