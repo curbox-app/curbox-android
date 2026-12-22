@@ -1275,6 +1275,7 @@ class WarningActivity : AppCompatActivity() {
         }
 
         val enabled = NfcUnlockUtils.enableReader(this) { tag ->
+            if (isNfcScanned) return@enableReader
             NfcUnlockUtils.feedback(this)
             val match = NfcUnlockUtils.keysFromTag(tag)
                 .firstOrNull { warningScreenConfig.nfcKeys.containsKey(it) }
@@ -1289,7 +1290,11 @@ class WarningActivity : AppCompatActivity() {
                 } else {
                     binding.minsPicker.visibility = View.GONE
                 }
-                stopNfcUnlockScan()
+                // Keep reader mode on while this screen is up. Disabling it
+                // while the card is still against the phone lets Android
+                // dispatch the same tag again and show its toast.
+                nfcTapDialog?.dismiss()
+                nfcTapDialog = null
             } else {
                 Toast.makeText(this, R.string.warning_invalid_nfc, Toast.LENGTH_LONG).show()
             }
@@ -1304,7 +1309,7 @@ class WarningActivity : AppCompatActivity() {
             .setTitle(R.string.nfc_tap_title)
             .setMessage(R.string.nfc_tap_message)
             .setNegativeButton(R.string.cancel) { _, _ -> stopNfcUnlockScan() }
-            .setOnDismissListener { stopNfcUnlockScan() }
+            .setOnDismissListener { if (!isNfcScanned) stopNfcUnlockScan() }
             .show()
     }
 
