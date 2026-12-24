@@ -268,6 +268,7 @@ class ReelBlocker : BaseBlocker() {
     }
 
     fun removeReceivers(){
+        if (!::service.isInitialized) return
         service.unregisterReceiver(refreshReceiver)
         notificationManager.release()
         settingsJob?.cancel()

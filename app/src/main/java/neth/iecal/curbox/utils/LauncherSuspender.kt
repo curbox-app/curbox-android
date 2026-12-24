@@ -173,6 +173,7 @@ class LauncherSuspender {
     }
 
     fun onDestroy() {
+        if (!::service.isInitialized) return
         settingsJob?.cancel()
         scope.cancel()
         Shizuku.removeBinderReceivedListener(binderReceivedListener)
