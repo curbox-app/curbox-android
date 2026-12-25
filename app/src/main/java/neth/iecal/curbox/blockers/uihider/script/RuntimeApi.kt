@@ -12,6 +12,9 @@ interface RuntimeApi {
     /** Predefined read-only globals available to the script, e.g. `app`, `screen`, `event`. */
     fun provideGlobals(): Map<String, Any?>
 
+    /** What the user picked for [input], as the script sees it. */
+    fun inputValue(input: ScriptInput): Any? = input.scriptValue(input.default)
+
     /** Invoke a global function by [name]. Throws [ScriptError] if the name is unknown. */
     fun callFunction(name: String, args: List<Any?>, named: Map<String, Any?>): Any?
 }

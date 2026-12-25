@@ -51,6 +51,11 @@ object Builtins {
             stringArg(name, args, 1),
             ignoreCase = true
         )
+        "contains" -> when (val target = arg(name, args, 0)) {
+            is List<*> -> target.any { Values.equal(it, arg(name, args, 1)) }
+            else -> stringArg(name, args, 0).contains(stringArg(name, args, 1))
+        }
+        "hasWord" -> hasWord(args, budget)
         "matchesRegex" -> matchesRegex(args, budget, regexCache)
         "int" -> when (val x = arg(name, args, 0)) {
             is Double -> x.toLong().toDouble()
@@ -63,6 +68,15 @@ object Builtins {
         else -> UNKNOWN
     }
 
+    /** `hasWord(text, words)`: true when any of the words is in the text. Missing text has none. */
+    private fun hasWord(args: List<Any?>, budget: Budget?): Boolean {
+        val text = arg("hasWord", args, 0) ?: return false
+        val words = arg("hasWord", args, 1)
+        val content = Values.stringify(text)
+        val wordCount = if (words is List<*>) words.size else 1
+        budget?.chargeOperations(1 + content.length / REGEX_CHARS_PER_OPERATION * wordCount)
+        return WordMatcher.of(words).matches(content)
+    }
 
     private fun matchesRegex(
         args: List<Any?>,

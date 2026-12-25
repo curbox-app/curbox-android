@@ -1,6 +1,10 @@
 package neth.iecal.curbox.utils
 
 import com.google.gson.Gson
+import neth.iecal.curbox.blockers.uihider.script.InputKind
+import neth.iecal.curbox.blockers.uihider.script.Parser
+import neth.iecal.curbox.blockers.uihider.script.ScriptInput
+import neth.iecal.curbox.blockers.uihider.script.inputs
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.AppBlockingType
 import neth.iecal.curbox.data.models.AppGroup
@@ -317,7 +321,39 @@ object RestrictionComparator {
         if (!new.isActive) return false
         return old.allScripts().filter { it.isEnabled }.all { o ->
             val n = new.allScripts().find { it.id == o.id } ?: return@all false
-            n.isEnabled && n.packageName == o.packageName && n.source == o.source
+            n.isEnabled && n.packageName == o.packageName && n.source == o.source &&
+                scriptInputs(o.source, old.inputValues[o.id].orEmpty(), new.inputValues[o.id].orEmpty())
+        }
+    }
+
+    /**
+     * Only the script knows what its variables do, so any change to one counts as weaker unless the
+     * script says that more of it is stricter.
+     */
+    private fun scriptInputs(
+        source: String,
+        old: Map<String, List<String>>,
+        new: Map<String, List<String>>
+    ): Boolean {
+        if (old == new) return true
+        return Parser.parse(source).inputs().all { input ->
+            val o = input.resolve(old[input.name])
+            val n = input.resolve(new[input.name])
+            o == n || (input.moreIsStricter && scriptInputSameOrMore(input, o, n))
+        }
+    }
+
+    private fun scriptInputSameOrMore(input: ScriptInput, old: List<String>, new: List<String>): Boolean {
+        return when (input.kind) {
+            InputKind.APPS, InputKind.WORDS -> new.containsAll(old)
+            InputKind.SCHEDULE -> {
+                val o = ScriptInput.parseSchedule(old) ?: return false
+                val n = ScriptInput.parseSchedule(new) ?: return false
+                appTimeCoverageSameOrWider(o, n)
+            }
+            InputKind.NUMBER -> new.single().toInt() >= old.single().toInt()
+            InputKind.TOGGLE -> new.single() == "true"
+            InputKind.TIME, InputKind.CHOICE, InputKind.TEXT -> false
         }
     }
 

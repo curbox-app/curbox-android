@@ -570,7 +570,7 @@ Do not rely on array order, assume an item exists, or use a group name as a uniq
 | `KEYWORD_GROUPS` | `id`: string, `name`: string, `isActive`: boolean, `keywords`: integer count, including the websites in imported lists. Lists the app blocker groups that have websites or keywords. |
 | `GRAYSCALE_GROUPS` | `id`: string, `name`: string, `isActive`: boolean, `apps`: integer count, `excludeSelectedApps`: boolean (when true, `apps` counts the apps that stay in color) |
 | `AUTO_DND_GROUPS` | `id`: string, `name`: string, `autoTurnOnDnd`: boolean |
-| `UI_HIDER_SCRIPTS` | `id`: string, `label`: string, `packageName`: string, `isEnabled`: boolean |
+| `UI_HIDER_SCRIPTS` | `id`: string, `label`: string, `packageName`: string (empty when the user picks the script's apps), `isEnabled`: boolean |
 | `UNLOCK_CONDITIONS` | `packageName`: string, `id`: string, `label`: string, `activityName`: string, `signingCertificates`: array of strings |
 | `USAGE_HISTORY` | Version 5. `date`: ISO `yyyy-MM-dd` string, `screenTimeMs`: integer, `apps`: array of `{packageName, label, ms, launches}`, `websites`: array of `{domain, ms}` |
 

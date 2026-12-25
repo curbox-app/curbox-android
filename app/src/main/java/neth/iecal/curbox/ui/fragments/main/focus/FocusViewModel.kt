@@ -5,12 +5,14 @@ import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import neth.iecal.curbox.blockers.FocusModeBlocker
 import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.data.models.ManualFocusGroup
@@ -18,6 +20,7 @@ import neth.iecal.curbox.data.models.PomodoroPhase
 import neth.iecal.curbox.data.models.PomodoroState
 import neth.iecal.curbox.data.models.UiHiderScript
 import neth.iecal.curbox.hardcoded.allScripts
+import neth.iecal.curbox.hardcoded.needsPicks
 import neth.iecal.curbox.services.FocusBeatsService
 import neth.iecal.curbox.services.FocusBeatsStyle
 import neth.iecal.curbox.services.FocusTimelapseService
@@ -99,7 +102,9 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
             dataStoreManager.settings.collectLatest { settings ->
                 // Set before the groups, which the setup sheet reads them for.
                 _grayscaleGroups.value = settings.grayscaleGroups
-                _uiHiderScripts.value = settings.uiHiderConfig.allScripts()
+                _uiHiderScripts.value = withContext(Dispatchers.Default) {
+                    settings.uiHiderConfig.run { allScripts().filterNot(::needsPicks) }
+                }
                 _groups.value = settings.manualFocusGroups
                 _autoDndGroups.value = settings.autoDndGroups
                 _currentPomodoroState.value = settings.activePomodoroState

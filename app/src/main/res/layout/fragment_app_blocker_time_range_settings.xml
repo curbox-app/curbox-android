@@ -12,6 +12,7 @@
         android:padding="16dp">
 
         <TextView
+            android:id="@+id/schedule_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="8dp"
@@ -20,6 +21,7 @@
             android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
 
         <TextView
+            android:id="@+id/schedule_description"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="8dp"

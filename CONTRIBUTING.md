@@ -38,7 +38,41 @@ If you use a modded version of Instagram or YouTube, you can add support for ree
 - Copy that entry and create a new one with the mod's package name replaced (e.g., `app.revanced.android.youtube`).
 - Usually, mods keep the same internal IDs, so you just need to update the package name keys.
 
-### 4. Tuning Detection Rules With an AI Agent
+### 4. Letting People Pick Values in a UI Hider Script
+A script can ask for apps, words, or hours, so people can change it without reading code. Declare each variable at the top of the script, and Curbox shows a picker for it:
+
+```
+input pickedApps = apps("Apps to look in", runIn=true)
+input pickedWords = words("Words to hide", default=["giveaway"])
+input isOnNow = schedule("When to hide", default=["mon 09:00-17:00"])
+
+if not isOnNow { return }
+for match in findAll(hasWord=pickedWords) {
+    if match.visible { match.hide(touch=false) }
+}
+```
+
+| Kind | What the script gets | Example |
+| --- | --- | --- |
+| `apps` | List of package names | `apps("Apps")` |
+| `words` | List of words | `words("Words")` |
+| `schedule` | `true` during the picked hours | `schedule("When")` |
+| `time` | Minutes after midnight, to compare with `now.minutes` | `time("Start at", default="22:00")` |
+| `number` | Number | `number("How many", default=3, min=1, max=10)` |
+| `toggle` | `true` or `false` | `toggle("Hide more")` |
+| `choice` | The picked text | `choice("What to do", ["Cover it", "Go back"])` |
+| `text` | Text | `text("Title")` |
+
+- `default` works for every kind. `time` needs one.
+- `runIn=true` on `apps` also runs the script in the picked apps.
+- `moreIsStricter=true` lets someone add more right away, even when changes have to wait. Use it only when more always hides more.
+- A cover blocks touches. In a feed, pass `touch=false` to `hide` or `draw`, or people can't scroll past it.
+- `now.minutes` is the time as minutes after midnight, and `now.day` goes up by one each day. Scripts also run once a minute, so a rule can start on a screen that stays still.
+- `event.scrolled` is true when the app scrolled up or down since the last run. Don't check `event.type` for this, since most scroll events never reach a script.
+- `findAll(isList=true)` finds feeds and other lists, and `findAll(editable=true)` finds boxes you can type in.
+- `findAll(hasWord=...)` finds whole words in any letter case. `hasWord(text, words)` and `contains(list, value)` check a value you already have.
+
+### 5. Tuning Detection Rules With an AI Agent
 You don't need to know Kotlin to make Curbox more accurate. Apps like Instagram, YouTube, and browsers change their layouts often, and the rules Curbox uses to read them break quietly. A coding agent (Claude Code, Codex, and similar) can fix these for you, as long as it can test on a real phone.
 
 Good candidates:

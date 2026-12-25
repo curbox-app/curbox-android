@@ -862,19 +862,58 @@
 
     <!-- UIHider -->
     <string name="delete">Delete</string>
-    <string name="ui_hider_title">UI Hider (scripts)</string>
+    <string name="ui_hider_title">UI Hider</string>
     <string name="ui_hider_card_desc">Hide distracting parts of any app</string>
-    <string name="ui_hider_desc">Write small scripts to analyze an app\'s UI and draw overlays, press back, or press home. Advanced; for users comfortable with simple scripting and android development. \nWe highly recommend you to join our discord to discover and request more scripts.</string>
+    <string name="ui_hider_desc">Cover the parts of an app that pull you in, like a home feed, and keep using the rest. Turn on a ready made rule, or write your own script.\nJoin our Discord to find more scripts or ask for a new one.</string>
     <string name="enable_ui_hider">Enable UI Hider</string>
     <string name="ui_hider_enable_subtitle">Run your scripts on supported apps</string>
-    <string name="ui_hider_scripts">Scripts</string>
+    <string name="ui_hider_for_any_app">Ready made for any app</string>
+    <string name="ui_hider_for_one_app">Ready made for one app</string>
+    <string name="ui_hider_hint_posts_with_words">Like skipping spoilers for a show you have not seen yet.</string>
+    <string name="ui_hider_hint_only_posts_with_words">Like a video app that only shows math and science.</string>
+    <string name="ui_hider_hint_search_words">Search for one of your words and the results stay covered.</string>
+    <string name="ui_hider_hint_sponsored_posts">Covers posts marked as sponsored, promoted, or suggested for you.</string>
+    <string name="ui_hider_hint_buttons_with_words">Like a Shop, Explore, or Shorts button.</string>
+    <string name="ui_hider_hint_buy_buttons">Look around all you want. Buying waits until morning.</string>
+    <string name="ui_hider_hint_like_counts">See posts without comparing numbers.</string>
+    <string name="ui_hider_hint_screen_part">Like a row of stories at the top or a bar of buttons at the bottom.</string>
+    <string name="ui_hider_hint_faded_apps">Everything still works, but the app pulls you in less.</string>
+    <string name="ui_hider_hint_forced_breaks">Like 10 minutes on, then 5 minutes off. It follows the clock.</string>
+    <string name="ui_hider_hint_pages_with_words">For things you never want to read. The top stays open so you can go back.</string>
+    <string name="ui_hider_hint_bedtime_curtain">A cover grows from the top a little each minute, until the whole app is covered.</string>
+    <string name="ui_hider_hint_scroll_limit">Only the minutes you scroll count. After that the feed is covered, but the rest of the app still works.</string>
+    <string name="ui_hider_own_scripts">Your scripts</string>
+    <string name="ui_hider_needs_picks">Tap to set it up</string>
+    <string name="ui_hider_not_installed">Not on this phone</string>
     <string name="ui_hider_add_script">Add script</string>
+    <string name="ui_hider_new_script">New script</string>
     <string name="ui_hider_editor_title">Edit script</string>
-    <string name="ui_hider_package_hint">App package (e.g. com.instagram.android)</string>
+    <string name="ui_hider_use_rule">Use this rule</string>
+    <string name="ui_hider_choices">Your picks</string>
+    <string name="ui_hider_nothing_picked">Nothing picked yet</string>
+    <string name="ui_hider_pick_first">Pick this first: %1$s</string>
+    <string name="ui_hider_show_script">Show the script</string>
+    <string name="ui_hider_hide_script">Hide the script</string>
+    <string name="ui_hider_package_hint">App</string>
     <string name="ui_hider_label_hint">Label (optional)</string>
-    <string name="ui_hider_script_label">SCRIPT</string>
+    <string name="ui_hider_script_label">Script</string>
     <string name="ui_hider_source_hint">if app != \"com.instagram.android\" { return }\n…</string>
     <string name="ui_hider_preset_note">This preset comes with the app. You can read it here and turn it on or off, but you cannot change it.</string>
+    <string name="ui_hider_add_variable">Add a variable</string>
+    <string name="ui_hider_variable_title">What do you want to pick?</string>
+    <string name="ui_hider_variable_apps">Apps</string>
+    <string name="ui_hider_variable_words">A list of words</string>
+    <string name="ui_hider_variable_schedule">Hours and days</string>
+    <string name="ui_hider_variable_time">A time of day</string>
+    <string name="ui_hider_variable_number">A number</string>
+    <string name="ui_hider_variable_toggle">An on and off switch</string>
+    <string name="ui_hider_variable_choice">One thing from a list</string>
+    <string name="ui_hider_variable_text">Some text</string>
+    <string name="ui_hider_word_hint">Word or phrase</string>
+    <string name="ui_hider_words_help">To add many at once, put a comma between them</string>
+    <string name="ui_hider_words_full">You can add up to %1$d</string>
+    <string name="ui_hider_number_range">From %1$d to %2$d</string>
+    <string name="ui_hider_number_from">%1$d or more</string>
 
     <string name="node_picker_start">Start Node Picker</string>
     <string name="node_picker_channel_name">Node Picker</string>
@@ -1465,7 +1504,7 @@
     <!-- Settings toasts -->
     <string name="time_disable_everyday_granular">Disable everyday to set granular ranges</string>
     <string name="time_overnight_split">Overnight range split into two (up to midnight and from midnight)</string>
-    <string name="uihider_enter_package">Enter a package name</string>
+    <string name="uihider_enter_package">Pick an app first</string>
 
     <!-- Intents log -->
     <string name="intent_unlocked_for">Unlocked for %1$d mins</string>

@@ -132,6 +132,7 @@ class AppBlockerService : BaseBlockingService() {
                 scheduleReelSettleRecheck(event)
             }
             mindfulMessage.onEvent(event)
+            if (BuildConfig.SUPPORTS_UI_HIDER) uiHider.noteScroll(event)
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
 

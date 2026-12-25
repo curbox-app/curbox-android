@@ -53,6 +53,7 @@ class Interpreter(
 
     fun run(program: List<Stmt>): Any? {
         for ((name, value) in api.provideGlobals()) globals.define(name, value)
+        for (input in program.inputs()) globals.define(input.name, api.inputValue(input))
         // Hoist function declarations so order doesn't matter.
         for (stmt in program) if (stmt is Stmt.FnDecl) functions[stmt.name] = UserFunction(stmt)
         return try {
@@ -80,6 +81,7 @@ class Interpreter(
             is Stmt.If -> executeIf(stmt, env)
             is Stmt.While -> executeWhile(stmt, env)
             is Stmt.For -> executeFor(stmt, env)
+            is Stmt.Input -> Unit // Defined before the run starts.
         }
     }
 

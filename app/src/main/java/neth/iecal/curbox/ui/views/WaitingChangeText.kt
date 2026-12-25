@@ -6,6 +6,10 @@ import androidx.annotation.StringRes
 import androidx.core.text.bold
 import androidx.core.text.buildSpannedString
 import neth.iecal.curbox.R
+import neth.iecal.curbox.blockers.uihider.script.InputKind
+import neth.iecal.curbox.blockers.uihider.script.Parser
+import neth.iecal.curbox.blockers.uihider.script.ScriptInput
+import neth.iecal.curbox.blockers.uihider.script.inputs
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.data.models.AppTimeConfig
@@ -194,13 +198,17 @@ class WaitingChangeText(private val context: Context) {
     }
 
     private fun uiHider(old: UiHiderConfig, new: UiHiderConfig): List<String> = buildList {
-        fun nameOf(script: UiHiderScript) = script.label.ifBlank { script.packageName.substringAfterLast('.') }
+        fun nameOf(script: UiHiderScript) = script.label.ifBlank { appLabel(script.packageName) }
         val newScripts = new.allScripts().associateBy { it.id }
         val oldScripts = old.allScripts()
         oldScripts.forEach { before ->
             val after = newScripts[before.id]
             val line = when {
-                after == before -> return@forEach
+                after == before -> {
+                    val picks = inputChanges(before.source, old.inputValues[before.id], new.inputValues[before.id])
+                    picks.forEach { add(context.getString(R.string.waiting_script_line, nameOf(before), it)) }
+                    return@forEach
+                }
                 after == null -> context.getString(R.string.waiting_effect_delete)
                 before.isEnabled && !after.isEnabled -> context.getString(R.string.waiting_effect_turn_off)
                 !before.isEnabled && after.isEnabled -> context.getString(R.string.waiting_effect_turn_on)
@@ -210,6 +218,45 @@ class WaitingChangeText(private val context: Context) {
         }
         val oldIds = oldScripts.map { it.id }.toSet()
         addNames(R.string.waiting_scripts_added, newScripts.values.filter { it.id !in oldIds }.map(::nameOf))
+    }
+
+    private fun inputChanges(
+        source: String,
+        old: Map<String, List<String>>?,
+        new: Map<String, List<String>>?
+    ): List<String> {
+        if (old.orEmpty() == new.orEmpty()) return emptyList()
+        val inputs = runCatching { Parser.parse(source).inputs() }.getOrDefault(emptyList())
+        return inputs.mapNotNull { input ->
+            val before = scriptInput(input, input.resolve(old?.get(input.name)))
+            val after = scriptInput(input, input.resolve(new?.get(input.name)))
+            if (before == after) null
+            else context.getString(R.string.waiting_value_change, input.label, before, after)
+        }
+    }
+
+    /** What the user picked for a script's variable, short enough for one row. */
+    fun scriptInput(input: ScriptInput, values: List<String>): String = when (input.kind) {
+        InputKind.APPS -> names(values, ::appLabel)
+        InputKind.WORDS -> names(values)
+        InputKind.SCHEDULE -> ScriptInput.parseSchedule(values)?.let(::schedule).orEmpty()
+        InputKind.TIME -> (ScriptInput.parseMinutes(values.single()) ?: 0).let { time(it / 60, it % 60) }
+        InputKind.TOGGLE -> onOff(values.single() == "true")
+        InputKind.NUMBER, InputKind.CHOICE, InputKind.TEXT ->
+            values.single().ifBlank { context.getString(R.string.ui_hider_nothing_picked) }
+    }
+
+    /** Days with the same hours share one part, like "Mon, Tue: 9:00 to 17:00". */
+    private fun schedule(config: AppTimeConfig): String {
+        val dayNames = DateFormatSymbols.getInstance().shortWeekdays
+        val daysByHours = (0..6).groupBy { hours(config, it) }
+        daysByHours.keys.singleOrNull()?.let { return it }
+        return daysByHours
+            .filterValues { days -> days.any { !config.dailyIntervals[it].isNullOrEmpty() } }
+            .map { (hours, days) ->
+                context.getString(R.string.waiting_script_line, days.joinToString(", ") { dayNames[it + 1] }, hours)
+            }
+            .joinToString("\n")
     }
 
     private fun looserRulesStart(settings: Settings, isLocked: Boolean): String {
@@ -404,10 +451,14 @@ class WaitingChangeText(private val context: Context) {
         items: List<String>,
         nameOf: (String) -> String = { it }
     ) {
-        if (items.isEmpty()) return
+        if (items.isNotEmpty()) add(context.getString(label, names(items, nameOf)))
+    }
+
+    private fun names(items: List<String>, nameOf: (String) -> String = { it }): String {
+        if (items.isEmpty()) return context.getString(R.string.ui_hider_nothing_picked)
         val shown = items.take(MAX_NAMES).joinToString(", ", transform = nameOf)
         val rest = items.size - MAX_NAMES
-        add(context.getString(label, if (rest > 0) context.getString(R.string.waiting_and_more, shown, rest) else shown))
+        return if (rest > 0) context.getString(R.string.waiting_and_more, shown, rest) else shown
     }
 
     private fun appLabel(packageName: String): String = try {

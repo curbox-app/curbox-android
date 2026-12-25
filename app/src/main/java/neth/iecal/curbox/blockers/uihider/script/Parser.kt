@@ -10,8 +10,13 @@ package neth.iecal.curbox.blockers.uihider.script
 class Parser(private val tokens: List<Token>) {
 
     private var current = 0
+    private var nesting = 0
+    private var blockDepth = 0
 
     companion object {
+        // Deep nesting would overflow the stack, which a caller can't recover from cleanly.
+        private const val MAX_NESTING = 100
+
         /** Convenience: source -> AST. The single entry point used by the runtime and editor. */
         fun parse(source: String): List<Stmt> = Parser(Lexer(source).scan()).parseProgram()
     }
@@ -19,11 +24,15 @@ class Parser(private val tokens: List<Token>) {
     fun parseProgram(): List<Stmt> {
         val statements = ArrayList<Stmt>()
         while (!isAtEnd()) statements.add(statement())
+        statements.inputs().groupBy { it.name }.values.find { it.size > 1 }?.let {
+            throw ScriptError("input '${it[0].name}' is declared twice")
+        }
         return statements
     }
 
-    private fun statement(): Stmt {
-        return when {
+    private fun statement(): Stmt = nested {
+        when {
+            isInputDeclaration() -> inputDeclaration()
             check(TokenType.IF) -> ifStatement()
             check(TokenType.WHILE) -> whileStatement()
             check(TokenType.FOR) -> forStatement()
@@ -37,6 +46,23 @@ class Parser(private val tokens: List<Token>) {
         }
     }
 
+    /** `input` is only a keyword in front of a declaration, so scripts can still use it as a name. */
+    private fun isInputDeclaration(): Boolean =
+        check(TokenType.IDENT) && peek().lexeme == "input" &&
+            checkNext(TokenType.IDENT) && tokens[current + 1].line == peek().line &&
+            tokens.getOrNull(current + 2)?.type == TokenType.ASSIGN
+
+    private fun inputDeclaration(): Stmt {
+        val line = advance().line      // 'input'
+        if (blockDepth > 0) throw ScriptError("an input can't be inside { }", line)
+        val name = advance()           // IDENT
+        advance()                      // ASSIGN
+        val kind = consume(TokenType.IDENT, "expected a picker such as words(\"Label\")")
+        consume(TokenType.LPAREN, "expected '(' after '${kind.lexeme}'")
+        val call = finishCall(Expr.Variable(kind.lexeme, kind.line))
+        return Stmt.Input(ScriptInput.from(name.lexeme, kind.lexeme, call), line)
+    }
+
     private fun assignment(): Stmt {
         val name = advance()           // IDENT
         advance()                      // ASSIGN
@@ -47,7 +73,9 @@ class Parser(private val tokens: List<Token>) {
     private fun block(): Stmt.Block {
         val line = consume(TokenType.LBRACE, "expected '{'").line
         val statements = ArrayList<Stmt>()
+        blockDepth++
         while (!check(TokenType.RBRACE) && !isAtEnd()) statements.add(statement())
+        blockDepth--
         consume(TokenType.RBRACE, "expected '}'")
         return Stmt.Block(statements, line)
     }
@@ -167,12 +195,13 @@ class Parser(private val tokens: List<Token>) {
         return expr
     }
 
-    private fun unary(): Expr {
+    private fun unary(): Expr = nested {
         if (match(TokenType.NOT, TokenType.MINUS)) {
             val op = previous()
-            return Expr.Unary(op.type, unary(), op.line)
+            Expr.Unary(op.type, unary(), op.line)
+        } else {
+            postfix()
         }
-        return postfix()
     }
 
     private fun postfix(): Expr {
@@ -195,7 +224,7 @@ class Parser(private val tokens: List<Token>) {
         }
     }
 
-    private fun finishCall(callee: Expr): Expr {
+    private fun finishCall(callee: Expr): Expr.Call {
         val line = previous().line
         val args = ArrayList<Expr>()
         val named = LinkedHashMap<String, Expr>()
@@ -240,6 +269,11 @@ class Parser(private val tokens: List<Token>) {
             }
             else -> throw ScriptError("unexpected '${token.lexeme.ifEmpty { "end of input" }}'", token.line)
         }
+    }
+
+    private inline fun <T> nested(parse: () -> T): T {
+        if (++nesting > MAX_NESTING) throw ScriptError("nested too deeply", peek().line)
+        return parse().also { nesting-- }
     }
 
     private fun match(vararg types: TokenType): Boolean {

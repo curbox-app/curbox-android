@@ -41,4 +41,5 @@ sealed class Stmt {
     class Return(val value: Expr?, override val line: Int) : Stmt()
     class Break(override val line: Int) : Stmt()
     class Continue(override val line: Int) : Stmt()
+    class Input(val input: ScriptInput, override val line: Int) : Stmt()
 }

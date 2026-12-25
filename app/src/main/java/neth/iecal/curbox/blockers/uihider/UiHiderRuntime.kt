@@ -7,6 +7,7 @@ import neth.iecal.curbox.blockers.uihider.script.Budget
 import neth.iecal.curbox.blockers.uihider.script.Builtins
 import neth.iecal.curbox.blockers.uihider.script.RuntimeApi
 import neth.iecal.curbox.blockers.uihider.script.ScriptError
+import neth.iecal.curbox.blockers.uihider.script.ScriptInput
 import neth.iecal.curbox.blockers.uihider.script.ScriptNode
 import neth.iecal.curbox.blockers.uihider.script.Values
 import neth.iecal.curbox.services.BaseBlockingService
@@ -25,7 +26,9 @@ class UiHiderRuntime(
     private val budget: Budget,
     private val globals: Map<String, Any?>,
     private val scriptId: String,
-    private val store: ScriptStore?
+    private val store: ScriptStore?,
+    /** What the user picked for each of the script's inputs, by name. */
+    private val inputs: Map<String, List<String>> = emptyMap()
 ) : RuntimeApi {
 
     val drawCommands = ArrayList<DrawCommand>()
@@ -45,6 +48,8 @@ class UiHiderRuntime(
     }
 
     override fun provideGlobals(): Map<String, Any?> = globals
+
+    override fun inputValue(input: ScriptInput): Any? = input.scriptValue(input.resolve(inputs[input.name]))
 
     override fun callFunction(name: String, args: List<Any?>, named: Map<String, Any?>): Any? {
         return when (name) {
@@ -208,6 +213,9 @@ class UiHiderRuntime(
             "columnIndex" -> node.collectionItemInfo?.columnIndex?.toDouble()
             "clickable" -> node.isClickable
             "scrollable" -> node.isScrollable
+            // Lists and grids say so, even one that does not scroll because the page around it does.
+            "isList" -> node.collectionInfo != null
+            "editable" -> node.isEditable
             "checked" -> node.isChecked
             "selected" -> node.isSelected
             "focused" -> node.isFocused
