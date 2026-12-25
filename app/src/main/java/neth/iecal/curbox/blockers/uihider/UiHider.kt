@@ -262,7 +262,7 @@ class UiHider : BaseBlocker() {
 
     /** Remove all overlays and invalidate the dedupe cache so the next run re-applies cleanly. */
     private fun clearOverlays() {
-        overlay.clearAll()
+        if (::overlay.isInitialized) overlay.clearAll()
         lastCommands = emptyList()
     }
 

@@ -190,7 +190,7 @@ class MindfulMessage(
 
     private fun endSession() {
         currentPkg = null
-        overlayManager.removeOverlay()
+        if (::overlayManager.isInitialized) overlayManager.removeOverlay()
     }
 
     private fun updateForegroundPackage(pkg: String) {

@@ -318,6 +318,7 @@ class FocusModeBlocker : BaseBlocker() {
     }
 
     fun removeReceivers() {
+        if (!::service.isInitialized) return
         service.unregisterReceiver(refreshReceiver)
     }
 

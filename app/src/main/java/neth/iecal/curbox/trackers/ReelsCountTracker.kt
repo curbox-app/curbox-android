@@ -385,6 +385,7 @@ class ReelsCountTracker {
     }
 
     fun onDestroy() {
+        if (!::service.isInitialized) return
         postOverlayUpdate {
             overlayManager.removeOverlay()
             overlayManager.binding = null

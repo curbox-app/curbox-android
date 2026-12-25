@@ -303,6 +303,7 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
     }
 
     fun onDestroy() {
+        if (!::service.isInitialized) return
         service.unregisterReceiver(refreshReceiver)
         notificationManager.release()
         handler.removeCallbacksAndMessages(null)
