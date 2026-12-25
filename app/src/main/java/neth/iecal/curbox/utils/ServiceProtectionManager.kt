@@ -166,9 +166,12 @@ object ServiceProtectionManager {
         return dpm.isAdminActive(adminComponent(context))
     }
 
+    /**
+     * Works in every build. Google Play can replace another build with its own, which has no
+     * [AdminReceiver]. Curbox is still the device owner after that, and only Curbox can give it up.
+     */
     @Suppress("DEPRECATION")
     fun removeDeviceAdmin(context: Context) {
-        if (!BuildConfig.SUPPORTS_ANTI_UNINSTALL) return
         val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         if (dpm.isDeviceOwnerApp(context.packageName)) {
             dpm.clearDeviceOwnerApp(context.packageName)

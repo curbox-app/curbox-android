@@ -188,13 +188,15 @@ class ServiceProtectionFragment : Fragment() {
         // Device owner needs Shizuku and the device admin receiver, which the
         // Play Store flavor strips along with anti uninstall. A phone has only one
         // device owner, so the Commitment Lock app rules it out too.
-        val adminActive = BuildConfig.SUPPORTS_ANTI_UNINSTALL && ServiceProtectionManager.isAdminActive(context)
+        val isDeviceOwner = ServiceProtectionManager.isDeviceOwner(context)
         val canSetDeviceOwner = isEnabled && ServiceProtectionManager.hasShizuku() &&
             BuildConfig.SUPPORTS_ANTI_UNINSTALL &&
-            !ServiceProtectionManager.isDeviceOwner(context) && !AntiUninstallBridge.isDeviceOwner(context)
-        deviceOwnerHeader.isVisible = canSetDeviceOwner || adminActive
+            !isDeviceOwner && !AntiUninstallBridge.isDeviceOwner(context)
+        // Giving it up works in every flavor, see removeDeviceAdmin.
+        val canRemoveAdmin = isDeviceOwner || ServiceProtectionManager.isAdminActive(context)
+        deviceOwnerHeader.isVisible = canSetDeviceOwner || canRemoveAdmin
         btnDeviceOwner.isVisible = canSetDeviceOwner
-        btnRemoveDeviceAdmin.isVisible = adminActive
+        btnRemoveDeviceAdmin.isVisible = canRemoveAdmin
     }
 
     private fun setRow(icon: ImageView, text: TextView, ok: Boolean, okText: String, badText: String) {
