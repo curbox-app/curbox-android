@@ -33,6 +33,7 @@ import neth.iecal.curbox.data.models.upgradeLegacyAppGroupConfigs
 import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.trackers.GhostAppDetector
 import neth.iecal.curbox.ui.activity.WarningActivity
+import neth.iecal.curbox.utils.ActiveUnlocks
 import neth.iecal.curbox.utils.AntiUninstallBridge
 import neth.iecal.curbox.utils.AppSuspendHelper
 import neth.iecal.curbox.utils.CompiledKeywords
@@ -67,6 +68,10 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
          */
         const val INTENT_ACTION_REFRESH_APP_BLOCKER_COOLDOWN = "neth.iecal.curbox.refresh.appblocker.cooldown"
         const val EXTRA_COVERED_GROUPS = "covered_groups"
+        /** Ordered broadcast answered with the running unlocks, see [ActiveUnlocks]. */
+        const val INTENT_ACTION_REPORT_UNLOCKS = "neth.iecal.curbox.appblocker.report_unlocks"
+        /** Ends the unlock of the groups in [ActiveUnlocks.EXTRA_GROUP_IDS]. */
+        const val INTENT_ACTION_END_UNLOCK = "neth.iecal.curbox.appblocker.end_unlock"
         const val INTENT_ACTION_WARNING_SCREEN_VISIBILITY =
             "neth.iecal.curbox.appblocker.warning_screen_visibility"
         const val EXTRA_WARNING_SCREEN_VISIBLE = "warning_screen_visible"
@@ -292,6 +297,8 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
         val filter = IntentFilter().apply {
             addAction(INTENT_ACTION_REFRESH_APP_BLOCKER)
             addAction(INTENT_ACTION_REFRESH_APP_BLOCKER_COOLDOWN)
+            addAction(INTENT_ACTION_REPORT_UNLOCKS)
+            addAction(INTENT_ACTION_END_UNLOCK)
             addAction(INTENT_ACTION_WARNING_SCREEN_VISIBILITY)
         }
         ContextCompat.registerReceiver(
@@ -470,6 +477,14 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
             putStringSet("cooldown_keys", cooldownGroupsList.keys.toSet())
         }
         refreshLauncherSuspension()
+    }
+
+    private fun endUnlocks(groupIds: Array<String>) {
+        groupIds.filter(cooldownGroupsList::containsKey).forEach { groupId ->
+            activeRunnables.remove("cooldown:$groupId")?.let(handler::removeCallbacks)
+            removeCooldownFrom(groupId)
+        }
+        showNextCooldownNotification()
     }
 
     /**
@@ -733,6 +748,13 @@ class AppBlocker(private val launcherSuspender: LauncherSuspender? = null) : Bas
                     val pendingResult = goAsync()
                     refreshLauncherSuspension { pendingResult.finish() }
                 }
+                INTENT_ACTION_REPORT_UNLOCKS -> if (isOrderedBroadcast) {
+                    setResultExtras(
+                        ActiveUnlocks.toAnswer(cooldownGroupsList.filterKeys { it !in onEachOpenGroupIds })
+                    )
+                }
+                INTENT_ACTION_END_UNLOCK ->
+                    intent.getStringArrayExtra(ActiveUnlocks.EXTRA_GROUP_IDS)?.let(::endUnlocks)
                 INTENT_ACTION_WARNING_SCREEN_VISIBILITY -> {
                     isWarningScreenVisible = intent.getBooleanExtra(
                         EXTRA_WARNING_SCREEN_VISIBLE,

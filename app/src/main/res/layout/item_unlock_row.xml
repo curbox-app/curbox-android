@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
+    android:layout_marginBottom="8dp"
     app:cardBackgroundColor="?attr/colorSurfaceContainer"
     app:cardCornerRadius="16dp"
     app:cardElevation="0dp"
@@ -13,8 +13,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="72dp"
-        android:padding="16dp">
+        android:minHeight="64dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="8dp">
 
         <!-- An app's own icon, or a tinted globe for websites. -->
         <ImageView
@@ -29,7 +30,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingVertical="10dp">
 
             <TextView
                 android:id="@+id/tv_name"
@@ -53,8 +55,19 @@
             android:id="@+id/iv_open"
             android:layout_width="16dp"
             android:layout_height="16dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="8dp"
             android:importantForAccessibility="no"
             android:src="@drawable/baseline_arrow_forward_ios_24"
             app:tint="?attr/colorOutline" />
+
+        <Button
+            android:id="@+id/btn_lock"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:text="@string/unlock_lock_again"
+            android:visibility="gone" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

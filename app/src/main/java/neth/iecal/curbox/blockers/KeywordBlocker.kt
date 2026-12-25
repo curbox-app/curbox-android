@@ -48,6 +48,7 @@ import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.AccessibilityHelper
 import neth.iecal.curbox.utils.CompiledKeywords
 import neth.iecal.curbox.utils.ActiveTimeGroupWindow
+import neth.iecal.curbox.utils.ActiveUnlocks
 import neth.iecal.curbox.utils.GroupUsage
 import neth.iecal.curbox.utils.KeywordMatcher
 import neth.iecal.curbox.utils.TimerNotification
@@ -67,6 +68,10 @@ class KeywordBlocker : BaseBlocker() {
     companion object {
         const val INTENT_ACTION_REFRESH_CONFIG = "neth.iecal.curbox.refresh.keywordblocker.config"
         const val INTENT_ACTION_REFRESH_KEYWORD_BLOCKER_COOLDOWN = "neth.iecal.curbox.refresh.keywordblocker.cooldown"
+        /** Ordered broadcast answered with the running unlocks, see [ActiveUnlocks]. */
+        const val INTENT_ACTION_REPORT_UNLOCKS = "neth.iecal.curbox.keywordblocker.report_unlocks"
+        /** Ends the unlock of the groups in [ActiveUnlocks.EXTRA_GROUP_IDS]. */
+        const val INTENT_ACTION_END_UNLOCK = "neth.iecal.curbox.keywordblocker.end_unlock"
         private const val TARGET_EVENTS_MASK =
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         private const val BLOCK_SUPPRESSION_MS = 5_000L
@@ -599,6 +604,8 @@ class KeywordBlocker : BaseBlocker() {
         val filter = IntentFilter().apply {
             addAction(INTENT_ACTION_REFRESH_CONFIG)
             addAction(INTENT_ACTION_REFRESH_KEYWORD_BLOCKER_COOLDOWN)
+            addAction(INTENT_ACTION_REPORT_UNLOCKS)
+            addAction(INTENT_ACTION_END_UNLOCK)
         }
         ContextCompat.registerReceiver(
             service,
@@ -627,6 +634,13 @@ class KeywordBlocker : BaseBlocker() {
             when (intent?.action) {
                 INTENT_ACTION_REFRESH_CONFIG -> setupBlocker(service)
                 INTENT_ACTION_REFRESH_KEYWORD_BLOCKER_COOLDOWN -> handleCooldownIntent(intent)
+                INTENT_ACTION_REPORT_UNLOCKS -> if (isOrderedBroadcast) {
+                    setResultExtras(ActiveUnlocks.toAnswer(cooldownGroupsList))
+                }
+                INTENT_ACTION_END_UNLOCK ->
+                    intent.getStringArrayExtra(ActiveUnlocks.EXTRA_GROUP_IDS)
+                        ?.filter(cooldownGroupsList::containsKey)
+                        ?.forEach(::removeCooldownFrom)
             }
         }
     }
