@@ -299,7 +299,7 @@ object RestrictionComparator {
             new.breakMinutes >= old.breakMinutes
     }
 
-    /** Fewer delivery times and fewer allowed apps hold notifications for longer. */
+    /** Fewer delivery times, fewer allowed apps, and stricter priority rules hold notifications for longer. */
     fun scheduledNotifications(
         old: ScheduledNotificationsConfig,
         new: ScheduledNotificationsConfig
@@ -308,7 +308,8 @@ object RestrictionComparator {
         return new.isActive &&
             new.deliveryMinutes.isNotEmpty() &&
             old.deliveryMinutes.containsAll(new.deliveryMinutes) &&
-            old.allowedApps.containsAll(new.allowedApps)
+            old.allowedApps.containsAll(new.allowedApps) &&
+            (old.allowPriorityConversations || !new.allowPriorityConversations)
     }
 
     fun uiHider(old: UiHiderConfig, new: UiHiderConfig): Boolean {

@@ -1,6 +1,7 @@
 package neth.iecal.curbox.ui.fragments.main.reducers.anti_stimulants.scheduled_notifications
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.LayoutInflater
@@ -95,6 +96,13 @@ class ScheduledNotificationsFragment : Fragment() {
             intent.putStringArrayListExtra("PRE_SELECTED_APPS", allowedApps)
             selectAppsLauncher.launch(intent)
         }
+
+        binding.layoutPriorityConversations.isVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+        binding.switchAllowPriority.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingFromViewModel) return@setOnCheckedChangeListener
+            renderPrioritySwitch(viewModel.allowPriorityConversations.value)
+            viewModel.updateAllowPriorityConversations(isChecked)
+        }
     }
 
     private fun renderSwitch(isOn: Boolean) {
@@ -104,11 +112,18 @@ class ScheduledNotificationsFragment : Fragment() {
         updateAccessCard()
     }
 
+    private fun renderPrioritySwitch(isAllowed: Boolean) {
+        isUpdatingFromViewModel = true
+        binding.switchAllowPriority.isChecked = isAllowed
+        isUpdatingFromViewModel = false
+    }
+
     private fun observeViewModel() {
         binding.waitingChange.bindTo(viewLifecycleOwner, GatedSettingsField.SCHEDULED_NOTIFICATIONS)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { viewModel.isOn.collect(::renderSwitch) }
+                launch { viewModel.allowPriorityConversations.collect(::renderPrioritySwitch) }
                 viewModel.configState.collect { config ->
                     isUpdatingFromViewModel = true
 

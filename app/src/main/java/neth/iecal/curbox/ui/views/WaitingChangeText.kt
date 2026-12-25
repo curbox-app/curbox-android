@@ -186,6 +186,11 @@ class WaitingChangeText(private val context: Context) {
         addNames(R.string.waiting_times_removed, times(old.deliveryMinutes - new.deliveryMinutes.toSet()))
         addNames(R.string.waiting_times_added, times(new.deliveryMinutes - old.deliveryMinutes.toSet()))
         addExceptions(old.allowedApps, new.allowedApps)
+        addToggle(
+            R.string.scheduled_notifications_allow_priority,
+            old.allowPriorityConversations,
+            new.allowPriorityConversations
+        )
     }
 
     private fun uiHider(old: UiHiderConfig, new: UiHiderConfig): List<String> = buildList {
