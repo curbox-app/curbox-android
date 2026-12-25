@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The copy of src/main/res/xml/shortcuts.xml for debug builds, which have their own package name.
+     Change both together. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_shortcut_focus"
+        android:shortcutId="start_focus"
+        android:shortcutShortLabel="@string/quick_start_focus">
+        <intent
+            android:action="neth.iecal.curbox.action.START_FOCUS"
+            android:targetClass="neth.iecal.curbox.ui.activity.QuickActionActivity"
+            android:targetPackage="neth.iecal.curbox.debug" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_shortcut_unlock"
+        android:shortcutId="unlock"
+        android:shortcutShortLabel="@string/quick_unlock">
+        <intent
+            android:action="neth.iecal.curbox.action.UNLOCK"
+            android:targetClass="neth.iecal.curbox.ui.activity.QuickActionActivity"
+            android:targetPackage="neth.iecal.curbox.debug" />
+    </shortcut>
+</shortcuts>

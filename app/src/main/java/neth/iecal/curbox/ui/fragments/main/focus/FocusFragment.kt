@@ -716,14 +716,16 @@ class FocusFragment : Fragment() {
         _binding = null
     }
 
-    private companion object {
-        const val PREVIEW_FADE_MS = 400L
-        const val PREVIEW_SCRIM_ALPHA = 0.55f
+    companion object {
+        const val FRAGMENT_ID = "focus"
+
+        private const val PREVIEW_FADE_MS = 400L
+        private const val PREVIEW_SCRIM_ALPHA = 0.55f
 
         // The timelapse picker's choices, named by their labels.
-        val TIMELAPSE_OFF = R.string.focus_timelapse_off
-        val TIMELAPSE_BACK = R.string.focus_timelapse_back_camera
-        val TIMELAPSE_FRONT = R.string.focus_timelapse_front_camera
-        val TIMELAPSE_SCREEN = R.string.focus_timelapse_screen
+        private val TIMELAPSE_OFF = R.string.focus_timelapse_off
+        private val TIMELAPSE_BACK = R.string.focus_timelapse_back_camera
+        private val TIMELAPSE_FRONT = R.string.focus_timelapse_front_camera
+        private val TIMELAPSE_SCREEN = R.string.focus_timelapse_screen
     }
 }

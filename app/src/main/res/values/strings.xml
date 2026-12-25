@@ -742,6 +742,14 @@
     <string name="nfc_focus_stopped">Focus stopped</string>
     <string name="nfc_focus_no_group">No focus group found to start</string>
     <string name="nfc_focus_not_exitable">This focus session can\'t be ended early</string>
+    <!-- Home screen shortcuts and quick settings tiles. Keep them short, or the phone cuts them off. -->
+    <string name="quick_start_focus">Start focus</string>
+    <string name="quick_unlock">Unlock apps</string>
+    <!-- %1$s is a focus group, such as "Study". %2$s is how long it lasts, such as "25m". -->
+    <string name="quick_focus_confirm_title">Start %1$s for %2$s?</string>
+    <string name="quick_focus_confirm_message">You can\'t end this session early.</string>
+    <!-- %1$s is the time left, such as "3m". -->
+    <string name="focus_tile_break">Break, %1$s left</string>
     <string name="nfc_tag_unrecognized">Unrecognized Curbox NFC tag</string>
 
     <string name="onboarding_non_session_title">Did Android say no?</string>

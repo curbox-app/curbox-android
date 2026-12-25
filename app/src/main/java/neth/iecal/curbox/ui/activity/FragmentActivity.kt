@@ -191,8 +191,9 @@ class FragmentActivity : AppCompatActivity() {
                 if (savedInstanceState == null) maybeShowDebugFocusCard()
 
                 if (savedInstanceState == null) {
-                    bottomNav.selectedItemId = R.id.nav_usage
-                    showTab(R.id.nav_usage)
+                    val firstTab = if (selectedFragment == FocusFragment.FRAGMENT_ID) R.id.nav_focus else R.id.nav_usage
+                    bottomNav.selectedItemId = firstTab
+                    showTab(firstTab)
                 }
 
                 bottomNav.setOnItemSelectedListener { item ->

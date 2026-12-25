@@ -1,18 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long press the Curbox icon to see these, or drag one onto the home screen. Pinned shortcuts are
+     remembered by id, so never rename one. Android can't fill in the package name here, so debug
+     builds have a copy of this file in src/debug. Change both together. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
-        android:shortcutDisabledMessage="@string/focus_mode"
         android:enabled="true"
-        android:icon="@mipmap/ic_launcher"
-        android:shortcutShortLabel="@string/focus_mode"
-        android:shortcutId="curbox_focus_mode_shortcut"
-        android:shortcutLongLabel="@string/focus_mode">
+        android:icon="@mipmap/ic_shortcut_focus"
+        android:shortcutId="start_focus"
+        android:shortcutShortLabel="@string/quick_start_focus">
         <intent
-            android:action="android.intent.action.VIEW"
-            android:targetPackage="neth.iecal.curbox"
-            android:targetClass="neth.iecal.curbox.ui.activity.ShortcutActivity" />
-        <categories android:name="digiipaws" />
-        <capability-binding android:key="actions.intent.CREATE_MESSAGE" />
+            android:action="neth.iecal.curbox.action.START_FOCUS"
+            android:targetClass="neth.iecal.curbox.ui.activity.QuickActionActivity"
+            android:targetPackage="neth.iecal.curbox" />
     </shortcut>
-    <!-- Specify more shortcuts here. -->
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_shortcut_unlock"
+        android:shortcutId="unlock"
+        android:shortcutShortLabel="@string/quick_unlock">
+        <intent
+            android:action="neth.iecal.curbox.action.UNLOCK"
+            android:targetClass="neth.iecal.curbox.ui.activity.QuickActionActivity"
+            android:targetPackage="neth.iecal.curbox" />
+    </shortcut>
 </shortcuts>
-  

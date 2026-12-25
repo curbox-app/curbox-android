@@ -89,7 +89,8 @@
             android:windowSoftInputMode="adjustResize" />
 
         <!-- The home screen icons the user picks from, see utils/AppIcons.kt. Exactly one is turned
-             on at a time. Android remembers which by name, so never rename one. -->
+             on at a time. Android remembers which by name, so never rename one. Each lists the
+             shortcuts, since Android only reads them from the icon that is turned on. -->
         <activity-alias
             android:name=".icon.Butter"
             android:enabled="true"
@@ -103,6 +104,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
@@ -118,6 +122,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
@@ -133,6 +140,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
@@ -148,6 +158,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
@@ -163,6 +176,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
@@ -178,6 +194,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
@@ -193,6 +212,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <activity-alias
@@ -208,7 +230,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity-alias>
+
+        <!-- Runs the home screen shortcuts and quick settings tiles. It has a task of its own, so the
+             app the user is in stays behind it instead of Curbox. -->
+        <activity
+            android:name=".ui.activity.QuickActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Curbox.DialogHost"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.activity.SelectAppsActivity"
@@ -293,6 +328,28 @@
             android:foregroundServiceType="shortService" />
 
         <service
+            android:name=".services.FocusTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_focus"
+            android:label="@string/focus_mode"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".services.UnlockTileService"
+            android:exported="true"
+            android:icon="@drawable/baseline_lock_open_24"
+            android:label="@string/quick_unlock"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".services.ServiceWatchdogJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
@@ -361,9 +418,6 @@
             android:exported="true"
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
-
-        <meta-data android:name="android.app.shortcuts"
-            android:resource="@xml/shortcuts" />
 
         <receiver android:name=".ui.widgets.ReelsWidgetProvider"
             android:label="@string/reels_widget_label"

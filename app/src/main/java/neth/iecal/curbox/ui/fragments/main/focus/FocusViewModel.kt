@@ -105,16 +105,7 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
                 _currentPomodoroState.value = settings.activePomodoroState
                 _currentRunningFocus.value = settings.activeManualFocusGroupId
 
-                if (selectedGroup == null && settings.manualFocusGroups.isNotEmpty()) {
-                    val lastGroupId = prefs.getString("lastFocusGroupId", null)
-                    val lastUsedGroup = settings.manualFocusGroups.find { it.groupId == lastGroupId }
-
-                    if (lastUsedGroup != null) {
-                        selectedGroup = lastUsedGroup
-                    } else if (settings.manualFocusGroups.size == 1) {
-                        selectedGroup = settings.manualFocusGroups[0]
-                    }
-                }
+                if (selectedGroup == null) selectedGroup = lastUsedGroup(settings.manualFocusGroups)
 
                 if (settings.activeManualFocusGroupId.first != null) {
                     if (settings.activeManualFocusGroupId.second < System.currentTimeMillis()) {
@@ -131,6 +122,18 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+
+    /** The group of the last session, or the only one there is. */
+    fun lastUsedGroup(groups: List<ManualFocusGroup>): ManualFocusGroup? {
+        val lastGroupId = prefs.getString("lastFocusGroupId", null)
+        return groups.find { it.groupId == lastGroupId } ?: groups.singleOrNull()
+    }
+
+    /** How long a session with the current choices lasts, with every Pomodoro round and break. */
+    fun totalSessionMinutes(): Int {
+        if (!isPomodoroEnabled) return selectedMins.coerceAtLeast(1)
+        return selectedMins * pomodoroFocusIntervals + pomodoroBreakMins * (pomodoroFocusIntervals - 1)
+    }
 
     fun updateGroups(newGroups: List<ManualFocusGroup>) {
         viewModelScope.launch {
@@ -169,9 +172,12 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** [screenConsent] is the answer to Android's screen recording prompt, needed when the timelapse records the screen. */
-    fun startFocusing(screenConsent: Intent? = null) {
-        if(selectedGroup == null) return
+    /**
+     * [screenConsent] is the answer to Android's screen recording prompt, needed when the timelapse records the screen.
+     * The returned job ends once focus has started. It is null when no group is picked.
+     */
+    fun startFocusing(screenConsent: Intent? = null): Job? {
+        if(selectedGroup == null) return null
         val pomodoroState = if (isPomodoroEnabled) {
             PomodoroState(
                 isActive = true,
@@ -199,7 +205,7 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         }
         val startTime = System.currentTimeMillis()
         val endTime = startTime + durationMs
-        viewModelScope.launch {
+        return viewModelScope.launch {
             val session = neth.iecal.curbox.data.db.FocusStatsEntity(
                 groupId = selectedGroup!!.groupId,
                 startTimeInMillis = startTime,

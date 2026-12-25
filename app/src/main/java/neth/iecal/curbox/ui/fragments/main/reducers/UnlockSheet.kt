@@ -243,6 +243,8 @@ class UnlockSheet : BottomSheetDialogFragment() {
                     entries ?: Entries(hasGroups = false, apps = emptyList(), websites = emptyList())
                 }
                 binding.loading.hide()
+                // Hiding only makes it invisible, which leaves a gap above the list.
+                binding.loading.isVisible = false
                 showRows(scrollToTop = scrollToTop && isFirst)
                 isFirst = false
                 delay(REFRESH_MS)
