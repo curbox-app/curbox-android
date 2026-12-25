@@ -11,17 +11,20 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.blockers.BaseBlocker
 import neth.iecal.curbox.blockers.uihider.script.Budget
@@ -38,11 +41,17 @@ import neth.iecal.curbox.services.BaseBlockingService
 import neth.iecal.curbox.utils.AntiUninstallBridge
 import java.time.LocalDate
 import java.util.Calendar
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Advanced, scriptable view hider. Each script is bound to an app, or to the apps the user picked
  * for one of its variables, and runs in the background only while one of them is foreground. Scripts
  * read the accessibility tree, compute geometry, and draw overlays / press back / press home.
+ *
+ * Speed: events only wake a worker of its own, which reads the screen as it is by then. Android
+ * reports scrolls and new content up to 100 ms late, so the worker also keeps looking by itself
+ * while things move, and less and less often once they stop. See [watchScreen].
  *
  * Robustness: every run is sandboxed with a [Budget] and wrapped in try/catch so a faulty or
  * runaway script can never crash or hang the accessibility service.
@@ -51,12 +60,17 @@ class UiHider : BaseBlocker() {
 
     companion object {
         const val INTENT_ACTION_REFRESH_UI_HIDER = "neth.iecal.curbox.refresh.uihider"
-        /** How long the worker is left to other features after each run. */
-        private const val REST_BETWEEN_RUNS_MS = 80L
+        /**
+         * The app in front answers scripts on its main thread, so after each run it gets as long as
+         * the run took to do its own work, within these limits.
+         */
+        private const val MIN_REST_MS = 16L
+        private const val MAX_REST_MS = 80L
+        /** The longest wait before another look at a screen that stopped changing. */
+        private const val LAST_LOOK_MS = 1_024L
         /** Enough to read a whole feed on a slow phone. */
         private const val RUN_BUDGET_MS = 150L
         private const val MINUTE_MS = 60_000L
-        private val SETTLE_RETRY_DELAYS_MS = longArrayOf(200L, 500L, 1_000L, 2_000L)
     }
 
     private lateinit var service: BaseBlockingService
@@ -66,15 +80,19 @@ class UiHider : BaseBlocker() {
     private var config = UiHiderConfig()
     private var blockerScope: CoroutineScope? = null
     private var settingsJob: Job? = null
-    private var settleRetryJob: Job? = null
-    private var trailingRunJob: Job? = null
 
     @Volatile private var scriptsByPackage: Map<String, List<CompiledScript>> = emptyMap()
 
     @Volatile private var lastPackage = ""
-    @Volatile private var lastRunEndedAt = 0L
-    @Volatile private var skippedEvent: EventContext? = null
     @Volatile private var scrolledPackage: String? = null
+
+    /** Only for [onEvent], which always runs on the main thread. */
+    private var lastEventPackage = ""
+
+    /** One waiting signal is enough, since a run reads the screen as it is by then. */
+    private val wakeUp = Channel<Unit>(Channel.CONFLATED)
+    private val newestEvent = AtomicReference<EventContext?>()
+    private val keepLooking = AtomicBoolean()
 
     // Last overlay set handed to the manager; lets us skip re-posting an identical frame.
     @Volatile private var lastCommands: List<DrawCommand> = emptyList()
@@ -90,11 +108,15 @@ class UiHider : BaseBlocker() {
         val packageName: String,
         val text: String?,
         val className: String?
-    )
+    ) {
+        val isWindowChange get() = type == "window_state"
+    }
 
     fun setupBlocker(service: BaseBlockingService) {
         this.service = service
+        if (::overlay.isInitialized) overlay.close()
         overlay = UiHiderOverlayManager(service)
+        lastCommands = emptyList()
         if (store == null) store = ScriptStore(java.io.File(service.filesDir, "uihider_store.json"))
 
         blockerScope?.cancel()
@@ -113,6 +135,7 @@ class UiHider : BaseBlocker() {
                     recompile()
                 }
         }
+        blockerScope?.launch { watchScreen() }
         blockerScope?.launch { runEveryMinute() }
     }
 
@@ -120,7 +143,7 @@ class UiHider : BaseBlocker() {
     private suspend fun runEveryMinute() {
         while (true) {
             delay(MINUTE_MS - System.currentTimeMillis() % MINUTE_MS)
-            if (scriptsFor(lastPackage).isNotEmpty()) runScripts(contentEvent(lastPackage))
+            if (scriptsFor(lastPackage).isNotEmpty()) wakeUp.trySend(Unit)
         }
     }
 
@@ -153,11 +176,9 @@ class UiHider : BaseBlocker() {
     fun removeReceivers() {
         try { service.unregisterReceiver(refreshReceiver) } catch (_: Exception) {}
         settingsJob?.cancel()
-        settleRetryJob?.cancel()
-        trailingRunJob?.cancel()
         blockerScope?.cancel()
         blockerScope = null
-        clearOverlays()
+        overlay.close()
         store?.close()
         store = null
     }
@@ -182,40 +203,77 @@ class UiHider : BaseBlocker() {
         }
         scriptsByPackage = newMap
         if (lastPackage !in newMap) clearAfterRun()
-        if (config.isActive) scheduleCurrentWindowRetries()
+        if (config.isActive) lookAgain()
     }
 
-    /**
-     * Cheap enough for every event as it arrives. The worker only gets the newest event, so a scroll
-     * is mostly gone by the time scripts run.
-     */
-    fun noteScroll(event: AccessibilityEvent) {
-        if (event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) return
-        // A list also reports a scroll when it first fills up, and so does a row that moves sideways.
-        val movedUpOrDown = Build.VERSION.SDK_INT < Build.VERSION_CODES.P || event.scrollDeltaY != 0
-        if (movedUpOrDown) scrolledPackage = event.packageName?.toString()
-    }
-
-    fun doUiHiderCheck(event: AccessibilityEvent?) {
-        if (event == null || !config.isActive) return
+    /** Cheap enough to run inline for every event, so the worker starts right away. */
+    fun onEvent(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString() ?: return
-        if (scriptsFor(pkg).isEmpty()) {
-            if (lastPackage != pkg) onOtherPackage(pkg)
-            return
-        }
-        val packageChanged = lastPackage != pkg
-        lastPackage = pkg
+        // Another app's event only matters while covers may have to go.
+        if (scriptsFor(pkg).isEmpty() && scriptsFor(lastPackage).isEmpty()) return
 
-        val eventContext = EventContext(
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && hasMovedUpOrDown(event)) scrolledPackage = pkg
+
+        val newest = EventContext(
             type = eventTypeName(event.eventType),
             packageName = pkg,
             text = event.text.joinToString(" ").takeIf { it.isNotEmpty() },
             className = event.className?.toString()
         )
-        val isWindowChange = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-        val waitMs = REST_BETWEEN_RUNS_MS - (SystemClock.uptimeMillis() - lastRunEndedAt)
-        if (isWindowChange || waitMs <= 0) runScripts(eventContext) else scheduleTrailingRun(eventContext, waitMs)
-        if (packageChanged || isWindowChange) scheduleSettleRetries(eventContext)
+        // A window change is told only once, so the events right behind it must not replace it.
+        newestEvent.updateAndGet { waiting ->
+            if (waiting?.isWindowChange == true && !newest.isWindowChange) waiting else newest
+        }
+        // Videos and clocks change their content all the time without moving anything a script covers.
+        val isOnlyContent = event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+        if (!isOnlyContent || pkg != lastEventPackage) keepLooking.set(true)
+        lastEventPackage = pkg
+        wakeUp.trySend(Unit)
+    }
+
+    /** A list also reports a scroll when it first fills up, and so does a row that moves sideways. */
+    private fun hasMovedUpOrDown(event: AccessibilityEvent): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.P || event.scrollDeltaY != 0
+
+    private fun lookAgain() {
+        keepLooking.set(true)
+        wakeUp.trySend(Unit)
+    }
+
+    /**
+     * Runs the scripts as soon as something happens. After that it keeps looking without an event:
+     * right away while covers change, then after longer and longer waits until the screen is still.
+     */
+    private suspend fun watchScreen() {
+        var event: EventContext? = null
+        var nextLookMs: Long? = null
+        while (true) {
+            val waitMs = nextLookMs
+            if (waitMs == null) wakeUp.receive() else withTimeoutOrNull(waitMs) { wakeUp.receive() }
+            // This look also answers a signal that came in while the worker was resting.
+            wakeUp.tryReceive()
+
+            val newest = newestEvent.getAndSet(null)
+            // A new screen is often still loading, so scripts hear about it again on later looks.
+            event = newest ?: event?.takeIf { it.isWindowChange && nextLookMs != null }
+
+            val startedAt = SystemClock.uptimeMillis()
+            val hasChanged = try {
+                runScripts(event, isFollowUp = newest == null)
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                Log.e("UiHider", "Error running scripts", t)
+                CrashLogger(service).logNonFatalError(Exception(t))
+                false
+            }
+            delay((SystemClock.uptimeMillis() - startedAt).coerceIn(MIN_REST_MS, MAX_REST_MS))
+
+            nextLookMs = when {
+                keepLooking.getAndSet(false) || hasChanged -> 0L
+                newest != null -> nextLookMs
+                else -> nextLookMs?.let { maxOf(it * 2, MIN_REST_MS) }?.takeIf { it <= LAST_LOOK_MS }
+            }
+        }
     }
 
     /** Never covers Curbox or Commitment Lock, so the user can always get back to their settings. */
@@ -226,48 +284,31 @@ class UiHider : BaseBlocker() {
     }
 
     /**
-     * Keyboards, notifications, and Curbox's own overlays send events while the app under them is
-     * still in front, and clearing then would show what the user hid. The retries clear it if the
-     * app does turn out to be gone.
-     */
-    private fun onOtherPackage(pkg: String) {
-        val active = activePackage()
-        if (active != null && scriptsFor(active).isNotEmpty()) {
-            val mayBeOutdated = active != lastPackage || lastCommands.isNotEmpty()
-            if (mayBeOutdated && settleRetryJob?.isActive != true) scheduleSettleRetries(contentEvent(active))
-            return
-        }
-        clearOverlays()
-        lastPackage = pkg
-    }
-
-    /** Runs once more after a burst of events, so overlays end up where the last scroll left the screen. */
-    private fun scheduleTrailingRun(event: EventContext, waitMs: Long) {
-        skippedEvent = event
-        if (trailingRunJob?.isActive == true) return
-        trailingRunJob = blockerScope?.launch {
-            delay(waitMs)
-            runScripts(skippedEvent ?: event)
-        }
-    }
-
-    /**
      * Runs the scripts of the app in front, which may not be the one that sent [latestEvent]. The app
      * the user just left can send its last events after the new one has opened and gone still.
+     * Returns whether the covers changed.
      */
     @Synchronized
-    private fun runScripts(latestEvent: EventContext) {
-        val store = store ?: return
-        val root = activeRoot() ?: return
+    private fun runScripts(latestEvent: EventContext?, isFollowUp: Boolean): Boolean {
+        val store = store ?: return false
+        // Android only forgets the nodes it handed out before when an event tells it to.
+        if (isFollowUp && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) service.clearCache()
+        val root = activeRoot()
+        if (root == null) {
+            // Between two apps. Once another app shows up, the covers have nothing left to cover.
+            val hasLeft = latestEvent != null && scriptsFor(latestEvent.packageName).isEmpty()
+            return hasLeft && clearOverlays()
+        }
         try {
-            val pkg = root.packageName?.toString() ?: return
-            val scripts = scriptsFor(pkg)
-            if (scripts.isEmpty()) {
-                if (lastCommands.isNotEmpty()) clearOverlays()
-                return
-            }
+            val pkg = root.packageName?.toString() ?: return false
+            val hasOpened = lastPackage != pkg
             lastPackage = pkg
-            val event = if (latestEvent.packageName == pkg) latestEvent else contentEvent(pkg)
+            val scripts = scriptsFor(pkg)
+            // Keyboards, notifications, and Curbox's own overlays send events too, but the app under
+            // them is still the one in front, so its covers stay.
+            if (scripts.isEmpty()) return clearOverlays()
+            if (hasOpened) overlay.prepare()
+            val event = latestEvent?.takeIf { it.packageName == pkg } ?: contentEvent(pkg)
 
             val commands = ArrayList<DrawCommand>()
             val hasScrolled = scrolledPackage == pkg
@@ -290,21 +331,13 @@ class UiHider : BaseBlocker() {
                     runtime.finish()
                 }
             }
-            if (commands != lastCommands) {
-                overlay.apply(commands)
-                lastCommands = commands
-            }
-        } catch (t: Throwable) {
-            Log.e("UiHider", "Error running scripts", t)
+            if (commands == lastCommands) return false
+            overlay.apply(commands)
+            lastCommands = commands
+            return true
         } finally {
-            lastRunEndedAt = SystemClock.uptimeMillis()
             @Suppress("DEPRECATION") root.recycle()
         }
-    }
-
-    private fun scheduleCurrentWindowRetries() {
-        val pkg = activePackage() ?: return
-        if (scriptsFor(pkg).isNotEmpty()) scheduleSettleRetries(contentEvent(pkg))
     }
 
     private fun activeRoot(): AccessibilityNodeInfo? = try {
@@ -314,38 +347,26 @@ class UiHider : BaseBlocker() {
         null
     }
 
-    private fun activePackage(): String? {
-        val root = activeRoot() ?: return null
-        return try {
-            root.packageName?.toString()
-        } finally {
-            @Suppress("DEPRECATION") root.recycle()
-        }
-    }
-
     private fun contentEvent(pkg: String) = EventContext("content", pkg, text = null, className = null)
-
-    private fun scheduleSettleRetries(event: EventContext) {
-        settleRetryJob?.cancel()
-        settleRetryJob = blockerScope?.launch {
-            for (delayMs in SETTLE_RETRY_DELAYS_MS) {
-                delay(delayMs)
-                runScripts(event)
-            }
-        }
-    }
 
     /**
      * Waits for a run that is under way, which could otherwise draw its covers again right after
      * they were cleared. Never call this on the main thread.
      */
     @Synchronized
-    private fun clearAfterRun() = clearOverlays()
+    private fun clearAfterRun() {
+        clearOverlays()
+    }
 
-    /** Remove all overlays and invalidate the dedupe cache so the next run re-applies cleanly. */
-    private fun clearOverlays() {
+    /**
+     * Remove all overlays and invalidate the dedupe cache so the next run re-applies cleanly.
+     * Returns whether there were any.
+     */
+    private fun clearOverlays(): Boolean {
+        if (lastCommands.isEmpty()) return false
         overlay.clearAll()
         lastCommands = emptyList()
+        return true
     }
 
     private fun buildGlobals(event: EventContext, hasScrolled: Boolean): Map<String, Any?> {
@@ -393,7 +414,7 @@ class UiHider : BaseBlocker() {
             if (intent?.action == INTENT_ACTION_REFRESH_UI_HIDER) {
                 blockerScope?.launch {
                     clearAfterRun()
-                    scheduleCurrentWindowRetries()
+                    lookAgain()
                 }
             }
         }

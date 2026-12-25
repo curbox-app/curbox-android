@@ -43,6 +43,9 @@ class UiHiderRuntime(
         // Compiled patterns are immutable and safe to reuse across short-lived runtime instances.
         private val regexCache = java.util.concurrent.ConcurrentHashMap<String, Regex>()
 
+        /** Scripts run again long before a press takes effect, and a second one would leave the next screen too. */
+        private const val PRESS_GAP_MS = 500
+
         private const val MAX_SUBTREE_DEPTH = 64
         private const val MAX_SUBTREE_CHARS = 100_000
     }
@@ -58,8 +61,8 @@ class UiHiderRuntime(
             "findAll" -> NodeFinder.findAll(root, named) { budget.countNode() }.map { wrap(it) }
             "draw" -> { addDraw(args, named); null }
             "hide" -> { hideNode(args, named); null }
-            "back" -> { service.pressBack(); null }
-            "home" -> { service.pressHome(); null }
+            "back" -> { pressOnce { service.pressBack() }; null }
+            "home" -> { pressOnce { service.pressHome() }; null }
             "log" -> { output.append(args.joinToString(" ") { Values.stringify(it) }).append('\n'); null }
             "appString" -> resolveAppString(args.getOrNull(0))
             "subtreeText" -> {
@@ -97,6 +100,10 @@ class UiHiderRuntime(
             } catch (_: Exception) {}
         }
         ownedNodes.clear()
+    }
+
+    private fun pressOnce(press: () -> Unit) {
+        if (service.isDelayOver(PRESS_GAP_MS)) press()
     }
 
     private fun wrap(node: AccessibilityNodeInfo): NodeHandle {

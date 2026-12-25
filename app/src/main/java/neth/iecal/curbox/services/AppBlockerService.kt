@@ -112,6 +112,16 @@ class AppBlockerService : BaseBlockingService() {
         event ?: return
         super.onAccessibilityEvent(event)
 
+        // Goes first, since the checks below may wait for the app in front to answer.
+        if (BuildConfig.SUPPORTS_UI_HIDER) {
+            try {
+                uiHider.onEvent(event)
+            } catch (t: Throwable) {
+                Log.e("UiHider", "UI hider event error", t)
+                crashLogger.logNonFatalError(Exception(t))
+            }
+        }
+
         try {
             ghostAppDetector.onEvent(event)
             webAppResolver.onEvent(event)
@@ -132,7 +142,6 @@ class AppBlockerService : BaseBlockingService() {
                 scheduleReelSettleRecheck(event)
             }
             mindfulMessage.onEvent(event)
-            if (BuildConfig.SUPPORTS_UI_HIDER) uiHider.noteScroll(event)
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
 
@@ -200,9 +209,6 @@ class AppBlockerService : BaseBlockingService() {
                         event.packageName?.toString()?.let(reelsCountTracker::lastPagerScrollAt)
                     )
                     keywordBlocker.checkIfUnsupportedBrowser(event)
-                    if (BuildConfig.SUPPORTS_UI_HIDER) {
-                        uiHider.doUiHiderCheck(event)
-                    }
                 } catch (t: Throwable) {
                     // Don't log normal coroutine cancellations as crashes
                     if (t is CancellationException) throw t

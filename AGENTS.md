@@ -43,7 +43,7 @@ Ask before you:
 Never traverse accessibility node trees directly in `onAccessibilityEvent`.
 
 - Cheap work such as app blocking, grayscale, focus mode, and lightweight tracking may run inline.
-- Node walking belongs in the background worker fed by `Channel.CONFLATED`.
+- Node walking belongs in the background worker fed by `Channel.CONFLATED`. The UI hider has a worker of its own, so covers never wait for the other features.
 - Copy queued events with `AccessibilityEvent.obtain(event)`.
 - Recycle every copied event in all paths, including failed sends, dropped events, exceptions, and shutdown.
 
@@ -155,7 +155,7 @@ Feature broadcasts use companion constants such as `AppBlocker.INTENT_ACTION_REF
 - `ui/PermissionDisclosure.kt`: the dialog shown before every permission request. It says why the access is needed, what happens to the data, and acts out the taps. Add an entry for each new permission and keep its privacy text true to the code. The steps, and how they differ by phone maker and Android version, live in `hardcoded/PermissionGuides.kt`.
 - `utils/LauncherSuspender.kt`: pauses blocked apps through Shizuku or the Commitment Lock app. It must release them when blocking ends. The Shizuku route and its watchdog script, which lives in `app/src/shizukuSuspension/assets` so the Play Store build does not ship it, are left out of `playstore`.
 - `blockers/BrowserBlocker.kt`: browser protection. Uninstall protection lives in the `:antiuninstall` app, not in Curbox.
-- `blockers/uihider/`: overlay based UI hiding and its scripting language. Node picking uses `services/NodePickerService`.
+- `blockers/uihider/`: overlay based UI hiding and its scripting language. Node picking uses `services/NodePickerService`. Android reports scrolls and new content up to 100 ms late, so `UiHider.watchScreen` keeps reading the screen without events while covers move and slows down once it is still. `UiHiderOverlayManager` paints every cover in one window on its own thread; do not go back to a window per cover, which takes Android several frames to add or move.
 - `blockers/uihider/script/ScriptInput.kt`: variables the user picks in the app, declared in a script as `input name = kind("Label", ...)`. Picks live in `UiHiderConfig.inputValues`, by script and variable name, and only when they differ from the default, so renaming a variable in a starter script drops what users picked. `RestrictionComparator` counts every new pick as weaker unless the variable says `moreIsStricter=true`. Set that only when a longer list, more hours, a higher number, or a switch turned on always hides more. `input` is a keyword only in a declaration, since older scripts may use it as a name.
 - `trackers/`: app usage, website usage, short video counts and time, and ghost apps. `WebsiteUsageTracker` has a 15 second heartbeat for browsers that omit URL change events.
 - `anti_stimulants/`: `AutoDnd`, `GrayScaleFilter`, `MindfulMessage`, `Nudges`, and `SipStretch`. Combine DND requests through `AppBlockerService.syncDndState()`.

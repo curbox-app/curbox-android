@@ -69,6 +69,8 @@ for match in findAll(hasWord=pickedWords) {
 - A cover blocks touches. In a feed, pass `touch=false` to `hide` or `draw`, or people can't scroll past it.
 - `now.minutes` is the time as minutes after midnight, and `now.day` goes up by one each day. Scripts also run once a minute, so a rule can start on a screen that stays still.
 - `event.scrolled` is true when the app scrolled up or down since the last run. Don't check `event.type` for this, since most scroll events never reach a script.
+- A script runs many times a second while the screen moves, even without a new event. Don't count its runs, and look things up by `id` or `text` when you can, since that is much faster than going through the whole screen.
+- `back()` and `home()` do nothing for half a second after the last press, so a script that runs again before the screen closes doesn't leave the next one too.
 - `findAll(isList=true)` finds feeds and other lists, and `findAll(editable=true)` finds boxes you can type in.
 - `findAll(hasWord=...)` finds whole words in any letter case. `hasWord(text, words)` and `contains(list, value)` check a value you already have.
 
