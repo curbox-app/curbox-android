@@ -13,7 +13,7 @@ enum class DotArt(
     /** If its dots make light and shade, which takes other dots on a dark screen than on a light one. */
     val isShaded: Boolean = false
 ) {
-    GOD("ascii_god", R.string.usage_art_god),
+    ANGEL("ascii_god", R.string.usage_art_angel),
     BONES("ascii_bones", R.string.usage_art_bones, isShaded = true),
     BLACK_HOLE("ascii_blackhole", R.string.usage_art_black_hole),
     GALAXY("ascii_space", R.string.usage_art_galaxy),
@@ -29,7 +29,7 @@ enum class DotArt(
         fun drawing() = AsciiArt.load(context, id)
         fun shaded() = if (lightDots) drawing() else AsciiArt.load(context, "${id}_ink")
         return when (this) {
-            GOD -> GodPicture(DotShape.fromBraille(drawing()))
+            ANGEL -> AngelPicture(DotShape.fromBraille(drawing()))
             BONES -> BonesPicture(DotDrawing(shaded(), AsciiArt.load(context, "${id}_light")), LocalTime.now().hour)
             BLACK_HOLE -> BlackHolePicture()
             GALAXY -> GalaxyPicture(DotShape.fromBraille(drawing()))

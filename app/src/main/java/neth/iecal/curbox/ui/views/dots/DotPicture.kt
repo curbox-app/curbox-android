@@ -57,7 +57,7 @@ internal abstract class DotPicture(val count: Int, val dotSize: Float) {
 }
 
 /** A winged figure. The wings beat slowly, and light runs from the halo out through the feathers. */
-internal class GodPicture(private val shape: DotShape) :
+internal class AngelPicture(private val shape: DotShape) :
     DotPicture(min(shape.count, DotMesh.MAX_DOTS), CELL * DOT_FILL) {
 
     private val left = (WIDTH - shape.width * CELL) / 2f
