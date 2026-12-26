@@ -828,7 +828,7 @@ class FocusSetupBottomSheet : BottomSheetDialogFragment() {
     }
 
     private fun setupBeatsOption() {
-        FocusBeatsPicker(binding.beatsPicker, viewModel, ::animateSheetHeight)
+        FocusBeatsPicker(binding.beatsPicker, viewModel, startOpen = false, ::animateSheetHeight)
     }
 
     private fun observeViewModel() {

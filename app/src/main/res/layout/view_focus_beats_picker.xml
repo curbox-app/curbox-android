@@ -22,13 +22,16 @@
             android:orientation="vertical">
 
             <TextView
+                android:id="@+id/beats_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/focus_beats"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 android:textColor="?attr/colorOnSurface" />
 
+            <!-- Only while beats are off. Once they are on, the sounds speak for themselves. -->
             <TextView
+                android:id="@+id/beats_summary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/focus_beats_summary"
@@ -43,22 +46,48 @@
             android:contentDescription="@string/focus_beats" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/beats_style_hint"
+    <!-- The sound picked now. A tap opens the rest. -->
+    <include
+        android:id="@+id/beats_current"
+        layout="@layout/item_focus_beat"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:minLines="2"
-        android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="?attr/colorOnSurfaceVariant"
         android:visibility="gone" />
 
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/beats_style_group"
+    <LinearLayout
+        android:id="@+id/beats_choices"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:visibility="gone"
-        app:selectionRequired="true"
-        app:singleSelection="true" />
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/beats_moods"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_beats_moods"
+            android:clipToOutline="true"
+            app:tabGravity="fill"
+            app:tabIndicator="@drawable/bg_beats_mood_picked"
+            app:tabIndicatorColor="?attr/colorSurfaceContainerLowest"
+            app:tabIndicatorFullWidth="true"
+            app:tabIndicatorGravity="stretch"
+            app:tabMinWidth="0dp"
+            app:tabMode="fixed"
+            app:tabPaddingEnd="4dp"
+            app:tabPaddingStart="4dp"
+            app:tabRippleColor="@null"
+            app:tabSelectedTextColor="?attr/colorOnSurface"
+            app:tabTextAppearance="?attr/textAppearanceLabelLarge"
+            app:tabTextColor="?attr/colorOnSurfaceVariant" />
+
+        <!-- Holds one list for each mood, on top of one another, so it stays as tall when the mood changes. -->
+        <FrameLayout
+            android:id="@+id/beats_lists"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
 </LinearLayout>

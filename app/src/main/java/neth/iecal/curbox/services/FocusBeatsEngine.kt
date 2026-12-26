@@ -10,7 +10,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-/** Stored by name in preferences, so do not rename entries. Their order is the order the picker shows. */
+/** Stored by name in preferences, so do not rename entries. Their order is the order the picker shows within each mood. */
 enum class FocusBeatsStyle {
     SOFT_BEATS, UPBEAT, NIGHT_DRIVE, JAZZ, GUITAR, SOFT_PIANO, CALM_DRIFT, DEEP_SPACE,
     CHOIR, NORTHERN_LIGHTS, SINGING_BOWLS, UNDERWATER, RAIN, OCEAN, FOREST, FIREPLACE, BROWN_NOISE

@@ -183,9 +183,9 @@
     <string name="focus_beats_space">Deep space</string>
     <string name="focus_beats_space_hint">No tune at all, only slow, deep chords that drift. Good for hard thinking, like math or planning.</string>
     <string name="focus_beats_choir">Far choir</string>
-    <string name="focus_beats_choir_hint">Voices with no words in a huge hall. They swell and settle about six times a minute, so breathe along.</string>
+    <string name="focus_beats_choir_hint">Voices with no words in a huge hall. Breathe along as they rise and fall.</string>
     <string name="focus_beats_lights">Northern lights</string>
-    <string name="focus_beats_lights_hint">Bright, glassy chords that rise and fade like lights in the sky. Good for drawing, design and big ideas.</string>
+    <string name="focus_beats_lights_hint">Bright, glassy chords that rise and fade. Good for drawing, design and big ideas.</string>
     <string name="focus_beats_bowls">Singing bowls</string>
     <string name="focus_beats_bowls_hint">Bronze bowls that ring for a long time, with quiet in between. Good for settling down before you start.</string>
     <string name="focus_beats_underwater">Underwater</string>
@@ -194,6 +194,11 @@
     <string name="focus_beats_forest_hint">Birds far away, wind in the leaves and a small stream. Fresh and light, good for planning your day.</string>
     <string name="focus_beats_fire">Fireplace</string>
     <string name="focus_beats_fire_hint">A fire crackling on a quiet night. Cozy and slow, good for reading.</string>
+    <string name="focus_beats_mood_beats">Beats</string>
+    <string name="focus_beats_mood_calm">Calm</string>
+    <string name="focus_beats_mood_dreamy">Dreamy</string>
+    <string name="focus_beats_mood_nature">Nature</string>
+    <string name="focus_beats_change">Pick another sound</string>
     <string name="focus_beats_notif_title">Playing focus beats</string>
     <string name="focus_beats_notif_break">Focus beats rest during your break</string>
     <string name="focus_beats_notif_preview">Trying out focus beats</string>

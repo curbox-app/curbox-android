@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Three bars that rise and fall, each at its own pace, next to the sound that is playing. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="24dp"
+            android:height="24dp"
+            android:viewportWidth="24"
+            android:viewportHeight="24">
+
+            <group
+                android:name="bar1"
+                android:pivotY="20"
+                android:scaleY="0.35">
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:pathData="M3.5,4h3v16h-3z" />
+            </group>
+
+            <group
+                android:name="bar2"
+                android:pivotY="20"
+                android:scaleY="0.9">
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:pathData="M10.5,4h3v16h-3z" />
+            </group>
+
+            <group
+                android:name="bar3"
+                android:pivotY="20"
+                android:scaleY="0.55">
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:pathData="M17.5,4h3v16h-3z" />
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <target android:name="bar1">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="380"
+                android:propertyName="scaleY"
+                android:repeatCount="infinite"
+                android:repeatMode="reverse"
+                android:valueFrom="0.35"
+                android:valueTo="1.0"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="bar2">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="520"
+                android:propertyName="scaleY"
+                android:repeatCount="infinite"
+                android:repeatMode="reverse"
+                android:valueFrom="0.9"
+                android:valueTo="0.3"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="bar3">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="440"
+                android:propertyName="scaleY"
+                android:repeatCount="infinite"
+                android:repeatMode="reverse"
+                android:valueFrom="0.55"
+                android:valueTo="1.0"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

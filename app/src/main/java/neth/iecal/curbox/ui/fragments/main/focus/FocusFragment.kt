@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.TooltipCompat
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.color.MaterialColors
 import neth.iecal.curbox.services.FocusTimelapseService
 import android.graphics.Matrix
@@ -17,6 +19,7 @@ import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
+import android.transition.ChangeBounds
 import android.transition.TransitionManager
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
@@ -39,11 +42,11 @@ import neth.iecal.curbox.utils.ViewUtils
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.PomodoroPhase
 import neth.iecal.curbox.databinding.FragmentFocusBinding
-import neth.iecal.curbox.databinding.ViewFocusBeatsPickerBinding
+import neth.iecal.curbox.databinding.BottomSheetFocusBeatsBinding
 import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.openScreen
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isNotEmpty
-import androidx.core.widget.NestedScrollView
 import kotlin.math.abs
 
 class FocusFragment : Fragment() {
@@ -58,7 +61,7 @@ class FocusFragment : Fragment() {
     private val snapHelper = LinearSnapHelper()
     private var nfcTapDialog: androidx.appcompat.app.AlertDialog? = null
     private var previewTexture: SurfaceTexture? = null
-    private var beatsDialog: androidx.appcompat.app.AlertDialog? = null
+    private var beatsDialog: BottomSheetDialog? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -268,22 +271,27 @@ class FocusFragment : Fragment() {
     /** Each pick plays right away, before focus starts too, so the user can hear the styles before choosing. */
     private fun showFocusBeatsPicker() {
         viewModel.startBeatsPreview()
-        val picker = ViewFocusBeatsPickerBinding.inflate(layoutInflater)
-        val padding = (24 * resources.displayMetrics.density).toInt()
-        picker.root.setPadding(padding, padding, padding, 0)
-        FocusBeatsPicker(picker, viewModel) { change ->
-            TransitionManager.beginDelayedTransition(picker.root)
+        val content = BottomSheetFocusBeatsBinding.inflate(layoutInflater)
+        content.picker.beatsTitle.apply {
+            typeface = ResourcesCompat.getFont(context, R.font.coolvetica_rg)
+            textSize = 28f
+        }
+        val sheet = BottomSheetDialog(requireContext())
+        FocusBeatsPicker(content.picker, viewModel, startOpen = true) { change ->
+            (content.root.parent?.parent as? ViewGroup)?.let {
+                TransitionManager.beginDelayedTransition(it, ChangeBounds().setDuration(250))
+            }
             change()
         }
-        beatsDialog = MaterialAlertDialogBuilder(requireContext())
-            // Scrolls, so every style stays in reach on small screens and with large text.
-            .setView(NestedScrollView(requireContext()).apply { addView(picker.root) })
-            .setPositiveButton(R.string.done, null)
-            .setOnDismissListener {
-                beatsDialog = null
-                viewModel.endBeatsPreview(focusStarting = false)
-            }
-            .show()
+        sheet.setContentView(content.root)
+        sheet.behavior.skipCollapsed = true
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.setOnDismissListener {
+            beatsDialog = null
+            viewModel.endBeatsPreview(focusStarting = false)
+        }
+        beatsDialog = sheet
+        sheet.show()
     }
 
     /**
