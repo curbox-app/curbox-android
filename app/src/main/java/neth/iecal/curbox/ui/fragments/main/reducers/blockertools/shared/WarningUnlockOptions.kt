@@ -3,13 +3,11 @@ package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared
 import android.view.LayoutInflater
 import android.widget.LinearLayout
 import androidx.annotation.StringRes
-import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.UnlockTask
 import neth.iecal.curbox.databinding.ItemWarningChoiceBinding
-import java.util.Locale
 
 internal interface WarningChoice {
     @get:StringRes val title: Int
@@ -99,54 +97,7 @@ internal class WarningChoiceList<T : WarningChoice>(
     }
 }
 
-/**
- * The task cards. One can be picked, or several when they are stacked. Each card of a stack shows
- * its place, which is the order they were tapped in.
- */
-internal class TaskCards(
-    private val rows: Map<UnlockTask, ItemWarningChoiceBinding>,
-    private val onTapped: (UnlockTask) -> Unit
-) {
-    var tasks: List<UnlockTask> = emptyList()
-        private set
-    var isStacked = false
-        private set
-
-    init {
-        rows.forEach { (task, row) ->
-            row.show(TaskChoice.of(task))
-            row.root.setOnClickListener {
-                select(
-                    when {
-                        !isStacked -> listOf(task)
-                        task in tasks -> tasks - task
-                        else -> tasks + task
-                    }
-                )
-                onTapped(task)
-            }
-        }
-    }
-
-    fun select(tasks: List<UnlockTask>, isStacked: Boolean = this.isStacked) {
-        this.tasks = tasks
-        this.isStacked = isStacked
-        rows.forEach { (task, row) ->
-            val isPicked = task in tasks
-            val place = tasks.indexOf(task) + 1
-            row.root.isChecked = isPicked
-            row.choiceRadio.isChecked = isPicked
-            row.choiceRadio.isInvisible = isStacked
-            row.choicePlace.isVisible = isStacked
-            row.choicePlace.isSelected = isPicked
-            row.choicePlace.text = if (isPicked) String.format(Locale.getDefault(), "%d", place) else ""
-            row.choicePlace.contentDescription =
-                if (isPicked) row.root.context.getString(R.string.warning_stack_place, place) else null
-        }
-    }
-}
-
-private fun ItemWarningChoiceBinding.show(choice: WarningChoice) {
+internal fun ItemWarningChoiceBinding.show(choice: WarningChoice) {
     choiceTitle.setText(choice.title)
     choiceSubtext.setText(choice.description)
     recommendedBadge.isVisible = choice.isRecommended

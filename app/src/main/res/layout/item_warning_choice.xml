@@ -39,20 +39,15 @@
                 android:minHeight="0dp"
                 android:saveEnabled="false" />
 
-            <TextView
-                android:id="@+id/choice_place"
-                style="@style/TextAppearance.Material3.LabelLarge"
+            <ImageView
+                android:id="@+id/choice_add"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:layout_gravity="center"
-                android:autoSizeMaxTextSize="14sp"
-                android:autoSizeMinTextSize="8sp"
-                android:autoSizeTextType="uniform"
-                android:background="@drawable/bg_warning_stack_place"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:textColor="?attr/colorOnPrimary"
-                android:visibility="gone" />
+                android:importantForAccessibility="no"
+                android:src="@drawable/baseline_add_24"
+                android:visibility="gone"
+                app:tint="?attr/colorPrimary" />
         </FrameLayout>
 
         <LinearLayout

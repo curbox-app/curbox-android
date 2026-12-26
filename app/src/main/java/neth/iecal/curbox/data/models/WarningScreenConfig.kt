@@ -32,9 +32,9 @@ enum class UnlockTimeSource {
 
     companion object {
         /** In a stack, codes and tags only prove that the user did the task. Their times are ignored. */
-        fun of(tasks: List<UnlockTask>, isStacked: Boolean = tasks.size > 1): UnlockTimeSource = when {
+        fun of(tasks: List<UnlockTask>): UnlockTimeSource = when {
             UnlockTask.FRIEND in tasks -> FRIEND
-            !isStacked && (UnlockTask.QR in tasks || UnlockTask.NFC in tasks) -> KEY
+            tasks.size == 1 && (UnlockTask.QR in tasks || UnlockTask.NFC in tasks) -> KEY
             else -> WARNING
         }
     }

@@ -789,15 +789,11 @@
     <string name="warning_config_title">Warning screen</string>
     <string name="warning_config_desc">This screen only shows up when you open an app outside your schedule. Choose what happens next.</string>
     <string name="label_wait_desc">A short pause gives you a moment to change your mind.</string>
-    <string name="label_qr_auth">Your codes</string>
     <string name="btn_generate_new">Generate New</string>
     <string name="btn_scan_existing">Scan Existing</string>
     <string name="label_configured_qr">Saved codes</string>
-    <string name="label_nfc_auth">Your NFC tags</string>
     <string name="label_configured_nfc">Saved tags</string>
-    <string name="label_typing_auth">Your sentence</string>
     <string name="label_typing_desc">You will need to type this exactly, letter by letter, to get in.</string>
-    <string name="label_intent_auth">Your reason</string>
     <string name="label_intent_min_desc">Choose how many letters your reason needs before you can go in.</string>
     <plurals name="warning_intent_chars_needed">
         <item quantity="one">Write at least %1$d character (%2$d more to go)</item>
@@ -1419,7 +1415,6 @@
     <string name="warning_option_nfc_desc">Hold your phone to a small sticker tag you own.</string>
     <string name="warning_option_adaptive_math">Solve math problems</string>
     <string name="warning_option_adaptive_math_desc">Answer questions that get harder as you go.</string>
-    <string name="label_adaptive_math">Math problems</string>
     <string name="label_adaptive_math_desc">Choose how many right answers you need to get in.</string>
     <string name="label_adaptive_math_level_desc">Level 1 is simple adding. Level 10 uses fractions, powers, and roots.</string>
     <string name="label_focus_goal_unlock">Focus first</string>
@@ -1656,15 +1651,33 @@
     <string name="warning_option_external_desc">Another app checks your goal first, like a run or a study session.</string>
     <string name="warning_option_friend">Ask a friend</string>
     <string name="warning_option_friend_desc">Your friend sends you a phrase of 4 words. They choose how much time you get.</string>
-    <string name="warning_option_stack">Stack multiple</string>
-    <string name="warning_option_stack_desc">Do two or more tasks to get in, one after another.</string>
-    <string name="warning_stack_section_desc">Tap two or more, in the order you want to do them.</string>
-    <string name="warning_stack_time_desc">One time for the whole stack. It starts after your last task.</string>
-    <string name="warning_stack_time_friend">Your friend picks the time when they send you a phrase. It counts for the whole stack.</string>
-    <string name="warning_stack_error">Pick at least two tasks.</string>
+    <string name="warning_section_tasks_picked">What you have to do</string>
+    <string name="warning_add_task">Add another task</string>
+    <string name="warning_move_task_up">Move up</string>
+    <string name="warning_remove_task">Remove task</string>
+    <string name="warning_task_not_set_up">Not set up yet</string>
+    <string name="warning_friend_set_up">Your friend is set up</string>
+    <plurals name="warning_codes_saved">
+        <item quantity="one">%d code saved</item>
+        <item quantity="other">%d codes saved</item>
+    </plurals>
+    <plurals name="warning_tags_saved">
+        <item quantity="one">%d tag saved</item>
+        <item quantity="other">%d tags saved</item>
+    </plurals>
+    <plurals name="warning_letters_needed">
+        <item quantity="one">At least %d letter</item>
+        <item quantity="other">At least %d letters</item>
+    </plurals>
+    <plurals name="warning_answers_needed">
+        <item quantity="one">%1$d right answer, level %2$d</item>
+        <item quantity="other">%1$d right answers, level %2$d</item>
+    </plurals>
+    <string name="warning_stack_section_desc">You must finish all of these, from top to bottom.</string>
+    <string name="warning_stack_time_desc">The time starts after your last task.</string>
+    <string name="warning_stack_time_friend">Your friend picks the time when they send you a phrase.</string>
     <string name="warning_stack_place">Step %1$d</string>
     <string name="warning_stack_step">Step %1$d of %2$d</string>
-    <string name="warning_friend_setup_title">Your friend</string>
     <string name="warning_friend_setup_desc">Send your friend the link. They pick a secret there and send you a setup code. Paste the code below.</string>
     <string name="warning_friend_send_link">Send link to friend</string>
     <string name="warning_friend_setup_code">Setup code</string>

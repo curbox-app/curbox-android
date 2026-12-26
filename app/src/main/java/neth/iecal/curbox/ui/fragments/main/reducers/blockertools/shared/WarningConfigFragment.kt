@@ -112,6 +112,7 @@ class WarningConfigFragment : Fragment() {
         }
         qrController.bind(config.qrKeys)
         nfcController.bind(config.nfcKeys)
+        formController.refreshUnlockConfiguration(animate = false)
         formController.setupListeners(::saveConfig)
         qrController.setupListeners()
         nfcController.setupListeners()

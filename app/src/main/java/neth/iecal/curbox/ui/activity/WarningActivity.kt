@@ -58,6 +58,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.core.content.edit
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import com.google.android.material.color.MaterialColors
 import neth.iecal.curbox.data.models.UrgeSurfConfig
@@ -214,9 +215,23 @@ class WarningActivity : AppCompatActivity() {
         currentStep = step
         showLostUnlockMethodOption(step)
         showGivenTime()
-        binding.stackStep.isVisible = step != null && steps.size > 1
-        binding.stackStep.text = getString(R.string.warning_stack_step, steps.indexOf(step) + 1, steps.size)
+        showStackProgress(step)
         if (step != null) step.show() else showUnlock()
+    }
+
+    /** One pill for each task of a stack, filled up to the one the user is on. */
+    private fun showStackProgress(step: UnlockStep?) {
+        binding.stackProgress.isVisible = step != null && steps.size > 1
+        if (step == null) return
+        val place = steps.indexOf(step) + 1
+        binding.stackStep.text = getString(R.string.warning_stack_step, place, steps.size)
+        val pills = binding.stackPills
+        while (pills.childCount < steps.size) layoutInflater.inflate(R.layout.item_warning_step_pill, pills)
+        pills.children.forEachIndexed { index, pill ->
+            val color = if (index < place) androidx.appcompat.R.attr.colorPrimary
+                else com.google.android.material.R.attr.colorSurfaceContainerHighest
+            pill.backgroundTintList = ColorStateList.valueOf(MaterialColors.getColor(pill, color))
+        }
     }
 
     /** Every task is done. All that is left is to pick the time, if it is the user's to pick. */
@@ -744,7 +759,7 @@ class WarningActivity : AppCompatActivity() {
         currentStep?.hide()
         currentStep = null
         showLostUnlockMethodOption(null)
-        binding.stackStep.visibility = View.GONE
+        binding.stackProgress.visibility = View.GONE
         binding.focusGoalStatus.text = message
         hideProceed()
     }

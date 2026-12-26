@@ -115,17 +115,35 @@
                         tools:text="12s" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/stack_step"
-                    style="@style/TextAppearance.Material3.LabelLarge"
+                <LinearLayout
+                    android:id="@+id/stack_progress"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:gravity="center"
-                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:layout_marginTop="28dp"
+                    android:layout_marginBottom="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
                     android:visibility="gone"
-                    tools:text="Step 1 of 3"
-                    tools:visibility="visible" />
+                    tools:visibility="visible">
+
+                    <LinearLayout
+                        android:id="@+id/stack_pills"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:importantForAccessibility="no"
+                        android:orientation="horizontal" />
+
+                    <TextView
+                        android:id="@+id/stack_step"
+                        style="@style/TextAppearance.Material3.LabelLarge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        tools:text="Step 1 of 3" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/intent_echo"

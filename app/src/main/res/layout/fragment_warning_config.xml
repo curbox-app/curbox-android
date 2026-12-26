@@ -62,7 +62,7 @@
                 android:textColor="?attr/colorError"
                 android:visibility="gone" />
 
-            <!-- Task choice. What a task needs is set up right under its card. -->
+            <!-- Tasks -->
             <LinearLayout
                 android:id="@+id/task_section"
                 android:layout_width="match_parent"
@@ -71,6 +71,7 @@
                 android:visibility="gone">
 
                 <TextView
+                    android:id="@+id/task_section_title"
                     style="@style/TextAppearance.Material3.TitleMedium"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -96,83 +97,24 @@
                     android:textColor="?attr/colorError"
                     android:visibility="gone" />
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/stack_card"
-                    style="@style/Widget.Material3.CardView.Filled"
+                <!-- What each task needs. TaskSteps puts the ones the user picked in step cards. -->
+                <LinearLayout
+                    android:id="@+id/task_steps"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:layout_marginBottom="12dp"
-                    android:clickable="true"
-                    android:focusable="true">
+                    android:orientation="vertical">
 
                     <LinearLayout
+                        android:id="@+id/qr_setup_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="16dp">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="16dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                style="@style/TextAppearance.Material3.BodyLarge"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/warning_option_stack"
-                                android:textColor="?attr/colorOnSurface" />
-
-                            <TextView
-                                style="@style/TextAppearance.Material3.BodySmall"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/warning_option_stack_desc"
-                                android:textColor="?attr/colorOnSurfaceVariant" />
-                        </LinearLayout>
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/stack_switch"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:contentDescription="@string/warning_option_stack" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <include
-                    android:id="@+id/task_qr"
-                    layout="@layout/item_warning_choice" />
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/qr_setup_container"
-                    style="@style/Widget.Material3.CardView.Filled"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    android:visibility="gone">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            style="@style/TextAppearance.Material3.TitleSmall"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/label_qr_auth" />
+                        android:orientation="vertical">
 
                         <TextView
                             style="@style/TextAppearance.Material3.BodySmall"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
                             android:text="@string/warning_qr_setup_desc"
                             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -223,37 +165,17 @@
                             android:textColor="?attr/colorError"
                             android:visibility="gone" />
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <include
-                    android:id="@+id/task_typing"
-                    layout="@layout/item_warning_choice" />
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/typing_setup_container"
-                    style="@style/Widget.Material3.CardView.Filled"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    android:visibility="gone">
 
                     <LinearLayout
+                        android:id="@+id/typing_setup_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            style="@style/TextAppearance.Material3.TitleSmall"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/label_typing_auth" />
+                        android:orientation="vertical">
 
                         <TextView
                             style="@style/TextAppearance.Material3.BodySmall"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
                             android:text="@string/label_typing_desc"
                             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -276,37 +198,17 @@
                                 android:scrollbars="vertical" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <include
-                    android:id="@+id/task_intent"
-                    layout="@layout/item_warning_choice" />
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/intent_setup_container"
-                    style="@style/Widget.Material3.CardView.Filled"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    android:visibility="gone">
 
                     <LinearLayout
+                        android:id="@+id/intent_setup_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            style="@style/TextAppearance.Material3.TitleSmall"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/label_intent_auth" />
+                        android:orientation="vertical">
 
                         <TextView
                             style="@style/TextAppearance.Material3.BodySmall"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
                             android:text="@string/label_intent_min_desc"
                             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -327,37 +229,17 @@
                                 android:selectAllOnFocus="true" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <include
-                    android:id="@+id/task_nfc"
-                    layout="@layout/item_warning_choice" />
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/nfc_setup_container"
-                    style="@style/Widget.Material3.CardView.Filled"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    android:visibility="gone">
 
                     <LinearLayout
+                        android:id="@+id/nfc_setup_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            style="@style/TextAppearance.Material3.TitleSmall"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/label_nfc_auth" />
+                        android:orientation="vertical">
 
                         <TextView
                             style="@style/TextAppearance.Material3.BodySmall"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
                             android:text="@string/warning_nfc_setup_desc"
                             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -408,37 +290,17 @@
                             android:textColor="?attr/colorError"
                             android:visibility="gone" />
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <include
-                    android:id="@+id/task_math"
-                    layout="@layout/item_warning_choice" />
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/math_setup_container"
-                    style="@style/Widget.Material3.CardView.Filled"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    android:visibility="gone">
 
                     <LinearLayout
+                        android:id="@+id/math_setup_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            style="@style/TextAppearance.Material3.TitleSmall"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/label_adaptive_math" />
+                        android:orientation="vertical">
 
                         <TextView
                             style="@style/TextAppearance.Material3.BodySmall"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
                             android:text="@string/label_adaptive_math_desc"
                             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -493,37 +355,17 @@
                             android:text="@string/label_adaptive_math_level_desc"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <include
-                    android:id="@+id/task_friend"
-                    layout="@layout/item_warning_choice" />
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/friend_setup_container"
-                    style="@style/Widget.Material3.CardView.Filled"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    android:visibility="gone">
 
                     <LinearLayout
+                        android:id="@+id/friend_setup_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            style="@style/TextAppearance.Material3.TitleSmall"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/warning_friend_setup_title" />
+                        android:orientation="vertical">
 
                         <TextView
                             style="@style/TextAppearance.Material3.BodySmall"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
                             android:text="@string/warning_friend_setup_desc"
                             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -550,28 +392,39 @@
                                 android:maxLines="4" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
 
-                <include
-                    android:id="@+id/task_external"
-                    layout="@layout/item_warning_choice" />
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/external_condition_layout"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    android:hint="@string/warning_external_condition"
-                    android:visibility="gone"
-                    app:helperText="@string/warning_external_help">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/external_condition_dropdown"
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/external_condition_layout"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="none" />
-                </com.google.android.material.textfield.TextInputLayout>
+                        android:hint="@string/warning_external_condition"
+                        app:helperText="@string/warning_external_help">
+
+                        <AutoCompleteTextView
+                            android:id="@+id/external_condition_dropdown"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="none" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_add_task"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:minHeight="56dp"
+                    android:text="@string/warning_add_task"
+                    app:icon="@drawable/baseline_add_24"
+                    app:iconGravity="textStart" />
+
+                <LinearLayout
+                    android:id="@+id/task_choices"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
             </LinearLayout>
 
             <!-- Time choice -->
