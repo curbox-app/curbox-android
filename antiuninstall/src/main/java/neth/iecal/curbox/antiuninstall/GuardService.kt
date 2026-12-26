@@ -36,11 +36,12 @@ class GuardService : Service() {
         }
     }
 
-    // Protects Curbox right away when it is installed after this app, and unpauses the apps it
-    // paused once it is uninstalled.
+    // Protects Curbox and the other picked apps right away when they are installed after this app,
+    // and unpauses the apps Curbox paused once it is uninstalled.
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.data?.schemeSpecificPart in Protection.CURBOX_PACKAGES) {
+            val pkg = intent.data?.schemeSpecificPart ?: return
+            if (pkg in Protection.CURBOX_PACKAGES || pkg in Lock.apps(context)) {
                 Protection.apply(context)
             }
         }

@@ -69,6 +69,17 @@
     <string name="dns_add">Lock the DNS</string>
     <string name="dns_add_title">Lock the DNS too?</string>
     <string name="dns_add_message">Your phone stays on %1$s until you unlock. You can\'t change it or turn it off before that. How you unlock stays the same.</string>
+    <string name="apps_title">Also keep other apps</string>
+    <string name="apps_help">The apps you pick can\'t be uninstalled until you unlock, like a VPN or another blocker. You can still force stop them or clear their data.</string>
+    <string name="apps_pick">Pick apps</string>
+    <string name="apps_add">Add apps</string>
+    <string name="apps_done">Done</string>
+    <string name="apps_next">Next</string>
+    <string name="apps_picked">Picked: %1$s</string>
+    <string name="apps_locked">Can\'t be uninstalled: %1$s</string>
+    <string name="apps_none">There are no other apps to add.</string>
+    <string name="apps_add_title">Keep these apps too?</string>
+    <string name="apps_add_message">Until you unlock, you can\'t uninstall %1$s. You can add more apps later, but you can\'t take any out. How you unlock stays the same.</string>
     <string name="lock">Lock</string>
     <string name="lock_checking">Checking the DNS</string>
     <string name="remove">Remove this app</string>
@@ -132,7 +143,7 @@
 
     <!-- Shown in full inside the app. Change the date and MainActivity.TERMS_VERSION with any change. -->
     <string name="terms_full"><b>Commitment Lock Terms of Use</b>
-        \nLast updated: 18 December 2026
+        \nLast updated: 26 December 2026
         \n\nThese terms are an agreement between you and the developer of Commitment Lock, known online as Nethical (\"we\" or \"us\"). They cover the Commitment Lock app. Curbox is a separate app with its own terms.
         \n\nWhen you tap \"I agree\", or use the app, you accept these terms and the Privacy Policy. If you do not accept them, do not use the app.
         \n\n<b>1. Who can use it</b>
@@ -142,6 +153,7 @@
         \n\n<b>3. What it does</b>
         \nCommitment Lock makes itself the device owner of your phone. That is the strongest control Android gives any app. While it is locked, it can:
         \n• stop Curbox and Commitment Lock from being uninstalled, force stopped, or cleared
+        \n• stop other apps from being uninstalled, if you pick any
         \n• stop the phone from being erased from Settings
         \n• stop the phone from starting in safe mode
         \n• stop anyone from adding or switching to another user
@@ -191,18 +203,18 @@
         \nquestphone@proton.me</string>
 
     <string name="privacy_full"><b>Commitment Lock Privacy Policy</b>
-        \nLast updated: 18 December 2026
+        \nLast updated: 26 December 2026
         \n\n<b>The short version</b>
         \nCommitment Lock has no internet access. It cannot send anything off your phone, and we never see your data.
         \n\n<b>What it keeps on your phone</b>
-        \n• Your lock settings: whether it is locked, how you unlock it, how many days you wait, whether USB debugging is turned off, and which DNS service you locked.
+        \n• Your lock settings: whether it is locked, how you unlock it, how many days you wait, whether USB debugging is turned off, which DNS service you locked, and which other apps you picked to keep.
         \n• A scrambled code made from your password, called a hash, instead of the password itself. Someone who gets into the app\'s files could still work out a short password from it, so do not use a password you use anywhere else.
         \n• How long you have waited to unlock.
         \n• A random code for escape keys. It says nothing about you.
         \n• Which version of the terms you agreed to, and whether you saw the setup warning.
         \n\nAll of this stays in the app\'s private storage. It is left out of backups and is not copied to a new phone. Uninstalling the app deletes it.
         \n\n<b>What it looks at without keeping it</b>
-        \n• Which apps have a home screen icon. If Curbox is removed, the app uses this list to unpause the apps Curbox paused.
+        \n• Which apps have a home screen icon. If Curbox is removed, the app uses this list to unpause the apps Curbox paused. It also uses it to show you the apps you can pick to keep, and to let them all be uninstalled again when you unlock.
         \n• Whether Curbox and Shizuku are installed.
         \n• Which accessibility services are on, so it can turn Curbox\'s back on.
         \n• Your phone\'s Private DNS setting, so it can put it back if it changes while locked.

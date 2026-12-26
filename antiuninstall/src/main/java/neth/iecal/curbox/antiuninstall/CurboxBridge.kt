@@ -88,9 +88,7 @@ object CurboxBridge {
      * apps with a home screen icon, so those are the ones to check.
      */
     fun unpauseAll(context: Context) {
-        val launchable = context.packageManager.queryIntentActivities(
-            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
-        ).map { it.activityInfo.packageName }.distinct()
+        val launchable = OtherApps.launchable(context)
         if (launchable.isEmpty()) return
         try {
             dpm(context).setPackagesSuspended(admin(context), launchable.toTypedArray(), false)

@@ -12,7 +12,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckedTextView
+import android.widget.ListView
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
@@ -33,6 +37,8 @@ class MainActivity : AppCompatActivity() {
     private var released = false
     /** From the tap until setup ends, including while the account dialog is open. */
     private var settingUp = false
+    /** The picked apps on the screen and whether they are locked, so their names load only on a change. */
+    private var shownApps: Pair<Set<String>, Boolean>? = null
     private val handler = Handler(Looper.getMainLooper())
     private val refreshLoop = object : Runnable {
         override fun run() {
@@ -98,6 +104,7 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) PrivateDns.currentHost(this)?.let { binding.inputDns.setText(it) }
         binding.lockButton.setOnClickListener { onLockClicked() }
         binding.addDnsButton.setOnClickListener { onAddDnsClicked() }
+        binding.appsButton.setOnClickListener { onPickAppsClicked() }
         binding.removeButton.setOnClickListener { confirmRemove() }
         binding.termsButton.setOnClickListener { showTerms() }
         binding.privacyButton.setOnClickListener { showPrivacy() }
@@ -114,6 +121,8 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         GuardService.start(this)
+        // One of them may have been uninstalled in the meantime.
+        shownApps = null
         handler.post(refreshLoop)
     }
 
@@ -157,6 +166,7 @@ class MainActivity : AppCompatActivity() {
         binding.removeButton.isVisible = !locked
         binding.dnsGroup.isVisible = if (locked) Lock.canAddDns(this) else PrivateDns.isSupported()
         renderDns()
+        renderApps(locked)
         if (!locked) {
             binding.lockStatus.text = getString(R.string.unlocked_help)
             return
@@ -367,6 +377,18 @@ class MainActivity : AppCompatActivity() {
         binding.addDnsButton.setText(if (checking) R.string.lock_checking else R.string.dns_add)
     }
 
+    private fun renderApps(locked: Boolean) {
+        binding.appsGroup.isVisible = Protection.isDeviceOwner(this)
+        binding.appsButton.setText(if (locked) R.string.apps_add else R.string.apps_pick)
+        val apps = Lock.apps(this) to locked
+        if (apps == shownApps) return
+        shownApps = apps
+        val labels = OtherApps.labels(this, apps.first)
+        binding.appsText.isVisible = labels.isNotEmpty()
+        binding.appsText.text =
+            getString(if (locked) R.string.apps_locked else R.string.apps_picked, OtherApps.join(labels))
+    }
+
     private fun selectedDays(): Int =
         chipDays[binding.chipsDays.checkedChipId] ?: binding.inputDays.text?.toString()?.toIntOrNull() ?: 0
 
@@ -457,6 +479,70 @@ class MainActivity : AppCompatActivity() {
                 if (check == PrivateDns.Check.WORKS) onLocked() else refresh()
             }
         }.start()
+    }
+
+    private fun onPickAppsClicked() {
+        // Reading every name and icon can take a moment.
+        binding.appsButton.isEnabled = false
+        val app = applicationContext
+        Thread {
+            val apps = OtherApps.load(app)
+            runOnUiThread {
+                binding.appsButton.isEnabled = true
+                if (!isFinishing && !isDestroyed) showAppPicker(apps)
+            }
+        }.start()
+    }
+
+    private fun showAppPicker(installed: List<OtherApps.App>) {
+        val locked = Lock.isLocked(this)
+        val kept = Lock.apps(this)
+        // A lock lets no app go, so the ones it already keeps are not in the list.
+        val apps = if (locked) installed.filter { it.packageName !in kept } else installed
+        if (apps.isEmpty()) {
+            Toast.makeText(this, R.string.apps_none, Toast.LENGTH_LONG).show()
+            return
+        }
+        val adapter = object : ArrayAdapter<OtherApps.App>(this, R.layout.item_app, apps) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val row = super.getView(position, convertView, parent) as CheckedTextView
+                row.text = apps[position].label
+                row.setCompoundDrawablesRelative(apps[position].icon, null, null, null)
+                return row
+            }
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(if (locked) R.string.apps_add else R.string.apps_pick)
+            .setAdapter(adapter, null)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(if (locked) R.string.apps_next else R.string.apps_done) { dialog, _ ->
+                val checked = (dialog as AlertDialog).listView.checkedItemPositions
+                val picked = apps.filterIndexed { index, _ -> checked[index] }
+                if (locked) {
+                    confirmAddApps(picked)
+                } else {
+                    Lock.keepApps(this, picked.map { it.packageName }.toSet())
+                    refresh()
+                }
+            }
+            .show()
+        // Set after show, since showing the list clears what is checked.
+        dialog.listView.choiceMode = ListView.CHOICE_MODE_MULTIPLE
+        apps.forEachIndexed { index, app -> dialog.listView.setItemChecked(index, app.packageName in kept) }
+    }
+
+    /** An app can't be taken out again until unlocking, so it asks first. */
+    private fun confirmAddApps(picked: List<OtherApps.App>) {
+        if (picked.isEmpty()) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.apps_add_title)
+            .setMessage(getString(R.string.apps_add_message, OtherApps.join(picked.map { it.label })))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.apps_add) { _, _ ->
+                Lock.keepApps(this, picked.map { it.packageName }.toSet())
+                refresh()
+            }
+            .show()
     }
 
     private fun onLocked() {
@@ -628,7 +714,7 @@ class MainActivity : AppCompatActivity() {
         const val PREFS_APP = "app"
         const val KEY_TERMS_VERSION = "acceptedTermsVersion"
         /** Raise this when the terms or privacy policy change, so everyone agrees to the new ones. */
-        const val TERMS_VERSION = 2
+        const val TERMS_VERSION = 3
         const val KEY_SAW_TRY_FIRST = "sawTryFirst"
         const val TRY_FIRST_SECONDS = 20
     }

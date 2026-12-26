@@ -17,6 +17,7 @@ object Lock {
     private const val KEY_PASSWORD = "password_hash"
     private const val KEY_BLOCK_ADB = "block_adb"
     private const val KEY_DNS_HOST = "dns_host"
+    private const val KEY_APPS = "apps"
 
     private const val DAY_MS = 24 * 60 * 60_000L
 
@@ -76,6 +77,16 @@ object Lock {
     fun addDns(context: Context, host: String) {
         if (!canAddDns(context)) return
         prefs(context).edit().putString(KEY_DNS_HOST, host).commit()
+        Protection.apply(context)
+    }
+
+    /** The other apps the user picked. They can't be uninstalled while locked. */
+    fun apps(context: Context): Set<String> = prefs(context).getStringSet(KEY_APPS, null).orEmpty().toSet()
+
+    /** Picks the apps for the next lock. A lock that is already on only takes more apps, and lets none go. */
+    fun keepApps(context: Context, picked: Set<String>) {
+        val apps = if (isLocked(context)) apps(context) + picked else picked
+        prefs(context).edit().putStringSet(KEY_APPS, apps).commit()
         Protection.apply(context)
     }
 

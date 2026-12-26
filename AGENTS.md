@@ -6,7 +6,7 @@ This file applies to the whole repository and is the single source of agent inst
 
 ## Start here
 
-- Modules: `:app`, `:apitester`, a sample client for the Curbox API, and `:antiuninstall`, the separate Commitment Lock app (formerly Commitment Lock). It is the device owner that keeps Curbox installed, and lends Curbox its rights through `utils/AntiUninstallBridge.kt`.
+- Modules: `:app`, `:apitester`, a sample client for the Curbox API, and `:antiuninstall`, the separate Commitment Lock app (formerly Commitment Lock). It is the device owner that keeps Curbox and any other apps the user picks installed, and lends Curbox its rights through `utils/AntiUninstallBridge.kt`.
 - Kotlin, classic Views, Fragments, and ViewBinding. JVM target 1.8, min SDK 26.
 - Do not add Jetpack Compose or the Navigation component.
 - Paths below are relative to `app/src/main/java/neth/iecal/curbox` unless they start with a top level folder.
@@ -93,7 +93,7 @@ Due pending changes are applied by `PendingSettingsChangeJob`, the service heart
 
 "After I unlock" (`requireTamperProtectionOff`, a name kept from when Curbox had its own lock) holds every weaker change while the Commitment Lock app is locked. Read the lock with `AntiUninstallBridge.isLocked`, which asks Android, never from a stored copy. That app sends `AntiUninstallBridge.ACTION_LOCK_CHANGED` when its lock opens or closes. Any app can send it, so it only makes Curbox check again.
 
-People update Commitment Lock while it is locked. When you add an option to its lock, let it be added to a lock that is already on, as `Lock.addDns` does, but never changed or taken back until it is unlocked.
+People update Commitment Lock while it is locked. When you add an option to its lock, let it be added to a lock that is already on, as `Lock.addDns` and `Lock.keepApps` do, but never changed or taken back until it is unlocked.
 
 ### Room data
 

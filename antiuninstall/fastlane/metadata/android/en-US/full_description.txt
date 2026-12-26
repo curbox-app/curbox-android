@@ -3,6 +3,7 @@ Curbox Commitment Lock keeps Curbox on your phone. While it is locked, Curbox ca
 <b>What it stops while locked</b>
 
 • Uninstalling, force stopping or clearing Curbox
+• Uninstalling other apps, if you pick any. You can still force stop or clear those
 • Turning off Curbox's accessibility switch. It turns itself back on
 • Erasing the phone from Settings
 • Starting the phone in safe mode
