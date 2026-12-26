@@ -13,6 +13,7 @@ internal class NfcStep(screen: WarningActivity) : UnlockStep(UnlockTask.NFC, scr
     override val canBeLost = true
 
     private var isReaderOn = false
+    private var isScanned = false
     private var tapDialog: AlertDialog? = null
 
     override fun show() {
@@ -20,13 +21,19 @@ internal class NfcStep(screen: WarningActivity) : UnlockStep(UnlockTask.NFC, scr
         setReady(true)
     }
 
-    override fun hide() = stopScan()
+    /**
+     * After a scan the reader stays on until the screen pauses. Turning it off while the tag still
+     * touches the phone lets Android read the tag again and show its own message.
+     */
+    override fun hide() = if (isScanned) closeTapDialog() else stopScan()
 
     override fun submit() {
         isReaderOn = NfcUnlockUtils.isNfcReady(screen) && NfcUnlockUtils.enableReader(screen) { tag ->
+            if (isScanned) return@enableReader
             NfcUnlockUtils.feedback(screen)
             val unlockMs = NfcUnlockUtils.keysFromTag(tag).firstNotNullOfOrNull { config.nfcKeys[it] }
             if (unlockMs != null) {
+                isScanned = true
                 finish(unlockMs)
             } else {
                 Toast.makeText(screen, R.string.warning_invalid_nfc, Toast.LENGTH_LONG).show()
@@ -40,7 +47,7 @@ internal class NfcStep(screen: WarningActivity) : UnlockStep(UnlockTask.NFC, scr
             .setTitle(R.string.nfc_tap_title)
             .setMessage(R.string.nfc_tap_message)
             .setNegativeButton(R.string.cancel) { _, _ -> stopScan() }
-            .setOnDismissListener { stopScan() }
+            .setOnDismissListener { if (!isScanned) stopScan() }
             .show()
     }
 
@@ -49,6 +56,10 @@ internal class NfcStep(screen: WarningActivity) : UnlockStep(UnlockTask.NFC, scr
             NfcUnlockUtils.disableReader(screen)
             isReaderOn = false
         }
+        closeTapDialog()
+    }
+
+    private fun closeTapDialog() {
         tapDialog?.dismiss()
         tapDialog = null
     }

@@ -483,7 +483,7 @@ class AppUsageTracker {
             }
         } finally {
             scope.cancel()
-            service.unregisterReceiver(screenReceiver)
+            if (::service.isInitialized) service.unregisterReceiver(screenReceiver)
         }
     }
 

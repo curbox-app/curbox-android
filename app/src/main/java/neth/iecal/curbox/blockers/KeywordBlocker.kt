@@ -626,7 +626,9 @@ class KeywordBlocker : BaseBlocker() {
             notificationManager.release()
         }
         notifiedCooldownGroupId = null
-        service.unregisterReceiver(refreshReceiver)
+        if (::service.isInitialized) {
+            service.unregisterReceiver(refreshReceiver)
+        }
     }
 
     private val refreshReceiver = object : BroadcastReceiver() {

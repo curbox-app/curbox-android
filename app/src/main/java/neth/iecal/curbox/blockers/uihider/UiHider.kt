@@ -178,7 +178,7 @@ class UiHider : BaseBlocker() {
         settingsJob?.cancel()
         blockerScope?.cancel()
         blockerScope = null
-        overlay.close()
+        if (::overlay.isInitialized) overlay.close()
         store?.close()
         store = null
     }

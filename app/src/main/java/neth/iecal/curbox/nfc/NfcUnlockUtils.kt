@@ -20,12 +20,20 @@ import android.nfc.tech.NdefFormatable
  */
 object NfcUnlockUtils {
 
-    /** Reader-mode flags covering the common tag technologies. */
+    /**
+     * Reader-mode flags covering the common tag technologies.
+     *
+     * SKIP_NDEF_CHECK stops Android from also dispatching the tag while reader mode is active,
+     * which otherwise shows the "No supported application for this NFC Tag" toast (or opens the
+     * system tag viewer) for empty UID-registered tags. NDEF payloads are still read manually
+     * via [keysFromTag], so payload-registered tags keep working.
+     */
     const val READER_FLAGS =
         NfcAdapter.FLAG_READER_NFC_A or
             NfcAdapter.FLAG_READER_NFC_B or
             NfcAdapter.FLAG_READER_NFC_F or
             NfcAdapter.FLAG_READER_NFC_V or
+            NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK or
             NfcAdapter.FLAG_READER_NO_PLATFORM_SOUNDS
 
     fun isNfcReady(activity: Activity): Boolean {

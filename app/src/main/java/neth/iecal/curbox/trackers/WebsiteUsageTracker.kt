@@ -4,8 +4,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
@@ -55,6 +57,9 @@ class WebsiteUsageTracker {
     private var currentDomain: String? = null
     private var currentUrlIdentifier: String? = null
     private var domainStartTimeMs: Long = 0L
+    // The visit cut off by another window or the screen turning off. A fullscreen video has
+    // no address bar, so this is the only way to know which website the user came back to.
+    @Volatile private var interruptedVisit: Pair<String, SiteInfo>? = null
     private var onWebsiteObserved: (WebsiteObservation?) -> Unit = {}
 
     private var settingsJob: Job? = null
@@ -66,6 +71,7 @@ class WebsiteUsageTracker {
         override fun run() {
             if (destroyed) return
             saveSession()
+            checkInterruptedVisit()
             mainHandler.postDelayed(this, HEARTBEAT_MS)
         }
     }
@@ -218,7 +224,11 @@ class WebsiteUsageTracker {
             // Firefox's start page labels its empty address box "Search", which is not a website.
             val filteredUrl = filterOutUrlFromPlainText(text)
             if (filteredUrl == null) {
-                mainHandler.post { if (!destroyed) leaveCurrentWebsite() }
+                mainHandler.post {
+                    if (destroyed) return@post
+                    leaveCurrentWebsite()
+                    interruptedVisit = null
+                }
                 return
             }
             val siteInfo = extractSiteInfo(filteredUrl)
@@ -233,8 +243,42 @@ class WebsiteUsageTracker {
     private data class SiteInfo(val domain: String, val urlIdentifier: String)
     private data class HourSlice(val date: String, val hour: Int, val durationMs: Long)
 
+    // A visit cut off by the notification shade has no address bar to restart from while a
+    // video is fullscreen, and the browser may send no event at all. So look on a timer.
+    private fun checkInterruptedVisit() {
+        val packageName = interruptedVisit?.first ?: return
+        val power = service.getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (!power.isInteractive) return
+        scope.launch {
+            try {
+                if (!isShowingFullscreenPage(packageName)) return@launch
+                mainHandler.post {
+                    val (visitPackage, siteInfo) = interruptedVisit ?: return@post
+                    if (visitPackage == packageName) observeWebsite(visitPackage, siteInfo)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("WebsiteUsageTracker", "Failed to check for a fullscreen page", e)
+            }
+        }
+    }
+
+    private fun isShowingFullscreenPage(packageName: String): Boolean {
+        val root = service.rootInActiveWindow ?: return false
+        if (root.packageName?.toString() != packageName) return false
+        val urlBarId = URL_BAR_ID_LIST[packageName]?.displayUrlBarId ?: return false
+        if (AccessibilityHelper.findElementById(root, urlBarId) != null) return false
+        val page = AccessibilityHelper.findWebView(root) ?: return false
+        val bounds = Rect().also(page::getBoundsInScreen)
+        // Only a page that fills the screen. Other pages without this address bar, such as
+        // one opened from another app, have a toolbar above them and may be another website.
+        return bounds.top <= 0 && bounds.height() >= service.resources.displayMetrics.heightPixels
+    }
+
     private fun observeWebsite(packageName: String, siteInfo: SiteInfo) {
         if (destroyed) return
+        interruptedVisit = null
         if (siteInfo.urlIdentifier == currentUrlIdentifier && packageName == currentPackage) return
 
         if (BuildConfig.DEBUG) Log.d("saving session", siteInfo.urlIdentifier)
@@ -255,7 +299,12 @@ class WebsiteUsageTracker {
     }
 
     private fun leaveCurrentWebsite() {
-        if (currentPackage == null) return
+        val packageName = currentPackage ?: return
+        val domain = currentDomain
+        val identifier = currentUrlIdentifier
+        if (domain != null && identifier != null) {
+            interruptedVisit = packageName to SiteInfo(domain, identifier)
+        }
         saveSession()
         currentPackage = null
         currentDomain = null
