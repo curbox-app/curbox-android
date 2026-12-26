@@ -12,6 +12,7 @@ import com.journeyapps.barcodescanner.ScanContract
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
+import neth.iecal.curbox.data.models.UnlockTask
 import neth.iecal.curbox.databinding.FragmentWarningConfigBinding
 import neth.iecal.curbox.ui.views.GhostAppsTip
 import neth.iecal.curbox.utils.DataStoreManager
@@ -47,12 +48,23 @@ class WarningConfigFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val refreshKeyLists = {
+            qrController?.refreshKeyList()
+            nfcController?.refreshKeyList()
+        }
         val formController = WarningConfigFormController(
             fragment = this,
             binding = binding,
+            keysFor = { task ->
+                when (task) {
+                    UnlockTask.QR -> qrController?.keys()
+                    UnlockTask.NFC -> nfcController?.keys()
+                    else -> null
+                }.orEmpty()
+            },
+            onStackChanged = { refreshKeyLists() },
             onEachOpenChanged = {
-                qrController?.refreshKeyList()
-                nfcController?.refreshKeyList()
+                refreshKeyLists()
                 if (this.formController?.isOnEachOpenEnabled() == true) {
                     GhostAppsTip.showIfNeeded(this)
                 }
@@ -60,11 +72,12 @@ class WarningConfigFragment : Fragment() {
         )
         val timingDialog = WarningUnlockTimingDialog(
             fragment = this,
-            isOnEachOpenEnabled = formController::isOnEachOpenEnabled
+            doKeysSetTime = { !formController.isStacked() && !formController.isOnEachOpenEnabled() }
         )
         val keyListRenderer = WarningUnlockKeyListRenderer(
             fragment = this,
-            isOnEachOpenEnabled = formController::isOnEachOpenEnabled
+            isOnEachOpenEnabled = formController::isOnEachOpenEnabled,
+            isStacked = formController::isStacked
         )
         val qrController = WarningConfigQrController(
             fragment = this,
@@ -107,12 +120,7 @@ class WarningConfigFragment : Fragment() {
     private fun saveConfig() {
         val formController = formController ?: return
         if (!formController.validate()) return
-        val qrController = qrController ?: return
-        val nfcController = nfcController ?: return
-        val config = formController.createConfig(
-            qrKeys = qrController.keys(),
-            nfcKeys = nfcController.keys()
-        )
+        val config = formController.createConfig()
         val requestKey = arguments?.getString(ARG_REQUEST_KEY) ?: RESULT_KEY
         parentFragmentManager.setFragmentResult(
             requestKey,

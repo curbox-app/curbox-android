@@ -28,6 +28,8 @@ import neth.iecal.curbox.data.models.TimeInterval
 import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
 import neth.iecal.curbox.data.models.UiHiderConfig
 import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.data.models.UnlockTimeSource
+import neth.iecal.curbox.data.models.unlockTimeSource
 import neth.iecal.curbox.data.models.upgradeLegacyConfig
 import neth.iecal.curbox.hardcoded.allScripts
 
@@ -487,7 +489,10 @@ object RestrictionComparator {
         // "On each open" warns sooner, but one unlock then lasts until the user leaves the app.
         val onEachOpenOk = o.isOnOpenConfig == n.isOnOpenConfig
         // Websites use the unlock time even in an "on each open" group.
-        val unlockTimeOk = n.timeInterval <= o.timeInterval && longestUnlockMs(n) <= longestUnlockMs(o)
+        // A code or tag that decides the time alone leaves the saved time unused.
+        val isSavedTimeUsed = o.isOnOpenConfig || o.unlockTimeSource != UnlockTimeSource.KEY
+        val unlockTimeOk = (!isSavedTimeUsed || n.timeInterval <= o.timeInterval) &&
+            longestUnlockMs(n) <= longestUnlockMs(o)
         val neverUnlockedBefore = o.isProceedDisabled || o.isWarningDialogHidden
         val proceedDelayOk = n.proceedDelayInSecs >= o.proceedDelayInSecs
         val vibrateOk = !o.vibrateAndIncBrightness || n.vibrateAndIncBrightness
@@ -499,8 +504,8 @@ object RestrictionComparator {
         }
         // Every task has to be done, so more of them is stricter. Their order makes no difference.
         val tasksOk = n.unlockTasks.containsAll(o.unlockTasks)
-        val qrOk = UnlockTask.QR !in o.unlockTasks || unlockKeysOk(o.qrKeys, n.qrKeys)
-        val nfcOk = UnlockTask.NFC !in o.unlockTasks || unlockKeysOk(o.nfcKeys, n.nfcKeys)
+        val qrOk = UnlockTask.QR !in o.unlockTasks || unlockKeysOk(o, n) { it.qrKeys }
+        val nfcOk = UnlockTask.NFC !in o.unlockTasks || unlockKeysOk(o, n) { it.nfcKeys }
         // Another key may belong to someone who says yes more easily, or to the user.
         val friendOk = UnlockTask.FRIEND !in o.unlockTasks || n.friendUnlockKey == o.friendUnlockKey
         // Only a sentence that still has all of the old one in it is sure to take as much typing.
@@ -524,40 +529,40 @@ object RestrictionComparator {
             friendOk && typingSentenceOk && mathOk && focusGoalOk && intentMinLengthOk
     }
 
-    /**
-     * The longest unlock the warning screen can give. Codes, tags, and a friend bring their own
-     * time. When several do, the shortest counts, and one that asks leaves the time to the others.
-     */
-    private fun longestUnlockMs(config: AppBlockerWarningScreenConfig): Long {
-        val longestPickedMs = MAX_PICKED_UNLOCK_MINUTES * 60_000L
-        val timesByTask = config.unlockTasks.mapNotNull { task ->
-            when (task) {
-                UnlockTask.QR -> config.qrKeys.values
-                UnlockTask.NFC -> config.nfcKeys.values
-                UnlockTask.FRIEND -> listOf(FriendUnlock.MAX_UNLOCK_MS)
-                else -> null
-            }
+    /** The longest unlock the warning screen can give. */
+    private fun longestUnlockMs(config: AppBlockerWarningScreenConfig): Long = when (config.unlockTimeSource) {
+        UnlockTimeSource.FRIEND -> FriendUnlock.MAX_UNLOCK_MS
+        UnlockTimeSource.KEY -> {
+            val keys = if (UnlockTask.QR in config.unlockTasks) config.qrKeys else config.nfcKeys
+            keys.values.maxOfOrNull {
+                if (it == UNLOCK_TIME_ASKED) MAX_PICKED_UNLOCK_MINUTES * 60_000L else it
+            } ?: 0L
         }
-        if (timesByTask.isEmpty()) {
-            return if (config.isDynamicIntervalSettingAllowed) longestPickedMs else config.timeInterval
-        }
-        val longestFixedByTask = timesByTask
-            .filter { UNLOCK_TIME_ASKED !in it }
-            .map { times -> times.maxOrNull() ?: 0L }
-        return longestFixedByTask.minOrNull() ?: maxOf(longestPickedMs, timesByTask.maxOf { it.max() })
+        UnlockTimeSource.WARNING ->
+            if (config.isDynamicIntervalSettingAllowed) MAX_PICKED_UNLOCK_MINUTES * 60_000L else config.timeInterval
     }
 
     /**
      * Shared "unlock keys may only get stricter" rule for QR and NFC. Adding a new key/tag weakens
      * the block; a kept key may not unlock for longer than before, and a key that asks for the time
-     * is only same-or-stricter when it is unchanged.
+     * is only same-or-stricter when it still asks. In a stack the keys have no time of their own, so
+     * a key that joins one is held to the time of the stack.
      */
-    private fun unlockKeysOk(oldKeys: Map<String, Long>, newKeys: Map<String, Long>): Boolean =
-        newKeys.all { (key, duration) ->
-            val oldDuration = oldKeys[key] ?: return@all false
-            if (oldDuration == UNLOCK_TIME_ASKED || duration == UNLOCK_TIME_ASKED) duration == oldDuration
-            else duration <= oldDuration
+    private fun unlockKeysOk(
+        old: AppBlockerWarningScreenConfig,
+        new: AppBlockerWarningScreenConfig,
+        keysOf: (AppBlockerWarningScreenConfig) -> Map<String, Long>
+    ): Boolean = keysOf(new).all { (key, ownDuration) ->
+        val oldDuration = keysOf(old)[key] ?: return@all false
+        if (old.unlockTimeSource != UnlockTimeSource.KEY) return@all true
+        val duration = when {
+            new.unlockTimeSource == UnlockTimeSource.KEY -> ownDuration
+            new.unlockTimeSource == UnlockTimeSource.WARNING && new.isDynamicIntervalSettingAllowed -> UNLOCK_TIME_ASKED
+            else -> longestUnlockMs(new)
         }
+        if (oldDuration == UNLOCK_TIME_ASKED || duration == UNLOCK_TIME_ASKED) duration == oldDuration
+        else duration <= oldDuration
+    }
 
     private inline fun <reified T> parse(json: String): T? =
         runCatching { gson.fromJson(json, T::class.java) }.getOrNull()

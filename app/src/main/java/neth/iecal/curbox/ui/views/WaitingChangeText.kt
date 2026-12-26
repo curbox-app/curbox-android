@@ -25,7 +25,9 @@ import neth.iecal.curbox.data.models.TimeInterval
 import neth.iecal.curbox.data.models.UiHiderConfig
 import neth.iecal.curbox.data.models.UiHiderScript
 import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.data.models.UnlockTimeSource
 import neth.iecal.curbox.data.models.WebsiteListRef
+import neth.iecal.curbox.data.models.unlockTimeSource
 import neth.iecal.curbox.data.models.upgradeLegacyConfig
 import neth.iecal.curbox.hardcoded.allScripts
 import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.TaskChoice
@@ -321,9 +323,9 @@ class WaitingChangeText(private val context: Context) {
         return config.unlockTasks.joinToString(", ") { context.getString(TaskChoice.of(it).title) }
     }
 
-    /** Null when the unlock time is not up to this setting, like with codes that have their own. */
+    /** Null when the unlock time is not up to this setting, like with a code that has its own. */
     private fun unlockTime(config: AppBlockerWarningScreenConfig): String? = when {
-        config.isProceedDisabled || config.isOnOpenConfig || config.unlockTasks.any { it.setsUnlockTime } -> null
+        config.isProceedDisabled || config.isOnOpenConfig || config.unlockTimeSource != UnlockTimeSource.WARNING -> null
         config.isDynamicIntervalSettingAllowed -> context.getString(R.string.warning_option_choose_time)
         else -> TimeTools.formatTimeForWidget(config.timeInterval)
     }

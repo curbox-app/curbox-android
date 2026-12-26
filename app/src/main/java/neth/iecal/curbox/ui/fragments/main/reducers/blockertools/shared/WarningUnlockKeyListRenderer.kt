@@ -7,10 +7,12 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
 
 internal class WarningUnlockKeyListRenderer(
     private val fragment: Fragment,
-    private val isOnEachOpenEnabled: () -> Boolean
+    private val isOnEachOpenEnabled: () -> Boolean,
+    private val isStacked: () -> Boolean
 ) {
     fun render(
         container: LinearLayout,
@@ -39,13 +41,14 @@ internal class WarningUnlockKeyListRenderer(
             }
             val infoText = TextView(fragment.requireContext()).apply {
                 val durationText = when {
+                    isStacked() -> null
                     isOnEachOpenEnabled() ->
                         fragment.getString(R.string.warning_current_app_session)
-                    duration == -1L -> fragment.getString(R.string.warning_unlock_dynamic_time)
+                    duration == UNLOCK_TIME_ASKED -> fragment.getString(R.string.warning_unlock_dynamic_time)
                     else -> fragment.getString(R.string.warning_unlock_minutes, duration / 60_000)
                 }
                 setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
-                text = "${fragment.getString(labelRes, index + 1)} · $durationText"
+                text = listOfNotNull(fragment.getString(labelRes, index + 1), durationText).joinToString(" · ")
                 layoutParams = LinearLayout.LayoutParams(
                     0,
                     LinearLayout.LayoutParams.WRAP_CONTENT,

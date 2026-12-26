@@ -17,18 +17,31 @@ const val UNLOCK_TIME_ASKED = -1L
  * Something the user has to do on the warning screen before it unlocks. The names are stored, so
  * do not rename them. What each task needs is in [AppBlockerWarningScreenConfig].
  */
-enum class UnlockTask(
-    /** The code, the tag, or the friend decides how long the unlock lasts. */
-    val setsUnlockTime: Boolean = false
-) {
-    QR(setsUnlockTime = true),
-    TYPING,
-    INTENT,
-    NFC(setsUnlockTime = true),
-    MATH,
-    FRIEND(setsUnlockTime = true),
-    EXTERNAL
+enum class UnlockTask { QR, TYPING, INTENT, NFC, MATH, FRIEND, EXTERNAL }
+
+/** Who decides how long an unlock lasts. It is always one of these, so times never compete. */
+enum class UnlockTimeSource {
+    /** The warning screen: the time saved with it, or the user each time when that is allowed. */
+    WARNING,
+
+    /** The code or tag that was used. Each has its own time, or asks. */
+    KEY,
+
+    /** The friend, who picks a time with every phrase. */
+    FRIEND;
+
+    companion object {
+        /** In a stack, codes and tags only prove that the user did the task. Their times are ignored. */
+        fun of(tasks: List<UnlockTask>, isStacked: Boolean = tasks.size > 1): UnlockTimeSource = when {
+            UnlockTask.FRIEND in tasks -> FRIEND
+            !isStacked && (UnlockTask.QR in tasks || UnlockTask.NFC in tasks) -> KEY
+            else -> WARNING
+        }
+    }
 }
+
+val AppBlockerWarningScreenConfig.unlockTimeSource: UnlockTimeSource
+    get() = UnlockTimeSource.of(unlockTasks)
 
 //You can setup a custom message to appear here!
 @JsonAdapter(WarningScreenConfigAdapterFactory::class)

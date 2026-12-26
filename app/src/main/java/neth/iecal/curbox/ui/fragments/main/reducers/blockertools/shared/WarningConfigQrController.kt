@@ -8,12 +8,14 @@ import android.provider.MediaStore
 import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.zxing.BarcodeFormat
 import com.journeyapps.barcodescanner.BarcodeEncoder
 import com.journeyapps.barcodescanner.ScanOptions
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
 import neth.iecal.curbox.databinding.FragmentWarningConfigBinding
 import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.activity.PortraitCaptureActivity
@@ -27,7 +29,7 @@ internal class WarningConfigQrController(
     private val keyListRenderer: WarningUnlockKeyListRenderer
 ) {
     private val currentKeys = mutableMapOf<String, Long>()
-    private var pendingDuration = -1L
+    private var pendingDuration = UNLOCK_TIME_ASKED
 
     fun bind(keys: Map<String, Long>) {
         currentKeys.clear()
@@ -65,6 +67,7 @@ internal class WarningConfigQrController(
     fun keys(): Map<String, Long> = currentKeys
 
     fun refreshKeyList() {
+        if (currentKeys.isNotEmpty()) binding.qrError.isVisible = false
         keyListRenderer.render(
             binding.qrListContainer,
             currentKeys,

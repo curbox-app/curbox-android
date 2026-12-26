@@ -13,14 +13,15 @@ import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
 
 internal class WarningUnlockTimingDialog(
     private val fragment: Fragment,
-    private val isOnEachOpenEnabled: () -> Boolean
+    private val doKeysSetTime: () -> Boolean
 ) {
     fun show(onConfigured: (Long) -> Unit) {
-        if (isOnEachOpenEnabled()) {
-            onConfigured(-1L)
+        if (!doKeysSetTime()) {
+            onConfigured(UNLOCK_TIME_ASKED)
             return
         }
         val context = fragment.requireContext()
@@ -75,7 +76,7 @@ internal class WarningUnlockTimingDialog(
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             if (switchDynamic.isChecked) {
                 dialog.dismiss()
-                onConfigured(-1L)
+                onConfigured(UNLOCK_TIME_ASKED)
                 return@setOnClickListener
             }
             val minutes = timeInput.text?.toString()?.toLongOrNull()

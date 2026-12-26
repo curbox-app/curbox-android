@@ -3,6 +3,7 @@ package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared
 import android.nfc.Tag
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import neth.iecal.curbox.R
@@ -41,6 +42,7 @@ internal class WarningConfigNfcController(
     fun keys(): Map<String, Long> = currentKeys
 
     fun refreshKeyList() {
+        if (currentKeys.isNotEmpty()) binding.nfcError.isVisible = false
         keyListRenderer.render(
             binding.nfcListContainer,
             currentKeys,

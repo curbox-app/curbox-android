@@ -44,6 +44,7 @@ import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
 import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.data.models.UnlockTimeSource
 import neth.iecal.curbox.databinding.DialogWarningOverlayBinding
 import neth.iecal.curbox.ui.activity.unlockstep.UnlockStep
 import neth.iecal.curbox.utils.DataStoreManager
@@ -60,6 +61,7 @@ import androidx.core.content.edit
 import androidx.core.view.isVisible
 import com.google.android.material.color.MaterialColors
 import neth.iecal.curbox.data.models.UrgeSurfConfig
+import neth.iecal.curbox.data.models.unlockTimeSource
 
 /**
  * The card shown over a blocked app. The user waits, does every unlock task one after another, picks
@@ -234,16 +236,12 @@ class WarningActivity : AppCompatActivity() {
         setActionReady(true)
     }
 
-    /** Says how long the unlock will be once a friend, or more than one task, decided it. */
+    /** Says how long the unlock will be once a friend decided it. */
     private fun showGivenTime() {
+        if (config.unlockTimeSource != UnlockTimeSource.FRIEND) return
         val givenMs = givenUnlockMs() ?: return
-        val message = when {
-            finishedTasks[UnlockTask.FRIEND] == givenMs ->
-                if (endsOnLeaving) R.string.warning_friend_accepted_until_leaving
-                else R.string.warning_friend_accepted
-            finishedTasks.values.count { it != UNLOCK_TIME_ASKED } > 1 -> R.string.warning_stack_shortest_time
-            else -> return
-        }
+        val message = if (endsOnLeaving) R.string.warning_friend_accepted_until_leaving
+            else R.string.warning_friend_accepted
         binding.givenTime.text = getString(message, TimeTools.formatTime(givenMs, showSeconds = false))
         binding.givenTime.visibility = View.VISIBLE
     }
@@ -282,18 +280,18 @@ class WarningActivity : AppCompatActivity() {
         get() = config.isOnOpenConfig && mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER
 
     /**
-     * The time that codes, tags, or a friend gave, or null when none of them did. With several, the
-     * shortest counts. A friend's time is a promise to them, so it also ends an "on each open" unlock.
+     * The time the code, the tag, or the friend gave, or null when this screen decides it. A friend's
+     * time is a promise to them, so it also ends an "on each open" unlock.
      */
-    private fun givenUnlockMs(): Long? = finishedTasks
-        .filter { (task, unlockMs) ->
-            unlockMs != UNLOCK_TIME_ASKED && (!endsOnLeaving || task == UnlockTask.FRIEND)
-        }
-        .values.minOrNull()
+    private fun givenUnlockMs(): Long? = when (config.unlockTimeSource) {
+        UnlockTimeSource.WARNING -> null
+        UnlockTimeSource.KEY -> finishedTasks.values.singleOrNull().takeIf { !endsOnLeaving }
+        UnlockTimeSource.FRIEND -> finishedTasks[UnlockTask.FRIEND]
+    }?.takeIf { it != UNLOCK_TIME_ASKED }
 
     /** Turning a blocker off and "on each open" have no unlock length to choose. */
     private fun canPickTime(): Boolean = !isConfirmOnly && !config.isOnOpenConfig && givenUnlockMs() == null &&
-        (config.isDynamicIntervalSettingAllowed || config.unlockTasks.any { it.setsUnlockTime })
+        (config.isDynamicIntervalSettingAllowed || config.unlockTimeSource != UnlockTimeSource.WARNING)
 
     internal fun unlockMinutes(): Int =
         givenUnlockMs()?.let { (it / 60_000L).toInt() } ?: binding.minsPicker.getValue()

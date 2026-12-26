@@ -22,16 +22,38 @@
         android:paddingStart="6dp"
         android:paddingEnd="16dp">
 
-        <com.google.android.material.radiobutton.MaterialRadioButton
-            android:id="@+id/choice_radio"
+        <!-- Many rows share these IDs, so Android must not restore one row's state to all of them. -->
+        <FrameLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:clickable="false"
-            android:focusable="false"
-            android:importantForAccessibility="no"
-            android:minWidth="0dp"
-            android:minHeight="0dp" />
+            android:layout_marginEnd="8dp">
+
+            <com.google.android.material.radiobutton.MaterialRadioButton
+                android:id="@+id/choice_radio"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:saveEnabled="false" />
+
+            <TextView
+                android:id="@+id/choice_place"
+                style="@style/TextAppearance.Material3.LabelLarge"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:autoSizeMaxTextSize="14sp"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeTextType="uniform"
+                android:background="@drawable/bg_warning_stack_place"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:textColor="?attr/colorOnPrimary"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"

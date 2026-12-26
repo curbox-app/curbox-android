@@ -3,12 +3,13 @@ package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared
 import android.view.LayoutInflater
 import android.widget.LinearLayout
 import androidx.annotation.StringRes
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.UnlockTask
 import neth.iecal.curbox.databinding.ItemWarningChoiceBinding
-import neth.iecal.curbox.databinding.ItemWarningStackTaskBinding
+import java.util.Locale
 
 internal interface WarningChoice {
     @get:StringRes val title: Int
@@ -35,8 +36,7 @@ internal enum class WayInChoice(
 }
 
 internal enum class TaskChoice(
-    /** Null for [STACK], which is made of the tasks ticked in [StackedTaskList]. */
-    val task: UnlockTask?,
+    val task: UnlockTask,
     override val title: Int,
     override val description: Int,
     override val isRecommended: Boolean = false
@@ -47,13 +47,10 @@ internal enum class TaskChoice(
     NFC(UnlockTask.NFC, R.string.warning_option_nfc, R.string.warning_option_nfc_desc),
     MATH(UnlockTask.MATH, R.string.warning_option_adaptive_math, R.string.warning_option_adaptive_math_desc),
     FRIEND(UnlockTask.FRIEND, R.string.warning_option_friend, R.string.warning_option_friend_desc),
-    EXTERNAL(UnlockTask.EXTERNAL, R.string.warning_option_external, R.string.warning_option_external_desc),
-    STACK(null, R.string.warning_option_stack, R.string.warning_option_stack_desc);
+    EXTERNAL(UnlockTask.EXTERNAL, R.string.warning_option_external, R.string.warning_option_external_desc);
 
     companion object {
         fun of(task: UnlockTask): TaskChoice = values().first { it.task == task }
-
-        fun of(tasks: List<UnlockTask>): TaskChoice? = if (tasks.size > 1) STACK else tasks.firstOrNull()?.let(::of)
     }
 }
 
@@ -82,9 +79,7 @@ internal class WarningChoiceList<T : WarningChoice>(
         container.removeAllViews()
         choices.forEach { choice ->
             val row = ItemWarningChoiceBinding.inflate(inflater, container, false)
-            row.choiceTitle.setText(choice.title)
-            row.choiceSubtext.setText(choice.description)
-            row.recommendedBadge.isVisible = choice.isRecommended
+            row.show(choice)
             row.root.setOnClickListener {
                 if (selected == choice) return@setOnClickListener
                 select(choice)
@@ -104,35 +99,55 @@ internal class WarningChoiceList<T : WarningChoice>(
     }
 }
 
-/** The tasks of a stack. Each one shows its place, which is the order they were ticked in. */
-internal class StackedTaskList(container: LinearLayout, private val onChanged: () -> Unit) {
-    private val rows = mutableMapOf<UnlockTask, ItemWarningStackTaskBinding>()
-
+/**
+ * The task cards. One can be picked, or several when they are stacked. Each card of a stack shows
+ * its place, which is the order they were tapped in.
+ */
+internal class TaskCards(
+    private val rows: Map<UnlockTask, ItemWarningChoiceBinding>,
+    private val onTapped: (UnlockTask) -> Unit
+) {
     var tasks: List<UnlockTask> = emptyList()
+        private set
+    var isStacked = false
         private set
 
     init {
-        val inflater = LayoutInflater.from(container.context)
-        container.removeAllViews()
-        UnlockTask.values().forEach { task ->
-            val row = ItemWarningStackTaskBinding.inflate(inflater, container, false)
-            row.stackTaskCheck.setText(TaskChoice.of(task).title)
-            row.stackTaskCheck.setOnClickListener {
-                select(if (task in tasks) tasks - task else tasks + task)
-                onChanged()
+        rows.forEach { (task, row) ->
+            row.show(TaskChoice.of(task))
+            row.root.setOnClickListener {
+                select(
+                    when {
+                        !isStacked -> listOf(task)
+                        task in tasks -> tasks - task
+                        else -> tasks + task
+                    }
+                )
+                onTapped(task)
             }
-            container.addView(row.root)
-            rows[task] = row
         }
     }
 
-    fun select(tasks: List<UnlockTask>) {
+    fun select(tasks: List<UnlockTask>, isStacked: Boolean = this.isStacked) {
         this.tasks = tasks
+        this.isStacked = isStacked
         rows.forEach { (task, row) ->
+            val isPicked = task in tasks
             val place = tasks.indexOf(task) + 1
-            row.stackTaskCheck.isChecked = place > 0
-            row.stackTaskPlace.isVisible = place > 0
-            row.stackTaskPlace.text = String.format(java.util.Locale.getDefault(), "%d", place)
+            row.root.isChecked = isPicked
+            row.choiceRadio.isChecked = isPicked
+            row.choiceRadio.isInvisible = isStacked
+            row.choicePlace.isVisible = isStacked
+            row.choicePlace.isSelected = isPicked
+            row.choicePlace.text = if (isPicked) String.format(Locale.getDefault(), "%d", place) else ""
+            row.choicePlace.contentDescription =
+                if (isPicked) row.root.context.getString(R.string.warning_stack_place, place) else null
         }
     }
+}
+
+private fun ItemWarningChoiceBinding.show(choice: WarningChoice) {
+    choiceTitle.setText(choice.title)
+    choiceSubtext.setText(choice.description)
+    recommendedBadge.isVisible = choice.isRecommended
 }
