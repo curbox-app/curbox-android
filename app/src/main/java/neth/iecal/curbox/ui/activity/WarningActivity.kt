@@ -11,12 +11,9 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.CountDownTimer
-import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
@@ -29,9 +26,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import android.view.inputmethod.EditorInfo
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.transition.ChangeBounds
@@ -40,393 +34,137 @@ import androidx.transition.TransitionSet
 import androidx.transition.TransitionManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.gson.Gson
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.Constants
-import neth.iecal.curbox.nfc.NfcUnlockUtils
 import neth.iecal.curbox.R
-import neth.iecal.curbox.api.ApiAuthStore
-import neth.iecal.curbox.api.ApiRestrictionPolicy
-import neth.iecal.curbox.api.ExternalUnlockAttempt
-import neth.iecal.curbox.api.ExternalUnlockProviders
 import neth.iecal.curbox.blockers.AppBlocker
 import neth.iecal.curbox.blockers.KeywordBlocker
 import neth.iecal.curbox.blockers.ReelBlocker
 import neth.iecal.curbox.data.db.AppDatabase
-import neth.iecal.curbox.data.models.ExternalUnlockCondition
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
+import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
+import neth.iecal.curbox.data.models.UnlockTask
 import neth.iecal.curbox.databinding.DialogWarningOverlayBinding
+import neth.iecal.curbox.ui.activity.unlockstep.UnlockStep
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.FocusGoalProgress
-import neth.iecal.curbox.utils.FriendUnlock
 import neth.iecal.curbox.utils.TimeTools
 import java.util.Calendar
 import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import android.widget.Toast
 import androidx.core.content.edit
 import androidx.core.view.isVisible
-import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.color.MaterialColors
-import neth.iecal.curbox.anti_stimulants.MindfulMessage
 import neth.iecal.curbox.data.models.UrgeSurfConfig
-import neth.iecal.curbox.ui.PermissionDisclosure
 
+/**
+ * The card shown over a blocked app. The user waits, does every unlock task one after another, picks
+ * the time when it is theirs to pick, and then unlocks. Each task lives in its own [UnlockStep].
+ */
 class WarningActivity : AppCompatActivity() {
 
-    private val externalAttempt = ExternalUnlockAttempt()
-    private var externalWarningConfig: AppBlockerWarningScreenConfig? = null
-    private var externalApproval = false
-    private var externalCheckInProgress = false
-    private var externalCondition: ExternalUnlockCondition? = null
-    private val externalLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val condition = externalCondition
-        val revision = ApiAuthStore.revision(this)
-        val valid = externalAttempt.consume(
-            runCatching { result.data?.getStringExtra(ExternalUnlockProviders.EXTRA_REQUEST_ID) }.getOrNull(),
-            result.resultCode == RESULT_OK,
-            SystemClock.elapsedRealtime(),
-            revision
-        )
-        lifecycleScope.launch {
-            try {
-                if (valid && condition != null &&
-                    externalWarningStillCurrent(condition) &&
-                    revision == ApiAuthStore.revision(this@WarningActivity) &&
-                    ExternalUnlockProviders.isAvailable(this@WarningActivity, condition)) {
-                    externalApproval = true
-                    if (binding.btnProceed.isEnabled) binding.btnProceed.performClick()
-                    externalApproval = false
-                } else {
-                    Toast.makeText(this@WarningActivity, R.string.warning_external_denied, Toast.LENGTH_LONG).show()
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                CrashLogger(applicationContext).logNonFatalError(e)
-                Toast.makeText(this@WarningActivity, R.string.warning_external_unavailable, Toast.LENGTH_LONG).show()
-            } finally {
-                externalCheckInProgress = false
-                externalApproval = false
-            }
-        }
-    }
+    internal lateinit var binding: DialogWarningOverlayBinding
+        private set
+    internal lateinit var config: AppBlockerWarningScreenConfig
+        private set
+    internal val mode: Int get() = intent.getIntExtra("mode", 0)
+    private val targetId: String get() = intent.getStringExtra("result_id").orEmpty()
 
-    private suspend fun externalWarningStillCurrent(condition: ExternalUnlockCondition): Boolean {
-        if (!ExternalUnlockProviders.isRegistered(this, condition)) return false
-        val settings = DataStoreManager(this).settings.first()
-        val target = intent.getStringExtra("result_id") ?: return false
-        val expected = externalWarningConfig ?: return false
-        return ApiRestrictionPolicy.warningStillCurrent(settings, intent.getIntExtra("mode", 0), target, expected)
-    }
+    /** The user is turning a blocker off, so there is no app to open and no time to pick. */
+    internal var isConfirmOnly = false
+        private set
+    private var isOpenedInApp = false
+    private var isCancelable = true
 
-    private fun checkExternalRequirement(condition: ExternalUnlockCondition) {
-        if (externalCheckInProgress) return
-        externalCheckInProgress = true
-        lifecycleScope.launch {
-            try {
-                if (!externalWarningStillCurrent(condition)) {
-                    externalCheckInProgress = false
-                    Toast.makeText(this@WarningActivity, R.string.warning_external_unavailable, Toast.LENGTH_LONG).show()
-                    return@launch
-                }
-                val requestId = java.util.UUID.randomUUID().toString()
-                externalAttempt.start(requestId, SystemClock.elapsedRealtime(), ApiAuthStore.revision(this@WarningActivity))
-                externalLauncher.launch(ExternalUnlockProviders.checkIntent(condition, requestId))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                externalAttempt.clear()
-                externalCheckInProgress = false
-                CrashLogger(applicationContext).logNonFatalError(e)
-                Toast.makeText(this@WarningActivity, R.string.warning_external_unavailable, Toast.LENGTH_LONG).show()
-            }
-        }
-    }
+    private var steps: List<UnlockStep> = emptyList()
+    private var currentStep: UnlockStep? = null
+    /** Tasks the user has done, with the unlock time each one gave or [UNLOCK_TIME_ASKED]. */
+    private val finishedTasks = LinkedHashMap<UnlockTask, Long>()
 
     private var proceedTimer: CountDownTimer? = null
     private var countdownAnimator: ValueAnimator? = null
-    private var isCancelable = true
-    private var isProceedBlocked = false
-    private var lastImeBottom = -1
-    private var isTimeStepPending = false
-
-    private var vibrator: Vibrator? = null
-
-    private var isQrScanned = false
-    private var isNfcScanned = false
-    private var nfcReaderActive = false
-    private var nfcTapDialog: AlertDialog? = null
-    private var isFriendPhraseAccepted = false
-    private var acceptedFriendPhrase: Long? = null
-    private var scannedValidDuration = -1L
-    private var adaptiveMathChallenge: AdaptiveMathChallenge? = null
-    private var isAdaptiveMathComplete = false
-    private var mathRetryTimer: CountDownTimer? = null
-    private var mathRetryEndsAtMs = 0L
-    private var isFocusGoalRequired = false
-    private var isFocusGoalVerified = true
-    private var isPrimaryUnlockActionReady = false
-    private var isConfirmOnly = false
-    private var isOpenedInApp = false
-    private var isUnlockMethodLost = false
     private var lostUnlockMethodTimer: CountDownTimer? = null
-
-    private lateinit var binding: DialogWarningOverlayBinding
-    private val barcodeLauncher = registerForActivityResult(
-        ScanContract()
-    ) { result ->
-        if (result.contents == null) {
-            Toast.makeText(this@WarningActivity, R.string.warning_cancelled, Toast.LENGTH_LONG).show()
-        } else {
-            val warningScreenConfig = Gson().fromJson<AppBlockerWarningScreenConfig>(
-                intent.getStringExtra("warning_config"),
-                AppBlockerWarningScreenConfig::class.java
-            )
-            if (warningScreenConfig.qrKeys.containsKey(result.contents)) {
-                isQrScanned = true
-                scannedValidDuration = warningScreenConfig.qrKeys[result.contents] ?: -1L
-                animateLayoutChange()
-                
-                setPrimaryUnlockActionReady(true)
-                binding.btnProceed.setText(R.string.proceed)
-                
-                if (scannedValidDuration == -1L && canPickUnlockTime(warningScreenConfig)) {
-                    showMinsPicker()
-                } else {
-                    binding.minsPicker.visibility = View.GONE
-                }
-            } else {
-                 Toast.makeText(this@WarningActivity, R.string.warning_invalid_qr, Toast.LENGTH_LONG).show()
-            }
-        }
-    }
+    private var isFocusGoalVerified = false
+    private var isFocusGoalMissed = false
+    private var isActionReady = false
+    private var lastImeBottom = -1
+    private var vibrator: Vibrator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         disableSystemTransitions()
-        mathRetryEndsAtMs = savedInstanceState?.getLong(KEY_MATH_RETRY_ENDS_AT_MS) ?: 0L
         sendWarningScreenVisibility(true)
 
-        val mode = intent.getIntExtra("mode", 0)
         isConfirmOnly = intent.getBooleanExtra(EXTRA_CONFIRM_ONLY, false)
         isOpenedInApp = intent.getBooleanExtra(EXTRA_OPENED_IN_APP, false)
-
-        val warningScreenConfig = Gson().fromJson<AppBlockerWarningScreenConfig>(
+        config = Gson().fromJson(
             intent.getStringExtra("warning_config"),
             AppBlockerWarningScreenConfig::class.java
         )
-
-        externalCondition = warningScreenConfig.externalUnlockCondition
-        externalWarningConfig = warningScreenConfig
-        val targetId = intent.getStringExtra("result_id") ?: ""
-        var isProceedLimitExceeded = false
-        var timeUntilNextProceedMn = 0L
-        var proceedsLeft = -1
-
-        if (warningScreenConfig.proceedLimitEnabled && targetId.isNotEmpty()) {
-            val limitPrefs = getSharedPreferences("proceed_limits", Context.MODE_PRIVATE)
-            val historyString = limitPrefs.getString("proceeds_$targetId", "") ?: ""
-            val history = historyString.split(",").mapNotNull { it.toLongOrNull() }.toMutableList()
-
-            val nowTime = System.currentTimeMillis()
-            val windowMillis = warningScreenConfig.proceedsTimeWindowMn * 60_000L
-            val validHistory = history.filter { nowTime - it < windowMillis }
-
-            if (validHistory.size >= warningScreenConfig.allowedProceeds) {
-                isProceedLimitExceeded = true
-                val oldestProceed = validHistory.minOrNull() ?: nowTime
-                val expirationTime = if (windowMillis > Long.MAX_VALUE - oldestProceed) {
-                    Long.MAX_VALUE
-                } else {
-                    oldestProceed + windowMillis
-                }
-                timeUntilNextProceedMn = (expirationTime - nowTime + 59_999) / 60_000L
-            } else {
-                proceedsLeft = warningScreenConfig.allowedProceeds - validHistory.size
-            }
-        }
-
-        if (warningScreenConfig.vibrateAndIncBrightness) {
-            val layoutParams = window.attributes
-            layoutParams.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
-            window.attributes = layoutParams
-
-            triggerRandomizedVibration(maxOf(3000L, (warningScreenConfig.proceedDelayInSecs / 2) * 1000L))
-        }
-
         binding = DialogWarningOverlayBinding.inflate(layoutInflater)
-        // "Never unlock" protects the blocked content, not the switch that turns the blocker off.
-        val isProceedDisabled = warningScreenConfig.isProceedDisabled && !isConfirmOnly
-        isFocusGoalRequired = warningScreenConfig.isFocusGoalRequirementEnabled
-        isFocusGoalVerified = !isFocusGoalRequired
-        if (isFocusGoalRequired &&
-            !isProceedDisabled &&
-            !isProceedLimitExceeded
-        ) {
-            setupFocusGoalRequirement(warningScreenConfig)
-        }
-        val isHomePressRequested = intent.getBooleanExtra("is_press_home", false)
-        // Holds the fixed unlock length. Without a wait, the timer below shows the picker right away.
+        isFocusGoalVerified = !config.isFocusGoalRequirementEnabled
+        // Holds the fixed unlock length. The picker only shows when the user may choose.
         binding.minsPicker.setValue(
-            (warningScreenConfig.timeInterval / 60_000L)
-                .coerceAtMost(Int.MAX_VALUE.toLong())
-                .toInt()
+            (config.timeInterval / 60_000L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         )
-        isCancelable =
-            mode != Constants.WARNING_SCREEN_MODE_APP_BLOCKER || isHomePressRequested ||
-                isConfirmOnly || isOpenedInApp
+        if (config.vibrateAndIncBrightness) grabAttention()
 
-        if (isProceedDisabled || isProceedLimitExceeded) {
-            binding.btnProceed.visibility = View.GONE
-            binding.btnCancel.setText(R.string.okay)
-            if (isProceedLimitExceeded) {
-                binding.proceedSeconds.visibility = View.VISIBLE
-                binding.proceedSeconds.text = getString(R.string.warning_proceed_limit_reached, warningScreenConfig.allowedProceeds, warningScreenConfig.proceedsTimeWindowMn, timeUntilNextProceedMn)
-            } else {
-                binding.proceedSeconds.visibility = View.GONE
+        val recentProceeds = recentProceeds()
+        when {
+            // "Never unlock" protects the blocked content, not the switch that turns the blocker off.
+            config.isProceedDisabled && !isConfirmOnly -> hideProceed()
+            isProceedLimitReached(recentProceeds) -> showProceedLimitReached(recentProceeds)
+            else -> {
+                if (isProceedLimited) {
+                    binding.proceedsLeft.visibility = View.VISIBLE
+                    binding.proceedsLeft.text = getString(
+                        R.string.warning_proceeds_left,
+                        config.allowedProceeds - recentProceeds.size,
+                        config.allowedProceeds
+                    )
+                }
+                steps = config.unlockTasks.map { UnlockStep.create(it, this) }
+                savedInstanceState?.let(::restoreProgress)
+                if (config.isFocusGoalRequirementEnabled) checkFocusGoal()
+                startWait()
             }
-
-        } else {
-            if (proceedsLeft >= 0) {
-                binding.proceedsLeft.visibility = View.VISIBLE
-                binding.proceedsLeft.text = getString(R.string.warning_proceeds_left, proceedsLeft, warningScreenConfig.allowedProceeds)
-            }
-            val proceedDelayMs = warningScreenConfig.proceedDelayInSecs * 1000L
-            if (proceedDelayMs > 0) startCountdown(proceedDelayMs)
-            proceedTimer =
-                object : CountDownTimer(proceedDelayMs, 1000) {
-                    override fun onTick(millisUntilFinished: Long) {
-                        showCountdownSeconds(((millisUntilFinished + 999L) / 1000L).toInt())
-                    }
-
-                    override fun onFinish() {
-                        animateLayoutChange()
-                        countdownAnimator?.cancel()
-                        binding.countdownContainer.visibility = View.GONE
-                        binding.btnProceed.let { button ->
-                            val canChooseTime = canPickUnlockTime(warningScreenConfig) &&
-                                !warningScreenConfig.isQrUnlockRequirementEnabled &&
-                                !warningScreenConfig.isNfcUnlockRequirementEnabled &&
-                                !warningScreenConfig.isFriendUnlockRequirementEnabled &&
-                                warningScreenConfig.isDynamicIntervalSettingAllowed
-                            // A challenge gets the user's full attention first. The time is picked on its own step after.
-                            isTimeStepPending = canChooseTime && (
-                                warningScreenConfig.isIntentRequirementEnabled ||
-                                    warningScreenConfig.isTypingRequirementEnabled ||
-                                    warningScreenConfig.isAdaptiveMathRequirementEnabled
-                                )
-                            if (canChooseTime && !isTimeStepPending) {
-                                showMinsPicker()
-                            }
-
-                            if (warningScreenConfig.isIntentRequirementEnabled) {
-                                binding.intentInputLayout.visibility = View.VISIBLE
-                                setPrimaryUnlockActionReady(false)
-                                button.setText(challengeDoneLabel())
-
-                                val minLength = warningScreenConfig.minIntentLength.coerceAtLeast(1)
-                                fun updateIntentInputState(length: Int) {
-                                    setPrimaryUnlockActionReady(length >= minLength)
-                                    binding.intentInputLayout.helperText = if (length < minLength) {
-                                        resources.getQuantityString(
-                                            R.plurals.warning_intent_chars_needed,
-                                            minLength,
-                                            minLength,
-                                            minLength - length
-                                        )
-                                    } else {
-                                        null
-                                    }
-                                }
-                                binding.intentInputEdit.doAfterTextChanged { s ->
-                                    updateIntentInputState(s?.toString()?.trim()?.length ?: 0)
-                                }
-                                updateIntentInputState(binding.intentInputEdit.text.toString().trim().length)
-                            } else if (warningScreenConfig.isTypingRequirementEnabled) {
-                                // Text pasted while configuring the challenge may contain CRLF
-                                // line endings, while Android keyboards insert LF. Treat them as
-                                // the same so visually identical multiline text can be unlocked.
-                                val requiredSentence = warningScreenConfig.typingSentence
-                                    .replace("\r\n", "\n")
-                                    .replace('\r', '\n')
-                                binding.typingTargetSentence.visibility = View.VISIBLE
-                                binding.typingTargetSentence.text =
-                                    getString(R.string.warning_typing_quote, requiredSentence)
-                                binding.typingInputLayout.visibility = View.VISIBLE
-                                setPrimaryUnlockActionReady(false)
-                                button.setText(challengeDoneLabel())
-
-                                val mismatchColor = MaterialColors.getColor(
-                                    binding.typingInputEdit,
-                                    com.google.android.material.R.attr.colorError
-                                )
-                                binding.typingInputEdit.doAfterTextChanged { s ->
-                                    val entered = s ?: return@doAfterTextChanged
-                                    entered.getSpans(
-                                        0,
-                                        entered.length,
-                                        ForegroundColorSpan::class.java
-                                    ).forEach(entered::removeSpan)
-
-                                    entered.indices.forEach { index ->
-                                        if (
-                                            index >= requiredSentence.length ||
-                                            entered[index] != requiredSentence[index]
-                                        ) {
-                                            entered.setSpan(
-                                                ForegroundColorSpan(mismatchColor),
-                                                index,
-                                                index + 1,
-                                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                                            )
-                                        }
-                                    }
-                                    setPrimaryUnlockActionReady(
-                                        entered.toString() == requiredSentence
-                                    )
-                                }
-                            } else if (warningScreenConfig.isAdaptiveMathRequirementEnabled) {
-                                setupAdaptiveMathChallenge(
-                                    warningScreenConfig.adaptiveMathQuestionCount,
-                                    warningScreenConfig.adaptiveMathStartingLevel
-                                )
-                            } else if (warningScreenConfig.isQrUnlockRequirementEnabled && !isQrScanned) {
-                                button.text = getString(R.string.warning_scan_qr_code)
-                                setPrimaryUnlockActionReady(true)
-                                showLostUnlockMethodOption(warningScreenConfig)
-                            } else if (warningScreenConfig.isNfcUnlockRequirementEnabled && !isNfcScanned) {
-                                button.text = getString(R.string.warning_scan_nfc_tag)
-                                setPrimaryUnlockActionReady(true)
-                                showLostUnlockMethodOption(warningScreenConfig)
-                            } else if (warningScreenConfig.isFriendUnlockRequirementEnabled &&
-                                !isFriendPhraseAccepted
-                            ) {
-                                setupFriendPhrase(warningScreenConfig)
-                                showLostUnlockMethodOption(warningScreenConfig)
-                            } else if (warningScreenConfig.externalUnlockCondition != null) {
-                                button.setText(R.string.warning_external_check)
-                                setPrimaryUnlockActionReady(true)
-                                showLostUnlockMethodOption(warningScreenConfig)
-                            } else {
-                                button.setText(R.string.proceed)
-                                setPrimaryUnlockActionReady(true)
-                            }
-                        }
-                        binding.proceedSeconds.visibility = View.GONE
-                        if (!isProceedBlocked) binding.btnProceed.visibility = View.VISIBLE
-                    }
-                }.start()
         }
 
+        showWindow()
+        val isHomePressRequested = intent.getBooleanExtra("is_press_home", false)
+        isCancelable = mode != Constants.WARNING_SCREEN_MODE_APP_BLOCKER || isHomePressRequested ||
+            isConfirmOnly || isOpenedInApp
+        binding.warningFrame.setOnClickListener { if (isCancelable) cancelWarning() }
+        onBackPressedDispatcher.addCallback(this) { if (isCancelable) cancelWarning() }
+
+        val warningMessage = config.message.randomOrNull()
+        binding.warningMsg.text = warningMessage
+        binding.warningMsg.isVisible = warningMessage != null
+        playEntranceAnimation()
+
+        if (!isConfirmOnly) setupUrgeSurf(mode)
+
+        binding.btnCancel.setOnClickListener {
+            resetUnlockStreak()
+            if (!isConfirmOnly && !isOpenedInApp && (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER || mode == Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER || isHomePressRequested)) {
+                val intent = Intent(Intent.ACTION_MAIN)
+                intent.addCategory(Intent.CATEGORY_HOME)
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+            }
+            finishWarning()
+        }
+        binding.btnProceed.setOnClickListener {
+            val step = currentStep
+            if (step != null) step.submit() else unlock()
+        }
+    }
+
+    private fun showWindow() {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
@@ -445,206 +183,230 @@ class WarningActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        binding.warningFrame.setOnClickListener { if (isCancelable) cancelWarning() }
-        onBackPressedDispatcher.addCallback(this) { if (isCancelable) cancelWarning() }
+    }
 
-        val warningMessage = warningScreenConfig.message.randomOrNull()
-        binding.warningMsg.text = warningMessage
-        binding.warningMsg.isVisible = warningMessage != null
-        playEntranceAnimation()
-
-        if (!isConfirmOnly) setupUrgeSurf(mode)
-
-        binding.btnCancel.setOnClickListener {
-            resetUnlockStreak()
-            if (!isConfirmOnly && !isOpenedInApp && (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER || mode == Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER || isHomePressRequested)) {
-                val intent = Intent(Intent.ACTION_MAIN)
-                intent.addCategory(Intent.CATEGORY_HOME)
-                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                startActivity(intent)
-            }
-            finishWarning()
-        }
-
-        binding.btnProceed.setOnClickListener {
-            if (isFocusGoalRequired &&
-                !isFocusGoalVerified
-            ) {
-                return@setOnClickListener
+    private fun startWait() {
+        val waitMs = config.proceedDelayInSecs * 1000L
+        if (waitMs > 0) startCountdown(waitMs)
+        proceedTimer = object : CountDownTimer(waitMs, 1000) {
+            override fun onTick(millisUntilFinished: Long) {
+                showCountdownSeconds(((millisUntilFinished + 999L) / 1000L).toInt())
             }
 
-            if (warningScreenConfig.isAdaptiveMathRequirementEnabled &&
-                !isAdaptiveMathComplete
-            ) {
-                submitAdaptiveMathAnswer()
-                return@setOnClickListener
+            override fun onFinish() {
+                animateLayoutChange()
+                countdownAnimator?.cancel()
+                binding.countdownContainer.visibility = View.GONE
+                if (isFocusGoalMissed) return
+                showNextStep()
+                binding.btnProceed.visibility = View.VISIBLE
             }
+        }.start()
+    }
 
-            if (isTimeStepPending) {
-                showTimeStep(warningScreenConfig)
-                return@setOnClickListener
-            }
+    private fun nextStep(): UnlockStep? = steps.firstOrNull { it.task !in finishedTasks }
 
-            if (warningScreenConfig.isQrUnlockRequirementEnabled && !isQrScanned) {
-                val options = ScanOptions()
-                options.setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES)
-                options.setPrompt(getString(R.string.warning_scan_qr_code_prompt))
-                options.setCameraId(0) // Use a specific camera of the device
-                options.setBeepEnabled(false)
-                options.setBarcodeImageEnabled(true)
-                options.setCaptureActivity(neth.iecal.curbox.ui.activity.PortraitCaptureActivity::class.java)
-                PermissionDisclosure.CAMERA_SCAN.showIfNeeded(this) { barcodeLauncher.launch(options) }
-                return@setOnClickListener
-            }
+    private fun showNextStep() {
+        animateLayoutChange()
+        val step = nextStep()
+        currentStep = step
+        showLostUnlockMethodOption(step)
+        showGivenTime()
+        binding.stackStep.isVisible = step != null && steps.size > 1
+        binding.stackStep.text = getString(R.string.warning_stack_step, steps.indexOf(step) + 1, steps.size)
+        if (step != null) step.show() else showUnlock()
+    }
 
-            if (warningScreenConfig.isNfcUnlockRequirementEnabled && !isNfcScanned) {
-                startNfcUnlockScan(warningScreenConfig)
-                return@setOnClickListener
-            }
-
-            if (warningScreenConfig.isFriendUnlockRequirementEnabled && !isFriendPhraseAccepted) {
-                submitFriendPhrase(warningScreenConfig)
-                return@setOnClickListener
-            }
-
-            warningScreenConfig.externalUnlockCondition?.let { condition ->
-                if (!externalApproval && !isUnlockMethodLost) {
-                    checkExternalRequirement(condition)
-                    return@setOnClickListener
-                }
-                externalApproval = false
-            }
-
-            if (warningScreenConfig.proceedLimitEnabled && targetId.isNotEmpty()) {
-                val limitPrefs = getSharedPreferences("proceed_limits", Context.MODE_PRIVATE)
-                val historyString = limitPrefs.getString("proceeds_$targetId", "") ?: ""
-                val history = historyString.split(",").mapNotNull { it.toLongOrNull() }.toMutableList()
-                val nowTime = System.currentTimeMillis()
-                val windowMillis = warningScreenConfig.proceedsTimeWindowMn * 60_000L
-                val validHistory = history.filter { nowTime - it < windowMillis }.toMutableList()
-                
-                if (validHistory.size >= warningScreenConfig.allowedProceeds) {
-                    binding.btnProceed.isEnabled = false
-                    return@setOnClickListener
-                }
-                validHistory.add(nowTime)
-                limitPrefs.edit { putString("proceeds_$targetId", validHistory.joinToString(",")) }
-            }
-
-            if (warningScreenConfig.isIntentRequirementEnabled) {
-                val intentText = binding.intentInputEdit.text.toString().trim()
-                if (intentText.length < warningScreenConfig.minIntentLength.coerceAtLeast(1)) {
-                    return@setOnClickListener
-                }
-            }
-
-            if (warningScreenConfig.isIntentRequirementEnabled && !isConfirmOnly) {
-                val intentText = binding.intentInputEdit.text.toString().trim()
-                val pkg = if (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER) {
-                    intent.getStringExtra("launch_package") ?: targetId
-                } else {
-                    targetId
-                }
-                val time = binding.minsPicker.getValue() * 60_000L
-                
-                CoroutineScope(Dispatchers.IO).launch {
-                    val log = neth.iecal.curbox.data.db.IntentLogEntity(
-                        timestamp = System.currentTimeMillis(),
-                        packageName = pkg,
-                        intentText = intentText,
-                        unlockedDurationMs = time
-                    )
-                    neth.iecal.curbox.data.db.AppDatabase.getInstance(this@WarningActivity).intentLogDao().insert(log)
-                }
-
-                val broadcastIntent = Intent(MindfulMessage.ADD_NEW_INTENT)
-                broadcastIntent.putExtra("package_name", pkg)
-                broadcastIntent.putExtra("intent_text", intentText)
-                broadcastIntent.putExtra("duration_ms", time)
-                sendBroadcast(broadcastIntent)
-            }
-
-            acceptedFriendPhrase?.let { FriendUnlock.markUsed(this, it) }
-            recordUnlock()
-            if (!isConfirmOnly) {
-                recordRecentUnlock(
-                    when {
-                        warningScreenConfig.isOnOpenConfig -> 0L
-                        scannedValidDuration != -1L -> scannedValidDuration
-                        else -> binding.minsPicker.getValue() * 60_000L
-                    }
+    /** Every task is done. All that is left is to pick the time, if it is the user's to pick. */
+    private fun showUnlock() {
+        if (canPickTime()) {
+            if (UnlockTask.INTENT in finishedTasks) {
+                binding.intentEcho.text = getString(
+                    R.string.warning_typing_quote,
+                    binding.intentInputEdit.text.toString().trim()
                 )
+                binding.intentEcho.visibility = View.VISIBLE
             }
-
-            if (isConfirmOnly) {
-                setResult(RESULT_OK)
-                closeWarningScreen()
-                return@setOnClickListener
-            }
-
-            if (mode == Constants.WARNING_SCREEN_MODE_VIEW_BLOCKER) {
-                intent.getStringExtra("result_id")
-                    ?.let { it1 ->
-                        sendRefreshRequest(
-                            it1,
-                            ReelBlocker.INTENT_ACTION_REFRESH_REEL_BLOCKER_COOLDOWN,
-                            unlockMinutes()
-                        )
-                    }
-            }
-
-            // Tells the unlock sheet to show the next group's warning, if another one blocks too.
-            if (isOpenedInApp) setResult(RESULT_OK)
-
-            if (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER && isOpenedInApp) {
-                intent.getStringExtra("result_id")?.let { groupId ->
-                    sendRefreshRequest(groupId, AppBlocker.INTENT_ACTION_REFRESH_APP_BLOCKER_COOLDOWN, unlockMinutes())
-                }
-                closeWarningScreen()
-                return@setOnClickListener
-            }
-
-            if (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER) {
-                intent.getStringExtra("result_id")
-                    ?.let { it1 ->
-                        // The friend's time is a promise to them, so it also ends an "on each open" unlock.
-                        val finalTime = if (warningScreenConfig.isOnOpenConfig && acceptedFriendPhrase == null) {
-                            1440
-                        } else {
-                            unlockMinutes()
-                        }
-                        binding.btnProceed.isEnabled = false
-                        sendRefreshRequest(
-                            it1,
-                            AppBlocker.INTENT_ACTION_REFRESH_APP_BLOCKER_COOLDOWN,
-                            finalTime,
-                            onDelivered = {
-                                try {
-                                    val launchPackage = intent.getStringExtra("launch_package") ?: it1
-                                    packageManager.getLaunchIntentForPackage(launchPackage)
-                                        ?.let(::startActivity)
-                                } finally {
-                                    closeWarningScreen()
-                                }
-                            }
-                        )
-                        return@setOnClickListener
-                    }
-            }
-
-            if (mode == Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER) {
-                intent.getStringExtra("result_id")
-                    ?.let { it1 ->
-                        sendRefreshRequest(
-                            it1,
-                            KeywordBlocker.INTENT_ACTION_REFRESH_KEYWORD_BLOCKER_COOLDOWN,
-                            unlockMinutes()
-                        )
-                    }
-            }
-
-            closeWarningScreen()
+            binding.timeStepTitle.isVisible = steps.isNotEmpty()
+            showMinsPicker()
         }
+        binding.btnProceed.setText(R.string.proceed)
+        setActionReady(true)
+    }
+
+    /** Says how long the unlock will be once a friend, or more than one task, decided it. */
+    private fun showGivenTime() {
+        val givenMs = givenUnlockMs() ?: return
+        val message = when {
+            finishedTasks[UnlockTask.FRIEND] == givenMs ->
+                if (endsOnLeaving) R.string.warning_friend_accepted_until_leaving
+                else R.string.warning_friend_accepted
+            finishedTasks.values.count { it != UNLOCK_TIME_ASKED } > 1 -> R.string.warning_stack_shortest_time
+            else -> return
+        }
+        binding.givenTime.text = getString(message, TimeTools.formatTime(givenMs, showSeconds = false))
+        binding.givenTime.visibility = View.VISIBLE
+    }
+
+    internal fun setStepReady(step: UnlockStep, isReady: Boolean) {
+        // A keyboard can still change the text of a step that was just finished.
+        if (step === currentStep) setActionReady(isReady)
+    }
+
+    internal fun finishStep(step: UnlockStep, unlockMs: Long) {
+        if (step.task in finishedTasks) return
+        finishedTasks[step.task] = unlockMs
+        // Android can restart this screen behind a scanner, which then answers during the new wait.
+        if (step !== currentStep) return
+        if (step.unlocksWhenLast && nextStep() == null && !canPickTime()) unlock() else leaveStep(step)
+    }
+
+    private fun leaveStep(step: UnlockStep) {
+        currentFocus?.let { focused ->
+            WindowInsetsControllerCompat(window, focused).hide(WindowInsetsCompat.Type.ime())
+            focused.clearFocus()
+        }
+        animateLayoutChange()
+        step.hide()
+        showNextStep()
+    }
+
+    /** What the main button says on a step that ends when it is tapped. */
+    internal fun continueLabel(): Int {
+        val isLast = steps.count { it.task !in finishedTasks } <= 1
+        return if (isLast && !canPickTime()) R.string.proceed else R.string.common_continue
+    }
+
+    /** This unlock lasts until the user leaves the app, so codes and tags cannot set its length. */
+    private val endsOnLeaving: Boolean
+        get() = config.isOnOpenConfig && mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER
+
+    /**
+     * The time that codes, tags, or a friend gave, or null when none of them did. With several, the
+     * shortest counts. A friend's time is a promise to them, so it also ends an "on each open" unlock.
+     */
+    private fun givenUnlockMs(): Long? = finishedTasks
+        .filter { (task, unlockMs) ->
+            unlockMs != UNLOCK_TIME_ASKED && (!endsOnLeaving || task == UnlockTask.FRIEND)
+        }
+        .values.minOrNull()
+
+    /** Turning a blocker off and "on each open" have no unlock length to choose. */
+    private fun canPickTime(): Boolean = !isConfirmOnly && !config.isOnOpenConfig && givenUnlockMs() == null &&
+        (config.isDynamicIntervalSettingAllowed || config.unlockTasks.any { it.setsUnlockTime })
+
+    internal fun unlockMinutes(): Int =
+        givenUnlockMs()?.let { (it / 60_000L).toInt() } ?: binding.minsPicker.getValue()
+
+    /** What the unlock is for: the blocked app, or the ID of the group when it is not about one app. */
+    internal val blockedTarget: String
+        get() = intent.getStringExtra("launch_package")
+            ?.takeIf { mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER } ?: targetId
+
+    private fun unlock() {
+        if (!isFocusGoalVerified) return
+        if (!recordProceed()) {
+            binding.btnProceed.isEnabled = false
+            return
+        }
+        steps.forEach { it.onUnlock() }
+        recordUnlock()
+
+        if (isConfirmOnly) {
+            setResult(RESULT_OK)
+            closeWarningScreen()
+            return
+        }
+        recordRecentUnlock(if (config.isOnOpenConfig) 0L else unlockMinutes() * 60_000L)
+        // Tells the unlock sheet to show the next group's warning, if another one blocks too.
+        if (isOpenedInApp) setResult(RESULT_OK)
+
+        val groupId = intent.getStringExtra("result_id")
+        when {
+            groupId == null -> closeWarningScreen()
+            mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER && !isOpenedInApp -> unlockAndOpenApp(groupId)
+            else -> {
+                when (mode) {
+                    Constants.WARNING_SCREEN_MODE_APP_BLOCKER -> AppBlocker.INTENT_ACTION_REFRESH_APP_BLOCKER_COOLDOWN
+                    Constants.WARNING_SCREEN_MODE_VIEW_BLOCKER -> ReelBlocker.INTENT_ACTION_REFRESH_REEL_BLOCKER_COOLDOWN
+                    Constants.WARNING_SCREEN_MODE_KEYWORD_BLOCKER -> KeywordBlocker.INTENT_ACTION_REFRESH_KEYWORD_BLOCKER_COOLDOWN
+                    else -> null
+                }?.let { action -> sendRefreshRequest(groupId, action, unlockMinutes()) }
+                closeWarningScreen()
+            }
+        }
+    }
+
+    private fun unlockAndOpenApp(groupId: String) {
+        binding.btnProceed.isEnabled = false
+        val minutes = if (endsOnLeaving && givenUnlockMs() == null) ON_OPEN_UNLOCK_MINUTES else unlockMinutes()
+        sendRefreshRequest(
+            groupId,
+            AppBlocker.INTENT_ACTION_REFRESH_APP_BLOCKER_COOLDOWN,
+            minutes,
+            onDelivered = {
+                try {
+                    val launchPackage = intent.getStringExtra("launch_package") ?: groupId
+                    packageManager.getLaunchIntentForPackage(launchPackage)?.let(::startActivity)
+                } finally {
+                    closeWarningScreen()
+                }
+            }
+        )
+    }
+
+    private val isProceedLimited: Boolean get() = config.proceedLimitEnabled && targetId.isNotEmpty()
+
+    /** When the user got past this warning inside the current limit window. */
+    private fun recentProceeds(): List<Long> {
+        if (!isProceedLimited) return emptyList()
+        val windowMs = config.proceedsTimeWindowMn * 60_000L
+        val now = System.currentTimeMillis()
+        return getSharedPreferences(PROCEED_LIMIT_PREFS, Context.MODE_PRIVATE)
+            .getString("proceeds_$targetId", "").orEmpty()
+            .split(",").mapNotNull { it.toLongOrNull() }
+            .filter { now - it < windowMs }
+    }
+
+    private fun isProceedLimitReached(recentProceeds: List<Long>): Boolean =
+        isProceedLimited && recentProceeds.size >= config.allowedProceeds
+
+    /** Returns false when the limit was used up while this warning was open. */
+    private fun recordProceed(): Boolean {
+        if (!isProceedLimited) return true
+        val recentProceeds = recentProceeds()
+        if (isProceedLimitReached(recentProceeds)) return false
+        getSharedPreferences(PROCEED_LIMIT_PREFS, Context.MODE_PRIVATE).edit {
+            putString("proceeds_$targetId", (recentProceeds + System.currentTimeMillis()).joinToString(","))
+        }
+        return true
+    }
+
+    private fun hideProceed() {
+        binding.btnProceed.visibility = View.GONE
+        binding.btnCancel.setText(R.string.okay)
+    }
+
+    private fun showProceedLimitReached(recentProceeds: List<Long>) {
+        hideProceed()
+        val now = System.currentTimeMillis()
+        val windowMs = config.proceedsTimeWindowMn * 60_000L
+        val oldestProceed = recentProceeds.minOrNull() ?: now
+        val endsAt = if (windowMs > Long.MAX_VALUE - oldestProceed) Long.MAX_VALUE else oldestProceed + windowMs
+        binding.proceedSeconds.visibility = View.VISIBLE
+        binding.proceedSeconds.text = getString(
+            R.string.warning_proceed_limit_reached,
+            config.allowedProceeds,
+            config.proceedsTimeWindowMn,
+            (endsAt - now + 59_999) / 60_000L
+        )
+    }
+
+    private fun grabAttention() {
+        window.attributes = window.attributes.apply {
+            screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
+        }
+        triggerRandomizedVibration(maxOf(3000L, (config.proceedDelayInSecs / 2) * 1000L))
     }
 
     /** The same app was blocked again while this warning was open, so its progress is kept. */
@@ -765,232 +527,25 @@ class WarningActivity : AppCompatActivity() {
         }
     }
 
-    /** Codes, tags, and a friend's phrase can bring their own time. Otherwise the picker holds it. */
-    private fun unlockMinutes(): Int =
-        if (scannedValidDuration != -1L) (scannedValidDuration / 60_000L).toInt()
-        else binding.minsPicker.getValue()
-
-    private fun setupFriendPhrase(config: AppBlockerWarningScreenConfig) {
-        binding.friendPhraseLayout.visibility = View.VISIBLE
-        binding.btnAskFriend.visibility = View.VISIBLE
-        binding.btnAskFriend.setOnClickListener { askFriend(config) }
-        binding.btnProceed.setText(R.string.warning_friend_check)
-        fun updateReadiness() = setPrimaryUnlockActionReady(
-            FriendUnlock.wordsIn(binding.friendPhraseEdit.text.toString()).size == FriendUnlock.WORD_COUNT
-        )
-        binding.friendPhraseEdit.doAfterTextChanged {
-            binding.friendPhraseLayout.error = null
-            if (!isFriendPhraseAccepted) updateReadiness()
-        }
-        binding.friendPhraseEdit.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE && binding.btnProceed.isEnabled) {
-                binding.btnProceed.performClick()
-                true
-            } else {
-                false
-            }
-        }
-        updateReadiness()
-    }
-
-    private fun submitFriendPhrase(config: AppBlockerWarningScreenConfig) {
-        val result = FriendUnlock.check(
-            this,
-            config.friendUnlockKey,
-            binding.friendPhraseEdit.text.toString()
-        )
-        if (result is FriendUnlock.Result.Valid && result.turnsBlockOff == isConfirmOnly) {
-            acceptFriendPhrase(config, result)
-            return
-        }
-        binding.friendPhraseLayout.error = getString(
-            when (result) {
-                is FriendUnlock.Result.Valid ->
-                    if (isConfirmOnly) R.string.warning_friend_not_for_turning_off
-                    else R.string.warning_friend_only_for_turning_off
-                FriendUnlock.Result.Expired -> R.string.warning_friend_expired
-                FriendUnlock.Result.Used -> R.string.warning_friend_used
-                FriendUnlock.Result.Wrong -> R.string.warning_friend_wrong
-            }
-        )
-        shake(binding.friendPhraseLayout)
-    }
-
-    private fun acceptFriendPhrase(
-        config: AppBlockerWarningScreenConfig,
-        result: FriendUnlock.Result.Valid
-    ) {
-        acceptedFriendPhrase = result.phrase
-        finishFriendStep()
-        binding.btnLostUnlockMethod.visibility = View.GONE
-        binding.btnProceed.setText(R.string.proceed)
-        if (result.turnsBlockOff) return
-
-        scannedValidDuration = result.unlockMs
-        val endsOnLeaving = config.isOnOpenConfig &&
-            intent.getIntExtra("mode", 0) == Constants.WARNING_SCREEN_MODE_APP_BLOCKER
-        binding.friendPhraseAccepted.text = getString(
-            if (endsOnLeaving) R.string.warning_friend_accepted_until_leaving
-            else R.string.warning_friend_accepted,
-            TimeTools.formatTime(result.unlockMs, showSeconds = false)
-        )
-        binding.friendPhraseAccepted.visibility = View.VISIBLE
-    }
-
-    private fun finishFriendStep() {
-        isFriendPhraseAccepted = true
-        WindowInsetsControllerCompat(window, binding.friendPhraseEdit).hide(WindowInsetsCompat.Type.ime())
-        animateLayoutChange()
-        binding.friendPhraseLayout.visibility = View.GONE
-        binding.btnAskFriend.visibility = View.GONE
-    }
-
-    private fun askFriend(config: AppBlockerWarningScreenConfig) {
-        val url = FriendUnlock.askUrl(config.friendUnlockKey)
-        val message = if (isConfirmOnly) {
-            getString(R.string.warning_friend_ask_turn_off_message, url)
-        } else {
-            val appName = intent.getStringExtra("launch_package")?.let { packageName ->
-                runCatching {
-                    packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0))
-                }.getOrNull()
-            } ?: getString(R.string.warning_friend_blocked_app)
-            getString(R.string.warning_friend_ask_message, appName, url)
-        }
-        val share = Intent(Intent.ACTION_SEND)
-            .setType("text/plain")
-            .putExtra(Intent.EXTRA_TEXT, message)
-        startActivity(Intent.createChooser(share, null))
-    }
-
-    private fun setupAdaptiveMathChallenge(questionCount: Int, startingLevel: Int) {
-        val challenge = AdaptiveMathChallenge(
-            requiredAnswers = questionCount.coerceIn(
-                MIN_ADAPTIVE_MATH_QUESTIONS,
-                MAX_ADAPTIVE_MATH_QUESTIONS
-            ),
-            startingDifficulty = startingLevel.coerceIn(
-                MIN_ADAPTIVE_MATH_LEVEL,
-                MAX_ADAPTIVE_MATH_LEVEL
-            )
-        )
-        adaptiveMathChallenge = challenge
-        binding.mathProgress.visibility = View.VISIBLE
-        binding.mathProblem.visibility = View.VISIBLE
-        binding.mathInputLayout.visibility = View.VISIBLE
-        setPrimaryUnlockActionReady(true)
-        binding.btnProceed.setText(R.string.warning_math_check_answer)
-        binding.mathInputEdit.doAfterTextChanged {
-            binding.mathInputLayout.error = null
-        }
-        binding.mathInputEdit.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                binding.btnProceed.performClick()
-                true
-            } else {
-                false
-            }
-        }
-        showAdaptiveMathProblem(challenge)
-        if (isMathRetryWaiting()) startMathRetryCountdown()
-    }
-
-    private fun submitAdaptiveMathAnswer() {
-        if (isMathRetryWaiting()) return
-        val challenge = adaptiveMathChallenge ?: return
-        val answer = binding.mathInputEdit.text
-            ?.toString()
-            ?.trim()
-            ?.replace(',', '.')
-            ?.toBigDecimalOrNull()
-        if (answer == null) {
-            binding.mathInputLayout.error = getString(R.string.warning_math_answer_required)
-            shake(binding.mathInputLayout)
-            return
-        }
-
-        val result = challenge.submit(answer)
-        if (result.isComplete) {
-            animateLayoutChange()
-            isAdaptiveMathComplete = true
-            binding.mathProblem.visibility = View.GONE
-            binding.mathInputLayout.visibility = View.GONE
-            binding.mathProgress.text = getString(
-                R.string.warning_math_progress,
-                result.solvedCount,
-                challenge.requiredAnswers
-            )
-            binding.btnProceed.setText(challengeDoneLabel())
-            return
-        }
-
-        binding.mathInputEdit.text?.clear()
-        if (!result.wasCorrect) {
-            binding.mathInputLayout.error = getString(R.string.warning_math_incorrect)
-            shake(binding.mathInputLayout)
-            mathRetryEndsAtMs = SystemClock.elapsedRealtime() + MATH_RETRY_DELAY_MS
-            startMathRetryCountdown()
-        }
-        showAdaptiveMathProblem(challenge)
-        slideIn(binding.mathProblem)
-    }
-
-    private fun isMathRetryWaiting(): Boolean = SystemClock.elapsedRealtime() < mathRetryEndsAtMs
-
-    private fun startMathRetryCountdown() {
-        mathRetryTimer?.cancel()
-        val remainingMs = (mathRetryEndsAtMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
-        setPrimaryUnlockActionReady(false)
-        showMathRetryRemaining(remainingMs)
-        mathRetryTimer = object : CountDownTimer(remainingMs, 1000L) {
-            override fun onTick(millisUntilFinished: Long) {
-                showMathRetryRemaining(millisUntilFinished)
-            }
-
-            override fun onFinish() {
-                mathRetryEndsAtMs = 0L
-                mathRetryTimer = null
-                binding.btnProceed.setText(R.string.warning_math_check_answer)
-                setPrimaryUnlockActionReady(true)
-            }
-        }.start()
-    }
-
-    private fun showMathRetryRemaining(remainingMs: Long) {
-        val seconds = ((remainingMs + 999L) / 1000L).toInt()
-        binding.btnProceed.text = resources.getQuantityString(
-            R.plurals.warning_math_retry_in,
-            seconds,
-            seconds
-        )
-    }
-
-    private fun showAdaptiveMathProblem(challenge: AdaptiveMathChallenge) {
-        binding.mathProgress.text = getString(
-            R.string.warning_math_progress,
-            challenge.solvedCount,
-            challenge.requiredAnswers
-        )
-        binding.mathProblem.text = challenge.currentProblem.expression
-    }
-
-    private fun showLostUnlockMethodOption(config: AppBlockerWarningScreenConfig) {
-        if (!isConfirmOnly) return
-        animateLayoutChange()
-        binding.btnLostUnlockMethod.visibility = View.VISIBLE
+    private fun showLostUnlockMethodOption(step: UnlockStep?) {
+        lostUnlockMethodTimer?.cancel()
+        lostUnlockMethodTimer = null
+        binding.btnLostUnlockMethod.isEnabled = true
+        binding.btnLostUnlockMethod.setText(R.string.warning_lost_unlock_method)
+        binding.btnLostUnlockMethod.isVisible = isConfirmOnly && step?.canBeLost == true
         binding.btnLostUnlockMethod.setOnClickListener {
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.warning_lost_unlock_method_title)
                 .setMessage(R.string.warning_lost_unlock_method_message)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.warning_lost_unlock_method_confirm) { _, _ ->
-                    startLostUnlockMethodWait(config)
+                    if (step != null && step === currentStep) startLostUnlockMethodWait(step)
                 }
                 .show()
         }
     }
 
-    private fun startLostUnlockMethodWait(config: AppBlockerWarningScreenConfig) {
+    private fun startLostUnlockMethodWait(step: UnlockStep) {
         if (lostUnlockMethodTimer != null) return
         binding.btnLostUnlockMethod.isEnabled = false
         lostUnlockMethodTimer = object : CountDownTimer(LOST_UNLOCK_METHOD_WAIT_MS, 1000L) {
@@ -1004,63 +559,19 @@ class WarningActivity : AppCompatActivity() {
             }
 
             override fun onFinish() {
-                lostUnlockMethodTimer = null
-                skipLostUnlockMethods(config)
+                finishedTasks[step.task] = UNLOCK_TIME_ASKED
+                leaveStep(step)
             }
         }.start()
     }
 
-    private fun skipLostUnlockMethods(config: AppBlockerWarningScreenConfig) {
-        isUnlockMethodLost = true
-        isQrScanned = true
-        isNfcScanned = true
-        scannedValidDuration = -1L
-        stopNfcUnlockScan()
-        if (config.isFriendUnlockRequirementEnabled) finishFriendStep()
-        animateLayoutChange()
-        binding.btnLostUnlockMethod.visibility = View.GONE
-        binding.btnProceed.setText(R.string.proceed)
-        if (canPickUnlockTime(config) && config.isDynamicIntervalSettingAllowed) {
-            showMinsPicker()
-        }
-        setPrimaryUnlockActionReady(true)
-    }
-
-    private fun setPrimaryUnlockActionReady(isReady: Boolean) {
-        isPrimaryUnlockActionReady = isReady
+    private fun setActionReady(isReady: Boolean) {
+        isActionReady = isReady
         val wasEnabled = binding.btnProceed.isEnabled
-        binding.btnProceed.isEnabled = isReady &&
-            !isMathRetryWaiting() &&
-            (!isFocusGoalRequired || isFocusGoalVerified)
+        binding.btnProceed.isEnabled = isReady && isFocusGoalVerified
         if (!wasEnabled && binding.btnProceed.isEnabled && binding.btnProceed.isVisible) {
             pulse(binding.btnProceed)
         }
-    }
-
-    private fun challengeDoneLabel(): Int =
-        if (isTimeStepPending) R.string.common_continue else R.string.proceed
-
-    private fun showTimeStep(config: AppBlockerWarningScreenConfig) {
-        isTimeStepPending = false
-        currentFocus?.let { focused ->
-            WindowInsetsControllerCompat(window, focused).hide(WindowInsetsCompat.Type.ime())
-            focused.clearFocus()
-        }
-        animateLayoutChange()
-        binding.intentInputLayout.visibility = View.GONE
-        binding.typingTargetSentence.visibility = View.GONE
-        binding.typingInputLayout.visibility = View.GONE
-        binding.mathProgress.visibility = View.GONE
-        if (config.isIntentRequirementEnabled) {
-            binding.intentEcho.text = getString(
-                R.string.warning_typing_quote,
-                binding.intentInputEdit.text.toString().trim()
-            )
-            binding.intentEcho.visibility = View.VISIBLE
-        }
-        binding.timeStepTitle.visibility = View.VISIBLE
-        showMinsPicker()
-        binding.btnProceed.setText(R.string.proceed)
     }
 
     private fun animateLayoutChange() {
@@ -1137,7 +648,7 @@ class WarningActivity : AppCompatActivity() {
         }
     }
 
-    private fun shake(view: View) {
+    internal fun shake(view: View) {
         val distance = resources.displayMetrics.density * 8f
         ObjectAnimator.ofFloat(
             view, View.TRANSLATION_X,
@@ -1145,7 +656,7 @@ class WarningActivity : AppCompatActivity() {
         ).setDuration(400L).start()
     }
 
-    private fun slideIn(view: View) {
+    internal fun slideIn(view: View) {
         view.alpha = 0f
         view.translationX = resources.displayMetrics.density * 24f
         view.animate().alpha(1f).translationX(0f)
@@ -1154,10 +665,9 @@ class WarningActivity : AppCompatActivity() {
             .start()
     }
 
-    private fun setupFocusGoalRequirement(config: AppBlockerWarningScreenConfig) {
+    private fun checkFocusGoal() {
         binding.focusGoalStatus.visibility = View.VISIBLE
         binding.focusGoalStatus.setText(R.string.warning_focus_goal_checking)
-        setPrimaryUnlockActionReady(isPrimaryUnlockActionReady)
 
         lifecycleScope.launch {
             try {
@@ -1209,7 +719,7 @@ class WarningActivity : AppCompatActivity() {
                         R.string.warning_focus_goal_complete,
                         groupName
                     )
-                    setPrimaryUnlockActionReady(isPrimaryUnlockActionReady)
+                    setActionReady(isActionReady)
                 } else {
                     val remainingMinutes =
                         (requiredDuration - focusedDuration + 59_999L) / 60_000L
@@ -1231,79 +741,44 @@ class WarningActivity : AppCompatActivity() {
 
     private fun restrictFocusGoal(message: String) {
         animateLayoutChange()
-        isProceedBlocked = true
+        isFocusGoalMissed = true
+        // Nothing can unlock now, so do not ask for a task that leads nowhere.
+        currentStep?.hide()
+        currentStep = null
+        showLostUnlockMethodOption(null)
+        binding.stackStep.visibility = View.GONE
         binding.focusGoalStatus.text = message
-        binding.btnProceed.visibility = View.GONE
-        binding.btnCancel.setText(R.string.okay)
-    }
-
-    private fun startNfcUnlockScan(warningScreenConfig: AppBlockerWarningScreenConfig) {
-        if (!NfcUnlockUtils.isNfcReady(this)) {
-            Toast.makeText(this, R.string.nfc_unavailable, Toast.LENGTH_LONG).show()
-            return
-        }
-
-        val enabled = NfcUnlockUtils.enableReader(this) { tag ->
-            NfcUnlockUtils.feedback(this)
-            val match = NfcUnlockUtils.keysFromTag(tag)
-                .firstOrNull { warningScreenConfig.nfcKeys.containsKey(it) }
-            if (match != null) {
-                isNfcScanned = true
-                scannedValidDuration = warningScreenConfig.nfcKeys[match] ?: -1L
-                animateLayoutChange()
-                setPrimaryUnlockActionReady(true)
-                binding.btnProceed.setText(R.string.proceed)
-                if (scannedValidDuration == -1L && canPickUnlockTime(warningScreenConfig)) {
-                    showMinsPicker()
-                } else {
-                    binding.minsPicker.visibility = View.GONE
-                }
-                stopNfcUnlockScan()
-            } else {
-                Toast.makeText(this, R.string.warning_invalid_nfc, Toast.LENGTH_LONG).show()
-            }
-        }
-        if (!enabled) {
-            Toast.makeText(this, R.string.nfc_unavailable, Toast.LENGTH_LONG).show()
-            return
-        }
-        nfcReaderActive = true
-
-        nfcTapDialog = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.nfc_tap_title)
-            .setMessage(R.string.nfc_tap_message)
-            .setNegativeButton(R.string.cancel) { _, _ -> stopNfcUnlockScan() }
-            .setOnDismissListener { stopNfcUnlockScan() }
-            .show()
-    }
-
-    private fun stopNfcUnlockScan() {
-        if (nfcReaderActive) {
-            NfcUnlockUtils.disableReader(this)
-            nfcReaderActive = false
-        }
-        nfcTapDialog?.dismiss()
-        nfcTapDialog = null
+        hideProceed()
     }
 
     override fun onPause() {
         super.onPause()
-        stopNfcUnlockScan()
+        steps.forEach { it.onPause() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putLong(KEY_MATH_RETRY_ENDS_AT_MS, mathRetryEndsAtMs)
+        // Another app's approval is never kept, so after a restart of this screen it is asked again.
+        val kept = finishedTasks.entries.takeWhile { it.key != UnlockTask.EXTERNAL }
+        outState.putStringArray(KEY_FINISHED_TASKS, kept.map { it.key.name }.toTypedArray())
+        outState.putLongArray(KEY_FINISHED_TASK_TIMES, kept.map { it.value }.toLongArray())
+        steps.forEach { it.saveState(outState) }
         super.onSaveInstanceState(outState)
     }
 
+    private fun restoreProgress(savedState: Bundle) {
+        val times = savedState.getLongArray(KEY_FINISHED_TASK_TIMES) ?: LongArray(0)
+        savedState.getStringArray(KEY_FINISHED_TASKS).orEmpty().zip(times.toList()).forEach { (name, unlockMs) ->
+            steps.firstOrNull { it.task.name == name }?.let { finishedTasks[it.task] = unlockMs }
+        }
+        steps.forEach { it.restoreState(savedState) }
+    }
+
     override fun onDestroy() {
-        externalAttempt.clear()
         sendWarningScreenVisibility(false)
         super.onDestroy()
-        stopNfcUnlockScan()
+        steps.forEach { it.onDestroy() }
         proceedTimer?.cancel()
         countdownAnimator?.cancel()
-        mathRetryTimer?.cancel()
         lostUnlockMethodTimer?.cancel()
         vibrator?.cancel()
     }
@@ -1369,10 +844,6 @@ class WarningActivity : AppCompatActivity() {
         }
     }
 
-    // Turning a blocker off has no unlock length to choose.
-    private fun canPickUnlockTime(config: AppBlockerWarningScreenConfig): Boolean =
-        !config.isOnOpenConfig && !isConfirmOnly
-
     private fun sendWarningScreenVisibility(isVisible: Boolean) {
         sendBroadcast(
             Intent(AppBlocker.INTENT_ACTION_WARNING_SCREEN_VISIBILITY)
@@ -1429,17 +900,16 @@ class WarningActivity : AppCompatActivity() {
         /** Opened from Curbox's unlock button, so no blocked app waits behind it. */
         const val EXTRA_OPENED_IN_APP = "opened_in_app"
         private const val LOST_UNLOCK_METHOD_WAIT_MS = 5 * 60_000L
-        private const val KEY_MATH_RETRY_ENDS_AT_MS = "math_retry_ends_at_ms"
+        /** Stands for "until the user leaves the app", which ends it sooner. */
+        private const val ON_OPEN_UNLOCK_MINUTES = 1440
+        private const val KEY_FINISHED_TASKS = "finished_tasks"
+        private const val KEY_FINISHED_TASK_TIMES = "finished_task_times"
+        private const val PROCEED_LIMIT_PREFS = "proceed_limits"
         private const val URGE_SURF_PREFS = "urge_surf"
         private const val KEY_UNLOCK_STREAK = "unlock_streak"
         private const val KEY_RECENT_UNLOCKS = "recent_unlocks"
         private const val KEY_LAST_UNLOCK_ENDS_AT = "last_unlock_ends_at"
         private const val RECENT_UNLOCKS_RESET_MS = 2 * 60 * 60_000L
-        private const val MATH_RETRY_DELAY_MS = 15_000L
-        private const val MIN_ADAPTIVE_MATH_QUESTIONS = 1
-        private const val MAX_ADAPTIVE_MATH_QUESTIONS = 10
-        private const val MIN_ADAPTIVE_MATH_LEVEL = 1
-        private const val MAX_ADAPTIVE_MATH_LEVEL = 10
         private const val MIN_FOCUS_GOAL_MINUTES = 15
         private const val MAX_FOCUS_GOAL_MINUTES = 24 * 60
         private const val SCRIM_FADE_MS = 220L

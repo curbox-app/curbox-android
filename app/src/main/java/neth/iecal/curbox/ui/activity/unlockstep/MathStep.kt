@@ -1,0 +1,120 @@
+package neth.iecal.curbox.ui.activity.unlockstep
+
+import android.os.Bundle
+import android.os.CountDownTimer
+import android.os.SystemClock
+import android.view.inputmethod.EditorInfo
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
+import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.ui.activity.AdaptiveMathChallenge
+import neth.iecal.curbox.ui.activity.WarningActivity
+
+/** The user solves math problems that get harder. A wrong answer makes them wait. */
+internal class MathStep(screen: WarningActivity) : UnlockStep(UnlockTask.MATH, screen) {
+    private val challenge by lazy {
+        AdaptiveMathChallenge(
+            requiredAnswers = config.adaptiveMathQuestionCount.coerceIn(1, MAX_QUESTIONS),
+            startingDifficulty = config.adaptiveMathStartingLevel.coerceIn(1, MAX_LEVEL)
+        )
+    }
+    private var retryTimer: CountDownTimer? = null
+    private var retryEndsAtMs = 0L
+
+    override fun show() {
+        setProblemVisible(true)
+        binding.btnProceed.setText(R.string.warning_math_check_answer)
+        binding.mathInputEdit.doAfterTextChanged { binding.mathInputLayout.error = null }
+        binding.mathInputEdit.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
+            binding.btnProceed.performClick()
+            true
+        }
+        showProblem()
+        setReady(true)
+        if (isRetryWaiting()) startRetryWait()
+    }
+
+    override fun hide() = setProblemVisible(false)
+
+    override fun submit() {
+        if (isRetryWaiting()) return
+        val answer = binding.mathInputEdit.text?.toString()?.trim()?.replace(',', '.')?.toBigDecimalOrNull()
+        if (answer == null) {
+            binding.mathInputLayout.error = screen.getString(R.string.warning_math_answer_required)
+            screen.shake(binding.mathInputLayout)
+            return
+        }
+
+        val result = challenge.submit(answer)
+        if (result.isComplete) {
+            finish()
+            return
+        }
+        binding.mathInputEdit.text?.clear()
+        if (!result.wasCorrect) {
+            binding.mathInputLayout.error = screen.getString(R.string.warning_math_incorrect)
+            screen.shake(binding.mathInputLayout)
+            retryEndsAtMs = SystemClock.elapsedRealtime() + RETRY_DELAY_MS
+            startRetryWait()
+        }
+        showProblem()
+        screen.slideIn(binding.mathProblem)
+    }
+
+    private fun setProblemVisible(isVisible: Boolean) {
+        binding.mathProgress.isVisible = isVisible
+        binding.mathProblem.isVisible = isVisible
+        binding.mathInputLayout.isVisible = isVisible
+    }
+
+    private fun showProblem() {
+        binding.mathProgress.text = screen.getString(
+            R.string.warning_math_progress, challenge.solvedCount, challenge.requiredAnswers
+        )
+        binding.mathProblem.text = challenge.currentProblem.expression
+    }
+
+    private fun isRetryWaiting(): Boolean = SystemClock.elapsedRealtime() < retryEndsAtMs
+
+    private fun startRetryWait() {
+        retryTimer?.cancel()
+        val remainingMs = (retryEndsAtMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+        setReady(false)
+        showRetryRemaining(remainingMs)
+        retryTimer = object : CountDownTimer(remainingMs, 1000L) {
+            override fun onTick(millisUntilFinished: Long) = showRetryRemaining(millisUntilFinished)
+
+            override fun onFinish() {
+                retryEndsAtMs = 0L
+                retryTimer = null
+                binding.btnProceed.setText(R.string.warning_math_check_answer)
+                setReady(true)
+            }
+        }.start()
+    }
+
+    private fun showRetryRemaining(remainingMs: Long) {
+        val seconds = ((remainingMs + 999L) / 1000L).toInt()
+        binding.btnProceed.text =
+            screen.resources.getQuantityString(R.plurals.warning_math_retry_in, seconds, seconds)
+    }
+
+    override fun onDestroy() {
+        retryTimer?.cancel()
+    }
+
+    override fun saveState(outState: Bundle) = outState.putLong(KEY_RETRY_ENDS_AT_MS, retryEndsAtMs)
+
+    override fun restoreState(savedState: Bundle) {
+        retryEndsAtMs = savedState.getLong(KEY_RETRY_ENDS_AT_MS)
+    }
+
+    private companion object {
+        const val KEY_RETRY_ENDS_AT_MS = "math_retry_ends_at_ms"
+        const val RETRY_DELAY_MS = 15_000L
+        const val MAX_QUESTIONS = 10
+        const val MAX_LEVEL = 10
+    }
+}

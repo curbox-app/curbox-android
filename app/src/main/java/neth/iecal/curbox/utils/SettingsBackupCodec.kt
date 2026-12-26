@@ -10,6 +10,7 @@ import neth.iecal.curbox.data.models.PomodoroState
 import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.data.models.SettingsChangeDelayConfig
 import neth.iecal.curbox.data.models.UiHiderConfig
+import neth.iecal.curbox.data.models.UnlockTask
 import neth.iecal.curbox.data.models.WaitClock
 import neth.iecal.curbox.data.models.upgradeLegacyAppGroupConfigs
 import neth.iecal.curbox.data.models.moveKeywordGroupsIntoAppGroups
@@ -160,7 +161,7 @@ object SettingsBackupCodec {
             require(config.allowedProceeds >= 0 && config.proceedsTimeWindowMn in 1..Long.MAX_VALUE / 60_000L)
             require(config.qrKeys.values.all { it == -1L || it > 0L })
             require(config.nfcKeys.values.all { it == -1L || it > 0L })
-            require(!config.isFriendUnlockRequirementEnabled || FriendUnlock.isKey(config.friendUnlockKey))
+            require(UnlockTask.FRIEND !in config.unlockTasks || FriendUnlock.isKey(config.friendUnlockKey))
         }
         settings.blockedAppGroups.forEach {
             requireNotNull(it.blockingType)

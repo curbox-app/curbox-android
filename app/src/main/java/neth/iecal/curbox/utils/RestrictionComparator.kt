@@ -25,7 +25,9 @@ import neth.iecal.curbox.data.models.SettingsChangeDelayConfig
 import neth.iecal.curbox.data.models.ScheduledNotificationsConfig
 import neth.iecal.curbox.data.models.SipStretchConfig
 import neth.iecal.curbox.data.models.TimeInterval
+import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
 import neth.iecal.curbox.data.models.UiHiderConfig
+import neth.iecal.curbox.data.models.UnlockTask
 import neth.iecal.curbox.data.models.upgradeLegacyConfig
 import neth.iecal.curbox.hardcoded.allScripts
 
@@ -495,30 +497,17 @@ object RestrictionComparator {
                 n.allowedProceeds <= o.allowedProceeds && n.proceedsTimeWindowMn >= o.proceedsTimeWindowMn
             else -> true
         }
-        // The warning screen asks for one task, so a second one could take the place of the first.
-        val taskOk = unlockTasks(o).isEmpty() || unlockTasks(o) == unlockTasks(n)
-        val qrOk = !n.isQrUnlockRequirementEnabled ||
-            unlockKeysOk(o, o.isQrUnlockRequirementEnabled, o.qrKeys, n.qrKeys)
-        val nfcOk = !n.isNfcUnlockRequirementEnabled ||
-            unlockKeysOk(o, o.isNfcUnlockRequirementEnabled, o.nfcKeys, n.nfcKeys)
+        // Every task has to be done, so more of them is stricter. Their order makes no difference.
+        val tasksOk = n.unlockTasks.containsAll(o.unlockTasks)
+        val qrOk = UnlockTask.QR !in o.unlockTasks || unlockKeysOk(o.qrKeys, n.qrKeys)
+        val nfcOk = UnlockTask.NFC !in o.unlockTasks || unlockKeysOk(o.nfcKeys, n.nfcKeys)
         // Another key may belong to someone who says yes more easily, or to the user.
-        val friendOk = when {
-            !n.isFriendUnlockRequirementEnabled -> true
-            o.isFriendUnlockRequirementEnabled -> n.friendUnlockKey == o.friendUnlockKey
-            else -> FriendUnlock.MAX_UNLOCK_MS <= longestUnlockMs(o)
-        }
+        val friendOk = UnlockTask.FRIEND !in o.unlockTasks || n.friendUnlockKey == o.friendUnlockKey
         // Only a sentence that still has all of the old one in it is sure to take as much typing.
-        val typingSentenceOk = !o.isTypingRequirementEnabled || o.typingSentence in n.typingSentence
-        val adaptiveMathQuestionCountOk = when {
-            !o.isAdaptiveMathRequirementEnabled || !n.isAdaptiveMathRequirementEnabled -> true
-            else -> n.adaptiveMathQuestionCount.coerceAtLeast(1) >=
-                o.adaptiveMathQuestionCount.coerceAtLeast(1)
-        }
-        val adaptiveMathStartingLevelOk = when {
-            !o.isAdaptiveMathRequirementEnabled || !n.isAdaptiveMathRequirementEnabled -> true
-            else -> n.adaptiveMathStartingLevel.coerceIn(1, 10) >=
-                o.adaptiveMathStartingLevel.coerceIn(1, 10)
-        }
+        val typingSentenceOk = UnlockTask.TYPING !in o.unlockTasks || o.typingSentence in n.typingSentence
+        val mathOk = UnlockTask.MATH !in o.unlockTasks ||
+            n.adaptiveMathQuestionCount.coerceAtLeast(1) >= o.adaptiveMathQuestionCount.coerceAtLeast(1) &&
+            n.adaptiveMathStartingLevel.coerceIn(1, 10) >= o.adaptiveMathStartingLevel.coerceIn(1, 10)
         val focusGoalOk = when {
             o.isFocusGoalRequirementEnabled && !n.isFocusGoalRequirementEnabled -> false
             o.isFocusGoalRequirementEnabled && n.isFocusGoalRequirementEnabled ->
@@ -527,50 +516,48 @@ object RestrictionComparator {
                     o.focusGoalRequiredMinutes.coerceAtLeast(1)
             else -> true
         }
-        val intentMinLengthOk = when {
-            !o.isIntentRequirementEnabled || !n.isIntentRequirementEnabled -> true
-            else -> n.minIntentLength.coerceAtLeast(1) >= o.minIntentLength.coerceAtLeast(1)
-        }
+        val intentMinLengthOk = UnlockTask.INTENT !in o.unlockTasks ||
+            n.minIntentLength.coerceAtLeast(1) >= o.minIntentLength.coerceAtLeast(1)
 
         return !neverUnlockedBefore && onEachOpenOk && unlockTimeOk &&
-            proceedDelayOk && vibrateOk && proceedLimitOk && taskOk && qrOk && nfcOk &&
-            friendOk && typingSentenceOk && adaptiveMathQuestionCountOk && adaptiveMathStartingLevelOk &&
-            focusGoalOk && intentMinLengthOk
+            proceedDelayOk && vibrateOk && proceedLimitOk && tasksOk && qrOk && nfcOk &&
+            friendOk && typingSentenceOk && mathOk && focusGoalOk && intentMinLengthOk
     }
 
-    private fun unlockTasks(config: AppBlockerWarningScreenConfig): List<String> = listOfNotNull(
-        "qr".takeIf { config.isQrUnlockRequirementEnabled },
-        "nfc".takeIf { config.isNfcUnlockRequirementEnabled },
-        "typing".takeIf { config.isTypingRequirementEnabled },
-        "intent".takeIf { config.isIntentRequirementEnabled },
-        "math".takeIf { config.isAdaptiveMathRequirementEnabled },
-        "external".takeIf { config.externalUnlockCondition != null },
-        "friend".takeIf { config.isFriendUnlockRequirementEnabled }
-    )
-
-    private fun longestUnlockMs(config: AppBlockerWarningScreenConfig): Long =
-        if (config.isDynamicIntervalSettingAllowed) MAX_PICKED_UNLOCK_MINUTES * 60_000L else config.timeInterval
+    /**
+     * The longest unlock the warning screen can give. Codes, tags, and a friend bring their own
+     * time. When several do, the shortest counts, and one that asks leaves the time to the others.
+     */
+    private fun longestUnlockMs(config: AppBlockerWarningScreenConfig): Long {
+        val longestPickedMs = MAX_PICKED_UNLOCK_MINUTES * 60_000L
+        val timesByTask = config.unlockTasks.mapNotNull { task ->
+            when (task) {
+                UnlockTask.QR -> config.qrKeys.values
+                UnlockTask.NFC -> config.nfcKeys.values
+                UnlockTask.FRIEND -> listOf(FriendUnlock.MAX_UNLOCK_MS)
+                else -> null
+            }
+        }
+        if (timesByTask.isEmpty()) {
+            return if (config.isDynamicIntervalSettingAllowed) longestPickedMs else config.timeInterval
+        }
+        val longestFixedByTask = timesByTask
+            .filter { UNLOCK_TIME_ASKED !in it }
+            .map { times -> times.maxOrNull() ?: 0L }
+        return longestFixedByTask.minOrNull() ?: maxOf(longestPickedMs, timesByTask.maxOf { it.max() })
+    }
 
     /**
      * Shared "unlock keys may only get stricter" rule for QR and NFC. Adding a new key/tag weakens
-     * the block; a kept key may not unlock for longer than before, and dynamic timing (-1) is only
-     * same-or-stricter when it is unchanged. Keys set their own unlock time, so when they are first
-     * turned on they may not unlock for longer than the warning screen did without them.
+     * the block; a kept key may not unlock for longer than before, and a key that asks for the time
+     * is only same-or-stricter when it is unchanged.
      */
-    private fun unlockKeysOk(
-        old: AppBlockerWarningScreenConfig,
-        oldEnabled: Boolean,
-        oldKeys: Map<String, Long>,
-        newKeys: Map<String, Long>
-    ): Boolean = newKeys.all { (key, duration) ->
-        if (!oldEnabled) {
-            val unlockMs = if (duration == -1L) MAX_PICKED_UNLOCK_MINUTES * 60_000L else duration
-            return@all unlockMs <= longestUnlockMs(old)
+    private fun unlockKeysOk(oldKeys: Map<String, Long>, newKeys: Map<String, Long>): Boolean =
+        newKeys.all { (key, duration) ->
+            val oldDuration = oldKeys[key] ?: return@all false
+            if (oldDuration == UNLOCK_TIME_ASKED || duration == UNLOCK_TIME_ASKED) duration == oldDuration
+            else duration <= oldDuration
         }
-        val oldDuration = oldKeys[key] ?: return@all false
-        if (oldDuration == -1L || duration == -1L) duration == oldDuration
-        else duration <= oldDuration
-    }
 
     private inline fun <reified T> parse(json: String): T? =
         runCatching { gson.fromJson(json, T::class.java) }.getOrNull()

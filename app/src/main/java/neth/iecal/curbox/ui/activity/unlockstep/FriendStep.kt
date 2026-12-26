@@ -1,0 +1,108 @@
+package neth.iecal.curbox.ui.activity.unlockstep
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.inputmethod.EditorInfo
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
+import neth.iecal.curbox.R
+import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
+import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.ui.activity.WarningActivity
+import neth.iecal.curbox.utils.FriendUnlock
+
+/** The user types a phrase from their friend, who also picked how long the unlock lasts. */
+internal class FriendStep(screen: WarningActivity) : UnlockStep(UnlockTask.FRIEND, screen) {
+    override val canBeLost = true
+
+    private var acceptedPhrase: Long? = null
+
+    override fun show() {
+        binding.friendPhraseLayout.isVisible = true
+        binding.btnAskFriend.isVisible = true
+        binding.btnAskFriend.setOnClickListener { askFriend() }
+        binding.btnProceed.setText(R.string.warning_friend_check)
+        binding.friendPhraseEdit.doAfterTextChanged {
+            binding.friendPhraseLayout.error = null
+            updateReadiness()
+        }
+        binding.friendPhraseEdit.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE && binding.btnProceed.isEnabled) {
+                binding.btnProceed.performClick()
+                true
+            } else {
+                false
+            }
+        }
+        updateReadiness()
+    }
+
+    override fun hide() {
+        binding.friendPhraseLayout.isVisible = false
+        binding.btnAskFriend.isVisible = false
+    }
+
+    private fun updateReadiness() = setReady(
+        FriendUnlock.wordsIn(binding.friendPhraseEdit.text.toString()).size == FriendUnlock.WORD_COUNT
+    )
+
+    override fun submit() {
+        val result = FriendUnlock.check(
+            screen, config.friendUnlockKey, binding.friendPhraseEdit.text.toString()
+        )
+        if (result is FriendUnlock.Result.Valid && result.turnsBlockOff == screen.isConfirmOnly) {
+            acceptedPhrase = result.phrase
+            finish(if (result.turnsBlockOff) UNLOCK_TIME_ASKED else result.unlockMs)
+            return
+        }
+        binding.friendPhraseLayout.error = screen.getString(
+            when (result) {
+                is FriendUnlock.Result.Valid ->
+                    if (screen.isConfirmOnly) R.string.warning_friend_not_for_turning_off
+                    else R.string.warning_friend_only_for_turning_off
+                FriendUnlock.Result.Expired -> R.string.warning_friend_expired
+                FriendUnlock.Result.Used -> R.string.warning_friend_used
+                FriendUnlock.Result.Wrong -> R.string.warning_friend_wrong
+            }
+        )
+        screen.shake(binding.friendPhraseLayout)
+    }
+
+    private fun askFriend() {
+        val url = FriendUnlock.askUrl(config.friendUnlockKey)
+        val message = if (screen.isConfirmOnly) {
+            screen.getString(R.string.warning_friend_ask_turn_off_message, url)
+        } else {
+            val appName = screen.intent.getStringExtra("launch_package")?.let { packageName ->
+                runCatching {
+                    val packageManager = screen.packageManager
+                    packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0))
+                }.getOrNull()
+            } ?: screen.getString(R.string.warning_friend_blocked_app)
+            screen.getString(R.string.warning_friend_ask_message, appName, url)
+        }
+        val share = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, message)
+        screen.startActivity(Intent.createChooser(share, null))
+    }
+
+    /** A phrase only counts as used once it unlocked something, so leaving halfway does not waste it. */
+    override fun onUnlock() {
+        acceptedPhrase?.let { FriendUnlock.markUsed(screen, it) }
+    }
+
+    override fun saveState(outState: Bundle) {
+        acceptedPhrase?.let { outState.putLong(KEY_ACCEPTED_PHRASE, it) }
+    }
+
+    override fun restoreState(savedState: Bundle) {
+        if (savedState.containsKey(KEY_ACCEPTED_PHRASE)) {
+            acceptedPhrase = savedState.getLong(KEY_ACCEPTED_PHRASE)
+        }
+    }
+
+    private companion object {
+        const val KEY_ACCEPTED_PHRASE = "accepted_friend_phrase"
+    }
+}

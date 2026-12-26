@@ -14,6 +14,7 @@ import com.google.android.material.textfield.TextInputLayout
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.ManualFocusGroup
+import neth.iecal.curbox.data.models.UnlockTask
 import neth.iecal.curbox.data.models.WarningMessageText
 import neth.iecal.curbox.databinding.FragmentWarningConfigBinding
 import neth.iecal.curbox.utils.FriendUnlock
@@ -24,18 +25,11 @@ internal class WarningConfigFormController(
     private val onEachOpenChanged: () -> Unit
 ) {
     private var supportsOnEachOpen = false
-    private val warningChallengeOptions by lazy {
-        createWarningChallengeOptions(fragment.requireContext())
-    }
-    private val warningEffortOptions by lazy {
-        createWarningEffortOptions(fragment.requireContext())
-    }
-    private val warningNoEffortOptions by lazy {
-        createWarningNoEffortOptions(fragment.requireContext())
-    }
-    private lateinit var challengeChoices: WarningChoiceList
-    private lateinit var taskChoices: WarningChoiceList
-    private lateinit var timeChoices: WarningChoiceList
+    private lateinit var wayInChoices: WarningChoiceList<WayInChoice>
+    private lateinit var taskChoices: WarningChoiceList<TaskChoice>
+    private lateinit var stackedTasks: StackedTaskList
+    private lateinit var timeChoices: WarningChoiceList<TimeChoice>
+    private var lastSingleTask: UnlockTask? = null
     private var focusGroupOptions: List<FocusGroupUnlockOption> = emptyList()
     private var selectedFocusGroupId = ""
     private var selectedExternalCondition: ExternalUnlockCondition? = null
@@ -67,57 +61,23 @@ internal class WarningConfigFormController(
         val isOnEachOpenEnabled = supportsOnEachOpen && config.isOnOpenConfig
         binding.onEachOpenContainer.isVisible = supportsOnEachOpen
         binding.switchOnEachOpen.isChecked = isOnEachOpenEnabled
-        challengeChoices = WarningChoiceList(
-            binding.unlockChallengeChoices,
-            warningChallengeOptions,
-            displayOrder = listOf(
-                WarningUnlockSelectionMapper.EFFORT_INDEX,
-                WarningUnlockSelectionMapper.NO_EFFORT_INDEX,
-                WarningUnlockSelectionMapper.NEVER_UNLOCK_INDEX
-            ),
-            onSelected = ::onChallengeSelected
-        )
-        taskChoices = WarningChoiceList(
-            binding.taskChoices,
-            warningEffortOptions,
-            displayOrder = listOf(
-                WarningUnlockSelectionMapper.QR_INDEX,
-                WarningUnlockSelectionMapper.TYPING_INDEX,
-                WarningUnlockSelectionMapper.INTENT_INDEX,
-                WarningUnlockSelectionMapper.NFC_INDEX,
-                WarningUnlockSelectionMapper.MATH_INDEX,
-                WarningUnlockSelectionMapper.FRIEND_INDEX,
-                WarningUnlockSelectionMapper.EXTERNAL_INDEX
-            )
-        ) {
-            binding.taskError.isVisible = false
+        wayInChoices = WarningChoiceList(binding.unlockChallengeChoices, WayInChoice.values(), ::onWayInSelected)
+        taskChoices = WarningChoiceList(binding.taskChoices, TaskChoice.values(), ::onTaskSelected)
+        stackedTasks = StackedTaskList(binding.stackTasks) {
+            binding.stackError.isVisible = false
             refreshUnlockConfiguration(animate = true)
         }
-        timeChoices = WarningChoiceList(binding.timeChoices, warningNoEffortOptions) {
+        timeChoices = WarningChoiceList(binding.timeChoices, TimeChoice.values()) {
             refreshUnlockConfiguration(animate = true)
         }
 
-        if (isNew) {
-            timeChoices.select(WarningUnlockSelectionMapper.FIXED_TIME_INDEX)
-        } else {
-            val selection = WarningUnlockSelectionMapper.fromConfig(
-                config,
-                isOnEachOpenEnabled
-            )
-            challengeChoices.select(selection.challengeIndex)
-            when (selection.challengeIndex) {
-                WarningUnlockSelectionMapper.EFFORT_INDEX ->
-                    taskChoices.select(selection.secondaryIndex)
-                WarningUnlockSelectionMapper.NO_EFFORT_INDEX ->
-                    timeChoices.select(selection.secondaryIndex)
-            }
-            when (selection.challengeIndex) {
-                WarningUnlockSelectionMapper.EFFORT_INDEX ->
-                    timeChoices.select(WarningUnlockSelectionMapper.timeIndexFromConfig(config))
-                WarningUnlockSelectionMapper.NEVER_UNLOCK_INDEX ->
-                    timeChoices.select(WarningUnlockSelectionMapper.FIXED_TIME_INDEX)
-            }
+        if (!isNew) {
+            wayInChoices.select(WayInChoice.of(config))
+            taskChoices.select(TaskChoice.of(config.unlockTasks))
+            if (config.unlockTasks.size > 1) stackedTasks.select(config.unlockTasks)
+            lastSingleTask = config.unlockTasks.singleOrNull()
         }
+        timeChoices.select(if (config.isDynamicIntervalSettingAllowed) TimeChoice.ASK else TimeChoice.FIXED)
         refreshUnlockConfiguration(animate = false)
 
         binding.typingSentenceEdit.setText(config.typingSentence)
@@ -247,29 +207,20 @@ internal class WarningConfigFormController(
         qrKeys: Map<String, Long>,
         nfcKeys: Map<String, Long>
     ): AppBlockerWarningScreenConfig {
-        val flags = WarningUnlockSelectionMapper.toFlags(
-            selectedChallengeIndex(),
-            selectedSecondaryIndex(selectedChallengeIndex()),
-            selectedTimeIndex()
-        )
+        val tasks = selectedTasks()
         return AppBlockerWarningScreenConfig(
             message = WarningMessageText.parse(binding.warningMsgEdit.text.toString()),
 
             timeInterval = numericInputValue(binding.fixedTimeInput) * 60_000L,
-            isDynamicIntervalSettingAllowed = flags.isDynamicIntervalSettingAllowed,
-            isProceedDisabled = flags.isProceedDisabled,
+            isDynamicIntervalSettingAllowed = usesTimeChoice() && selectedTime() == TimeChoice.ASK,
+            isProceedDisabled = wayInChoices.selected == WayInChoice.NEVER,
             isWarningDialogHidden = false,
-            isQrUnlockRequirementEnabled = flags.isQrUnlockRequirementEnabled,
-            qrKeys = if (flags.isQrUnlockRequirementEnabled) qrKeys else emptyMap(),
-            isNfcUnlockRequirementEnabled = flags.isNfcUnlockRequirementEnabled,
-            nfcKeys = if (flags.isNfcUnlockRequirementEnabled) nfcKeys else emptyMap(),
-            isTypingRequirementEnabled = flags.isTypingRequirementEnabled,
+            unlockTasks = tasks,
+            qrKeys = if (UnlockTask.QR in tasks) qrKeys else emptyMap(),
+            nfcKeys = if (UnlockTask.NFC in tasks) nfcKeys else emptyMap(),
             typingSentence = binding.typingSentenceEdit.text.toString(),
-            isFriendUnlockRequirementEnabled = flags.isFriendUnlockRequirementEnabled,
-            friendUnlockKey = if (flags.isFriendUnlockRequirementEnabled) friendKey().orEmpty() else "",
-            isIntentRequirementEnabled = flags.isIntentRequirementEnabled,
+            friendUnlockKey = if (UnlockTask.FRIEND in tasks) friendKey().orEmpty() else "",
             minIntentLength = numericInputValue(binding.intentMinLengthInput).toInt(),
-            isAdaptiveMathRequirementEnabled = flags.isAdaptiveMathRequirementEnabled,
             adaptiveMathQuestionCount = numericInputValue(binding.mathQuestionCountInput).toInt(),
             adaptiveMathStartingLevel = numericInputValue(binding.mathStartingLevelInput).toInt(),
             isFocusGoalRequirementEnabled = binding.focusGoalRequirementSwitch.isChecked,
@@ -285,8 +236,7 @@ internal class WarningConfigFormController(
             allowedProceeds = numericInputValue(binding.allowedProceedsInput).toInt(),
             proceedsTimeWindowMn = selectedProceedWindowMinutes(),
             isOnOpenConfig = isOnEachOpenEnabled(),
-            externalUnlockCondition = if (selectedChallengeIndex() == WarningUnlockSelectionMapper.EFFORT_INDEX &&
-                selectedSecondaryIndex(selectedChallengeIndex()) == 5) selectedExternalCondition else null
+            externalUnlockCondition = if (UnlockTask.EXTERNAL in tasks) selectedExternalCondition else null
         )
     }
 
@@ -310,24 +260,28 @@ internal class WarningConfigFormController(
     }
 
     fun validate(): Boolean {
-        if (selectedChallengeIndex() == -1) {
+        if (wayInChoices.selected == null) {
             binding.unlockChallengeError.isVisible = true
             scrollTo(binding.unlockChallengeChoices)
             return false
         }
-        if (selectedChallengeIndex() == WarningUnlockSelectionMapper.EFFORT_INDEX &&
-            selectedSecondaryIndex(selectedChallengeIndex()) == -1) {
+        val tasks = selectedTasks()
+        if (isStackSelected() && tasks.size < MIN_STACKED_TASKS) {
+            binding.stackError.isVisible = true
+            scrollTo(binding.stackSetupContainer)
+            return false
+        }
+        if (wayInChoices.selected == WayInChoice.TASK && tasks.isEmpty()) {
             binding.taskError.isVisible = true
             scrollTo(binding.taskSection)
             return false
         }
-        if (selectedChallengeIndex() == WarningUnlockSelectionMapper.EFFORT_INDEX &&
-            selectedSecondaryIndex(selectedChallengeIndex()) == 5 && selectedExternalCondition == null) {
+        if (UnlockTask.EXTERNAL in tasks && selectedExternalCondition == null) {
             binding.externalConditionLayout.error = fragment.getString(R.string.warning_external_select)
+            scrollTo(binding.externalConditionLayout)
             return false
         }
-        if (selectedChallengeIndex() == WarningUnlockSelectionMapper.EFFORT_INDEX &&
-            taskChoices.selectedIndex == WarningUnlockSelectionMapper.FRIEND_INDEX && friendKey() == null) {
+        if (UnlockTask.FRIEND in tasks && friendKey() == null) {
             binding.friendSetupCodeLayout.error = fragment.getString(R.string.warning_friend_setup_invalid)
             scrollTo(binding.friendSetupContainer)
             return false
@@ -457,14 +411,22 @@ internal class WarningConfigFormController(
         inputLayout.error = fragment.getString(R.string.warning_numeric_value_too_large)
     }
 
-    private fun onChallengeSelected(challengeIndex: Int) {
+    private fun onWayInSelected(wayIn: WayInChoice) {
         binding.unlockChallengeError.isVisible = false
         binding.taskError.isVisible = false
         refreshUnlockConfiguration(animate = true)
-        if (challengeIndex == WarningUnlockSelectionMapper.EFFORT_INDEX &&
-            taskChoices.selectedIndex == -1) {
-            scrollTo(binding.taskSection)
+        if (wayIn == WayInChoice.TASK && taskChoices.selected == null) scrollTo(binding.taskSection)
+    }
+
+    private fun onTaskSelected(choice: TaskChoice) {
+        binding.taskError.isVisible = false
+        if (choice != TaskChoice.STACK) {
+            lastSingleTask = choice.task
+        } else if (stackedTasks.tasks.isEmpty()) {
+            // The stack starts from the task the user already had.
+            stackedTasks.select(listOfNotNull(lastSingleTask))
         }
+        refreshUnlockConfiguration(animate = true)
     }
 
     private fun refreshUnlockConfiguration(animate: Boolean) {
@@ -474,27 +436,22 @@ internal class WarningConfigFormController(
                 AutoTransition()
             )
         }
-        val challengeIndex = selectedChallengeIndex()
-        val secondaryIndex = selectedSecondaryIndex(challengeIndex)
-        val isEffort = challengeIndex == WarningUnlockSelectionMapper.EFFORT_INDEX
-        val usesTimeChoice = challengeIndex == WarningUnlockSelectionMapper.NO_EFFORT_INDEX ||
-            (isEffort && WarningUnlockSelectionMapper.taskUsesTimeChoice(secondaryIndex))
-        val usesSharedTiming = usesTimeChoice &&
-            selectedTimeIndex() == WarningUnlockSelectionMapper.FIXED_TIME_INDEX
-        binding.taskSection.isVisible = isEffort
-        binding.timeChoiceSection.isVisible = usesTimeChoice && !isOnEachOpenEnabled()
-        binding.timingContainer.isVisible = !isOnEachOpenEnabled() && usesSharedTiming
-        binding.proceedDelayContainer.isVisible =
-            challengeIndex != WarningUnlockSelectionMapper.NEVER_UNLOCK_INDEX &&
-                challengeIndex != -1
-        binding.qrSetupContainer.isVisible = isEffort && secondaryIndex == 0
-        binding.typingSetupContainer.isVisible = isEffort && secondaryIndex == 1
-        binding.intentSetupContainer.isVisible = isEffort && secondaryIndex == 2
-        binding.nfcSetupContainer.isVisible = isEffort && secondaryIndex == 3
-        binding.mathSetupContainer.isVisible = isEffort && secondaryIndex == 4
-        binding.externalConditionLayout.isVisible = isEffort && secondaryIndex == 5
-        binding.friendSetupContainer.isVisible =
-            isEffort && secondaryIndex == WarningUnlockSelectionMapper.FRIEND_INDEX
+        val wayIn = wayInChoices.selected
+        val tasks = selectedTasks()
+        val isTimeChoiceVisible = usesTimeChoice() && !isOnEachOpenEnabled()
+        binding.taskSection.isVisible = wayIn == WayInChoice.TASK
+        binding.stackSetupContainer.isVisible = isStackSelected()
+        binding.stackTimeNote.isVisible = tasks.count { it.setsUnlockTime } > 1
+        binding.timeChoiceSection.isVisible = isTimeChoiceVisible
+        binding.timingContainer.isVisible = isTimeChoiceVisible && selectedTime() == TimeChoice.FIXED
+        binding.proceedDelayContainer.isVisible = wayIn != null && wayIn != WayInChoice.NEVER
+        binding.qrSetupContainer.isVisible = UnlockTask.QR in tasks
+        binding.typingSetupContainer.isVisible = UnlockTask.TYPING in tasks
+        binding.intentSetupContainer.isVisible = UnlockTask.INTENT in tasks
+        binding.nfcSetupContainer.isVisible = UnlockTask.NFC in tasks
+        binding.mathSetupContainer.isVisible = UnlockTask.MATH in tasks
+        binding.externalConditionLayout.isVisible = UnlockTask.EXTERNAL in tasks
+        binding.friendSetupContainer.isVisible = UnlockTask.FRIEND in tasks
     }
 
     private fun friendKey(): String? =
@@ -514,23 +471,24 @@ internal class WarningConfigFormController(
         }
     }
 
-    private fun selectedChallengeIndex(): Int = challengeChoices.selectedIndex
+    private fun isStackSelected(): Boolean =
+        wayInChoices.selected == WayInChoice.TASK && taskChoices.selected == TaskChoice.STACK
 
-    private fun selectedSecondaryIndex(challengeIndex: Int): Int {
-        return when (challengeIndex) {
-            WarningUnlockSelectionMapper.EFFORT_INDEX -> taskChoices.selectedIndex
-            WarningUnlockSelectionMapper.NO_EFFORT_INDEX -> selectedTimeIndex()
-            else -> -1
-        }
+    private fun selectedTasks(): List<UnlockTask> = when {
+        wayInChoices.selected != WayInChoice.TASK -> emptyList()
+        isStackSelected() -> stackedTasks.tasks
+        else -> listOfNotNull(taskChoices.selected?.task)
     }
 
-    private fun selectedTimeIndex(): Int {
-        return if (isOnEachOpenEnabled()) {
-            WarningUnlockSelectionMapper.FIXED_TIME_INDEX
-        } else {
-            timeChoices.selectedIndex
-        }
+    /** Codes, tags, and a friend's phrase bring their own unlock time, so it is not picked here. */
+    private fun usesTimeChoice(): Boolean = when (wayInChoices.selected) {
+        WayInChoice.NO_TASK -> true
+        WayInChoice.TASK -> selectedTasks().let { tasks -> tasks.isNotEmpty() && tasks.none { it.setsUnlockTime } }
+        else -> false
     }
+
+    private fun selectedTime(): TimeChoice? =
+        if (isOnEachOpenEnabled()) TimeChoice.FIXED else timeChoices.selected
 
     private fun showProceedWindowUnitMenu(anchor: View) {
         val options = unitOptions()
@@ -616,6 +574,7 @@ internal class WarningConfigFormController(
     }
 
     private companion object {
+        const val MIN_STACKED_TASKS = 2
         const val MINUTES_INDEX = 0
         const val HOURS_INDEX = 1
         const val DAYS_INDEX = 2

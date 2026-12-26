@@ -1,202 +1,138 @@
 package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared
 
-import android.content.Context
 import android.view.LayoutInflater
 import android.widget.LinearLayout
+import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
+import neth.iecal.curbox.data.models.UnlockTask
 import neth.iecal.curbox.databinding.ItemWarningChoiceBinding
+import neth.iecal.curbox.databinding.ItemWarningStackTaskBinding
 
-internal data class WarningUnlockOption(
-    val title: String,
-    val subtext: String,
-    val isRecommended: Boolean = false
-) {
-    override fun toString(): String = title
+internal interface WarningChoice {
+    @get:StringRes val title: Int
+    @get:StringRes val description: Int
+    val isRecommended: Boolean
 }
 
-internal fun createWarningChallengeOptions(context: Context) = listOf(
-    WarningUnlockOption(
-        context.getString(R.string.warning_option_never_unlock),
-        context.getString(R.string.warning_option_never_unlock_desc)
-    ),
-    WarningUnlockOption(
-        context.getString(R.string.warning_option_require_effort),
-        context.getString(R.string.warning_option_require_effort_desc),
-        true
-    ),
-    WarningUnlockOption(
-        context.getString(R.string.warning_option_wait),
-        context.getString(R.string.warning_option_wait_desc)
-    )
-)
+internal enum class WayInChoice(
+    override val title: Int,
+    override val description: Int,
+    override val isRecommended: Boolean = false
+) : WarningChoice {
+    TASK(R.string.warning_option_require_effort, R.string.warning_option_require_effort_desc, true),
+    NO_TASK(R.string.warning_option_wait, R.string.warning_option_wait_desc),
+    NEVER(R.string.warning_option_never_unlock, R.string.warning_option_never_unlock_desc);
 
-internal fun createWarningEffortOptions(context: Context) = listOf(
-    WarningUnlockOption(
-        context.getString(R.string.warning_option_qr),
-        context.getString(R.string.warning_option_qr_desc),
-        true
-    ),
-    WarningUnlockOption(
-        context.getString(R.string.warning_option_typing),
-        context.getString(R.string.warning_option_typing_desc)
-    ),
-    WarningUnlockOption(
-        context.getString(R.string.warning_option_intent),
-        context.getString(R.string.warning_option_intent_desc)
-    ),
-    WarningUnlockOption(
-        context.getString(R.string.warning_option_nfc),
-        context.getString(R.string.warning_option_nfc_desc)
-    ),
-    WarningUnlockOption(
-        context.getString(R.string.warning_option_adaptive_math),
-        context.getString(R.string.warning_option_adaptive_math_desc)
-    ),
-    WarningUnlockOption(
-        context.getString(R.string.warning_option_external),
-        context.getString(R.string.warning_option_external_desc)
-    ),
-    WarningUnlockOption(
-        context.getString(R.string.warning_option_friend),
-        context.getString(R.string.warning_option_friend_desc)
-    )
-)
-
-internal fun createWarningNoEffortOptions(context: Context) = listOf(
-    WarningUnlockOption(
-        context.getString(R.string.warning_option_choose_time),
-        context.getString(R.string.warning_option_choose_time_desc)
-    ),
-    WarningUnlockOption(
-        context.getString(R.string.warning_option_fixed_time),
-        context.getString(R.string.warning_option_fixed_time_desc),
-        true
-    )
-)
-
-internal data class WarningUnlockSelection(
-    val challengeIndex: Int,
-    val secondaryIndex: Int
-)
-
-internal data class WarningUnlockFlags(
-    val isProceedDisabled: Boolean = false,
-    val isQrUnlockRequirementEnabled: Boolean = false,
-    val isTypingRequirementEnabled: Boolean = false,
-    val isIntentRequirementEnabled: Boolean = false,
-    val isNfcUnlockRequirementEnabled: Boolean = false,
-    val isAdaptiveMathRequirementEnabled: Boolean = false,
-    val isFriendUnlockRequirementEnabled: Boolean = false,
-    val isDynamicIntervalSettingAllowed: Boolean = false
-)
-
-internal object WarningUnlockSelectionMapper {
-    const val NEVER_UNLOCK_INDEX = 0
-    const val EFFORT_INDEX = 1
-    const val NO_EFFORT_INDEX = 2
-    const val CHOOSE_TIME_INDEX = 0
-    const val FIXED_TIME_INDEX = 1
-    const val QR_INDEX = 0
-    const val TYPING_INDEX = 1
-    const val INTENT_INDEX = 2
-    const val NFC_INDEX = 3
-    const val MATH_INDEX = 4
-    const val EXTERNAL_INDEX = 5
-    const val FRIEND_INDEX = 6
-
-    /** Codes, tags, and a friend's phrase set their own unlock time, so only other tasks pick a time here. */
-    fun taskUsesTimeChoice(taskIndex: Int): Boolean =
-        taskIndex == TYPING_INDEX || taskIndex == INTENT_INDEX ||
-            taskIndex == MATH_INDEX || taskIndex == EXTERNAL_INDEX
-
-    fun timeIndexFromConfig(config: AppBlockerWarningScreenConfig): Int =
-        if (config.isDynamicIntervalSettingAllowed) CHOOSE_TIME_INDEX else FIXED_TIME_INDEX
-
-    fun fromConfig(
-        config: AppBlockerWarningScreenConfig,
-        isOnEachOpenEnabled: Boolean
-    ): WarningUnlockSelection {
-        val selection = when {
-            config.isProceedDisabled -> WarningUnlockSelection(NEVER_UNLOCK_INDEX, -1)
-            config.isQrUnlockRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, QR_INDEX)
-            config.isTypingRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, TYPING_INDEX)
-            config.isIntentRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, INTENT_INDEX)
-            config.isNfcUnlockRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, NFC_INDEX)
-            config.isFriendUnlockRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, FRIEND_INDEX)
-            config.externalUnlockCondition != null -> WarningUnlockSelection(EFFORT_INDEX, EXTERNAL_INDEX)
-            config.isAdaptiveMathRequirementEnabled -> WarningUnlockSelection(EFFORT_INDEX, MATH_INDEX)
-            else -> WarningUnlockSelection(NO_EFFORT_INDEX, timeIndexFromConfig(config))
-        }
-        return if (isOnEachOpenEnabled && selection.challengeIndex == NO_EFFORT_INDEX) {
-            selection.copy(secondaryIndex = FIXED_TIME_INDEX)
-        } else {
-            selection
-        }
-    }
-
-    fun toFlags(challengeIndex: Int, secondaryIndex: Int, timeIndex: Int): WarningUnlockFlags {
-        return when (challengeIndex) {
-            NEVER_UNLOCK_INDEX -> WarningUnlockFlags(isProceedDisabled = true)
-            EFFORT_INDEX -> {
-                val flags = when (secondaryIndex) {
-                    QR_INDEX -> WarningUnlockFlags(isQrUnlockRequirementEnabled = true)
-                    TYPING_INDEX -> WarningUnlockFlags(isTypingRequirementEnabled = true)
-                    INTENT_INDEX -> WarningUnlockFlags(isIntentRequirementEnabled = true)
-                    NFC_INDEX -> WarningUnlockFlags(isNfcUnlockRequirementEnabled = true)
-                    MATH_INDEX -> WarningUnlockFlags(isAdaptiveMathRequirementEnabled = true)
-                    FRIEND_INDEX -> WarningUnlockFlags(isFriendUnlockRequirementEnabled = true)
-                    else -> WarningUnlockFlags()
-                }
-                flags.copy(
-                    isDynamicIntervalSettingAllowed = taskUsesTimeChoice(secondaryIndex) &&
-                        timeIndex == CHOOSE_TIME_INDEX
-                )
-            }
-            NO_EFFORT_INDEX -> WarningUnlockFlags(
-                isDynamicIntervalSettingAllowed = secondaryIndex == CHOOSE_TIME_INDEX
-            )
-            else -> WarningUnlockFlags()
+    companion object {
+        fun of(config: AppBlockerWarningScreenConfig): WayInChoice = when {
+            config.isProceedDisabled -> NEVER
+            config.unlockTasks.isNotEmpty() -> TASK
+            else -> NO_TASK
         }
     }
 }
 
-internal class WarningChoiceList(
+internal enum class TaskChoice(
+    /** Null for [STACK], which is made of the tasks ticked in [StackedTaskList]. */
+    val task: UnlockTask?,
+    override val title: Int,
+    override val description: Int,
+    override val isRecommended: Boolean = false
+) : WarningChoice {
+    QR(UnlockTask.QR, R.string.warning_option_qr, R.string.warning_option_qr_desc, true),
+    TYPING(UnlockTask.TYPING, R.string.warning_option_typing, R.string.warning_option_typing_desc),
+    INTENT(UnlockTask.INTENT, R.string.warning_option_intent, R.string.warning_option_intent_desc),
+    NFC(UnlockTask.NFC, R.string.warning_option_nfc, R.string.warning_option_nfc_desc),
+    MATH(UnlockTask.MATH, R.string.warning_option_adaptive_math, R.string.warning_option_adaptive_math_desc),
+    FRIEND(UnlockTask.FRIEND, R.string.warning_option_friend, R.string.warning_option_friend_desc),
+    EXTERNAL(UnlockTask.EXTERNAL, R.string.warning_option_external, R.string.warning_option_external_desc),
+    STACK(null, R.string.warning_option_stack, R.string.warning_option_stack_desc);
+
+    companion object {
+        fun of(task: UnlockTask): TaskChoice = values().first { it.task == task }
+
+        fun of(tasks: List<UnlockTask>): TaskChoice? = if (tasks.size > 1) STACK else tasks.firstOrNull()?.let(::of)
+    }
+}
+
+internal enum class TimeChoice(
+    override val title: Int,
+    override val description: Int,
+    override val isRecommended: Boolean = false
+) : WarningChoice {
+    ASK(R.string.warning_option_choose_time, R.string.warning_option_choose_time_desc),
+    FIXED(R.string.warning_option_fixed_time, R.string.warning_option_fixed_time_desc, true)
+}
+
+/** A list of cards where one can be picked. */
+internal class WarningChoiceList<T : WarningChoice>(
     container: LinearLayout,
-    options: List<WarningUnlockOption>,
-    displayOrder: List<Int> = options.indices.toList(),
-    private val onSelected: (Int) -> Unit
+    choices: Array<T>,
+    private val onSelected: (T) -> Unit
 ) {
-    private val rows = mutableMapOf<Int, ItemWarningChoiceBinding>()
+    private val rows = mutableMapOf<T, ItemWarningChoiceBinding>()
 
-    var selectedIndex = -1
+    var selected: T? = null
         private set
 
     init {
         val inflater = LayoutInflater.from(container.context)
         container.removeAllViews()
-        displayOrder.forEach { index ->
-            val option = options[index]
+        choices.forEach { choice ->
             val row = ItemWarningChoiceBinding.inflate(inflater, container, false)
-            row.choiceTitle.text = option.title
-            row.choiceSubtext.text = option.subtext
-            row.recommendedBadge.isVisible = option.isRecommended
+            row.choiceTitle.setText(choice.title)
+            row.choiceSubtext.setText(choice.description)
+            row.recommendedBadge.isVisible = choice.isRecommended
             row.root.setOnClickListener {
-                if (selectedIndex == index) return@setOnClickListener
-                select(index)
-                onSelected(index)
+                if (selected == choice) return@setOnClickListener
+                select(choice)
+                onSelected(choice)
             }
             container.addView(row.root)
-            rows[index] = row
+            rows[choice] = row
         }
     }
 
-    fun select(index: Int) {
-        selectedIndex = index
-        rows.forEach { (rowIndex, row) ->
-            row.root.isChecked = rowIndex == index
-            row.choiceRadio.isChecked = rowIndex == index
+    fun select(choice: T?) {
+        selected = choice
+        rows.forEach { (rowChoice, row) ->
+            row.root.isChecked = rowChoice == choice
+            row.choiceRadio.isChecked = rowChoice == choice
+        }
+    }
+}
+
+/** The tasks of a stack. Each one shows its place, which is the order they were ticked in. */
+internal class StackedTaskList(container: LinearLayout, private val onChanged: () -> Unit) {
+    private val rows = mutableMapOf<UnlockTask, ItemWarningStackTaskBinding>()
+
+    var tasks: List<UnlockTask> = emptyList()
+        private set
+
+    init {
+        val inflater = LayoutInflater.from(container.context)
+        container.removeAllViews()
+        UnlockTask.values().forEach { task ->
+            val row = ItemWarningStackTaskBinding.inflate(inflater, container, false)
+            row.stackTaskCheck.setText(TaskChoice.of(task).title)
+            row.stackTaskCheck.setOnClickListener {
+                select(if (task in tasks) tasks - task else tasks + task)
+                onChanged()
+            }
+            container.addView(row.root)
+            rows[task] = row
+        }
+    }
+
+    fun select(tasks: List<UnlockTask>) {
+        this.tasks = tasks
+        rows.forEach { (task, row) ->
+            val place = tasks.indexOf(task) + 1
+            row.stackTaskCheck.isChecked = place > 0
+            row.stackTaskPlace.isVisible = place > 0
+            row.stackTaskPlace.text = String.format(java.util.Locale.getDefault(), "%d", place)
         }
     }
 }

@@ -24,12 +24,12 @@ import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.data.models.TimeInterval
 import neth.iecal.curbox.data.models.UiHiderConfig
 import neth.iecal.curbox.data.models.UiHiderScript
+import neth.iecal.curbox.data.models.UnlockTask
 import neth.iecal.curbox.data.models.WebsiteListRef
 import neth.iecal.curbox.data.models.upgradeLegacyConfig
 import neth.iecal.curbox.hardcoded.allScripts
-import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.WarningUnlockSelectionMapper
-import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.createWarningChallengeOptions
-import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.createWarningEffortOptions
+import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.TaskChoice
+import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.WayInChoice
 import neth.iecal.curbox.utils.ListedGroup
 import neth.iecal.curbox.utils.LiveAndRequested
 import neth.iecal.curbox.utils.SettingsChangeDelayUtils
@@ -277,6 +277,7 @@ class WaitingChangeText(private val context: Context) {
     ) {
         if (old == new) return
         val linesBefore = size
+        fun stays(task: UnlockTask) = task in old.unlockTasks && task in new.unlockTasks
         addValue(R.string.waiting_way_in, wayIn(old), wayIn(new))
         addValue(R.string.warning_external_condition, old.externalUnlockCondition?.label, new.externalUnlockCondition?.label)
         addValue(R.string.warning_fixed_unlock_duration_input, unlockTime(old), unlockTime(new))
@@ -288,10 +289,10 @@ class WaitingChangeText(private val context: Context) {
         addToggle(R.string.warning_show_on_each_open, old.isOnOpenConfig, new.isOnOpenConfig)
         addValue(R.string.label_limit_unlock_frequency, unlockLimit(old), unlockLimit(new))
         addValue(R.string.label_focus_goal_unlock, focusGoal(old), focusGoal(new))
-        if (old.isIntentRequirementEnabled && new.isIntentRequirementEnabled) {
+        if (stays(UnlockTask.INTENT)) {
             addValue(R.string.warning_intent_min_length_input, "${old.minIntentLength}", "${new.minIntentLength}")
         }
-        if (old.isAdaptiveMathRequirementEnabled && new.isAdaptiveMathRequirementEnabled) {
+        if (stays(UnlockTask.MATH)) {
             addValue(
                 R.string.warning_math_question_count_input,
                 "${old.adaptiveMathQuestionCount}", "${new.adaptiveMathQuestionCount}"
@@ -301,15 +302,13 @@ class WaitingChangeText(private val context: Context) {
                 "${old.adaptiveMathStartingLevel}", "${new.adaptiveMathStartingLevel}"
             )
         }
-        if (old.isQrUnlockRequirementEnabled && new.isQrUnlockRequirementEnabled) {
+        if (stays(UnlockTask.QR)) {
             addValue(R.string.label_configured_qr, "${old.qrKeys.size}", "${new.qrKeys.size}")
         }
-        if (old.isNfcUnlockRequirementEnabled && new.isNfcUnlockRequirementEnabled) {
+        if (stays(UnlockTask.NFC)) {
             addValue(R.string.label_configured_nfc, "${old.nfcKeys.size}", "${new.nfcKeys.size}")
         }
-        if (old.isFriendUnlockRequirementEnabled && new.isFriendUnlockRequirementEnabled &&
-            old.friendUnlockKey != new.friendUnlockKey
-        ) {
+        if (stays(UnlockTask.FRIEND) && old.friendUnlockKey != new.friendUnlockKey) {
             add(context.getString(R.string.waiting_friend_changed))
         }
         addToggle(R.string.label_vibrate_brightness, old.vibrateAndIncBrightness, new.vibrateAndIncBrightness)
@@ -317,19 +316,14 @@ class WaitingChangeText(private val context: Context) {
     }
 
     private fun wayIn(config: AppBlockerWarningScreenConfig): String {
-        val selection = WarningUnlockSelectionMapper.fromConfig(config, config.isOnOpenConfig)
-        return if (selection.challengeIndex == WarningUnlockSelectionMapper.EFFORT_INDEX) {
-            createWarningEffortOptions(context)[selection.secondaryIndex].title
-        } else {
-            createWarningChallengeOptions(context)[selection.challengeIndex].title
-        }
+        val wayIn = WayInChoice.of(config)
+        if (wayIn != WayInChoice.TASK) return context.getString(wayIn.title)
+        return config.unlockTasks.joinToString(", ") { context.getString(TaskChoice.of(it).title) }
     }
 
     /** Null when the unlock time is not up to this setting, like with codes that have their own. */
     private fun unlockTime(config: AppBlockerWarningScreenConfig): String? = when {
-        config.isProceedDisabled || config.isOnOpenConfig ||
-            config.isQrUnlockRequirementEnabled || config.isNfcUnlockRequirementEnabled ||
-            config.isFriendUnlockRequirementEnabled -> null
+        config.isProceedDisabled || config.isOnOpenConfig || config.unlockTasks.any { it.setsUnlockTime } -> null
         config.isDynamicIntervalSettingAllowed -> context.getString(R.string.warning_option_choose_time)
         else -> TimeTools.formatTimeForWidget(config.timeInterval)
     }

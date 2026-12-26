@@ -10,7 +10,28 @@ import java.io.IOException
 /** The longest unlock the user can pick on the warning screen. */
 const val MAX_PICKED_UNLOCK_MINUTES = 100
 
+/** Saved as the time of a code or tag that lets the user pick how long the unlock lasts. */
+const val UNLOCK_TIME_ASKED = -1L
+
+/**
+ * Something the user has to do on the warning screen before it unlocks. The names are stored, so
+ * do not rename them. What each task needs is in [AppBlockerWarningScreenConfig].
+ */
+enum class UnlockTask(
+    /** The code, the tag, or the friend decides how long the unlock lasts. */
+    val setsUnlockTime: Boolean = false
+) {
+    QR(setsUnlockTime = true),
+    TYPING,
+    INTENT,
+    NFC(setsUnlockTime = true),
+    MATH,
+    FRIEND(setsUnlockTime = true),
+    EXTERNAL
+}
+
 //You can setup a custom message to appear here!
+@JsonAdapter(WarningScreenConfigAdapterFactory::class)
 data class AppBlockerWarningScreenConfig(
     @field:JsonAdapter(WarningMessagesAdapter::class)
     val message: List<String> = listOf("Message 1", "Message 2"),
@@ -23,15 +44,12 @@ data class AppBlockerWarningScreenConfig(
     val proceedLimitEnabled: Boolean = false,
     val allowedProceeds: Int = 3,
     val proceedsTimeWindowMn: Long = 60L,
-    val isQrUnlockRequirementEnabled: Boolean = false,
-    val qrKeys: Map<String,Long> = mapOf(), // qr code content -> Duration of unlock (-1 if dynamic timing)
-    val isNfcUnlockRequirementEnabled: Boolean = false,
-    val nfcKeys: Map<String,Long> = mapOf(), // nfc tag key (written UUID or UID) -> Duration of unlock (-1 if dynamic timing)
-    val isTypingRequirementEnabled: Boolean = false,
+    /** Tasks to finish before the unlock, done one after another in this order. */
+    val unlockTasks: List<UnlockTask> = listOf(),
+    val qrKeys: Map<String,Long> = mapOf(), // qr code content -> Duration of unlock, or UNLOCK_TIME_ASKED
+    val nfcKeys: Map<String,Long> = mapOf(), // nfc tag key (written UUID or UID) -> Duration of unlock, or UNLOCK_TIME_ASKED
     val typingSentence: String = "",
-    val isIntentRequirementEnabled: Boolean = false,
     val minIntentLength: Int = 1,
-    val isAdaptiveMathRequirementEnabled: Boolean = false,
     val adaptiveMathQuestionCount: Int = 3,
     val adaptiveMathStartingLevel: Int = 3,
     val isFocusGoalRequirementEnabled: Boolean = false,
@@ -40,8 +58,6 @@ data class AppBlockerWarningScreenConfig(
     /** For app groups, grant access only for the current selected-app session. */
     val isOnOpenConfig: Boolean = false,
     val externalUnlockCondition: ExternalUnlockCondition? = null,
-    /** The user needs a phrase from a friend, which also sets how long the unlock lasts. */
-    val isFriendUnlockRequirementEnabled: Boolean = false,
     /** Key shared with the friend's page, as 32 hex digits. See FriendUnlock. */
     val friendUnlockKey: String = "",
 )

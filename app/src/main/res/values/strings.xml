@@ -1653,6 +1653,14 @@
     <string name="warning_option_external_desc">Another app checks your goal first, like a run or a study session.</string>
     <string name="warning_option_friend">Ask a friend</string>
     <string name="warning_option_friend_desc">Your friend sends you a phrase of 4 words. They choose how much time you get.</string>
+    <string name="warning_option_stack">Stack multiple</string>
+    <string name="warning_option_stack_desc">Do two or more tasks, one after another.</string>
+    <string name="warning_stack_setup_title">Tasks to stack</string>
+    <string name="warning_stack_setup_desc">Pick two or more. You do them in the order you tap them.</string>
+    <string name="warning_stack_time_desc">If more than one task gives you time, you get the shortest.</string>
+    <string name="warning_stack_error">Pick at least two tasks.</string>
+    <string name="warning_stack_step">Step %1$d of %2$d</string>
+    <string name="warning_stack_shortest_time">You get %1$s. It is the shortest time from your tasks.</string>
     <string name="warning_friend_setup_title">Your friend</string>
     <string name="warning_friend_setup_desc">Send your friend the link. They pick a secret there and send you a setup code. Paste the code below.</string>
     <string name="warning_friend_send_link">Send link to friend</string>

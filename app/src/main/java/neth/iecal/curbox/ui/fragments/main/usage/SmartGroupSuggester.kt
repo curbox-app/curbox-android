@@ -8,6 +8,7 @@ import neth.iecal.curbox.data.models.AppUsageConfig
 import neth.iecal.curbox.data.models.AutoDndGroup
 import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.data.models.TimeInterval
+import neth.iecal.curbox.data.models.UnlockTask
 import neth.iecal.curbox.data.models.hasWebsites
 import neth.iecal.curbox.data.models.websiteCount
 import neth.iecal.curbox.utils.CompiledKeywords
@@ -93,7 +94,7 @@ data class SmartGroupSuggestion(
             // all day asks on every open once the chosen time is up, even mid session.
             Kind.PAUSE -> AppBlockerWarningScreenConfig(
                 message = messages,
-                isIntentRequirementEnabled = true,
+                unlockTasks = listOf(UnlockTask.INTENT),
                 minIntentLength = SmartGroupSuggester.PAUSE_MIN_INTENT_LENGTH,
                 isDynamicIntervalSettingAllowed = true,
                 proceedDelayInSecs = SmartGroupSuggester.PAUSE_DELAY_SECONDS

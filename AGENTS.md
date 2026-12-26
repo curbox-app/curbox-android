@@ -169,6 +169,8 @@ Feature broadcasts use companion constants such as `AppBlocker.INTENT_ACTION_REF
 
 User facing blocking screens go through `ui/activity/WarningActivity` with the appropriate `Constants.WARNING_SCREEN_MODE_*` value.
 
+The tasks that unlock a warning are `AppBlockerWarningScreenConfig.unlockTasks`, an ordered list. More than one is a "Stack multiple" unlock, done in that order. Each `UnlockTask` has one `UnlockStep` class in `ui/activity/unlockstep`, and `WarningActivity` only moves between steps, picks the time, and unlocks. A task that brings its own time, such as a code or a friend's phrase, sets `setsUnlockTime`, and the shortest of those times wins. Never rename an `UnlockTask`, since its name is stored. `WarningScreenConfigMigration.kt` turns the task switches that versions up to 8 saved into this list each time a config is read, so waiting changes and backups are converted too. Do not remove it.
+
 ### Service protection
 
 `ServiceWatchdogJob`, `utils/ServiceProtectionManager`, `receivers/BootReceiver`, and the `BaseBlockingService` heartbeat keep the accessibility service alive and detect stops. Play Store builds never turn the service back on or lift doze limits through Shizuku, since Play does not allow an app to undo the user turning off accessibility. `ui/fragments/main/reducers/advanced/TamperProtectionFragment` holds the settings change delay, its "After I unlock" choice, and a switch that shows whether Commitment Lock is locked and points the user to that app. Play Store builds show that switch too, but never link to where the app is downloaded: they only say it is free and takes a few more steps, and what to search for. They never tell the user to install another app.

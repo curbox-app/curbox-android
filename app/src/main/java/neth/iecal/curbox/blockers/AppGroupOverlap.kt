@@ -2,6 +2,7 @@ package neth.iecal.curbox.blockers
 
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.MAX_PICKED_UNLOCK_MINUTES
+import neth.iecal.curbox.data.models.UnlockTask
 
 /**
  * Picks the one warning to show when several groups block the same app, such as a daily limit,
@@ -44,7 +45,7 @@ object AppGroupOverlap {
     fun combine(leader: Group, others: List<Group>): Warning {
         val base = leader.warning
         // The external check only accepts the group's own unchanged warning.
-        val covered = if (neverUnlocks(base) || base.externalUnlockCondition != null) emptyList()
+        val covered = if (neverUnlocks(base) || UnlockTask.EXTERNAL in base.unlockTasks) emptyList()
         else others.filter { isSimple(it.warning) && canStandInFor(base, it.warning) }
         if (covered.isEmpty()) return Warning(leader.id, base, emptyList())
 
@@ -53,11 +54,11 @@ object AppGroupOverlap {
             proceedDelayInSecs = all.maxOf { it.proceedDelayInSecs },
             vibrateAndIncBrightness = all.any { it.vibrateAndIncBrightness }
         )
-        // The warning screen shows one challenge, and a harder one stands in for typing a reason.
-        val reasons = all.filter { it.isIntentRequirementEnabled }
+        // A harder challenge stands in for typing a reason, so it is not asked for on top.
+        val reasons = all.filter { UnlockTask.INTENT in it.unlockTasks }
         if (!hasHardChallenge(base) && reasons.isNotEmpty()) {
             config = config.copy(
-                isIntentRequirementEnabled = true,
+                unlockTasks = listOf(UnlockTask.INTENT),
                 minIntentLength = reasons.maxOf { it.minIntentLength }
             )
         }
@@ -86,21 +87,18 @@ object AppGroupOverlap {
         else -> minOf(unlockMs, covered.timeInterval)
     }
 
-    /** Typing a short sentence is less work than a long reason, so it cannot replace one. */
+    /** Typing a short sentence is less work than a long reason, so on its own it cannot replace one. */
     private fun canStandInFor(leader: AppBlockerWarningScreenConfig, covered: AppBlockerWarningScreenConfig) =
-        !covered.isIntentRequirementEnabled || !leader.isTypingRequirementEnabled ||
-            leader.typingSentence.trim().length >= covered.minIntentLength
+        UnlockTask.INTENT !in covered.unlockTasks ||
+            leader.unlockTasks.filter { it != UnlockTask.INTENT } != listOf(UnlockTask.TYPING) ||
+            leader.typingSentence.trim().length >= covered.minIntentLength ||
+            (UnlockTask.INTENT in leader.unlockTasks && leader.minIntentLength >= covered.minIntentLength)
 
     private fun neverUnlocks(config: AppBlockerWarningScreenConfig) =
         config.isProceedDisabled || config.isWarningDialogHidden
 
     private fun hasHardChallenge(config: AppBlockerWarningScreenConfig) =
-        config.isQrUnlockRequirementEnabled ||
-            config.isNfcUnlockRequirementEnabled ||
-            config.isTypingRequirementEnabled ||
-            config.isAdaptiveMathRequirementEnabled ||
-            config.isFriendUnlockRequirementEnabled ||
-            config.externalUnlockCondition != null
+        config.unlockTasks.any { it != UnlockTask.INTENT }
 
     /** Only asks to wait or to type a reason, so another group's warning can ask for it too. */
     private fun isSimple(config: AppBlockerWarningScreenConfig) =
