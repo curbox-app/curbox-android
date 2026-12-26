@@ -24,6 +24,9 @@ internal abstract class DotPicture(val count: Int, val dotSize: Float) {
     /** 0 is the text color and 1 is the accent color. */
     val tone = FloatArray(count)
 
+    /** If a few dots lie loose around the picture, like stars. A share card may cut those off to save room. */
+    open val hasSpecks get() = true
+
     /** Fills in the arrays for a moment in time, in seconds. */
     abstract fun pose(time: Float)
 

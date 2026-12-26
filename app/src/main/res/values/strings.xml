@@ -1621,6 +1621,7 @@
     <string name="art_animations_checkbox">Turn off art animations</string>
     <string name="art_animations_slow">Curbox turned these off because they were too much for your phone. Uncheck the box to use them anyway.</string>
     <string name="usage_art_god">God</string>
+    <string name="usage_art_bones">Bones</string>
     <string name="usage_art_black_hole">Black hole</string>
     <string name="usage_art_galaxy">Galaxy</string>
     <string name="usage_art_saturn">Saturn</string>

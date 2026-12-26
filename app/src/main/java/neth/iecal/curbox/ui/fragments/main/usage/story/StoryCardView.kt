@@ -259,7 +259,7 @@ class StoryCardView @JvmOverloads constructor(
 
     private fun spanOf(picture: DotPicture): ClosedFloatingPointRange<Float> {
         val heights = picture.y.sortedArray()
-        val specks = (heights.size * 0.015f).toInt()
+        val specks = if (picture.hasSpecks) (heights.size * 0.015f).toInt() else 0
         return heights[specks]..heights[heights.lastIndex - specks]
     }
 

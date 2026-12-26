@@ -242,9 +242,10 @@ class StoryCardDialog : DialogFragment() {
         val context = requireContext().applicationContext
         artJob?.cancel()
         artJob = viewLifecycleOwner.lifecycleScope.launch {
-            val picture = if (nextArt == shownArt) binding.storyCard.art else withContext(Dispatchers.Default) {
+            val isShown = nextArt == shownArt && nextPalette.hasLightInk == binding.storyCard.palette.hasLightInk
+            val picture = if (isShown) binding.storyCard.art else withContext(Dispatchers.Default) {
                 try {
-                    nextArt.load(context).apply { pose(ART_MOMENT) }
+                    nextArt.load(context, nextPalette.hasLightInk).apply { pose(ART_MOMENT) }
                 } catch (e: OutOfMemoryError) {
                     Log.w("StoryCard", "Not enough memory for ${nextArt.id}", e)
                     null

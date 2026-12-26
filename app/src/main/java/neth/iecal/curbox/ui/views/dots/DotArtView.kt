@@ -69,8 +69,8 @@ class DotArtView @JvmOverloads constructor(
         if (lastFrameNanos == 0L && isInSight()) invalidate()
     }
 
+    private val ink = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface)
     private val shades = run {
-        val ink = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface)
         val accent = MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary)
         IntArray(SHADES) { ColorUtils.blendARGB(ink, accent, it / (SHADES - 1f)) and 0xFFFFFF }
     }
@@ -94,7 +94,7 @@ class DotArtView @JvmOverloads constructor(
 
     /** Reads a picture. Call this off the main thread, then pass the result to [show]. */
     internal fun load(art: DotArt): Loaded {
-        val picture = art.load(context)
+        val picture = art.load(context, lightDots = MaterialColors.isColorLight(ink))
         return Loaded(picture, DotMesh(picture.count, picture.dotSize * density * 1.5f))
     }
 
@@ -286,12 +286,14 @@ class DotArtView @JvmOverloads constructor(
         val mesh = current.mesh
         val scale = scale()
         val left = left()
+        // On wide screens the view ends before the picture does.
+        val bottom = min(DotPicture.HEIGHT, height / scale)
         mesh.start(picture.dotSize * scale)
         for (i in 0 until current.count) {
             val atX = picture.x[i] + current.offX[i]
             val atY = picture.y[i] + current.offY[i]
             // The picture melts into the screen at the top and bottom instead of being cut off.
-            val edge = min(atY / TOP_FADE, (DotPicture.HEIGHT - atY) / BOTTOM_FADE).coerceIn(0f, 1f)
+            val edge = min(atY / TOP_FADE, (bottom - atY) / BOTTOM_FADE).coerceIn(0f, 1f)
             val warmth = min(1f, current.heat[i])
             val strength = INK_STRENGTH + (ACCENT_STRENGTH - INK_STRENGTH) * max(picture.tone[i], warmth)
             val opacity = (picture.alpha[i] * current.shown[i] * edge * strength * 255f).toInt()

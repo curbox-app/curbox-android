@@ -11,14 +11,16 @@
         android:layout_height="match_parent"
         android:background="@drawable/widget_background">
 
-        <!-- The picture comes as two layers of white dots, tinted here so it follows the theme. -->
+        <!-- The picture comes as two layers of white dots, tinted here so it follows the theme.
+             A dark theme shows the night layers instead, since shaded pictures need other dots there. -->
         <ImageView
             android:id="@+id/widget_art_ink"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:importantForAccessibility="no"
             android:scaleType="fitXY"
-            android:tint="?android:attr/textColorPrimary" />
+            android:tint="?android:attr/textColorPrimary"
+            android:visibility="@integer/widget_art_day_visibility" />
 
         <ImageView
             android:id="@+id/widget_art_accent"
@@ -26,7 +28,26 @@
             android:layout_height="match_parent"
             android:importantForAccessibility="no"
             android:scaleType="fitXY"
-            android:tint="?android:attr/colorAccent" />
+            android:tint="?android:attr/colorAccent"
+            android:visibility="@integer/widget_art_day_visibility" />
+
+        <ImageView
+            android:id="@+id/widget_art_night_ink"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:tint="?android:attr/textColorPrimary"
+            android:visibility="@integer/widget_art_night_visibility" />
+
+        <ImageView
+            android:id="@+id/widget_art_night_accent"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:tint="?android:attr/colorAccent"
+            android:visibility="@integer/widget_art_night_visibility" />
 
         <LinearLayout
             android:id="@+id/widget_art_text"

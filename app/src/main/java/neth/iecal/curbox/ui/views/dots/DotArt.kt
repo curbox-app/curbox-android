@@ -4,10 +4,17 @@ import android.content.Context
 import androidx.annotation.StringRes
 import neth.iecal.curbox.R
 import neth.iecal.curbox.utils.AsciiArt
+import java.time.LocalTime
 
 /** The pictures that can live behind the usage stats. The id is stored in settings, so never change it. */
-enum class DotArt(val id: String, @StringRes val title: Int) {
+enum class DotArt(
+    val id: String,
+    @StringRes val title: Int,
+    /** If its dots make light and shade, which takes other dots on a dark screen than on a light one. */
+    val isShaded: Boolean = false
+) {
     GOD("ascii_god", R.string.usage_art_god),
+    BONES("ascii_bones", R.string.usage_art_bones, isShaded = true),
     BLACK_HOLE("ascii_blackhole", R.string.usage_art_black_hole),
     GALAXY("ascii_space", R.string.usage_art_galaxy),
     SATURN("ascii_saturn", R.string.usage_art_saturn),
@@ -17,11 +24,13 @@ enum class DotArt(val id: String, @StringRes val title: Int) {
     TULIPS("ascii_hello", R.string.usage_art_tulips),
     JELLYFISH("ascii_jellyfish", R.string.usage_art_jellyfish);
 
-    /** Reads and prepares the picture. Too slow for the main thread. */
-    internal fun load(context: Context): DotPicture {
+    /** Reads and prepares the picture, for light dots on a dark screen or the other way around. Too slow for the main thread. */
+    internal fun load(context: Context, lightDots: Boolean): DotPicture {
         fun drawing() = AsciiArt.load(context, id)
+        fun shaded() = if (lightDots) drawing() else AsciiArt.load(context, "${id}_ink")
         return when (this) {
             GOD -> GodPicture(DotShape.fromBraille(drawing()))
+            BONES -> BonesPicture(DotDrawing(shaded(), AsciiArt.load(context, "${id}_light")), LocalTime.now().hour)
             BLACK_HOLE -> BlackHolePicture()
             GALAXY -> GalaxyPicture(DotShape.fromBraille(drawing()))
             SATURN -> SaturnPicture()

@@ -1,6 +1,7 @@
 package neth.iecal.curbox.ui.fragments.main.usage.story
 
 import androidx.annotation.StringRes
+import com.google.android.material.color.MaterialColors
 import neth.iecal.curbox.R
 
 /** What the card shows under its picture. Names are stored, so do not rename them. */
@@ -20,5 +21,7 @@ enum class StoryCardPalette(@StringRes val label: Int, val paper: Int, val ink: 
     BLUSH(R.string.story_card_color_blush, 0xFFF7D9D6.toInt(), 0xFF4A1525.toInt(), 0xFFB92B48.toInt()),
     BUTTER(R.string.story_card_color_butter, 0xFFF9E3A2.toInt(), 0xFF3B2314.toInt(), 0xFFD84F2A.toInt()),
     SAGE(R.string.story_card_color_sage, 0xFFCBD5B5.toInt(), 0xFF1F3327.toInt(), 0xFF2F5D46.toInt()),
-    SKY(R.string.story_card_color_sky, 0xFFBCD8EC.toInt(), 0xFF14304F.toInt(), 0xFF1F5AA6.toInt())
+    SKY(R.string.story_card_color_sky, 0xFFBCD8EC.toInt(), 0xFF14304F.toInt(), 0xFF1F5AA6.toInt());
+
+    val hasLightInk get() = MaterialColors.isColorLight(ink)
 }

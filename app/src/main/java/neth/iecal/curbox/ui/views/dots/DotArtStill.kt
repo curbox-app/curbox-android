@@ -13,8 +13,9 @@ import kotlin.math.min
  *
  * It comes as two layers of white dots: [ink] for the text color, and [accent] to lay on top of
  * it for the accent color. Whoever shows them tints them, so the colors follow the theme.
+ * On a dark theme, [night] takes their place. It is null unless the art is shaded.
  */
-class DotArtStill(val ink: Bitmap, val accent: Bitmap) {
+class DotArtStill(val ink: Bitmap, val accent: Bitmap, val night: DotArtStill? = null) {
 
     companion object {
         /** The moment of the moving art that the still holds, in seconds. Same as the story card. */
@@ -33,9 +34,7 @@ class DotArtStill(val ink: Bitmap, val accent: Bitmap) {
          * Reads the picture, so it is too slow for the main thread.
          */
         fun draw(context: Context, art: DotArt, width: Int, height: Int, padding: Float, textTop: Float?): DotArtStill {
-            val picture = art.load(context).apply { pose(MOMENT) }
-            val ink = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            val accent = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val picture = art.load(context, lightDots = false).apply { pose(MOMENT) }
 
             val textZone = textTop?.let { height - it } ?: 0f
             val boxBottom = textTop?.let { it + textZone * 0.3f } ?: (height - padding)
@@ -53,24 +52,30 @@ class DotArtStill(val ink: Bitmap, val accent: Bitmap) {
             // A little bigger than on the usage screen, so the picture holds up when it is small.
             val radius = max(0.6f, picture.dotSize * scale / 2f * 1.2f)
 
-            val inkCanvas = Canvas(ink)
-            val accentCanvas = Canvas(accent)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-            for (i in 0 until picture.count) {
-                val x = centerX + (picture.x[i] - middleX) * scale
-                val y = centerY + (picture.y[i] - middleY) * scale
-                if (x < -radius || x > width + radius || y < -radius || y > height + radius) continue
-                val fade = if (textTop == null) 1f else 1f - (1f - FADED) * ((y - fadeFrom) / (fadeTo - fadeFrom)).coerceIn(0f, 1f)
-                val tone = picture.tone[i].coerceIn(0f, 1f)
-                val strength = INK_STRENGTH + (ACCENT_STRENGTH - INK_STRENGTH) * tone
-                val alpha = (picture.alpha[i].coerceIn(0f, 1f) * strength * fade).coerceIn(0f, 1f)
-                // Split so that the accent dot over the ink dot looks like one dot of the blended color.
-                val accentAlpha = alpha * tone
-                val inkAlpha = if (accentAlpha >= 0.999f) 0f else alpha * (1f - tone) / (1f - accentAlpha)
-                drawDot(inkCanvas, paint, x, y, radius, inkAlpha)
-                drawDot(accentCanvas, paint, x, y, radius, accentAlpha)
+            fun drawLayers(picture: DotPicture, night: DotArtStill? = null): DotArtStill {
+                val ink = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                val accent = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                val inkCanvas = Canvas(ink)
+                val accentCanvas = Canvas(accent)
+                for (i in 0 until picture.count) {
+                    val x = centerX + (picture.x[i] - middleX) * scale
+                    val y = centerY + (picture.y[i] - middleY) * scale
+                    if (x < -radius || x > width + radius || y < -radius || y > height + radius) continue
+                    val fade = if (textTop == null) 1f else 1f - (1f - FADED) * ((y - fadeFrom) / (fadeTo - fadeFrom)).coerceIn(0f, 1f)
+                    val tone = picture.tone[i].coerceIn(0f, 1f)
+                    val strength = INK_STRENGTH + (ACCENT_STRENGTH - INK_STRENGTH) * tone
+                    val alpha = (picture.alpha[i].coerceIn(0f, 1f) * strength * fade).coerceIn(0f, 1f)
+                    // Split so that the accent dot over the ink dot looks like one dot of the blended color.
+                    val accentAlpha = alpha * tone
+                    val inkAlpha = if (accentAlpha >= 0.999f) 0f else alpha * (1f - tone) / (1f - accentAlpha)
+                    drawDot(inkCanvas, paint, x, y, radius, inkAlpha)
+                    drawDot(accentCanvas, paint, x, y, radius, accentAlpha)
+                }
+                return DotArtStill(ink, accent, night)
             }
-            return DotArtStill(ink, accent)
+            val night = if (art.isShaded) drawLayers(art.load(context, lightDots = true).apply { pose(MOMENT) }) else null
+            return drawLayers(picture, night)
         }
 
         private fun drawDot(canvas: Canvas, paint: Paint, x: Float, y: Float, radius: Float, alpha: Float) {

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 0 is visible and 2 is gone. -->
+    <integer name="widget_art_day_visibility">2</integer>
+    <integer name="widget_art_night_visibility">0</integer>
+</resources>

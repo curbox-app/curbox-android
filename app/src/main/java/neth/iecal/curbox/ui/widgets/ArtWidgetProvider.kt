@@ -62,8 +62,8 @@ class ArtWidgetProvider : AppWidgetProvider() {
         /** From the top of the screen time to the bottom of the widget. */
         private const val TEXT_ZONE_DP = 64
 
-        /** The most pixels in one layer, so both layers stay well under what a widget may send. */
-        private const val MAX_PIXELS = 640_000
+        /** The most pixels in all layers together, which stays well under what a widget may send. */
+        private const val MAX_PIXELS = 1_280_000
 
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -108,7 +108,8 @@ class ArtWidgetProvider : AppWidgetProvider() {
         internal fun views(context: Context, config: ArtWidgetConfig, width: Int, height: Int, screenTime: String): RemoteViews {
             val density = context.resources.displayMetrics.density
             // A big widget gets a smaller picture that the widget stretches to fit.
-            val shrink = min(1f, sqrt(MAX_PIXELS / (width.toFloat() * height)))
+            val layers = if (config.art.isShaded) 4 else 2
+            val shrink = min(1f, sqrt(MAX_PIXELS / layers / (width.toFloat() * height)))
             val w = (width * shrink).roundToInt().coerceAtLeast(1)
             val h = (height * shrink).roundToInt().coerceAtLeast(1)
             val textTop = if (config.showScreenTime) h - TEXT_ZONE_DP * density * shrink else null
@@ -116,6 +117,9 @@ class ArtWidgetProvider : AppWidgetProvider() {
             return RemoteViews(context.packageName, R.layout.widget_art).apply {
                 setImageViewBitmap(R.id.widget_art_ink, still.ink)
                 setImageViewBitmap(R.id.widget_art_accent, still.accent)
+                val night = still.night ?: still
+                setImageViewBitmap(R.id.widget_art_night_ink, night.ink)
+                setImageViewBitmap(R.id.widget_art_night_accent, night.accent)
                 setViewVisibility(R.id.widget_art_text, if (config.showScreenTime) View.VISIBLE else View.GONE)
                 setTextViewText(R.id.widget_art_screentime, screenTime)
             }
