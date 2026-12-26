@@ -182,6 +182,14 @@
     <string name="focus_beats_guitar_hint">A warm guitar, picked softly by hand. Good for writing, emails and journaling.</string>
     <string name="focus_beats_space">Deep space</string>
     <string name="focus_beats_space_hint">No tune at all, only slow, deep chords that drift. Good for hard thinking, like math or planning.</string>
+    <string name="focus_beats_choir">Far choir</string>
+    <string name="focus_beats_choir_hint">Voices with no words in a huge hall. They swell and settle about six times a minute, so breathe along.</string>
+    <string name="focus_beats_lights">Northern lights</string>
+    <string name="focus_beats_lights_hint">Bright, glassy chords that rise and fade like lights in the sky. Good for drawing, design and big ideas.</string>
+    <string name="focus_beats_bowls">Singing bowls</string>
+    <string name="focus_beats_bowls_hint">Bronze bowls that ring for a long time, with quiet in between. Good for settling down before you start.</string>
+    <string name="focus_beats_underwater">Underwater</string>
+    <string name="focus_beats_underwater_hint">Deep and muffled, with bubbles and a whale far away. Good for shutting out the world.</string>
     <string name="focus_beats_forest">Forest</string>
     <string name="focus_beats_forest_hint">Birds far away, wind in the leaves and a small stream. Fresh and light, good for planning your day.</string>
     <string name="focus_beats_fire">Fireplace</string>

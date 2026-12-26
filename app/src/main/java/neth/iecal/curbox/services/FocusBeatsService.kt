@@ -106,6 +106,10 @@ class FocusBeatsService : Service() {
             FocusBeatsStyle.SOFT_PIANO -> R.string.focus_beats_piano
             FocusBeatsStyle.CALM_DRIFT -> R.string.focus_beats_calm
             FocusBeatsStyle.DEEP_SPACE -> R.string.focus_beats_space
+            FocusBeatsStyle.CHOIR -> R.string.focus_beats_choir
+            FocusBeatsStyle.NORTHERN_LIGHTS -> R.string.focus_beats_lights
+            FocusBeatsStyle.SINGING_BOWLS -> R.string.focus_beats_bowls
+            FocusBeatsStyle.UNDERWATER -> R.string.focus_beats_underwater
             FocusBeatsStyle.RAIN -> R.string.focus_beats_rain
             FocusBeatsStyle.OCEAN -> R.string.focus_beats_ocean
             FocusBeatsStyle.FOREST -> R.string.focus_beats_forest
@@ -122,6 +126,10 @@ class FocusBeatsService : Service() {
             FocusBeatsStyle.SOFT_PIANO -> R.drawable.ic_beats_piano
             FocusBeatsStyle.CALM_DRIFT -> R.drawable.ic_beats_cloud
             FocusBeatsStyle.DEEP_SPACE -> R.drawable.ic_beats_planet
+            FocusBeatsStyle.CHOIR -> R.drawable.ic_beats_choir
+            FocusBeatsStyle.NORTHERN_LIGHTS -> R.drawable.ic_beats_aurora
+            FocusBeatsStyle.SINGING_BOWLS -> R.drawable.ic_beats_bowl
+            FocusBeatsStyle.UNDERWATER -> R.drawable.ic_beats_bubbles
             FocusBeatsStyle.RAIN -> R.drawable.ic_water_drop
             FocusBeatsStyle.OCEAN -> R.drawable.ic_waves
             FocusBeatsStyle.FOREST -> R.drawable.ic_beats_tree
@@ -138,6 +146,10 @@ class FocusBeatsService : Service() {
             FocusBeatsStyle.SOFT_PIANO -> R.string.focus_beats_piano_hint
             FocusBeatsStyle.CALM_DRIFT -> R.string.focus_beats_calm_hint
             FocusBeatsStyle.DEEP_SPACE -> R.string.focus_beats_space_hint
+            FocusBeatsStyle.CHOIR -> R.string.focus_beats_choir_hint
+            FocusBeatsStyle.NORTHERN_LIGHTS -> R.string.focus_beats_lights_hint
+            FocusBeatsStyle.SINGING_BOWLS -> R.string.focus_beats_bowls_hint
+            FocusBeatsStyle.UNDERWATER -> R.string.focus_beats_underwater_hint
             FocusBeatsStyle.RAIN -> R.string.focus_beats_rain_hint
             FocusBeatsStyle.OCEAN -> R.string.focus_beats_ocean_hint
             FocusBeatsStyle.FOREST -> R.string.focus_beats_forest_hint

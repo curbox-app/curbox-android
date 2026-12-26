@@ -43,6 +43,16 @@
             android:contentDescription="@string/focus_beats" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/beats_style_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:minLines="2"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:visibility="gone" />
+
     <com.google.android.material.chip.ChipGroup
         android:id="@+id/beats_style_group"
         android:layout_width="match_parent"
@@ -51,13 +61,4 @@
         android:visibility="gone"
         app:selectionRequired="true"
         app:singleSelection="true" />
-
-    <TextView
-        android:id="@+id/beats_style_hint"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        android:visibility="gone" />
 </LinearLayout>

@@ -45,7 +45,7 @@ Curbox helps you take back your time. It blocks apps, websites, reels and shorts
 - **Parts of an app.** Hide the YouTube home feed but keep search, or hide the Instagram feed but keep messages from friends.
 - **Parts of a website.** Block `m.youtube.com/shorts/*` and still allow `m.youtube.com`.
 - **Focus mode.** Pause distracting apps and websites until a timer ends. Use Pomodoro rounds and record a timelapse of your session.
-- **Focus beats.** Calm music your phone makes while you work. Pick from 13 sounds, like soft beats, café jazz, rain or brown noise. It has no words and never repeats, so your mind stays on your work.
+- **Focus beats.** Calm music your phone makes while you work. Pick from 17 sounds, like soft beats, café jazz, a far choir, rain or brown noise. It has no words and never repeats, so your mind stays on your work.
 
 #### Make giving in harder
 

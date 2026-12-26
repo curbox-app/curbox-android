@@ -43,6 +43,7 @@ import neth.iecal.curbox.databinding.ViewFocusBeatsPickerBinding
 import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.openScreen
 import androidx.core.view.isNotEmpty
+import androidx.core.widget.NestedScrollView
 import kotlin.math.abs
 
 class FocusFragment : Fragment() {
@@ -275,7 +276,8 @@ class FocusFragment : Fragment() {
             change()
         }
         beatsDialog = MaterialAlertDialogBuilder(requireContext())
-            .setView(picker.root)
+            // Scrolls, so every style stays in reach on small screens and with large text.
+            .setView(NestedScrollView(requireContext()).apply { addView(picker.root) })
             .setPositiveButton(R.string.done, null)
             .setOnDismissListener {
                 beatsDialog = null
