@@ -90,11 +90,14 @@ class MainActivity : AppCompatActivity() {
         binding.inputPassword.doAfterTextChanged { binding.inputLayoutPassword.error = null }
         binding.inputConfirm.doAfterTextChanged { binding.inputLayoutConfirm.error = null }
         binding.inputLayoutConfirm.helperText = getString(R.string.password_note, Lock.FORGOT_PASSWORD_DAYS)
-        binding.dnsGroup.isVisible = PrivateDns.isSupported()
-        binding.dnsSwitch.setOnCheckedChangeListener { _, _ -> renderForm() }
+        binding.dnsSwitch.setOnCheckedChangeListener { _, _ ->
+            renderForm()
+            renderDns()
+        }
         binding.inputDns.doAfterTextChanged { renderDns() }
         if (savedInstanceState == null) PrivateDns.currentHost(this)?.let { binding.inputDns.setText(it) }
         binding.lockButton.setOnClickListener { onLockClicked() }
+        binding.addDnsButton.setOnClickListener { onAddDnsClicked() }
         binding.removeButton.setOnClickListener { confirmRemove() }
         binding.termsButton.setOnClickListener { showTerms() }
         binding.privacyButton.setOnClickListener { showPrivacy() }
@@ -150,9 +153,12 @@ class MainActivity : AppCompatActivity() {
 
         binding.lockedGroup.isVisible = locked
         binding.unlockedGroup.isVisible = !locked
+        binding.lockButton.isVisible = !locked
+        binding.removeButton.isVisible = !locked
+        binding.dnsGroup.isVisible = if (locked) Lock.canAddDns(this) else PrivateDns.isSupported()
+        renderDns()
         if (!locked) {
             binding.lockStatus.text = getString(R.string.unlocked_help)
-            renderDns()
             return
         }
 
@@ -356,6 +362,9 @@ class MainActivity : AppCompatActivity() {
         binding.dnsProgress.isVisible = checking
         binding.lockButton.isEnabled = !checking
         binding.lockButton.setText(if (checking) R.string.lock_checking else R.string.lock)
+        binding.addDnsButton.isVisible = binding.dnsSwitch.isChecked && Lock.canAddDns(this)
+        binding.addDnsButton.isEnabled = !checking
+        binding.addDnsButton.setText(if (checking) R.string.lock_checking else R.string.dns_add)
     }
 
     private fun selectedDays(): Int =
@@ -403,14 +412,40 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        // The phone moves to the new DNS first, and locks only if its internet still works on it.
+        checkDnsThenLock(dnsHost, dnsText) { app ->
+            Lock.lock(app, mode, days, password, blockAdb, dnsHost)
+        }
+    }
+
+    /** Adds the DNS to a lock that is already on. It can't be taken back until unlocking, so it asks first. */
+    private fun onAddDnsClicked() {
+        if (checkingDns) return
+        val dnsText = binding.inputDns.text?.toString().orEmpty()
+        val dnsHost = PrivateDns.parseHost(dnsText)
+        if (dnsHost == null) {
+            dnsFailure = dnsText to R.string.dns_error_name
+            renderDns()
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.dns_add_title)
+            .setMessage(getString(R.string.dns_add_message, dnsHost))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.dns_add) { _, _ ->
+                checkDnsThenLock(dnsHost, dnsText) { app -> Lock.addDns(app, dnsHost) }
+            }
+            .show()
+    }
+
+    /** Moves the phone to the new DNS first, and runs [lock] only if its internet still works on it. */
+    private fun checkDnsThenLock(dnsHost: String, dnsText: String, lock: (Context) -> Unit) {
         checkingDns = true
         dnsFailure = null
         renderDns()
         val app = applicationContext
         Thread {
             val check = PrivateDns.tryHost(app, dnsHost)
-            if (check == PrivateDns.Check.WORKS) Lock.lock(app, mode, days, password, blockAdb, dnsHost)
+            if (check == PrivateDns.Check.WORKS) lock(app)
             dnsFailure = when (check) {
                 PrivateDns.Check.WORKS -> null
                 PrivateDns.Check.UNREACHABLE -> dnsText to R.string.dns_error_unreachable

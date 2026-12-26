@@ -93,6 +93,8 @@ Due pending changes are applied by `PendingSettingsChangeJob`, the service heart
 
 "After I unlock" (`requireTamperProtectionOff`, a name kept from when Curbox had its own lock) holds every weaker change while the Commitment Lock app is locked. Read the lock with `AntiUninstallBridge.isLocked`, which asks Android, never from a stored copy. That app sends `AntiUninstallBridge.ACTION_LOCK_CHANGED` when its lock opens or closes. Any app can send it, so it only makes Curbox check again.
 
+People update Commitment Lock while it is locked. When you add an option to its lock, let it be added to a lock that is already on, as `Lock.addDns` does, but never changed or taken back until it is unlocked.
+
 ### Room data
 
 User history must survive upgrades. `AppDatabase` has explicit migrations, but also calls `fallbackToDestructiveMigration()`, so a version bump without a matching migration silently wipes local data.

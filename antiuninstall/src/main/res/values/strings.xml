@@ -64,8 +64,11 @@
     <string name="dns_helper">Use the Private DNS name your DNS service gives you, like family.dns.mullvad.net.</string>
     <string name="dns_checking">Checking that your internet still works with it. This takes about 20 seconds.</string>
     <string name="dns_error_name">Type a name like family.dns.mullvad.net. A number or a link won\'t work.</string>
-    <string name="dns_error_unreachable">Your phone couldn\'t reach this DNS, so it went back to how it was and nothing was locked. Check the name and your internet, then try again.</string>
-    <string name="dns_error_refused">Android didn\'t let this app change the DNS, so nothing was locked.</string>
+    <string name="dns_error_unreachable">Your phone couldn\'t reach this DNS, so it went back to how it was and nothing new was locked. Check the name and your internet, then try again.</string>
+    <string name="dns_error_refused">Android didn\'t let this app change the DNS, so nothing new was locked.</string>
+    <string name="dns_add">Lock the DNS</string>
+    <string name="dns_add_title">Lock the DNS too?</string>
+    <string name="dns_add_message">Your phone stays on %1$s until you unlock. You can\'t change it or turn it off before that. How you unlock stays the same.</string>
     <string name="lock">Lock</string>
     <string name="lock_checking">Checking the DNS</string>
     <string name="remove">Remove this app</string>

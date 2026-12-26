@@ -64,6 +64,21 @@ object Lock {
         GuardService.start(context)
     }
 
+    /**
+     * Whether the DNS can be added to a lock that is already on. People who locked before this app
+     * could lock the DNS would otherwise have to unlock first. It only makes the lock stricter, so
+     * a DNS that is already locked can't be swapped for another one.
+     */
+    fun canAddDns(context: Context) =
+        PrivateDns.isSupported() && isLocked(context) && dnsHost(context) == null && Protection.isSetUp(context)
+
+    /** Adds the DNS to the lock. How it unlocks, and a wait that is already running, stay the same. */
+    fun addDns(context: Context, host: String) {
+        if (!canAddDns(context)) return
+        prefs(context).edit().putString(KEY_DNS_HOST, host).commit()
+        Protection.apply(context)
+    }
+
     fun checkPassword(context: Context, password: String) =
         mode(context) == Mode.PASSWORD && hash(password) == prefs(context).getString(KEY_PASSWORD, "")
 
