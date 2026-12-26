@@ -1,11 +1,10 @@
 package neth.iecal.curbox.ui.activity
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
 import android.content.BroadcastReceiver
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.content.Context
 import android.content.Intent
@@ -20,12 +19,10 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.view.WindowManager
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
 import android.view.animation.PathInterpolator
-import android.widget.TextView
 import androidx.activity.SystemBarStyle
 import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
@@ -157,7 +154,6 @@ class WarningActivity : AppCompatActivity() {
 
     private var proceedTimer: CountDownTimer? = null
     private var countdownAnimator: ValueAnimator? = null
-    private var breathAnimator: ValueAnimator? = null
     private var isCancelable = true
     private var isProceedBlocked = false
     private var lastImeBottom = -1
@@ -316,7 +312,6 @@ class WarningActivity : AppCompatActivity() {
                         animateLayoutChange()
                         countdownAnimator?.cancel()
                         binding.countdownContainer.visibility = View.GONE
-                        stopBreathing()
                         binding.btnProceed.let { button ->
                             val canChooseTime = canPickUnlockTime(warningScreenConfig) &&
                                 !warningScreenConfig.isQrUnlockRequirementEnabled &&
@@ -709,7 +704,7 @@ class WarningActivity : AppCompatActivity() {
     }
 
     private fun setupUrgeSurf(mode: Int) {
-        binding.btnStruggling.setOnClickListener {
+        val startUrgeSurf = View.OnClickListener {
             resetUnlockStreak()
             val blockedPackage = if (mode == Constants.WARNING_SCREEN_MODE_APP_BLOCKER) {
                 intent.getStringExtra("launch_package") ?: ""
@@ -734,6 +729,8 @@ class WarningActivity : AppCompatActivity() {
             sendWarningScreenVisibility(false)
             finish()
         }
+        binding.btnStruggling.setOnClickListener(startUrgeSurf)
+        binding.btnStrugglingMain.setOnClickListener(startUrgeSurf)
 
         lifecycleScope.launch {
             try {
@@ -742,13 +739,29 @@ class WarningActivity : AppCompatActivity() {
                     unlockStreak() >= UrgeSurfConfig.AUTO_OFFER_UNLOCK_COUNT
                 if (!config.isButtonEnabled && !isRepeated) return@launch
                 animateLayoutChange()
-                binding.urgeSurfOffer.visibility = if (isRepeated) View.VISIBLE else View.GONE
-                binding.btnStruggling.visibility = View.VISIBLE
+                if (isRepeated) {
+                    binding.btnStrugglingMain.visibility = View.VISIBLE
+                    softenCancelButton()
+                } else {
+                    binding.btnStruggling.visibility = View.VISIBLE
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 CrashLogger(applicationContext).logNonFatalError(e)
             }
+        }
+    }
+
+    // Keeps a single filled button on the card, so the eye lands on the offer of help.
+    private fun softenCancelButton() {
+        binding.btnCancel.apply {
+            backgroundTintList = ColorStateList.valueOf(
+                MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer)
+            )
+            setTextColor(
+                MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer)
+            )
         }
     }
 
@@ -1104,55 +1117,11 @@ class WarningActivity : AppCompatActivity() {
             addUpdateListener { bar.progress = it.animatedValue as Int }
             start()
         }
-        if (durationMs >= MIN_BREATHING_DELAY_MS) startBreathing()
     }
 
     private fun showCountdownSeconds(seconds: Int) {
         binding.countdownValue.text = getString(R.string.warning_seconds_short, seconds)
         binding.countdownValue.contentDescription = getString(R.string.proceed_in, seconds)
-    }
-
-    // A slow paced circle gives the wait a purpose: one calm breath in, one breath out.
-    private fun startBreathing() {
-        binding.breathCircle.visibility = View.VISIBLE
-        binding.breathCaption.visibility = View.VISIBLE
-        binding.breathCaption.setText(R.string.warning_breathe_in)
-        var isBreathingIn = true
-        breathAnimator = ValueAnimator.ofFloat(1f, BREATH_SCALE).apply {
-            duration = BREATH_HALF_CYCLE_MS
-            repeatCount = ValueAnimator.INFINITE
-            repeatMode = ValueAnimator.REVERSE
-            interpolator = AccelerateDecelerateInterpolator()
-            addUpdateListener {
-                val scale = it.animatedValue as Float
-                binding.breathCircle.scaleX = scale
-                binding.breathCircle.scaleY = scale
-            }
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationRepeat(animation: Animator) {
-                    isBreathingIn = !isBreathingIn
-                    crossfadeText(
-                        binding.breathCaption,
-                        if (isBreathingIn) R.string.warning_breathe_in else R.string.warning_breathe_out
-                    )
-                }
-            })
-            start()
-        }
-    }
-
-    private fun stopBreathing() {
-        breathAnimator?.cancel()
-        breathAnimator = null
-        binding.breathCircle.visibility = View.GONE
-        binding.breathCaption.visibility = View.GONE
-    }
-
-    private fun crossfadeText(view: TextView, textRes: Int) {
-        view.animate().alpha(0f).setDuration(180L).withEndAction {
-            view.setText(textRes)
-            view.animate().alpha(1f).setDuration(320L).start()
-        }.start()
     }
 
     // Uses its own animator so it never cancels the entrance fade on the same view.
@@ -1337,7 +1306,6 @@ class WarningActivity : AppCompatActivity() {
         mathRetryTimer?.cancel()
         lostUnlockMethodTimer?.cancel()
         vibrator?.cancel()
-        breathAnimator?.cancel()
     }
 
     private fun sendRefreshRequest(
@@ -1479,9 +1447,6 @@ class WarningActivity : AppCompatActivity() {
         private const val MESSAGE_ENTER_DELAY_MS = 140L
         private const val MESSAGE_ENTER_MS = 600L
         private const val LAYOUT_TRANSITION_MS = 320L
-        private const val MIN_BREATHING_DELAY_MS = 4_000L
-        private const val BREATH_HALF_CYCLE_MS = 4_000L
-        private const val BREATH_SCALE = 1.5f
         private val EMPHASIZED_EASE = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
     }
 }

@@ -48,18 +48,6 @@
                     android:paddingEnd="16dp"
                     android:paddingBottom="12dp">
 
-                <View
-                    android:id="@+id/breath_circle"
-                    android:visibility="gone"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="20dp"
-                    android:background="@drawable/bg_warning_icon_circle"
-                    android:backgroundTint="?attr/colorSecondaryContainer"
-                    android:importantForAccessibility="no" />
-
                 <TextView
                     android:id="@+id/warning_msg"
                     style="@style/TextAppearance.Material3.HeadlineMedium"
@@ -71,18 +59,6 @@
                     android:textColor="?attr/colorOnSurface"
                     android:textStyle="bold"
                     tools:text="What did you come here to do?" />
-
-                <TextView
-                    android:id="@+id/breath_caption"
-                    style="@style/TextAppearance.Material3.BodyLarge"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:gravity="center"
-                    android:text="@string/warning_breathe_in"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:visibility="gone"
-                    tools:visibility="visible" />
 
                 <TextView
                     android:id="@+id/proceeds_left"
@@ -322,12 +298,26 @@
                     android:visibility="gone"
                     tools:text="Your friend gave you 15 mins." />
 
+                <Space
+                    android:layout_width="match_parent"
+                    android:layout_height="20dp" />
+
+                <Button
+                    android:id="@+id/btn_struggling_main"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_marginTop="4dp"
+                    android:minHeight="56dp"
+                    android:text="@string/urge_surf_struggling"
+                    android:visibility="gone" />
+
                 <Button
                     android:id="@+id/btn_cancel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="8dp"
-                    android:layout_marginTop="24dp"
+                    android:layout_marginTop="4dp"
                     android:minHeight="56dp"
                     android:text="@string/cancel" />
 
@@ -353,18 +343,6 @@
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="8dp"
                     android:text="@string/warning_lost_unlock_method"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/urge_surf_offer"
-                    style="@style/TextAppearance.Material3.BodyMedium"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:gravity="center"
-                    android:text="@string/urge_surf_repeated_blocks"
-                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:visibility="gone" />
 
                 <Button

@@ -19,8 +19,6 @@
     <string name="proceed">Proceed</string>
     <string name="cancel">Cancel</string>
     <string name="proceed_in">Please wait %1$d seconds before pressing proceed</string>
-    <string name="warning_breathe_in">Breathe in</string>
-    <string name="warning_breathe_out">Breathe out</string>
     <string name="warning_seconds_short">%1$ds</string>
     <string name="warning_time_step_title">How many minutes do you need?</string>
     <string name="warning_picker_minus" translatable="false">−</string>
@@ -1837,7 +1835,6 @@
     <string name="urge_surf_clear">Delete</string>
 
     <string name="urge_surf_struggling">I\'m struggling</string>
-    <string name="urge_surf_repeated_blocks">You unlocked blocked apps a few times in a row. That can mean a strong craving. Want help riding it out?</string>
     <string name="urge_surf_close">Close</string>
     <string name="urge_surf_rate_before_title">How strong is the craving?</string>
     <string name="urge_surf_rate_before_body">Tap a number. 0 means none at all. 10 means it is all you can think about.</string>
