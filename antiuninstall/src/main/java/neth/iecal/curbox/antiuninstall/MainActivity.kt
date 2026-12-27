@@ -39,6 +39,8 @@ class MainActivity : AppCompatActivity() {
     private var settingUp = false
     /** The picked apps on the screen and whether they are locked, so their names load only on a change. */
     private var shownApps: Pair<Set<String>, Boolean>? = null
+    /** Android 10 and older can't stop an app from being force stopped or cleared, only from being uninstalled. */
+    private val blocksForceStop = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
     private val handler = Handler(Looper.getMainLooper())
     private val refreshLoop = object : Runnable {
         override fun run() {
@@ -73,10 +75,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        // Android 10 and older can't stop Curbox from being force stopped or cleared.
-        binding.intro.setText(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) R.string.intro else R.string.intro_old_android
-        )
+        binding.intro.setText(if (blocksForceStop) R.string.intro else R.string.intro_old_android)
+        binding.appsHelp.setText(if (blocksForceStop) R.string.apps_help else R.string.apps_help_old_android)
 
         Shizuku.addBinderReceivedListenerSticky(shizukuChanged)
         Shizuku.addBinderDeadListener(shizukuDead)
@@ -539,9 +539,10 @@ class MainActivity : AppCompatActivity() {
     /** The list is final until unlocking, so it asks first. */
     private fun confirmAddApps(picked: List<OtherApps.App>) {
         if (picked.isEmpty()) return
+        val message = if (blocksForceStop) R.string.apps_add_message else R.string.apps_add_message_old_android
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.apps_add_title)
-            .setMessage(getString(R.string.apps_add_message, OtherApps.join(picked.map { it.label })))
+            .setMessage(getString(message, OtherApps.join(picked.map { it.label })))
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.apps_add) { _, _ ->
                 Lock.keepApps(this, picked.map { it.packageName }.toSet())
@@ -719,7 +720,7 @@ class MainActivity : AppCompatActivity() {
         const val PREFS_APP = "app"
         const val KEY_TERMS_VERSION = "acceptedTermsVersion"
         /** Raise this when the terms or privacy policy change, so everyone agrees to the new ones. */
-        const val TERMS_VERSION = 3
+        const val TERMS_VERSION = 4
         const val KEY_SAW_TRY_FIRST = "sawTryFirst"
         const val TRY_FIRST_SECONDS = 20
     }

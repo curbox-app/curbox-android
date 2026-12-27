@@ -90,7 +90,7 @@ object Lock {
         Protection.apply(context)
     }
 
-    /** The other apps the user picked. They can't be uninstalled while locked. */
+    /** The other apps the user picked. While locked they are protected like Curbox, see [Protection.apply]. */
     fun apps(context: Context): Set<String> = prefs(context).getStringSet(KEY_APPS, null).orEmpty().toSet()
 
     /** Whether apps can be added to a lock that is already on. Once some are, the list is final until unlocking. */

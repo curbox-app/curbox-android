@@ -8,7 +8,7 @@ import android.icu.text.ListFormatter
 import android.util.Log
 import androidx.annotation.WorkerThread
 
-/** The apps besides Curbox that the user can keep from being uninstalled, see [Lock.apps]. */
+/** The apps besides Curbox that the user can protect with the lock, see [Lock.apps]. */
 object OtherApps {
     private const val TAG = "CurboxAntiUninstall"
 

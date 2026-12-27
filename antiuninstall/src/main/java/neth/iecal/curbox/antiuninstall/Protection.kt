@@ -58,10 +58,9 @@ object Protection {
         CURBOX_PACKAGES.filter { isInstalled(context, it) && isTrustedCurbox(context, it) }
 
     /**
-     * While locked, blocks uninstalling, force stopping and clearing Curbox and this app, starting
-     * in safe mode, erasing the phone from Settings, other users, and USB debugging and changing
-     * the Private DNS if the user chose those. Other apps the user picked only can't be uninstalled.
-     * They can still be force stopped and cleared, in case one of them misbehaves.
+     * While locked, blocks uninstalling, force stopping and clearing Curbox, this app and the other
+     * apps the user picked, starting in safe mode, erasing the phone from Settings, other users, and
+     * USB debugging and changing the Private DNS if the user chose those.
      * Lifts all of it while unlocked. Lends Curbox this app's rights either way, see [CurboxBridge].
      * Safe to call repeatedly.
      */
@@ -74,12 +73,15 @@ object Protection {
         val locked = Lock.isLocked(context)
         val dpm = dpm(context)
         val admin = admin(context)
-        val protected = if (locked) curbox + context.packageName else emptyList()
-        val kept = if (locked) protected + Lock.apps(context).filter { isInstalled(context, it) } else emptyList()
+        val protected = if (locked) {
+            curbox + context.packageName + Lock.apps(context).filter { isInstalled(context, it) }
+        } else {
+            emptyList()
+        }
         // Unlocking goes over every app, so none is left that can't be uninstalled.
-        val others = if (locked) kept else OtherApps.launchable(context) + Lock.apps(context)
+        val others = if (locked) protected else OtherApps.launchable(context) + Lock.apps(context)
         (CURBOX_PACKAGES + context.packageName + others).distinct().forEach { pkg ->
-            val block = pkg in kept
+            val block = pkg in protected
             runCatching {
                 if (dpm.isUninstallBlocked(admin, pkg) != block) dpm.setUninstallBlocked(admin, pkg, block)
             }

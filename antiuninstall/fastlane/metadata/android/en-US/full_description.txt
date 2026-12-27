@@ -3,7 +3,7 @@ Curbox Commitment Lock keeps Curbox on your phone. While it is locked, Curbox ca
 <b>What it stops while locked</b>
 
 • Uninstalling, force stopping or clearing Curbox
-• Uninstalling other apps, if you pick any. You can still force stop or clear those
+• Uninstalling, force stopping or clearing other apps, if you pick any
 • Turning off Curbox's accessibility switch. It turns itself back on
 • Erasing the phone from Settings
 • Starting the phone in safe mode
@@ -11,7 +11,7 @@ Curbox Commitment Lock keeps Curbox on your phone. While it is locked, Curbox ca
 • USB debugging, if you choose. Someone with a computer could use it to get around the lock
 • Changing the DNS, if you choose. Pick a DNS service that blocks adult or harmful sites, and it stays in place on Android 10 and newer
 
-On Android 10 and older, Curbox can still be cleared in Settings, which erases its rules.
+On Android 10 and older, Curbox and the apps you pick can still be force stopped or cleared in Settings. Clearing Curbox erases its rules.
 
 <b>Pick how you unlock it</b>
 

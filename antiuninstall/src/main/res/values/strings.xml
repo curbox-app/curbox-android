@@ -72,16 +72,18 @@
     <string name="dns_add_title">Lock the DNS too?</string>
     <string name="dns_add_message">Your phone stays on %1$s until you unlock. You can\'t change it or turn it off before that. How you unlock stays the same.</string>
     <string name="apps_title">Also keep other apps</string>
-    <string name="apps_help">The apps you pick can\'t be uninstalled until you unlock, like a VPN or another blocker. You can still force stop them or clear their data.</string>
+    <string name="apps_help">The apps you pick can\'t be uninstalled, force stopped or cleared until you unlock, like a VPN or another blocker.</string>
+    <string name="apps_help_old_android">The apps you pick can\'t be uninstalled until you unlock, like a VPN or another blocker. On Android 10 and older, you can still force stop them or clear their data.</string>
     <string name="apps_pick">Pick apps</string>
     <string name="apps_add">Add apps</string>
     <string name="apps_done">Done</string>
     <string name="apps_next">Next</string>
     <string name="apps_picked">Picked: %1$s</string>
-    <string name="apps_locked">Can\'t be uninstalled: %1$s</string>
+    <string name="apps_locked">Protected until you unlock: %1$s</string>
     <string name="apps_none">There are no other apps to add.</string>
     <string name="apps_add_title">Keep these apps too?</string>
-    <string name="apps_add_message">Until you unlock, you can\'t uninstall %1$s. You can only pick once, so make sure every app you want is here. How you unlock stays the same.</string>
+    <string name="apps_add_message">Until you unlock, you can\'t uninstall, force stop or clear %1$s. You can only pick once, so make sure every app you want is here. How you unlock stays the same.</string>
+    <string name="apps_add_message_old_android">Until you unlock, you can\'t uninstall %1$s. You can only pick once, so make sure every app you want is here. How you unlock stays the same.</string>
     <string name="lock">Lock</string>
     <string name="lock_checking">Checking the DNS</string>
     <string name="remove">Remove this app</string>
@@ -145,7 +147,7 @@
 
     <!-- Shown in full inside the app. Change the date and MainActivity.TERMS_VERSION with any change. -->
     <string name="terms_full"><b>Commitment Lock Terms of Use</b>
-        \nLast updated: 26 December 2026
+        \nLast updated: 27 December 2026
         \n\nThese terms are an agreement between you and the developer of Commitment Lock, known online as Nethical (\"we\" or \"us\"). They cover the Commitment Lock app. Curbox is a separate app with its own terms.
         \n\nWhen you tap \"I agree\", or use the app, you accept these terms and the Privacy Policy. If you do not accept them, do not use the app.
         \n\n<b>1. Who can use it</b>
@@ -155,7 +157,7 @@
         \n\n<b>3. What it does</b>
         \nCommitment Lock makes itself the device owner of your phone. That is the strongest control Android gives any app. While it is locked, it can:
         \n• stop Curbox and Commitment Lock from being uninstalled, force stopped, or cleared
-        \n• stop other apps from being uninstalled, if you pick any
+        \n• stop other apps from being uninstalled, force stopped, or cleared, if you pick any
         \n• stop the phone from being erased from Settings
         \n• stop the phone from starting in safe mode
         \n• stop anyone from adding or switching to another user
@@ -172,6 +174,7 @@
         \n• You may not be able to add a guest, a work profile, or a separate space for apps. Some apps may not work fully on a phone with a device owner, and your phone may say it is managed by an organization.
         \n• Updates to Android, your phone, or other apps, and bugs in this app, may stop it from working or stop it from unlocking.
         \n• Curbox may block apps you need, even at a time when you really need them.
+        \n• If you pick other apps to keep and one of them stops working right, you can\'t force stop it, clear its data, or uninstall it until you unlock.
         \n• If you lock the DNS and that DNS service stops working, or a network blocks it, your phone may have no internet until you unlock. Chrome may say it is managed by your organization while the DNS is locked.
         \n\nYou choose to use Commitment Lock knowing these risks.
         \n\n<b>5. Your responsibilities</b>
