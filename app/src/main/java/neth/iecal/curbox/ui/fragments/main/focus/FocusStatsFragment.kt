@@ -79,7 +79,9 @@ class FocusStatsFragment : Fragment() {
         val chart: FocusStatsCalculator.Chart,
         val range: FocusStatsCalculator.Report,
         val period: Period?,
-        val periodReport: FocusStatsCalculator.Report?
+        val periodReport: FocusStatsCalculator.Report?,
+        /** Focus time in as many days before the range. Null for all time, or if focus only started later. */
+        val focusBeforeMs: Long?
     )
 
     override fun onCreateView(
@@ -221,7 +223,8 @@ class FocusStatsFragment : Fragment() {
                     chart = chart,
                     range = FocusStatsCalculator.build(rows, chart.range, now, zone),
                     period = stillShown,
-                    periodReport = stillShown?.let { FocusStatsCalculator.build(rows, it, now, zone) }
+                    periodReport = stillShown?.let { FocusStatsCalculator.build(rows, it, now, zone) },
+                    focusBeforeMs = days?.let { FocusStatsCalculator.focusBefore(rows, chart.range, now, zone) }
                 )
             }
             if (_binding != null) show(shown)
@@ -267,18 +270,21 @@ class FocusStatsFragment : Fragment() {
         val report = shown.periodReport ?: shown.range
         val days = shown.period ?: shown.chart.range
         val focus = FocusStory(
-            title = selectedGroupId?.let { getString(R.string.focus_stats_group_focus_time, groupName(it)) }
-                ?: getString(R.string.focus_stats_focus_time),
+            label = selectedGroupId?.let { getString(R.string.story_card_of_group_focus, groupName(it)) }
+                ?: getString(R.string.story_card_of_focus),
             stats = storyStats(shown, report),
             // One bar on its own has nothing to compare it to.
             bars = if (shown.period != null) emptyList() else shown.chart.bars.mapIndexed { index, bar ->
-                barLabel(shown.chart, index).orEmpty() to bar.totalMs
+                val isToday = shown.chart.size == BarSize.DAY && bar.period.start == LocalDate.now()
+                val label = if (isToday) getString(R.string.story_card_today) else barLabel(shown.chart, index).orEmpty()
+                label to bar.totalMs
             },
             hours = report.hourly.mapIndexed { hour, ms -> hourLabel(hour) to ms },
             topGroups = if (selectedGroupId != null) emptyList() else report.groups
                 .filter { it.focusMs > 0L && it.groupId != DELETED_GROUP }
                 .take(StoryCard.TOP_COUNT)
-                .map { groupName(it.groupId) to it.focusMs }
+                .map { groupName(it.groupId) to it.focusMs },
+            progress = progressText(shown)
         )
         StoryCardDialog.show(
             childFragmentManager,
@@ -290,6 +296,16 @@ class FocusStatsFragment : Fragment() {
                 focus = focus
             )
         )
+    }
+
+    /** Only says something when there was more focus, since nobody shares a card to say there was less. */
+    private fun progressText(shown: Shown): String? {
+        val days = rangeDays ?: return null
+        val before = shown.focusBeforeMs ?: return null
+        val more = shown.range.totalFocusMs - before
+        // A few minutes more is as good as the same.
+        if (shown.period != null || more < maxOf(60_000L, before / 20)) return null
+        return getString(R.string.story_card_more_focus, TimeTools.formatDuration(more), days)
     }
 
     private fun storyStats(shown: Shown, report: FocusStatsCalculator.Report): List<Pair<String, String>> {

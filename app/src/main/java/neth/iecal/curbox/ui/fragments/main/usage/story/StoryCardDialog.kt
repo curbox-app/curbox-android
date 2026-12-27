@@ -218,7 +218,7 @@ class StoryCardDialog : DialogFragment() {
 
     private fun selectPalette(option: StoryCardPalette) {
         if (option == palette()) return
-        prefs().edit { putString(PREF_PALETTE, option.name) }
+        prefs().edit { putString(palettePref(), option.name) }
         tick()
         refreshOptions()
         showCard()
@@ -266,18 +266,20 @@ class StoryCardDialog : DialogFragment() {
     }
 
     private fun palette(): StoryCardPalette {
-        val saved = prefs().getString(PREF_PALETTE, null)
-        return StoryCardPalette.values().find { it.name == saved } ?: StoryCardPalette.NIGHT
+        val saved = prefs().getString(palettePref(), null)
+        return StoryCardPalette.values().find { it.name == saved }
+            ?: if (isFocus) StoryCardPalette.FOREST else StoryCardPalette.NIGHT
     }
 
-    private fun art(): DotArt = prefs().getString(PREF_ART, null)?.let(DotArt::find) ?: usageArt ?: DotArt.SATURN
+    private fun art(): DotArt = prefs().getString(artPref(), null)?.let(DotArt::find)
+        ?: if (isFocus) DotArt.LOTUS else usageArt ?: DotArt.SATURN
 
     private fun showArtDialog() {
         val arts = DotArt.values()
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.usage_select_background_art)
             .setSingleChoiceItems(arts.map { getString(it.title) }.toTypedArray(), arts.indexOf(art())) { dialog, which ->
-                prefs().edit { putString(PREF_ART, arts[which].id) }
+                prefs().edit { putString(artPref(), arts[which].id) }
                 refreshOptions()
                 showCard()
                 dialog.dismiss()
@@ -368,8 +370,13 @@ class StoryCardDialog : DialogFragment() {
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
-    /** Focus cards have details of their own, so what was picked there is remembered apart. */
-    private fun detailPref() = if (card.focus != null) PREF_FOCUS_DETAIL else PREF_DETAIL
+    // Focus is something to be proud of and screen time often is not, so the two should never be mixed up.
+    // Each has a look of its own, and what was picked for one is remembered apart from the other.
+    private val isFocus get() = card.focus != null
+
+    private fun detailPref() = if (isFocus) PREF_FOCUS_DETAIL else PREF_DETAIL
+    private fun palettePref() = if (isFocus) PREF_FOCUS_PALETTE else PREF_PALETTE
+    private fun artPref() = if (isFocus) PREF_FOCUS_ART else PREF_ART
 
     private fun prefs() = requireContext().getSharedPreferences("AppPreferences", Context.MODE_PRIVATE)
 
@@ -379,7 +386,9 @@ class StoryCardDialog : DialogFragment() {
         private const val PREF_FOCUS_DETAIL = "storyCardFocusDetail"
         private const val PREF_FORMAT = "storyCardFormat"
         private const val PREF_PALETTE = "storyCardPalette"
+        private const val PREF_FOCUS_PALETTE = "storyCardFocusPalette"
         private const val PREF_ART = "storyCardArt"
+        private const val PREF_FOCUS_ART = "storyCardFocusArt"
         private const val FADE_OUT_MS = 110L
         private const val FILE_PREFIX = "curbox_story"
 

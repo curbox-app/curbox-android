@@ -17,7 +17,7 @@ class StoryCard(
     val totalMs: Long,
     val start: LocalDate,
     val end: LocalDate,
-    /** The time on each of the [DAYS] days up to [end], oldest first. */
+    /** The time on each of the days up to [end], oldest first. [DAYS] of them, so a week can be compared to the one before. */
     val days: List<Long> = emptyList(),
     /** The most used apps of the period with their time, longest first. Empty on an app's own card. */
     val topApps: List<Pair<String, Long>> = emptyList(),
@@ -39,6 +39,24 @@ class StoryCard(
             }
         }
 
+    /** The time a day over the last [count] days. Days before the first use do not count, like on the usage screens. */
+    fun dailyAverage(count: Int): Long = days.takeLast(count).dropWhile { it == 0L }.average().let { if (it.isNaN()) 0L else it.toLong() }
+
+    /**
+     * How much less time a day this week took than the week before, or null if it was not clearly less.
+     * Today is not over yet, so it is left out together with the same weekday of the week before.
+     */
+    fun savedADay(today: LocalDate): Long? {
+        val unfinished = if (end == today) 1 else 0
+        val week = days.takeLast(WEEK).dropLast(unfinished)
+        val before = days.dropLast(WEEK).takeLast(WEEK).dropLast(unfinished)
+        if (before.size < week.size || before.sum() == 0L) return null
+        // A phone is used every day, so an empty day means its time is missing.
+        if (packageName == null && (week + before).any { it == 0L }) return null
+        val saved = (before.average() - week.average()).toLong()
+        return saved.takeIf { it >= MIN_SAVED_MS && it >= before.average() * MIN_SAVED_SHARE }
+    }
+
     fun toBundle() = Bundle().apply {
         putString(KEY_PACKAGE, packageName)
         putLong(KEY_TOTAL, totalMs)
@@ -53,8 +71,11 @@ class StoryCard(
     }
 
     companion object {
-        const val DAYS = 7
+        const val WEEK = 7
+        const val DAYS = 2 * WEEK
         const val TOP_COUNT = 3
+        private const val MIN_SAVED_MS = 60_000L
+        private const val MIN_SAVED_SHARE = 0.05
         private const val KEY_PACKAGE = "package"
         private const val KEY_TOTAL = "total"
         private const val KEY_START = "start"
@@ -94,7 +115,8 @@ internal fun Bundle.getTimes(names: String, times: String): List<Pair<String, Lo
 /** A [StoryCard] with its names and icons looked up, ready to draw. */
 class StoryCardContent private constructor(
     val card: StoryCard,
-    val title: String,
+    /** The name of the app the card is about, if it is about one. */
+    val appName: String?,
     val icon: Bitmap?,
     val topApps: List<App>
 ) {
@@ -108,7 +130,7 @@ class StoryCardContent private constructor(
             val own = card.packageName?.let { lookUp(context, it, card.totalMs) }
             return StoryCardContent(
                 card = card,
-                title = card.focus?.title ?: own?.name ?: context.getString(R.string.story_card_screen_time),
+                appName = own?.name,
                 icon = own?.icon,
                 topApps = card.topApps.map { (packageName, ms) -> lookUp(context, packageName, ms) }
             )

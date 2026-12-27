@@ -83,8 +83,6 @@
     <string name="focus_stats_hour_value">%1$s to %2$s: %3$s</string>
     <string name="focus_stats_deleted_groups">Deleted groups</string>
     <string name="focus_stats_share">Share your focus stats</string>
-    <!-- Title of a shared card about one focus group. %1$s is the group, such as "Study" -->
-    <string name="focus_stats_group_focus_time">%1$s focus time</string>
     <string name="focus_stats_longest_session">Longest session</string>
     <string name="focus_stats_average_session">Average session</string>
     <string name="focus_stats_streak_label">Streak</string>
@@ -2334,18 +2332,39 @@
 
     <!-- Story cards: pictures of screen time or focus stats to share -->
     <string name="story_card_open">Share your screen time</string>
-    <string name="story_card_screen_time">Screen time</string>
     <!-- %1$s is what the card says, like "YouTube: 47m", %2$s the date -->
     <string name="story_card_description">Story card. %1$s, %2$s</string>
-    <!-- %1$s is an app name, "Screen time" or one of the attention span lines below, %2$s the time -->
+    <!-- %1$s is one of the attention span lines below or "My top focus hour", %2$s the time -->
     <string name="story_card_summary">%1$s: %2$s</string>
+    <!-- %1$s is a time and %2$s one of the lines below, like "3h 7m on my phone" -->
+    <string name="story_card_sentence">%1$s %2$s</string>
+    <!-- These sit right under a big time and read on from it, like "3h 7m" and then "on my phone". %1$s is an app name -->
+    <string name="story_card_on_phone">on my phone</string>
+    <string name="story_card_on_app">on %1$s</string>
+    <string name="story_card_on_phone_daily">a day on my phone</string>
+    <string name="story_card_on_app_daily">a day on %1$s</string>
+    <string name="story_card_of_focus">of focus</string>
+    <!-- %1$s is a focus group, like "Study" -->
+    <string name="story_card_of_group_focus">of %1$s focus</string>
+    <!-- These sit under a number of seconds, like "15s". %1$s is an app name -->
+    <string name="story_card_attention_label_phone">my attention span per video</string>
+    <string name="story_card_attention_label_on">my attention span on %1$s</string>
+    <!-- %1$s is a day or days, like "Today" or "Last 7 days", and %2$s the date or dates -->
+    <string name="story_card_when">%1$s, %2$s</string>
+    <string name="story_card_today">Today</string>
+    <string name="story_card_yesterday">Yesterday</string>
+    <!-- %1$s is a time, like "42m" -->
+    <string name="story_card_saved_a_day">%1$s less a day than the week before</string>
+    <!-- %1$s is a time, like "2h 5m", and %2$d a number of days -->
+    <string name="story_card_more_focus">%1$s more than the %2$d days before</string>
+    <!-- Above one bar of a chart, so keep them very short: the most focus, or the least screen time -->
+    <string name="story_card_best_bar">best</string>
+    <string name="story_card_lowest_bar">lowest</string>
     <!-- %1$s is an app name -->
     <string name="story_card_attention_on">My attention span on %1$s</string>
     <string name="story_card_attention">My attention span</string>
-    <string name="story_card_short_videos">Short videos</string>
-    <string name="story_card_attention_label">attention span per video</string>
-    <string name="story_card_videos">Videos watched</string>
-    <string name="story_card_video_time">Time on videos</string>
+    <string name="story_card_videos">Short videos watched</string>
+    <string name="story_card_video_time">Time on short videos</string>
     <string name="story_card_seconds">%1$ds</string>
     <string name="story_card_detail_total">Total</string>
     <string name="story_card_detail_top_apps">Top 3 apps</string>
@@ -2364,6 +2383,7 @@
     <string name="story_card_color_sage">Sage</string>
     <string name="story_card_color_sky">Sky</string>
     <string name="story_card_color_night">Night</string>
+    <string name="story_card_color_forest">Forest</string>
     <string name="story_card_no_time">0m</string>
     <string name="story_card_share_title">Share your story card</string>
     <!-- %1$s is what the card says, like "YouTube: 47m" -->

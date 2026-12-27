@@ -25,6 +25,7 @@ enum class StoryCardDetail(@StringRes val label: Int, /** The days it covers, or
 /** Flat colors that go together. Names are stored, so do not rename them. */
 enum class StoryCardPalette(@StringRes val label: Int, val paper: Int, val ink: Int, val accent: Int) {
     NIGHT(R.string.story_card_color_night, 0xFF15172A.toInt(), 0xFFF3EAD7.toInt(), 0xFFF4B94F.toInt()),
+    FOREST(R.string.story_card_color_forest, 0xFF10241C.toInt(), 0xFFF1ECDC.toInt(), 0xFF9BD08A.toInt()),
     MILK(R.string.story_card_color_milk, 0xFFF4F2EC.toInt(), 0xFF1D1C1A.toInt(), 0xFF2F4BC7.toInt()),
     BLUSH(R.string.story_card_color_blush, 0xFFF7D9D6.toInt(), 0xFF4A1525.toInt(), 0xFFB92B48.toInt()),
     BUTTER(R.string.story_card_color_butter, 0xFFF9E3A2.toInt(), 0xFF3B2314.toInt(), 0xFFD84F2A.toInt()),

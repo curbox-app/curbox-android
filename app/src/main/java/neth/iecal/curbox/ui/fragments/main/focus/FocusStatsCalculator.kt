@@ -75,6 +75,14 @@ object FocusStatsCalculator {
         return Period(start, today.plusDays(1))
     }
 
+    /** Focus time in as many days before [period] as it has. Null if the first focus came later than those days began. */
+    fun focusBefore(rows: List<FocusStatsEntity>, period: Period, now: Long, zone: ZoneId): Long? {
+        val start = period.start.minusDays(ChronoUnit.DAYS.between(period.start, period.end))
+        if (firstDay(rows, zone)?.isAfter(start) != false) return null
+        return FocusGoalProgress.focusRanges(rows, startOf(start, zone), startOf(period.start, zone), now)
+            .sumOf { it.second - it.first }
+    }
+
     fun build(rows: List<FocusStatsEntity>, period: Period, now: Long, zone: ZoneId): Report {
         val today = dayOf(now, zone)
         val tomorrowStart = startOf(today.plusDays(1), zone)
