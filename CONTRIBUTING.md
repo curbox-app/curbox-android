@@ -38,7 +38,10 @@ If you use a modded version of Instagram or YouTube, you can add support for ree
 - Copy that entry and create a new one with the mod's package name replaced (e.g., `app.revanced.android.youtube`).
 - Usually, mods keep the same internal IDs, so you just need to update the package name keys.
 
-### 4. Letting People Pick Values in a UI Hider Script
+### 4. Finding Things for a UI Hider Script
+On the UI Hider screen, tap "Pick a part to hide", open the app, and tap the floating button. Tap any part of the app and open "Details" to see every tested way to find it, ready to copy into a script. "Try it" runs the rule while you look around, and "Make a rule" opens a new script with it filled in.
+
+### 5. Letting People Pick Values in a UI Hider Script
 A script can ask for apps, words, or hours, so people can change it without reading code. Declare each variable at the top of the script, and Curbox shows a picker for it:
 
 ```
@@ -74,7 +77,7 @@ for match in findAll(hasWord=pickedWords) {
 - `findAll(isList=true)` finds feeds and other lists, and `findAll(editable=true)` finds boxes you can type in.
 - `findAll(hasWord=...)` finds whole words in any letter case. `hasWord(text, words)` and `contains(list, value)` check a value you already have.
 
-### 5. Tuning Detection Rules With an AI Agent
+### 6. Tuning Detection Rules With an AI Agent
 You don't need to know Kotlin to make Curbox more accurate. Apps like Instagram, YouTube, and browsers change their layouts often, and the rules Curbox uses to read them break quietly. A coding agent (Claude Code, Codex, and similar) can fix these for you, as long as it can test on a real phone.
 
 Good candidates:

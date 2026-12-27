@@ -17,12 +17,12 @@ import neth.iecal.curbox.R
 import neth.iecal.curbox.blockers.uihider.NodePicker
 
 /**
- * Thin foreground service whose only job is to host the "press to open picker" notification while a
- * Node Picker session is active. Tapping the notification broadcasts [NodePicker.ACTION_OPEN] to the
- * AppBlockerService process, which actually reads the accessibility tree and draws the overlay.
+ * Thin foreground service whose only job is to show a notification while the picker is open, as a
+ * second way to use and close it. Starting it broadcasts [NodePicker.ACTION_START] to the
+ * AppBlockerService process, which shows the button that floats over other apps. Tapping the
+ * notification broadcasts [NodePicker.ACTION_OPEN], which starts picking right away.
  *
- * The heavy lifting lives in [NodePicker]; this service just keeps the entry point alive and
- * reachable after the user switches to the app they want to inspect.
+ * The heavy lifting lives in [NodePicker], since only the accessibility service can read other apps.
  */
 class NodePickerService : Service() {
 
@@ -59,6 +59,7 @@ class NodePickerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForegroundNotification()
+        sendBroadcast(Intent(NodePicker.ACTION_START).setPackage(packageName))
         return START_NOT_STICKY
     }
 

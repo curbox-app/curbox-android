@@ -104,7 +104,7 @@ class UiHiderOverlayManager(private val service: BaseBlockingService) {
 
     private fun addPainter() {
         val view = Painter(service)
-        val params = layoutParams(
+        val params = coverLayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
@@ -128,7 +128,7 @@ class UiHiderOverlayManager(private val service: BaseBlockingService) {
         val existing = touchCatchers[cover.key]
         if (existing?.bounds == bounds) return
 
-        val params = layoutParams(bounds.width(), bounds.height()).apply {
+        val params = coverLayoutParams(bounds.width(), bounds.height()).apply {
             x = bounds.left
             y = bounds.top
         }
@@ -150,23 +150,6 @@ class UiHiderOverlayManager(private val service: BaseBlockingService) {
         try {
             windowManager.removeViewImmediate(view)
         } catch (_: Exception) {}
-    }
-
-    private fun layoutParams(width: Int, height: Int, extraFlags: Int = 0) = WindowManager.LayoutParams(
-        width, height,
-        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or extraFlags,
-        PixelFormat.TRANSLUCENT
-    ).apply {
-        gravity = Gravity.TOP or Gravity.START
-        // Without this Android moves covers at the top of the screen down, below the camera.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) setCanPlayMoveAnimation(false)
     }
 
     /** Paints every cover at its place on the screen. */
@@ -193,20 +176,39 @@ class UiHiderOverlayManager(private val service: BaseBlockingService) {
             getLocationOnScreen(location)
             canvas.translate(-location[0].toFloat(), -location[1].toFloat())
             for (cover in covers) {
-                paint.color = cover.color ?: defaultColor()
+                paint.color = cover.color ?: context.defaultCoverColor()
                 canvas.drawRect(cover.bounds, paint)
             }
-        }
-
-        private fun defaultColor(): Int {
-            val dark = (resources.configuration.uiMode and
-                    Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-            return if (dark) Color.BLACK else Color.WHITE
         }
     }
 }
 
+/** For a window that sits at exact places on the screen, even behind the status bar and the camera. */
+internal fun coverLayoutParams(width: Int, height: Int, extraFlags: Int = 0) = WindowManager.LayoutParams(
+    width, height,
+    WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or extraFlags,
+    PixelFormat.TRANSLUCENT
+).apply {
+    gravity = Gravity.TOP or Gravity.START
+    // Without this Android moves covers at the top of the screen down, below the camera.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) setCanPlayMoveAnimation(false)
+}
+
+/** The color of a cover whose script does not name one, which blends in with most apps. */
+internal fun Context.defaultCoverColor(): Int {
+    val dark = (resources.configuration.uiMode and
+            Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    return if (dark) Color.BLACK else Color.WHITE
+}
+
 /** Covers have nothing to read out, and their events would only make Curbox look at the screen again. */
-private fun View.hideFromAccessibility() {
+internal fun View.hideFromAccessibility() {
     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
 }

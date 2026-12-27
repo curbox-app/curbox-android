@@ -876,7 +876,7 @@
     <string name="delete">Delete</string>
     <string name="ui_hider_title">UI Hider</string>
     <string name="ui_hider_card_desc">Hide distracting parts of any app</string>
-    <string name="ui_hider_desc">Cover the parts of an app that pull you in, like a home feed, and keep using the rest. Turn on a ready made rule, or write your own script.\nJoin our Discord to find more scripts or ask for a new one.</string>
+    <string name="ui_hider_desc">Cover the parts of an app that pull you in, like a home feed, and keep using the rest. Turn on a ready made rule, pick a part yourself, or write your own script.\nJoin our Discord to find more scripts or ask for a new one.</string>
     <string name="enable_ui_hider">Enable UI Hider</string>
     <string name="ui_hider_enable_subtitle">Run your scripts on supported apps</string>
     <string name="ui_hider_for_any_app">Ready made for any app</string>
@@ -927,21 +927,62 @@
     <string name="ui_hider_number_range">From %1$d to %2$d</string>
     <string name="ui_hider_number_from">%1$d or more</string>
 
-    <string name="node_picker_start">Start Node Picker</string>
+    <string name="ui_hider_turn_on_title">Turn on UI Hider?</string>
+    <string name="ui_hider_turn_on_message">It is off right now, so your new rule will not do anything yet. This also turns on any other rules you have switched on.</string>
+    <string name="ui_hider_turn_on">Turn on</string>
+    <string name="ui_hider_turn_on_later">Later</string>
+
+    <string name="node_picker_pick">Pick a part to hide</string>
     <string name="node_picker_channel_name">Node Picker</string>
     <string name="node_picker_notif_title">Node Picker</string>
     <string name="node_picker_notif_text">Press to open picker</string>
     <string name="node_picker_stop">Stop</string>
-    <string name="node_picker_started_hint">I am ready. Open the app you want to look at, then tap my notification to start picking.</string>
-    <string name="node_picker_hint">Tap any element on screen to look at it</string>
-    <string name="node_picker_copied">Copied to clipboard</string>
-    <string name="node_picker_up">Up</string>
-    <string name="node_picker_deeper">Deeper</string>
-    <string name="node_picker_move">Move</string>
-    <string name="node_picker_info">Info</string>
+    <string name="node_picker_ready">Open the app you want to change, then tap the floating button.</string>
+    <string name="node_picker_begin">Tap to pick</string>
+    <string name="node_picker_reading">One moment…</string>
+    <string name="node_picker_hint_title">Tap the part you want to hide</string>
+    <string name="node_picker_hint">Slide your finger to aim. Tap the same spot again to pick something bigger.</string>
+    <string name="node_picker_cannot_read">I can\'t read this screen. Wait a moment and try again.</string>
+    <string name="node_picker_open_other_app">Open the app you want to change first, then tap the floating button.</string>
+    <string name="node_picker_nothing_here">There is nothing to pick at that spot. Try somewhere else.</string>
+    <string name="node_picker_one_piece">This app draws its screen as one picture, like many games do, so there are no parts to pick.</string>
+    <string name="node_picker_gone">That part is no longer on the screen. Tap another one.</string>
+    <!-- What kind of thing it is, then the words on it, as in: Button "Search" -->
+    <string name="node_picker_title">%1$s \"%2$s\"</string>
+    <string name="node_picker_kind_text_box">Text box</string>
+    <string name="node_picker_kind_web_page">Web page</string>
+    <string name="node_picker_kind_list">List</string>
+    <string name="node_picker_kind_button">Button</string>
+    <string name="node_picker_kind_picture">Picture</string>
+    <string name="node_picker_kind_text">Text</string>
+    <string name="node_picker_kind_group">Group</string>
+    <string name="node_picker_kind_part">Part</string>
+    <plurals name="node_picker_places">
+        <item quantity="one">Covers %1$d place on this screen</item>
+        <item quantity="other">Covers %1$d places on this screen</item>
+    </plurals>
+    <string name="node_picker_by_spot">%1$s. It has no name of its own, so I find it by its spot. An update to the app can break that.</string>
+    <string name="node_picker_no_way">I have no good way to find this again later. Try a bigger or smaller part.</string>
+    <string name="node_picker_smaller">Smaller</string>
+    <string name="node_picker_bigger">Bigger</string>
+    <string name="node_picker_only_this">Just this</string>
+    <string name="node_picker_all_like_it">All %1$d like it</string>
+    <string name="node_picker_try">Try it</string>
+    <string name="node_picker_make_rule">Make a rule</string>
+    <string name="node_picker_trying_title">This is how it will look</string>
+    <string name="node_picker_trying">Look around in the app to check that only the right part is covered.</string>
+    <string name="node_picker_back">Back</string>
+    <string name="node_picker_use_app">Use the app</string>
+    <string name="node_picker_details">Details</string>
+    <string name="node_picker_hide_details">Hide details</string>
+    <string name="node_picker_ways_title">Ways to find it in a script</string>
+    <string name="node_picker_facts_title">About this part</string>
+    <string name="node_picker_around_title">Around it</string>
+    <string name="node_picker_rule_name">Hide %1$s</string>
+    <string name="node_picker_rule_name_app">Hide part of %1$s</string>
     <string name="node_picker_copy">Copy</string>
-    <string name="node_picker_hide">Hide</string>
-    <string name="node_picker_show">Show panel</string>
+    <string name="node_picker_copied">Copied to clipboard</string>
+    <string name="node_picker_move_panel">Move to the other side</string>
     <string name="node_picker_close">Close</string>
 
     <string name="terms_consent_title">One quick thing</string>
@@ -1688,7 +1729,7 @@
         <item quantity="other">Imported %d days of past screen time</item>
     </plurals>
     <string name="warning_option_external">Finish a goal in another app</string>
-    <string name="warning_option_external_desc">Another app checks your goal first, like a run or a study session.</string>
+    <string name="warning_option_external_desc">Another app checks your goal first. For example, be at a certain place, do pushups, or review your Anki cards.</string>
     <string name="warning_option_friend">Ask a friend</string>
     <string name="warning_option_friend_desc">Your friend sends you a phrase of 4 words. They choose how much time you get.</string>
     <string name="warning_section_tasks_picked">What you have to do</string>
@@ -1739,6 +1780,7 @@
     <string name="warning_friend_blocked_app">a blocked app</string>
     <string name="warning_external_condition">Goal to finish</string>
     <string name="warning_external_help">Connect a supported app with the Curbox API. That app checks your goal, like reaching a place. Then you get the time below.</string>
+    <string name="warning_external_find_apps">Find supported apps</string>
     <string name="warning_external_select">Choose a requirement. Connect a supported app if this list is empty.</string>
     <string name="warning_external_check">Check requirement</string>
     <string name="warning_external_unavailable">This requirement is unavailable. Check that the app is installed and has Curbox API access.</string>

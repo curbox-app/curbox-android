@@ -137,7 +137,18 @@
                 style="@style/Widget.Curbox.WaitingChange"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="24dp" />
+                android:layout_marginBottom="16dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_start_node_picker"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginBottom="24dp"
+                android:text="@string/node_picker_pick"
+                app:icon="@drawable/ic_touch_24"
+                app:iconGravity="textStart"
+                app:cornerRadius="16dp"
+                style="@style/Widget.Material3.Button.TonalButton" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -198,17 +209,6 @@
                 android:layout_height="56dp"
                 android:text="@string/ui_hider_add_script"
                 app:icon="@drawable/ic_terminal"
-                app:iconGravity="textStart"
-                app:cornerRadius="16dp"
-                style="@style/Widget.Material3.Button.TonalButton" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_start_node_picker"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginTop="12dp"
-                android:text="@string/node_picker_start"
-                app:icon="@drawable/baseline_search_24"
                 app:iconGravity="textStart"
                 app:cornerRadius="16dp"
                 style="@style/Widget.Material3.Button.OutlinedButton" />

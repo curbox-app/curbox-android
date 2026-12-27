@@ -1,6 +1,9 @@
 package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.uiHider
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.transition.AutoTransition
 import android.transition.TransitionManager
 import android.view.LayoutInflater
@@ -19,12 +22,14 @@ import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
 import neth.iecal.curbox.blockers.uihider.script.InputKind
 import neth.iecal.curbox.data.models.GatedSettingsField
+import neth.iecal.curbox.data.models.UiHiderScript
 import neth.iecal.curbox.databinding.FragmentUiHiderEditorBinding
 import neth.iecal.curbox.databinding.ItemUiHiderInputBinding
 import neth.iecal.curbox.hardcoded.UIHIDER_INPUT_SAMPLES
 import neth.iecal.curbox.hardcoded.UIHIDER_PRESET_HINTS
 import neth.iecal.curbox.hardcoded.isPresetUiHiderScript
 import neth.iecal.curbox.hardcoded.packagesToRunIn
+import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.ui.views.WaitingChangeText
 
 /** One script's page. A preset only shows its picks, the user's own script can be edited too. */
@@ -49,7 +54,15 @@ class UiHiderEditorFragment : Fragment() {
         val scriptId = arguments?.getString(EXTRA_SCRIPT_ID)
         val isPreset = scriptId != null && isPresetUiHiderScript(scriptId)
 
-        viewModel.load(scriptId)
+        val pickedRule = arguments?.takeIf { it.containsKey(EXTRA_NEW_SOURCE) }?.let {
+            UiHiderScript(
+                packageName = it.getString(EXTRA_NEW_PACKAGE).orEmpty(),
+                label = it.getString(EXTRA_NEW_LABEL).orEmpty(),
+                source = it.getString(EXTRA_NEW_SOURCE).orEmpty()
+            )
+        }
+
+        viewModel.load(scriptId, pickedRule)
         if (isPreset) setupPreset() else setupOwnScript(isNew = scriptId == null)
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -209,11 +222,29 @@ class UiHiderEditorFragment : Fragment() {
             toast(getString(R.string.uihider_enter_package))
             return
         }
-        // Finish only after the write lands; finishing earlier cancels the ViewModel scope
-        // and with it the save.
         binding.btnSave.isEnabled = false
         viewLifecycleOwner.lifecycleScope.launch {
-            viewModel.saveScript()
+            // Someone who picked a part of an app expects it to be gone after saving.
+            val isPickedRule = arguments?.containsKey(EXTRA_NEW_SOURCE) == true
+            if (isPickedRule && !viewModel.isUiHiderOn()) askToTurnOn() else saveAndFinish(turnOn = false)
+        }
+    }
+
+    private fun askToTurnOn() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.ui_hider_turn_on_title)
+            .setMessage(R.string.ui_hider_turn_on_message)
+            .setPositiveButton(R.string.ui_hider_turn_on) { _, _ -> saveAndFinish(turnOn = true) }
+            .setNegativeButton(R.string.ui_hider_turn_on_later) { _, _ -> saveAndFinish(turnOn = false) }
+            .setOnCancelListener { _binding?.btnSave?.isEnabled = true }
+            .show()
+    }
+
+    private fun saveAndFinish(turnOn: Boolean) {
+        // Finish only after the write lands; finishing earlier cancels the ViewModel scope
+        // and with it the save.
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.saveScript(turnOn)
             requireActivity().finish()
         }
     }
@@ -231,5 +262,20 @@ class UiHiderEditorFragment : Fragment() {
     companion object {
         const val FRAGMENT_ID = "ui_hider_editor"
         const val EXTRA_SCRIPT_ID = "scriptId"
+
+        private const val EXTRA_NEW_PACKAGE = "newPackage"
+        private const val EXTRA_NEW_LABEL = "newLabel"
+        private const val EXTRA_NEW_SOURCE = "newSource"
+
+        /** Opens a new script that is already filled in, for the user to look over and save. */
+        fun newRuleIntent(context: Context, packageName: String, label: String, source: String): Intent =
+            Intent(context, FragmentActivity::class.java)
+                // Android brings an open Curbox forward as it was if the intent looks like the one before.
+                .setAction("$FRAGMENT_ID.${SystemClock.uptimeMillis()}")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("fragment", FRAGMENT_ID)
+                .putExtra(EXTRA_NEW_PACKAGE, packageName)
+                .putExtra(EXTRA_NEW_LABEL, label)
+                .putExtra(EXTRA_NEW_SOURCE, source)
     }
 }

@@ -1,8 +1,10 @@
 package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared
 
 import neth.iecal.curbox.data.models.ExternalUnlockCondition
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Rect
+import android.net.Uri
 import android.transition.AutoTransition
 import android.transition.TransitionManager
 import android.view.View
@@ -16,6 +18,7 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import neth.iecal.curbox.R
+import neth.iecal.curbox.api.ExternalUnlockProviders
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.ManualFocusGroup
 import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
@@ -42,7 +45,7 @@ internal class WarningConfigFormController(
         UnlockTask.NFC to binding.nfcSetupContainer,
         UnlockTask.MATH to binding.mathSetupContainer,
         UnlockTask.FRIEND to binding.friendSetupContainer,
-        UnlockTask.EXTERNAL to binding.externalConditionLayout
+        UnlockTask.EXTERNAL to binding.externalSetupContainer
     )
     private val taskSteps = WarningTaskSteps(
         binding, taskSetups, ::summaryOf, ::onTasksChanged,
@@ -196,6 +199,7 @@ internal class WarningConfigFormController(
             minimumValue = MIN_FOCUS_MINUTES.toLong()
         )
         binding.btnShareFriendPage.setOnClickListener { shareFriendPage() }
+        binding.btnFindUnlockApps.setOnClickListener { openUnlockAppsPage() }
         binding.typingSentenceEdit.doAfterTextChanged {
             binding.typingSentenceLayout.error = null
         }
@@ -527,6 +531,14 @@ internal class WarningConfigFormController(
             .setType("text/plain")
             .putExtra(Intent.EXTRA_TEXT, message)
         fragment.startActivity(Intent.createChooser(intent, null))
+    }
+
+    private fun openUnlockAppsPage() {
+        try {
+            fragment.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ExternalUnlockProviders.APPS_PAGE_URL)))
+        } catch (e: ActivityNotFoundException) {
+            e.printStackTrace()
+        }
     }
 
     private fun scrollTo(view: View) {

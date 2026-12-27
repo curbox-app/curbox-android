@@ -49,13 +49,15 @@ class UiHiderEditorViewModel(application: Application) : AndroidViewModel(applic
     private val _state = MutableStateFlow<State?>(null)
     val state: StateFlow<State?> = _state
 
-    /** Pass null to start a new script. */
-    fun load(id: String?) {
+    /** Pass null to start a new script, which begins as [draft] if there is one. */
+    fun load(id: String?, draft: UiHiderScript? = null) {
         if (loadJob != null) return
         loadJob = viewModelScope.launch {
             when {
-                id == null -> _state.value =
-                    State(UiHiderScript(id = "uihider_${System.currentTimeMillis()}"), emptyList(), emptyMap())
+                id == null -> {
+                    val script = (draft ?: UiHiderScript()).copy(id = "uihider_${System.currentTimeMillis()}")
+                    _state.value = State(script, parseInputs(script.source).orEmpty(), emptyMap())
+                }
                 isPresetUiHiderScript(id) -> dataStoreManager.liveAndRequested.collect { settings ->
                     val script = settings.live.uiHiderConfig.allScripts().first { it.id == id }
                     _state.value = stateOf(script, settings.requested.uiHiderConfig)
@@ -109,7 +111,10 @@ class UiHiderEditorViewModel(application: Application) : AndroidViewModel(applic
         e.message ?: "Invalid script"
     }
 
-    suspend fun saveScript() {
+    suspend fun isUiHiderOn(): Boolean = dataStoreManager.settingsForEditing.first().uiHiderConfig.isActive
+
+    /** [turnOn] also turns on the UI hider, without which no script runs. */
+    suspend fun saveScript(turnOn: Boolean = false) {
         val state = _state.value ?: return
         val script = state.script
         dataStoreManager.updateUiHider(getApplication()) { config ->
@@ -119,7 +124,7 @@ class UiHiderEditorViewModel(application: Application) : AndroidViewModel(applic
             } else {
                 config.scripts + script
             }
-            config.copy(scripts = scripts).withPicks(state)
+            config.copy(scripts = scripts, isActive = config.isActive || turnOn).withPicks(state)
         }
     }
 

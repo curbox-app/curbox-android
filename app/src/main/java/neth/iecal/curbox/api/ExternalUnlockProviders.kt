@@ -14,6 +14,9 @@ object ExternalUnlockProviders {
     const val EXTRA_CONDITION_ID = "condition_id"
     const val EXTRA_REQUEST_ID = "request_id"
 
+    /** Lists the apps that can check a goal. */
+    const val APPS_PAGE_URL = "https://curbox.app/api-unlock-methods"
+
     suspend fun register(context: Context, packageName: String, args: Bundle) {
         val id = args.getString("id").orEmpty()
         // Strip invisible and direction control characters so a label cannot disguise the package name shown next to it.

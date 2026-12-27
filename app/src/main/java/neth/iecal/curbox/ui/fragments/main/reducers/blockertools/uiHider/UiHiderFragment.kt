@@ -99,12 +99,8 @@ class UiHiderFragment : Fragment() {
             PermissionDisclosure.ACCESSIBILITY.show(context) { SystemPermission.ACCESSIBILITY.open(context) }
             return
         }
-        if (!PermissionUtils.hasOverlayPermission(context)) {
-            PermissionDisclosure.OVERLAY.show(context) { SystemPermission.OVERLAY.open(context) }
-            return
-        }
         NodePickerService.start(context)
-        Toast.makeText(context, R.string.node_picker_started_hint, Toast.LENGTH_LONG).show()
+        Toast.makeText(context, R.string.node_picker_ready, Toast.LENGTH_LONG).show()
     }
 
     /** Pass null to write a new script. */
