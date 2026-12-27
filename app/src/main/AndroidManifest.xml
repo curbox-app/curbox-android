@@ -369,6 +369,12 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- Runs beside the blocker, so the main process is not started for every focus round. -->
+        <receiver
+            android:name=".receivers.FocusAlarmReceiver"
+            android:exported="false"
+            android:process=":app_blocker_service" />
+
         <receiver
             android:name=".receivers.BootReceiver"
             android:exported="true">

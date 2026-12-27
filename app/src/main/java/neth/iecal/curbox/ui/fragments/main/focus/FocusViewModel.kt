@@ -5,20 +5,25 @@ import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.blockers.FocusModeBlocker
 import neth.iecal.curbox.data.models.GrayscaleGroup
 import neth.iecal.curbox.data.models.ManualFocusGroup
 import neth.iecal.curbox.data.models.PomodoroPhase
 import neth.iecal.curbox.data.models.PomodoroState
+import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.data.models.UiHiderScript
+import neth.iecal.curbox.data.models.isFocusGroupInUse
 import neth.iecal.curbox.hardcoded.allScripts
 import neth.iecal.curbox.hardcoded.needsPicks
 import neth.iecal.curbox.services.FocusBeatsService
@@ -26,6 +31,7 @@ import neth.iecal.curbox.services.FocusBeatsStyle
 import neth.iecal.curbox.services.FocusTimelapseService
 import neth.iecal.curbox.ui.fragments.main.focus.achievement.FocusTimelapse
 import neth.iecal.curbox.utils.DataStoreManager
+import neth.iecal.curbox.utils.FocusSessions
 
 class FocusViewModel(application: Application) : AndroidViewModel(application) {
     var newGroupSelectedApps = hashSetOf<String>()
@@ -113,18 +119,42 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
                 if (selectedGroup == null) selectedGroup = lastUsedGroup(settings.manualFocusGroups)
 
                 if (settings.activeManualFocusGroupId.first != null) {
-                    if (settings.activeManualFocusGroupId.second < System.currentTimeMillis()) {
-                        if (settings.activePomodoroState.isActive) {
-                            requestFocusBlockerRefresh()
-                        } else {
-                            forceStopFocus()
-                        }
-                    } else {
-                        requestFocusBlockerRefresh()
-                    }
+                    requestFocusBlockerRefresh()
+                    endFocusWhenDue(settings)
                 }
             }
         }
+    }
+
+    /**
+     * The service ends focus on time. This does it when the service is off or stuck, so the timer
+     * never hangs on its last number. The change it makes cancels it.
+     */
+    private suspend fun endFocusWhenDue(settings: Settings) {
+        val (groupId, endTime) = settings.activeManualFocusGroupId
+        val isGroupGone = settings.manualFocusGroups.none { it.groupId == groupId }
+        var waitMs = SERVICE_HEAD_START_MS
+        while (true) {
+            val left = endTime - System.currentTimeMillis()
+            if (left > 0 && !isGroupGone && !dataStoreManager.isFocusClockOff(settings)) {
+                delay(left.coerceAtMost(1_000L))
+                continue
+            }
+            delay(waitMs)
+            runLogged { FocusSessions.check(application) }
+            waitMs = (waitMs * 2).coerceAtMost(MAX_WAIT_MS)
+        }
+    }
+
+    /** Returns false and logs the error when [block] failed, for example because the database was busy. */
+    private suspend fun runLogged(block: suspend () -> Unit): Boolean = try {
+        block()
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        CrashLogger(application).logNonFatalError(e)
+        false
     }
 
 
@@ -140,9 +170,9 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         return selectedMins * pomodoroFocusIntervals + pomodoroBreakMins * (pomodoroFocusIntervals - 1)
     }
 
-    fun updateGroups(newGroups: List<ManualFocusGroup>) {
+    private fun editGroups(transform: (Settings) -> List<ManualFocusGroup>) {
         viewModelScope.launch {
-            dataStoreManager.updateManualFocusGroups(newGroups)
+            dataStoreManager.editManualFocusGroups(transform)
         }
     }
 
@@ -153,12 +183,7 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
 
     fun forceStopFocus() {
         viewModelScope.launch {
-            val runningSessions = statsDao.getRunningSessions()
-            val now = System.currentTimeMillis()
-            for (session in runningSessions) {
-                statsDao.update(session.stoppedAt(now))
-            }
-            dataStoreManager.setManualFocusStateToInactive()
+            runLogged { FocusSessions.stop(application) }
             requestFocusBlockerRefresh()
         }
     }
@@ -166,20 +191,22 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         val (groupId, oldEndTime) = _currentRunningFocus.value
         if (groupId == null) return
         viewModelScope.launch {
-            val newEndTime = dataStoreManager.extendManualFocus(oldEndTime, extraMinutes * 60_000L)
-                ?: return@launch
-            for (session in statsDao.getRunningSessions()) {
-                if (session.groupId == groupId && session.estimatedEndTimeInMillis == oldEndTime) {
-                    statsDao.update(session.copy(estimatedEndTimeInMillis = newEndTime))
+            runLogged {
+                val newEndTime = dataStoreManager.extendManualFocus(oldEndTime, extraMinutes * 60_000L)
+                    ?: return@runLogged
+                requestFocusBlockerRefresh()
+                for (session in statsDao.getRunningSessions()) {
+                    if (session.groupId == groupId && session.estimatedEndTimeInMillis == oldEndTime) {
+                        statsDao.update(session.copy(estimatedEndTimeInMillis = newEndTime))
+                    }
                 }
             }
-            requestFocusBlockerRefresh()
         }
     }
 
     /**
      * [screenConsent] is the answer to Android's screen recording prompt, needed when the timelapse records the screen.
-     * The returned job ends once focus has started. It is null when no group is picked.
+     * The returned job ends once focus has started, and is cancelled when it could not start. It is null when no group is picked.
      */
     fun startFocusing(screenConsent: Intent? = null): Job? {
         if(selectedGroup == null) return null
@@ -219,14 +246,21 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
                 status = 0,
                 pomodoroCycleId = pomodoroState.cycleId
             )
-            statsDao.insert(session)
-            
-            dataStoreManager.setManualFocusStateToActive(
-                selectedGroup!!.groupId,
-                durationMs,
-                pomodoroState,
-                endTime
-            )
+            // Focus still starts when only its stats can't be saved.
+            runLogged { statsDao.insert(session) }
+
+            val started = runLogged {
+                dataStoreManager.setManualFocusStateToActive(
+                    session.groupId,
+                    durationMs,
+                    pomodoroState,
+                    endTime
+                )
+            }
+            if (!started) {
+                cancel()
+                return@launch
+            }
             requestFocusBlockerRefresh()
             FocusBeatsService.startIfEnabled(application)
             if (_timelapseEnabled.value) {
@@ -348,22 +382,20 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
     fun addGroup(group: ManualFocusGroup) {
-        val updatedGroups = _groups.value.toMutableList().apply { add(group) }
-        updateGroups(updatedGroups)
+        editGroups { it.manualFocusGroups + group }
     }
 
+    /** Keeps the group when a tag or another app started a session with it in the meantime. */
     fun removeGroup(group: ManualFocusGroup) {
-        val currentGroups = _groups.value.toMutableList()
-        currentGroups.remove(group)
-        updateGroups(currentGroups)
+        editGroups { settings ->
+            if (settings.isFocusGroupInUse(group.groupId)) settings.manualFocusGroups
+            else settings.manualFocusGroups.filterNot { it.groupId == group.groupId }
+        }
     }
 
     fun updateGroup(group: ManualFocusGroup) {
-        val currentGroups = _groups.value.toMutableList()
-        val index = currentGroups.indexOfFirst { it.groupId == group.groupId }
-        if (index != -1) {
-            currentGroups[index] = group
-            updateGroups(currentGroups)
+        editGroups { settings ->
+            settings.manualFocusGroups.map { if (it.groupId == group.groupId) group else it }
         }
     }
 
@@ -393,5 +425,10 @@ class FocusViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun onTimerFinished() {
         _currentRunningTimer.value = 0L
+    }
+
+    private companion object {
+        const val SERVICE_HEAD_START_MS = 3_000L
+        const val MAX_WAIT_MS = 60_000L
     }
 }

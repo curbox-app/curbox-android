@@ -46,6 +46,16 @@ data class PomodoroState(
         }
     }
 
+    /** How long the rounds and breaks after the current phase take together. */
+    fun msAfterCurrentPhase(): Long {
+        val current = normalized()
+        val doneAfterPhase = current.completedFocusIntervals + if (current.phase == PomodoroPhase.FOCUS) 1 else 0
+        val roundsLeft = (current.totalFocusIntervals - doneAfterPhase).coerceAtLeast(0)
+        // Every round left comes after a break, except when that break is the current phase.
+        val breaksLeft = if (current.phase == PomodoroPhase.FOCUS) roundsLeft else (roundsLeft - 1).coerceAtLeast(0)
+        return (roundsLeft * current.focusMinutes + breaksLeft * current.breakMinutes) * 60_000L
+    }
+
     fun currentPhaseDurationMs(): Long {
         val minutes = when (phase) {
             PomodoroPhase.FOCUS -> focusMinutes.coerceIn(MIN_MINUTES, MAX_FOCUS_MINUTES)

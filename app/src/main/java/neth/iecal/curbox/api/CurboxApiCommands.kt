@@ -19,11 +19,13 @@ import neth.iecal.curbox.data.models.PomodoroPhase
 import neth.iecal.curbox.data.models.PomodoroState
 import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.data.models.hasWebsites
+import neth.iecal.curbox.data.models.isFocusGroupInUse
 import neth.iecal.curbox.data.models.websiteCount
 import neth.iecal.curbox.hardcoded.allScripts
 import neth.iecal.curbox.trackers.ReelsCountTracker
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.DndHelper
+import neth.iecal.curbox.utils.FocusSessions
 import neth.iecal.curbox.utils.TimeTools
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
@@ -178,13 +180,7 @@ object CurboxApiCommands {
         require(ApiRestrictionPolicy.canReplaceFocus(dataStore.settings.first(), System.currentTimeMillis())) {
             "The active focus session cannot be ended early"
         }
-        val statsDao = AppDatabase.getInstance(context).focusStatsDao()
-        val now = System.currentTimeMillis()
-        val sessions = statsDao.getRunningSessions()
-        dataStore.setManualFocusStateToInactive(requireExitableSession = true)
-        for (session in sessions) {
-            statsDao.update(session.stoppedAt(now))
-        }
+        FocusSessions.stop(context, requireExitableSession = true)
         broadcast(context, FocusModeBlocker.INTENT_ACTION_REFRESH_FOCUS_MODE)
     }
 
@@ -249,18 +245,15 @@ object CurboxApiCommands {
     private suspend fun deleteFocusGroup(context: Context, dataStore: DataStoreManager, groupId: String) {
         dataStore.editManualFocusGroups { settings ->
             require(settings.manualFocusGroups.any { it.groupId == groupId }) { "Unknown focus group: $groupId" }
-            val (activeId, endTime) = settings.activeManualFocusGroupId
-            require(activeId != groupId || endTime <= System.currentTimeMillis()) { "The focus group is in use" }
+            require(!settings.isFocusGroupInUse(groupId)) { "The focus group is in use" }
             settings.manualFocusGroups.filterNot { it.groupId == groupId }
         }
         broadcast(context, FocusModeBlocker.INTENT_ACTION_REFRESH_FOCUS_MODE)
     }
 
-    private fun inLockedSession(settings: Settings, groupId: String): Boolean {
-        val (activeId, endTime) = settings.activeManualFocusGroupId
-        return activeId == groupId && endTime > System.currentTimeMillis() &&
+    private fun inLockedSession(settings: Settings, groupId: String): Boolean =
+        settings.isFocusGroupInUse(groupId) &&
             settings.manualFocusGroups.firstOrNull { it.groupId == groupId }?.exitable == false
-    }
 
     /** Version 7 Pomodoro fields for FOCUS_ACTIVE and STATUS. */
     private fun pomodoroVars(settings: Settings, active: Boolean): Map<String, String> {

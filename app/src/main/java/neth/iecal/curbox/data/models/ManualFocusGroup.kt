@@ -25,6 +25,13 @@ data class ManualFocusGroup(
 
 }
 
+/** True while a session needs this group. A Pomodoro needs it until its last round is over. */
+fun Settings.isFocusGroupInUse(groupId: String): Boolean {
+    val (activeId, endTimeInMillis) = activeManualFocusGroupId
+    return activeId == groupId &&
+        (activePomodoroState.isActive || endTimeInMillis > System.currentTimeMillis())
+}
+
 /** The focus group whose session is running now, or null when none runs or a Pomodoro break is on. */
 fun Settings.runningFocusGroup(): ManualFocusGroup? {
     val (groupId, endTimeInMillis) = activeManualFocusGroupId

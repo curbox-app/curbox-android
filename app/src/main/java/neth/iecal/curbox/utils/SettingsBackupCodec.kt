@@ -6,6 +6,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.AppTimeConfig
+import neth.iecal.curbox.data.models.FocusClock
 import neth.iecal.curbox.data.models.PomodoroState
 import neth.iecal.curbox.data.models.Settings
 import neth.iecal.curbox.data.models.SettingsChangeDelayConfig
@@ -95,6 +96,7 @@ object SettingsBackupCodec {
         },
         activeManualFocusGroupId = Pair(null, 0L),
         activePomodoroState = PomodoroState(),
+        focusClock = FocusClock(),
         nextWebsiteRecheckTime = 0L,
         missedUsageGaps = emptyList(),
         serviceProtectionConfig = settings.serviceProtectionConfig.copy(appBlockerLastAliveMs = 0L),

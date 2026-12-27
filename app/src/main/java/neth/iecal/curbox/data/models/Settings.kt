@@ -12,6 +12,8 @@ data class Settings(
      */
     val activeManualFocusGroupId: Pair<String?, Long> = Pair(null, 0),
     val activePomodoroState: PomodoroState = PomodoroState(),
+    /** Keeps the end of the running focus session right when the phone's clock is moved. */
+    val focusClock: FocusClock = FocusClock(),
 
     val reelBlockerConfig: ReelBlocker = ReelBlocker(),
     val keywordBlockerConfig: KeywordBlocker = KeywordBlocker(),

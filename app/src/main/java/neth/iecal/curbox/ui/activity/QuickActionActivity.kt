@@ -27,6 +27,7 @@ import neth.iecal.curbox.ui.fragments.main.focus.FocusFragment
 import neth.iecal.curbox.ui.fragments.main.focus.FocusViewModel
 import neth.iecal.curbox.ui.fragments.main.reducers.UnlockSheet
 import neth.iecal.curbox.utils.DataStoreManager
+import neth.iecal.curbox.utils.FocusSessions
 import neth.iecal.curbox.utils.OnboardingState
 import neth.iecal.curbox.utils.TimeTools
 
@@ -118,6 +119,8 @@ class QuickActionActivity : AppCompatActivity() {
     private fun prepareFocus() {
         lifecycleScope.launch {
             val settings = try {
+                // A session whose time is up must not keep a new one from starting.
+                FocusSessions.check(applicationContext)
                 DataStoreManager(applicationContext).settings.first()
             } catch (e: CancellationException) {
                 throw e
@@ -166,7 +169,7 @@ class QuickActionActivity : AppCompatActivity() {
             val start = focusViewModel.startFocusing(consent)
             start?.join()
             val group = focusViewModel.selectedGroup
-            if (start != null && group != null) {
+            if (start != null && !start.isCancelled && group != null) {
                 toast(getString(R.string.nfc_focus_started, nameOf(group), focusViewModel.selectedMins))
             }
             finish()

@@ -4,6 +4,7 @@ import neth.iecal.curbox.data.models.ExternalUnlockCondition
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.MultiProcessDataStoreFactory
@@ -19,6 +20,7 @@ import kotlinx.coroutines.withContext
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppGroup
+import neth.iecal.curbox.data.models.FocusClock
 import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.data.models.GhostAppsConfig
 import neth.iecal.curbox.data.models.MissedUsageGap
@@ -36,6 +38,7 @@ import neth.iecal.curbox.data.models.keywordGroupsAsAppGroups
 import neth.iecal.curbox.data.models.moveKeywordGroupsIntoAppGroups
 import neth.iecal.curbox.data.models.upgradeLegacyConfig
 import neth.iecal.curbox.hardcoded.normalized
+import neth.iecal.curbox.receivers.FocusAlarmReceiver
 import neth.iecal.curbox.services.TemporaryGroupDisableJob
 import java.io.BufferedWriter
 import java.io.File
@@ -367,10 +370,6 @@ class DataStoreManager(private val context: Context) {
             addedAny
         }
 
-    suspend fun updateManualFocusGroups(newGroup: List<ManualFocusGroup>){
-        settingsDataStore.updateData { it.copy(manualFocusGroups = newGroup) }
-    }
-
     /** Edits the focus groups in one atomic step, so a racing session change is never lost. */
     suspend fun editManualFocusGroups(transform: (Settings) -> List<ManualFocusGroup>) {
         settingsDataStore.updateData { it.copy(manualFocusGroups = transform(it)) }
@@ -420,6 +419,7 @@ class DataStoreManager(private val context: Context) {
                 autoDndGroups = current.autoDndGroups,
                 activeManualFocusGroupId = current.activeManualFocusGroupId,
                 activePomodoroState = current.activePomodoroState,
+                focusClock = current.focusClock,
                 reelBlockerConfig = current.reelBlockerConfig,
                 keywordBlockerConfig = current.keywordBlockerConfig,
                 isReelCounterOn = current.isReelCounterOn,
@@ -500,48 +500,78 @@ class DataStoreManager(private val context: Context) {
         endTimeInMillis: Long = System.currentTimeMillis() + durationInMs,
         requireExitableSession: Boolean = false
     ) {
-        settingsDataStore.updateData {
+        val updated = settingsDataStore.updateData {
             require(!requireExitableSession || neth.iecal.curbox.api.ApiRestrictionPolicy.canReplaceFocus(
                 it, System.currentTimeMillis()
             )) { "The active focus session cannot be ended early" }
             it.copy(
                 activeManualFocusGroupId = Pair(focusGroupId, endTimeInMillis),
-                activePomodoroState = pomodoroState.normalized()
+                activePomodoroState = pomodoroState.normalized(),
+                focusClock = focusClockNow()
             )
         }
+        FocusAlarmReceiver.schedule(context, updated)
     }
 
-    suspend fun advancePomodoroState(expectedEndTimeInMillis: Long): Settings? {
-        var advanced = false
-        val updated = settingsDataStore.updateData { current ->
-            val groupId = current.activeManualFocusGroupId.first
-            val pomodoro = current.activePomodoroState
-            if (!pomodoro.isActive ||
-                groupId == null ||
-                current.activeManualFocusGroupId.second != expectedEndTimeInMillis
-            ) {
-                return@updateData current
-            }
+    /** What [checkFocus] changed. [before] already has the end that fits the phone's clock. */
+    class FocusCheck(val before: Settings, val after: Settings, val clockMovedMs: Long, val isGroupGone: Boolean) {
+        val endedPhase: Boolean get() = before.activeManualFocusGroupId != after.activeManualFocusGroupId
+    }
 
-            advanced = true
-            val next = pomodoro.nextPhase()
-            if (!next.isActive) {
-                current.copy(
-                    activeManualFocusGroupId = Pair(null, 0L),
-                    activePomodoroState = PomodoroState()
-                )
-            } else {
-                current.copy(
-                    activeManualFocusGroupId = Pair(
-                        groupId,
-                        System.currentTimeMillis() + next.currentPhaseDurationMs()
-                    ),
-                    activePomodoroState = next
-                )
-            }
+    /**
+     * Moves the end of the focus session along when the phone's clock was moved, and ends the
+     * session or the current Pomodoro phase once its time is up. It is one step, so however many
+     * callers and processes notice at once, only one of them gets a result. Returns null when
+     * nothing changed. Call it through [FocusSessions.check], which also keeps the stats right.
+     */
+    suspend fun checkFocus(): FocusCheck? {
+        var check: FocusCheck? = null
+        val updated = settingsDataStore.updateData { saved ->
+            check = null
+            val (groupId, savedEnd) = saved.activeManualFocusGroupId
+            if (groupId == null) return@updateData saved
+
+            val clock = focusClockNow()
+            val movedMs = saved.focusClock.movedMs(clock)
+            val current = if (saved.focusClock.isUsable(clock)) saved else saved.copy(
+                activeManualFocusGroupId = Pair(groupId, savedEnd + movedMs),
+                focusClock = clock
+            )
+            // Nothing can be blocked without the group, so the session would never do or end anything.
+            val isGroupGone = current.manualFocusGroups.none { it.groupId == groupId }
+            val overdueMs = clock.wallMs - current.activeManualFocusGroupId.second
+            val next = if (isGroupGone || overdueMs >= 0) current.withNextFocusPhase(groupId, isGroupGone, overdueMs) else current
+            if (movedMs != 0L || next !== current) check = FocusCheck(current, next, movedMs, isGroupGone)
+            next
         }
-        return updated.takeIf { advanced }
+        FocusAlarmReceiver.schedule(context, updated)
+        return check
     }
+
+    private fun Settings.withNextFocusPhase(groupId: String, isGroupGone: Boolean, overdueMs: Long): Settings {
+        // A phone that was off all night must not wake up to the rest of yesterday's Pomodoro.
+        val isAllOver = !activePomodoroState.isActive || overdueMs >= activePomodoroState.msAfterCurrentPhase()
+        val next = if (isGroupGone || isAllOver) PomodoroState() else activePomodoroState.nextPhase()
+        return copy(
+            activeManualFocusGroupId = if (next.isActive) {
+                Pair(groupId, System.currentTimeMillis() + next.currentPhaseDurationMs())
+            } else {
+                Pair(null, 0L)
+            },
+            activePomodoroState = next
+        )
+    }
+
+    private fun focusClockNow() = FocusClock(
+        wallMs = System.currentTimeMillis(),
+        elapsedMs = SystemClock.elapsedRealtime(),
+        bootCount = android.provider.Settings.Global.getInt(
+            context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, 0
+        )
+    )
+
+    /** True when the phone's clock was moved and [checkFocus] has not caught up with it yet. */
+    fun isFocusClockOff(settings: Settings): Boolean = settings.focusClock.movedMs(focusClockNow()) != 0L
 
     /**
      * Moves the end of the running focus session, or the current Pomodoro round, later.
@@ -549,7 +579,7 @@ class DataStoreManager(private val context: Context) {
      */
     suspend fun extendManualFocus(expectedEndTimeInMillis: Long, extraMs: Long): Long? {
         var newEndTimeInMillis: Long? = null
-        settingsDataStore.updateData { current ->
+        val updated = settingsDataStore.updateData { current ->
             newEndTimeInMillis = null
             val (groupId, endTimeInMillis) = current.activeManualFocusGroupId
             val pomodoro = current.activePomodoroState
@@ -568,11 +598,12 @@ class DataStoreManager(private val context: Context) {
             newEndTimeInMillis = extended
             current.copy(activeManualFocusGroupId = Pair(groupId, extended))
         }
+        FocusAlarmReceiver.schedule(context, updated)
         return newEndTimeInMillis
     }
 
     suspend fun setManualFocusStateToInactive(requireExitableSession: Boolean = false) {
-        settingsDataStore.updateData {
+        val updated = settingsDataStore.updateData {
             require(!requireExitableSession || neth.iecal.curbox.api.ApiRestrictionPolicy.canReplaceFocus(
                 it, System.currentTimeMillis()
             )) { "The active focus session cannot be ended early" }
@@ -581,6 +612,7 @@ class DataStoreManager(private val context: Context) {
                 activePomodoroState = PomodoroState()
             )
         }
+        FocusAlarmReceiver.schedule(context, updated)
     }
 
     suspend fun updateReelBlockerConfig(config: neth.iecal.curbox.data.models.ReelBlocker) {

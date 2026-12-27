@@ -205,7 +205,6 @@ class GrayScaleFilter : BaseBlocker() {
                 val hadActiveGroup = hasActiveGroup()
                 grayscaleGroups = settings.grayscaleGroups
                 focusGroupIds = settings.runningFocusGroup()?.grayscaleGroupIds.orEmpty()
-                Log.w("FocusTest", "grayscale phase=${settings.activePomodoroState.phase} pomodoro=${settings.activePomodoroState.isActive} focusIds=$focusGroupIds hasActive=${hasActiveGroup()}")
                 ghostApps = GhostAppDetector.ignorableGhostApps(service, settings.ghostAppsConfig)
                 Log.d("GrayScaleFilter", "Grayscale Groups loaded: $grayscaleGroups")
 

@@ -9,6 +9,7 @@ import neth.iecal.curbox.blockers.FocusModeBlocker
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.db.FocusStatsEntity
 import neth.iecal.curbox.utils.DataStoreManager
+import neth.iecal.curbox.utils.FocusSessions
 
 /**
  * Turns an NFC tag into a focus-mode change.
@@ -98,10 +99,10 @@ object NfcFocusHandler {
 
         return try {
             when (request.action) {
-                "stop" -> stop(app, dataStore, settings)
+                "stop" -> stop(app, settings)
                 "start" -> start(app, dataStore, settings, request.groupId, request.minutes)
                 "toggle" ->
-                    if (isFocusActive(settings)) stop(app, dataStore, settings)
+                    if (isFocusActive(settings)) stop(app, settings)
                     else start(app, dataStore, settings, request.groupId, request.minutes)
                 else -> Result.Invalid
             }
@@ -178,17 +179,11 @@ object NfcFocusHandler {
 
     private suspend fun stop(
         context: Context,
-        dataStore: DataStoreManager,
         settings: neth.iecal.curbox.data.models.Settings
     ): Result {
         if (isNonExitableActive(settings)) return Result.NotExitable
 
-        val statsDao = AppDatabase.getInstance(context).focusStatsDao()
-        val now = System.currentTimeMillis()
-        for (session in statsDao.getRunningSessions()) {
-            statsDao.update(session.stoppedAt(now))
-        }
-        dataStore.setManualFocusStateToInactive()
+        FocusSessions.stop(context)
         broadcast(context)
         return Result.Stopped
     }

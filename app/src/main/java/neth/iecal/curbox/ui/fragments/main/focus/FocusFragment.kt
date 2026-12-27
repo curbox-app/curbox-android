@@ -90,7 +90,11 @@ class FocusFragment : Fragment() {
                         b.tvActiveGroup.visibility = if (isRunning) View.VISIBLE else View.GONE
                         b.btnGoToStats.visibility = if (isRunning) View.GONE else View.VISIBLE
                         b.btnAddTime.visibility = if (isRunning) View.VISIBLE else View.GONE
-                        b.tvSeconds.text = if (isRunning) "" else getString(R.string.common_mins)
+                        if (isRunning) {
+                            showTimeLeft(b, endTime - System.currentTimeMillis())
+                        } else {
+                            b.tvSeconds.text = getString(R.string.common_mins)
+                        }
 
                         if (isRunning) {
                             b.btnStartConfig.text = getString(
@@ -128,7 +132,8 @@ class FocusFragment : Fragment() {
                             } else {
                                 groupName
                             }
-                            b.btnStartConfig.isEnabled = group?.exitable == true
+                            // Without its group the session blocks nothing, so it must not trap the user.
+                            b.btnStartConfig.isEnabled = group?.exitable != false
                             viewModel.startTimer(endTime)
                         } else {
                             snapHelper.attachToRecyclerView(b.rvRuler)
@@ -147,13 +152,9 @@ class FocusFragment : Fragment() {
                     viewModel.currentRunningTimer.collect { time ->
                         val b = _binding ?: return@collect
                         val currentFocus = viewModel.currentRunningFocus.value
-                        if (currentFocus.first != null && time > 0) {
+                        if (currentFocus.first != null) {
                             val totalMinutesLeft = time / 60000.0
-                            val minutes = (time / 60000).toInt()
-                            val seconds = ((time % 60000) / 1000).toInt()
-
-                            b.tvMinutes.text = minutes.toString()
-                            b.tvSeconds.text = String.format(Locale.getDefault(), ":%02d", seconds)
+                            showTimeLeft(b, time)
 
                             if (b.rvRuler.width > 0 && b.rvRuler.isNotEmpty()) {
                                 // Dynamically fetch the exact physical width of a rendered item
@@ -204,6 +205,12 @@ class FocusFragment : Fragment() {
         setupTimelapsePreview()
         setupTimelapseShortcut()
         setupFocusBeatsShortcut()
+    }
+
+    private fun showTimeLeft(b: FragmentFocusBinding, leftMs: Long) {
+        val left = leftMs.coerceAtLeast(0L)
+        b.tvMinutes.text = (left / 60000).toString()
+        b.tvSeconds.text = String.format(Locale.getDefault(), ":%02d", (left % 60000) / 1000)
     }
 
     private var pendingFrontCamera = false

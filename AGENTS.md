@@ -85,7 +85,7 @@ For every new gated field, update all of these:
 4. The label in `SettingsChangeDelayUtils.fieldLabel`
 5. The `syncedFieldValueJson` branch in `DataStoreManager`
 
-Measure the delay and the timed unlock with `Settings.waitClock`, never `System.currentTimeMillis()`, or moving the phone's clock ends the wait.
+Measure the delay and the timed unlock with `Settings.waitClock`, never `System.currentTimeMillis()`, or moving the phone's clock ends the wait. Focus sessions use `Settings.focusClock` instead, because time spent switched off has to count for them.
 
 Write gated fields through `updateGated`, never directly. Do not rename a `GatedSettingsField` entry, since its name is stored.
 
@@ -149,6 +149,7 @@ Feature broadcasts use companion constants such as `AppBlocker.INTENT_ACTION_REF
 - `blockers/ReelBlocker.kt`: Instagram reels, YouTube shorts, and Facebook reels. Runs in the background worker.
 - `blockers/KeywordBlocker.kt`: reacts to website observations written by `WebsiteUsageTracker`; it does not scan visible screen text. Its unsupported browser check runs in the background worker.
 - `blockers/FocusModeBlocker.kt`: temporary app and keyword blocking, including Pomodoro.
+- `utils/FocusSessions.kt`: the only place that ends a focus session or moves a Pomodoro on. The service, its alarms (`receivers/FocusAlarmReceiver.kt`), and the focus screen all call `check`, so a session still ends when the service is off or the phone sleeps. It is one DataStore step, so only the first caller acts. End the session before touching its stats, since a busy database must not keep it running. The end is stored as a time on the phone's clock, and `Settings.focusClock` moves it along when that clock is changed. Never compare it with a time you measured another way. In `FocusModeBlocker`, everything about the running session happens in `followFocus`; don't apply settings from anywhere else, or an outdated change can cancel a newer timer.
 - `utils/WebsiteLists.kt`: website lists imported from files. Each is saved once in a file named after a hash of its websites, and a group keeps only a `WebsiteListRef` to it. Lists of a few hundred thousand websites kept in settings ran Curbox out of memory.
 - `utils/EscapeKey.kt`: the developer's way to get a stuck user out. One key from `tools/escape-key` starts every waiting change, turns the delay and "After I unlock" off, and unlocks Commitment Lock, which checks the key again in its own `EscapeKey.kt`. Keys are signed with a private key that never enters the repo, and fit one phone's request code once. The tool and both apps share the format and public key, so change all three together.
 - `utils/FriendUnlock.kt`: checks the 4 word phrases a friend makes on the static page in `tools/friend-unlock/index.html`. Both hold the same format and word list, and already paired phones depend on them, so change them together or not at all.
