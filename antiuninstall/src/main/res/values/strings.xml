@@ -66,6 +66,8 @@
     <string name="dns_error_name">Type a name like family.dns.mullvad.net. A number or a link won\'t work.</string>
     <string name="dns_error_unreachable">Your phone couldn\'t reach this DNS, so it went back to how it was and nothing new was locked. Check the name and your internet, then try again.</string>
     <string name="dns_error_refused">Android didn\'t let this app change the DNS, so nothing new was locked.</string>
+    <string name="new_options_title">New since you locked</string>
+    <string name="new_options_help">An update added the options below. You can set up each one once without unlocking. After that, it stays that way until you unlock.</string>
     <string name="dns_add">Lock the DNS</string>
     <string name="dns_add_title">Lock the DNS too?</string>
     <string name="dns_add_message">Your phone stays on %1$s until you unlock. You can\'t change it or turn it off before that. How you unlock stays the same.</string>
@@ -79,7 +81,7 @@
     <string name="apps_locked">Can\'t be uninstalled: %1$s</string>
     <string name="apps_none">There are no other apps to add.</string>
     <string name="apps_add_title">Keep these apps too?</string>
-    <string name="apps_add_message">Until you unlock, you can\'t uninstall %1$s. You can add more apps later, but you can\'t take any out. How you unlock stays the same.</string>
+    <string name="apps_add_message">Until you unlock, you can\'t uninstall %1$s. You can only pick once, so make sure every app you want is here. How you unlock stays the same.</string>
     <string name="lock">Lock</string>
     <string name="lock_checking">Checking the DNS</string>
     <string name="remove">Remove this app</string>

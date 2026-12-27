@@ -11,6 +11,9 @@ import java.security.MessageDigest
 object Lock {
     enum class Mode { WAIT, PASSWORD }
 
+    /** What a lock can keep besides Curbox. Add new ones here. The names are stored, so never rename one. */
+    private enum class Option { DNS, APPS }
+
     private const val KEY_LOCKED = "locked"
     private const val KEY_MODE = "mode"
     private const val KEY_DAYS = "days"
@@ -18,6 +21,7 @@ object Lock {
     private const val KEY_BLOCK_ADB = "block_adb"
     private const val KEY_DNS_HOST = "dns_host"
     private const val KEY_APPS = "apps"
+    private const val KEY_KNOWN_OPTIONS = "known_options"
 
     private const val DAY_MS = 24 * 60 * 60_000L
 
@@ -58,6 +62,7 @@ object Lock {
             .putString(KEY_PASSWORD, if (mode == Mode.PASSWORD) hash(password) else "")
             .putBoolean(KEY_BLOCK_ADB, blockAdb)
             .putString(KEY_DNS_HOST, dnsHost.orEmpty())
+            .putStringSet(KEY_KNOWN_OPTIONS, Option.values().map { it.name }.toSet())
             .commit()
         ReleaseTimer(context).cancel()
         Protection.apply(context)
@@ -66,12 +71,17 @@ object Lock {
     }
 
     /**
-     * Whether the DNS can be added to a lock that is already on. People who locked before this app
-     * could lock the DNS would otherwise have to unlock first. It only makes the lock stricter, so
-     * a DNS that is already locked can't be swapped for another one.
+     * Whether an update brought [option] after the phone was locked. People who locked before it
+     * existed would otherwise have to unlock first, so they can set it once. One they left out when
+     * they locked stays out. Locks from before this was stored count every option as new.
      */
+    private fun isNew(context: Context, option: Option) =
+        isLocked(context) && option.name !in prefs(context).getStringSet(KEY_KNOWN_OPTIONS, null).orEmpty()
+
+    /** Whether the DNS can be added to a lock that is already on. Once locked, it can't be swapped for another. */
     fun canAddDns(context: Context) =
-        PrivateDns.isSupported() && isLocked(context) && dnsHost(context) == null && Protection.isSetUp(context)
+        PrivateDns.isSupported() && isNew(context, Option.DNS) && dnsHost(context) == null &&
+            Protection.isSetUp(context)
 
     /** Adds the DNS to the lock. How it unlocks, and a wait that is already running, stay the same. */
     fun addDns(context: Context, host: String) {
@@ -83,10 +93,14 @@ object Lock {
     /** The other apps the user picked. They can't be uninstalled while locked. */
     fun apps(context: Context): Set<String> = prefs(context).getStringSet(KEY_APPS, null).orEmpty().toSet()
 
-    /** Picks the apps for the next lock. A lock that is already on only takes more apps, and lets none go. */
+    /** Whether apps can be added to a lock that is already on. Once some are, the list is final until unlocking. */
+    fun canAddApps(context: Context) =
+        isNew(context, Option.APPS) && apps(context).isEmpty() && Protection.isDeviceOwner(context)
+
+    /** Picks the apps for the next lock, or adds them to a lock that is already on if [canAddApps]. */
     fun keepApps(context: Context, picked: Set<String>) {
-        val apps = if (isLocked(context)) apps(context) + picked else picked
-        prefs(context).edit().putStringSet(KEY_APPS, apps).commit()
+        if (isLocked(context) && !canAddApps(context)) return
+        prefs(context).edit().putStringSet(KEY_APPS, picked).commit()
         Protection.apply(context)
     }
 

@@ -190,6 +190,39 @@
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/appsLockedText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:visibility="gone" />
+
+                <!-- Above the options an update brought after locking, until they are set -->
+                <LinearLayout
+                    android:id="@+id/newOptionsGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="32dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/new_options_title"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/new_options_help"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- While unlocked: pick how to unlock later, then lock -->
@@ -434,7 +467,7 @@
                     android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
 
-            <!-- Android 10 and newer only. Also shown while locked, until the DNS is locked too -->
+            <!-- Android 10 and newer only. Shown while locked only if an update brought it since -->
             <LinearLayout
                 android:id="@+id/dnsGroup"
                 android:layout_width="match_parent"
@@ -495,7 +528,7 @@
                 android:text="@string/dns_add"
                 android:visibility="gone" />
 
-            <!-- Also shown while locked, where apps can only be added -->
+            <!-- Shown while locked only if an update brought it since -->
             <LinearLayout
                 android:id="@+id/appsGroup"
                 android:layout_width="match_parent"

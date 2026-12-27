@@ -164,7 +164,11 @@ class MainActivity : AppCompatActivity() {
         binding.unlockedGroup.isVisible = !locked
         binding.lockButton.isVisible = !locked
         binding.removeButton.isVisible = !locked
-        binding.dnsGroup.isVisible = if (locked) Lock.canAddDns(this) else PrivateDns.isSupported()
+        val canAddDns = Lock.canAddDns(this)
+        val canAddApps = Lock.canAddApps(this)
+        binding.newOptionsGroup.isVisible = canAddDns || canAddApps
+        binding.dnsGroup.isVisible = if (locked) canAddDns else PrivateDns.isSupported()
+        binding.appsGroup.isVisible = if (locked) canAddApps else Protection.isDeviceOwner(this)
         renderDns()
         renderApps(locked)
         if (!locked) {
@@ -378,15 +382,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderApps(locked: Boolean) {
-        binding.appsGroup.isVisible = Protection.isDeviceOwner(this)
         binding.appsButton.setText(if (locked) R.string.apps_add else R.string.apps_pick)
         val apps = Lock.apps(this) to locked
         if (apps == shownApps) return
         shownApps = apps
         val labels = OtherApps.labels(this, apps.first)
+        val names = OtherApps.join(labels)
         binding.appsText.isVisible = labels.isNotEmpty()
-        binding.appsText.text =
-            getString(if (locked) R.string.apps_locked else R.string.apps_picked, OtherApps.join(labels))
+        binding.appsText.text = getString(R.string.apps_picked, names)
+        binding.appsLockedText.isVisible = labels.isNotEmpty() && Protection.isDeviceOwner(this)
+        binding.appsLockedText.text = getString(R.string.apps_locked, names)
     }
 
     private fun selectedDays(): Int =
@@ -494,11 +499,11 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun showAppPicker(installed: List<OtherApps.App>) {
+    private fun showAppPicker(apps: List<OtherApps.App>) {
         val locked = Lock.isLocked(this)
+        // The phone may have been locked while the list was loading.
+        if (locked && !Lock.canAddApps(this)) return
         val kept = Lock.apps(this)
-        // A lock lets no app go, so the ones it already keeps are not in the list.
-        val apps = if (locked) installed.filter { it.packageName !in kept } else installed
         if (apps.isEmpty()) {
             Toast.makeText(this, R.string.apps_none, Toast.LENGTH_LONG).show()
             return
@@ -531,7 +536,7 @@ class MainActivity : AppCompatActivity() {
         apps.forEachIndexed { index, app -> dialog.listView.setItemChecked(index, app.packageName in kept) }
     }
 
-    /** An app can't be taken out again until unlocking, so it asks first. */
+    /** The list is final until unlocking, so it asks first. */
     private fun confirmAddApps(picked: List<OtherApps.App>) {
         if (picked.isEmpty()) return
         MaterialAlertDialogBuilder(this)

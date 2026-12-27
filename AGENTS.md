@@ -93,7 +93,7 @@ Due pending changes are applied by `PendingSettingsChangeJob`, the service heart
 
 "After I unlock" (`requireTamperProtectionOff`, a name kept from when Curbox had its own lock) holds every weaker change while the Commitment Lock app is locked. Read the lock with `AntiUninstallBridge.isLocked`, which asks Android, never from a stored copy. That app sends `AntiUninstallBridge.ACTION_LOCK_CHANGED` when its lock opens or closes. Any app can send it, so it only makes Curbox check again.
 
-People update Commitment Lock while it is locked. When you add an option to its lock, let it be added to a lock that is already on, as `Lock.addDns` and `Lock.keepApps` do, but never changed or taken back until it is unlocked.
+People update Commitment Lock while it is locked. When you add an option to its lock, add it to `Lock.Option` and let a lock made before the option existed set it once, as `Lock.addDns` and `Lock.keepApps` do. After that it can't be changed or taken back until it is unlocked. `Lock.lock` stores which options existed, so one the user left out when locking stays out.
 
 ### Room data
 
