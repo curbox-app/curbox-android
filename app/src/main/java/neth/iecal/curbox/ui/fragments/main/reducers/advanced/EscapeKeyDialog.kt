@@ -1,9 +1,7 @@
 package neth.iecal.curbox.ui.fragments.main.reducers.advanced
 
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Intent
 import android.os.Build
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -54,16 +52,7 @@ object EscapeKeyDialog {
                 }
             }
             binding.btnEscapeSend.isEnabled = true
-            binding.btnEscapeSend.setOnClickListener {
-                val share = Intent(Intent.ACTION_SEND)
-                    .setType("text/plain")
-                    .putExtra(Intent.EXTRA_TEXT, context.getString(R.string.escape_key_share_text, request.shown))
-                try {
-                    context.startActivity(Intent.createChooser(share, null))
-                } catch (e: ActivityNotFoundException) {
-                    Toast.makeText(context, R.string.anti_uninstall_cannot_open, Toast.LENGTH_SHORT).show()
-                }
-            }
+            binding.btnEscapeSend.setOnClickListener { EscapeKeyRequest.ask(context, request.shown) }
         }
 
         binding.inputEscapeKey.doAfterTextChanged { binding.layoutEscapeKey.error = null }

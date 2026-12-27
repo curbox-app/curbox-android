@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="8dp">
+
+        <RadioGroup
+            android:id="@+id/reasonGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <RadioButton
+                android:id="@+id/reasonUrgent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/escape_key_reason_urgent" />
+
+            <RadioButton
+                android:id="@+id/reasonMistake"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/escape_key_reason_mistake" />
+
+            <RadioButton
+                android:id="@+id/reasonPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/escape_key_reason_password" />
+
+            <RadioButton
+                android:id="@+id/reasonBroken"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/escape_key_reason_broken" />
+
+            <RadioButton
+                android:id="@+id/reasonStop"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/escape_key_reason_stop" />
+
+            <RadioButton
+                android:id="@+id/reasonOther"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/escape_key_reason_other" />
+        </RadioGroup>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/inputLayoutDetails"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="@string/escape_key_reason_other_question">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/inputDetails"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textMultiLine|textCapSentences"
+                android:maxLength="500"
+                android:maxLines="5" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+</ScrollView>

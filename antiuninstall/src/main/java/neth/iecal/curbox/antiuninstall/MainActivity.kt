@@ -638,15 +638,7 @@ class MainActivity : AppCompatActivity() {
             getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(shown, shown))
             Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
         }
-        dialogBinding.sendButton.setOnClickListener {
-            val share = Intent(Intent.ACTION_SEND)
-                .setType("text/plain")
-                .putExtra(Intent.EXTRA_TEXT, getString(R.string.escape_key_share_text, shown))
-            try {
-                startActivity(Intent.createChooser(share, null))
-            } catch (_: ActivityNotFoundException) {
-            }
-        }
+        dialogBinding.sendButton.setOnClickListener { EscapeKeyRequest.ask(this, shown) }
         dialogBinding.inputKey.doAfterTextChanged { dialogBinding.inputLayoutKey.error = null }
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.escape_key_title)
