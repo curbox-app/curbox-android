@@ -82,6 +82,13 @@
     <string name="focus_stats_peak_hour">You focus most around %1$s.</string>
     <string name="focus_stats_hour_value">%1$s to %2$s: %3$s</string>
     <string name="focus_stats_deleted_groups">Deleted groups</string>
+    <string name="focus_stats_share">Share your focus stats</string>
+    <!-- Title of a shared card about one focus group. %1$s is the group, such as "Study" -->
+    <string name="focus_stats_group_focus_time">%1$s focus time</string>
+    <string name="focus_stats_longest_session">Longest session</string>
+    <string name="focus_stats_average_session">Average session</string>
+    <string name="focus_stats_streak_label">Streak</string>
+    <string name="focus_stats_best_streak_label">Best streak</string>
     <plurals name="focus_stats_group_share">
         <item quantity="one">%1$d session, %2$d%% of your focus</item>
         <item quantity="other">%1$d sessions, %2$d%% of your focus</item>
@@ -2325,7 +2332,7 @@
         <item>Back on %1$s at %4$s?|It can wait until morning.</item>
     </string-array>
 
-    <!-- Story cards: pictures of screen time to share -->
+    <!-- Story cards: pictures of screen time or focus stats to share -->
     <string name="story_card_open">Share your screen time</string>
     <string name="story_card_screen_time">Screen time</string>
     <!-- %1$s is what the card says, like "YouTube: 47m", %2$s the date -->
@@ -2345,6 +2352,12 @@
     <string name="story_card_detail_top_sites">Top 3 sites</string>
     <string name="story_card_detail_three_days">Last 3 days</string>
     <string name="story_card_detail_week">Last 7 days</string>
+    <string name="story_card_detail_chart">Chart</string>
+    <string name="story_card_detail_top_groups">Top groups</string>
+    <!-- Shown under a big hour, such as "9 AM" -->
+    <string name="story_card_peak_hour_label">my top focus hour</string>
+    <!-- The same, in front of the hour in the text that goes along with the picture -->
+    <string name="story_card_peak_hour">My top focus hour</string>
     <string name="story_card_color_milk">Milk</string>
     <string name="story_card_color_blush">Blush</string>
     <string name="story_card_color_butter">Butter</string>

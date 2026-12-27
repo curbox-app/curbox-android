@@ -7,7 +7,10 @@ import androidx.core.graphics.drawable.toBitmap
 import neth.iecal.curbox.R
 import java.time.LocalDate
 
-/** The numbers for a story card. With a [packageName] it is about that app, otherwise about the whole phone. */
+/**
+ * The numbers for a story card. With [focus] it is about focus sessions, with a [packageName] about that app,
+ * otherwise about the whole phone.
+ */
 class StoryCard(
     val packageName: String?,
     /** The time between [start] and [end], the period picked on the usage screen. */
@@ -15,18 +18,19 @@ class StoryCard(
     val start: LocalDate,
     val end: LocalDate,
     /** The time on each of the [DAYS] days up to [end], oldest first. */
-    val days: List<Long>,
+    val days: List<Long> = emptyList(),
     /** The most used apps of the period with their time, longest first. Empty on an app's own card. */
     val topApps: List<Pair<String, Long>> = emptyList(),
     /** The most visited websites of the period with their time, longest first. Only browsers have them. */
     val topSites: List<Pair<String, Long>> = emptyList(),
     /** Short videos watched in the period, such as reels, and the time spent on them. */
     val videos: Int = 0,
-    val videoMs: Long = 0L
+    val videoMs: Long = 0L,
+    val focus: FocusStory? = null
 ) {
     /** What this card has the numbers for. */
     val details: List<StoryCardDetail>
-        get() = StoryCardDetail.values().filter {
+        get() = focus?.details ?: StoryCardDetail.values().filterNot { it.isFocus }.filter {
             when (it) {
                 StoryCardDetail.TOP_APPS -> topApps.isNotEmpty()
                 StoryCardDetail.TOP_SITES -> topSites.isNotEmpty()
@@ -41,12 +45,11 @@ class StoryCard(
         putLong(KEY_START, start.toEpochDay())
         putLong(KEY_END, end.toEpochDay())
         putLongArray(KEY_DAYS, days.toLongArray())
-        putStringArray(KEY_APPS, topApps.map { it.first }.toTypedArray())
-        putLongArray(KEY_APP_TIMES, topApps.map { it.second }.toLongArray())
-        putStringArray(KEY_SITES, topSites.map { it.first }.toTypedArray())
-        putLongArray(KEY_SITE_TIMES, topSites.map { it.second }.toLongArray())
+        putTimes(KEY_APPS, KEY_APP_TIMES, topApps)
+        putTimes(KEY_SITES, KEY_SITE_TIMES, topSites)
         putInt(KEY_VIDEOS, videos)
         putLong(KEY_VIDEO_TIME, videoMs)
+        focus?.let { putBundle(KEY_FOCUS, it.toBundle()) }
     }
 
     companion object {
@@ -63,6 +66,7 @@ class StoryCard(
         private const val KEY_SITE_TIMES = "site_times"
         private const val KEY_VIDEOS = "videos"
         private const val KEY_VIDEO_TIME = "video_time"
+        private const val KEY_FOCUS = "focus"
 
         fun fromBundle(bundle: Bundle) = StoryCard(
             packageName = bundle.getString(KEY_PACKAGE),
@@ -73,13 +77,19 @@ class StoryCard(
             topApps = bundle.getTimes(KEY_APPS, KEY_APP_TIMES),
             topSites = bundle.getTimes(KEY_SITES, KEY_SITE_TIMES),
             videos = bundle.getInt(KEY_VIDEOS),
-            videoMs = bundle.getLong(KEY_VIDEO_TIME)
+            videoMs = bundle.getLong(KEY_VIDEO_TIME),
+            focus = bundle.getBundle(KEY_FOCUS)?.let(FocusStory::fromBundle)
         )
-
-        private fun Bundle.getTimes(names: String, times: String): List<Pair<String, Long>> =
-            getStringArray(names).orEmpty().zip((getLongArray(times) ?: LongArray(0)).toList())
     }
 }
+
+internal fun Bundle.putTimes(names: String, times: String, values: List<Pair<String, Long>>) {
+    putStringArray(names, values.map { it.first }.toTypedArray())
+    putLongArray(times, values.map { it.second }.toLongArray())
+}
+
+internal fun Bundle.getTimes(names: String, times: String): List<Pair<String, Long>> =
+    getStringArray(names).orEmpty().zip((getLongArray(times) ?: LongArray(0)).toList())
 
 /** A [StoryCard] with its names and icons looked up, ready to draw. */
 class StoryCardContent private constructor(
@@ -98,7 +108,7 @@ class StoryCardContent private constructor(
             val own = card.packageName?.let { lookUp(context, it, card.totalMs) }
             return StoryCardContent(
                 card = card,
-                title = own?.name ?: context.getString(R.string.story_card_screen_time),
+                title = card.focus?.title ?: own?.name ?: context.getString(R.string.story_card_screen_time),
                 icon = own?.icon,
                 topApps = card.topApps.map { (packageName, ms) -> lookUp(context, packageName, ms) }
             )

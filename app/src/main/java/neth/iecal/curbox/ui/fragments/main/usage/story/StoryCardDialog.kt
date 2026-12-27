@@ -55,7 +55,7 @@ import neth.iecal.curbox.utils.DataStoreManager
 import java.io.File
 import kotlin.math.abs
 
-/** Turns screen time into a picture to share. The look is picked here and remembered for the next card. */
+/** Turns screen time or focus stats into a picture to share. The look is picked here and remembered for the next card. */
 class StoryCardDialog : DialogFragment() {
 
     private var _binding: DialogStoryCardBinding? = null
@@ -112,7 +112,7 @@ class StoryCardDialog : DialogFragment() {
             insets
         }
 
-        detail = details.find { it.name == prefs().getString(PREF_DETAIL, null) } ?: details.first()
+        detail = details.find { it.name == prefs().getString(detailPref(), null) } ?: details.first()
         binding.storyCard.format = Format.values().find { it.name == prefs().getString(PREF_FORMAT, null) } ?: Format.STORY
         buildOptions()
         setupSwipe()
@@ -203,7 +203,7 @@ class StoryCardDialog : DialogFragment() {
     private fun selectDetail(option: StoryCardDetail) {
         if (option == detail) return
         detail = option
-        prefs().edit { putString(PREF_DETAIL, option.name) }
+        prefs().edit { putString(detailPref(), option.name) }
         tick()
         refreshOptions()
         scrollToDetail()
@@ -368,11 +368,15 @@ class StoryCardDialog : DialogFragment() {
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
+    /** Focus cards have details of their own, so what was picked there is remembered apart. */
+    private fun detailPref() = if (card.focus != null) PREF_FOCUS_DETAIL else PREF_DETAIL
+
     private fun prefs() = requireContext().getSharedPreferences("AppPreferences", Context.MODE_PRIVATE)
 
     companion object {
         private const val TAG = "story_card"
         private const val PREF_DETAIL = "storyCardDetail"
+        private const val PREF_FOCUS_DETAIL = "storyCardFocusDetail"
         private const val PREF_FORMAT = "storyCardFormat"
         private const val PREF_PALETTE = "storyCardPalette"
         private const val PREF_ART = "storyCardArt"

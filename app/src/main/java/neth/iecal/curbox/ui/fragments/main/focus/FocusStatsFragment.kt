@@ -34,8 +34,12 @@ import neth.iecal.curbox.databinding.ItemFocusStatBinding
 import neth.iecal.curbox.ui.fragments.main.focus.FocusStatsCalculator.BarSize
 import neth.iecal.curbox.ui.fragments.main.focus.FocusStatsCalculator.Period
 import neth.iecal.curbox.ui.fragments.main.focus.achievement.SavedFocusCardsFragment
+import neth.iecal.curbox.ui.fragments.main.usage.story.FocusStory
+import neth.iecal.curbox.ui.fragments.main.usage.story.StoryCard
+import neth.iecal.curbox.ui.fragments.main.usage.story.StoryCardDialog
 import neth.iecal.curbox.ui.openScreen
 import neth.iecal.curbox.ui.views.StackedBarChartView
+import neth.iecal.curbox.utils.TimeTools
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -60,7 +64,7 @@ class FocusStatsFragment : Fragment() {
     /** The bar the user tapped. Null shows the whole range. */
     private var selectedPeriod: Period? = null
     private var latestSessions: List<FocusStatsEntity>? = null
-    private var shownChart: FocusStatsCalculator.Chart? = null
+    private var shown: Shown? = null
     private var renderJob: Job? = null
 
     private val rangeChips by lazy {
@@ -90,8 +94,11 @@ class FocusStatsFragment : Fragment() {
         }
         binding.toolbar.inflateMenu(R.menu.menu_focus_stats)
         binding.toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId != R.id.menu_saved_cards) return@setOnMenuItemClickListener false
-            parentFragmentManager.openScreen(SavedFocusCardsFragment())
+            when (item.itemId) {
+                R.id.menu_share_stats -> openStoryCard()
+                R.id.menu_saved_cards -> parentFragmentManager.openScreen(SavedFocusCardsFragment())
+                else -> return@setOnMenuItemClickListener false
+            }
             true
         }
 
@@ -119,7 +126,7 @@ class FocusStatsFragment : Fragment() {
         }
 
         binding.chartFocus.setOnBarTappedListener { index ->
-            val chart = shownChart ?: return@setOnBarTappedListener
+            val chart = shown?.chart ?: return@setOnBarTappedListener
             val period = chart.bars.getOrNull(index)?.period ?: return@setOnBarTappedListener
             // Tapping the picked bar again goes back to the whole range.
             selectedPeriod = if (period == selectedPeriod) null else period
@@ -223,7 +230,7 @@ class FocusStatsFragment : Fragment() {
 
     private fun show(shown: Shown) {
         selectedPeriod = shown.period
-        shownChart = shown.chart
+        this.shown = shown
         val report = shown.periodReport ?: shown.range
         val isDay = shown.period != null && shown.chart.size == BarSize.DAY
 
@@ -234,6 +241,7 @@ class FocusStatsFragment : Fragment() {
         binding.tvEmpty.setText(if (shown.period != null) R.string.focus_stats_period_empty else R.string.focus_stats_empty)
         binding.tvEmpty.isVisible = !hasFocus
         binding.cardOverview.isVisible = hasFocus
+        binding.toolbar.menu.findItem(R.id.menu_share_stats).isVisible = report.totalFocusMs > 0
         // One day has no average to show, and the date is already in the header.
         binding.rowRangeStats.isVisible = !isDay
         binding.statDailyAverage.tvValue.text = formatDuration(report.dailyAverageMs)
@@ -251,6 +259,58 @@ class FocusStatsFragment : Fragment() {
         updateHours(report)
         updateGroups(report)
         updateSessions(report, isDay)
+    }
+
+    /** Shares what is on the screen now, with the picked group, range, and bar. */
+    private fun openStoryCard() {
+        val shown = shown ?: return
+        val report = shown.periodReport ?: shown.range
+        val days = shown.period ?: shown.chart.range
+        val focus = FocusStory(
+            title = selectedGroupId?.let { getString(R.string.focus_stats_group_focus_time, groupName(it)) }
+                ?: getString(R.string.focus_stats_focus_time),
+            stats = storyStats(shown, report),
+            // One bar on its own has nothing to compare it to.
+            bars = if (shown.period != null) emptyList() else shown.chart.bars.mapIndexed { index, bar ->
+                barLabel(shown.chart, index).orEmpty() to bar.totalMs
+            },
+            hours = report.hourly.mapIndexed { hour, ms -> hourLabel(hour) to ms },
+            topGroups = if (selectedGroupId != null) emptyList() else report.groups
+                .filter { it.focusMs > 0L && it.groupId != DELETED_GROUP }
+                .take(StoryCard.TOP_COUNT)
+                .map { groupName(it.groupId) to it.focusMs }
+        )
+        StoryCardDialog.show(
+            childFragmentManager,
+            StoryCard(
+                packageName = null,
+                totalMs = report.totalFocusMs,
+                start = days.start,
+                end = minOf(days.end.minusDays(1), LocalDate.now()),
+                focus = focus
+            )
+        )
+    }
+
+    private fun storyStats(shown: Shown, report: FocusStatsCalculator.Report): List<Pair<String, String>> {
+        val sessions = getString(R.string.focus_sessions_label) to report.sessionCount.toString()
+        val longest = getString(R.string.focus_stats_longest_session) to TimeTools.formatDuration(report.longestSessionMs)
+        if (shown.period != null && shown.chart.size == BarSize.DAY) {
+            val average = getString(R.string.focus_stats_average_session) to TimeTools.formatDuration(report.averageSessionMs)
+            return listOf(sessions, longest, average)
+        }
+        val average = getString(R.string.focus_stats_daily_average) to TimeTools.formatDuration(report.dailyAverageMs)
+        // Streaks run up to today, so they say nothing about a week or month from before.
+        val days = if (shown.period != null) {
+            getString(R.string.focus_stats_days_focused) to
+                getString(R.string.focus_stats_days_of, report.daysFocused, report.daysInPeriod)
+        } else {
+            val isAlive = report.currentStreak > 0
+            val streak = if (isAlive) report.currentStreak else report.bestStreak
+            getString(if (isAlive) R.string.focus_stats_streak_label else R.string.focus_stats_best_streak_label) to
+                resources.getQuantityString(R.plurals.focus_stats_days, streak, streak)
+        }
+        return listOf(average, sessions, longest, days)
     }
 
     private fun showChart(shown: Shown) {
@@ -571,7 +631,7 @@ class FocusStatsFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         renderJob = null
-        shownChart = null
+        shown = null
         _binding = null
     }
 

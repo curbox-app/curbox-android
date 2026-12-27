@@ -83,7 +83,11 @@ class StoryCardView @JvmOverloads constructor(
     private var number = ""
     private var title = ""
     private var rows = emptyList<Row>()
+    private var bars = emptyList<Bar>()
     private var dateText = ""
+
+    /** Says what [number] means when it is not simply the time. */
+    private var numberLabel: String? = null
 
     private val h get() = format.height
     private val isStory get() = format == Format.STORY
@@ -106,17 +110,26 @@ class StoryCardView @JvmOverloads constructor(
         val c = content ?: return
         val start = if (detail.days > 0) c.card.end.minusDays(detail.days - 1L) else c.card.start
         val card = c.card
+        val peakHour = card.focus?.hours?.maxByOrNull { it.second }?.first.takeIf { detail == StoryCardDetail.FOCUS_HOURS }
         number = when {
+            peakHour != null -> peakHour
             detail == StoryCardDetail.ATTENTION -> attentionSpan(card)
             detail.days > 0 -> duration(card.days.takeLast(detail.days).sum())
             else -> duration(card.totalMs)
         }
         rows = rowsFor(c)
+        bars = barsFor(card)
         dateText = dateText(start, card.end)
         val isAttention = detail == StoryCardDetail.ATTENTION
         val isWholePhone = card.packageName == null
         title = if (isAttention && isWholePhone) context.getString(R.string.story_card_short_videos) else c.title
+        numberLabel = when {
+            isAttention -> context.getString(R.string.story_card_attention_label)
+            peakHour != null -> context.getString(R.string.story_card_peak_hour_label)
+            else -> null
+        }
         val subject = when {
+            peakHour != null -> context.getString(R.string.story_card_peak_hour)
             !isAttention -> c.title
             isWholePhone -> context.getString(R.string.story_card_attention)
             else -> context.getString(R.string.story_card_attention_on, c.title)
@@ -128,8 +141,12 @@ class StoryCardView @JvmOverloads constructor(
 
     private class Row(val name: String, val value: String, val icon: Bitmap? = null)
 
+    private class Bar(val label: String, val ms: Long)
+
     private fun rowsFor(c: StoryCardContent): List<Row> = when (detail) {
-        StoryCardDetail.TOTAL, StoryCardDetail.WEEK -> emptyList()
+        StoryCardDetail.TOTAL, StoryCardDetail.WEEK, StoryCardDetail.FOCUS_CHART, StoryCardDetail.FOCUS_HOURS -> emptyList()
+        StoryCardDetail.FOCUS_OVERVIEW -> c.card.focus?.stats.orEmpty().map { (name, value) -> Row(name, value) }
+        StoryCardDetail.FOCUS_GROUPS -> c.card.focus?.topGroups.orEmpty().map { (name, ms) -> Row(name, duration(ms)) }
         StoryCardDetail.TOP_APPS -> c.topApps.map { Row(it.name, duration(it.ms), it.icon) }
         StoryCardDetail.TOP_SITES -> c.card.topSites.map { (site, ms) -> Row(site, duration(ms)) }
         StoryCardDetail.ATTENTION -> listOf(
@@ -143,6 +160,19 @@ class StoryCardView @JvmOverloads constructor(
                 Row(c.card.end.minusDays(i.toLong()).format(weekday), duration(ms))
             }
         }
+    }
+
+    private fun barsFor(card: StoryCard): List<Bar> = when (detail) {
+        StoryCardDetail.WEEK -> {
+            val days = card.days.takeLast(detail.days)
+            val weekday = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
+            days.mapIndexed { i, ms -> Bar(card.end.minusDays((days.lastIndex - i).toLong()).format(weekday), ms) }
+        }
+        StoryCardDetail.FOCUS_CHART -> card.focus?.bars.orEmpty().map { (label, ms) -> Bar(label, ms) }
+        StoryCardDetail.FOCUS_HOURS -> card.focus?.hours.orEmpty().mapIndexed { hour, (label, ms) ->
+            Bar(if (hour % HOUR_LABEL_EVERY == 0) label else "", ms)
+        }
+        else -> emptyList()
     }
 
     /** The full size image, ready to share. */
@@ -177,12 +207,10 @@ class StoryCardView @JvmOverloads constructor(
         val topLine = if (isStory) 350f else 124f
         val brandLine = if (isStory) 1610f else h - 76f
         val detailBottom = brandLine - if (format == Format.SQUARE) 84f else 110f
-        val detailHeight = when (detail) {
-            StoryCardDetail.WEEK -> WEEK_LABELS + weekBarHeight
-            // One more line says what the number means, as it is not the time in the app.
-            StoryCardDetail.ATTENTION -> (rows.size + 1) * rowHeight
-            else -> rows.size * rowHeight
-        }
+        val label = numberLabel
+        val labelHeight = if (label != null) rowHeight else 0f
+        val barsHeight = if (bars.isEmpty()) 0f else barHeight + if (showsBarTimes) BAR_LABELS_WITH_TIME else BAR_LABELS
+        val detailHeight = labelHeight + rows.size * rowHeight + barsHeight
         val numberSize = when {
             detail == StoryCardDetail.TOTAL -> 300f
             format == Format.SQUARE -> 190f
@@ -195,19 +223,20 @@ class StoryCardView @JvmOverloads constructor(
         // The first digit has some room on its left, so it starts a little earlier to line up with the rest.
         drawText(canvas, number, MARGIN - numberSize * 0.027f, numberY, numberSize, display, palette.ink, Paint.Align.LEFT)
         val detailTop = detailBottom - detailHeight
-        var rowsTop = detailTop
-        if (detail == StoryCardDetail.ATTENTION) {
-            drawText(canvas, context.getString(R.string.story_card_attention_label), MARGIN, rowsTop + rowHeight / 2 + 15f, 46f,
-                display, palette.accent, Paint.Align.LEFT)
-            rowsTop += rowHeight
+        if (label != null) {
+            drawText(canvas, label, MARGIN, detailTop + rowHeight / 2 + 15f, 46f, display, palette.accent, Paint.Align.LEFT)
         }
+        val rowsTop = detailTop + labelHeight
         rows.forEachIndexed { i, row -> drawRow(canvas, rowsTop + i * rowHeight, row) }
-        if (detail == StoryCardDetail.WEEK) drawWeek(canvas, c.card, detailTop)
+        if (bars.isNotEmpty()) drawBars(canvas, rowsTop)
         drawBrand(canvas, brandLine)
     }
 
     private val rowHeight get() = if (format == Format.SQUARE) 70f else 88f
-    private val weekBarHeight get() = DOT_STEP * if (format == Format.SQUARE) 8 else 12
+    private val barHeight get() = DOT_STEP * if (format == Format.SQUARE) 8 else 12
+
+    /** With a label under every bar there is also room for its time. */
+    private val showsBarTimes get() = bars.size <= MAX_BARS_WITH_TIME && bars.all { it.label.isNotEmpty() }
 
     private fun drawRow(canvas: Canvas, top: Float, row: Row) {
         val center = top + rowHeight / 2
@@ -232,28 +261,37 @@ class StoryCardView @JvmOverloads constructor(
         }
     }
 
-    /** Seven bars made of the same dots as the art. */
-    private fun drawWeek(canvas: Canvas, card: StoryCard, top: Float) {
-        val days = card.days.takeLast(detail.days)
-        val weekday = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
-        val slot = (W - 2 * MARGIN) / days.size
-        val ground = top + weekBarHeight
-        val most = days.max().coerceAtLeast(1L)
-        val rows = (weekBarHeight / DOT_STEP).toInt()
-        days.forEachIndexed { i, ms ->
+    /** Bars made of the same dots as the art. */
+    private fun drawBars(canvas: Canvas, top: Float) {
+        val slot = (W - 2 * MARGIN) / bars.size
+        val ground = top + barHeight
+        val most = bars.maxOf { it.ms }.coerceAtLeast(1L)
+        val rows = (barHeight / DOT_STEP).toInt()
+        // The more bars there are, the fewer dots fit side by side in each.
+        val columns = ((slot - BAR_GAP) / DOT_STEP).toInt().coerceIn(1, BAR_COLUMNS)
+        val radius = min(5.4f, slot * 0.36f)
+        bars.forEachIndexed { i, bar ->
             val center = MARGIN + (i + 0.5f) * slot
-            val filled = if (ms == 0L) 0 else (rows * ms.toFloat() / most).roundToInt().coerceAtLeast(1)
-            // A day without use keeps one faint row, so its place is not empty.
+            val filled = if (bar.ms == 0L) 0 else (rows * bar.ms.toFloat() / most).roundToInt().coerceAtLeast(1)
+            // An empty bar keeps one faint row, so its place is not empty.
             fill.color = if (filled == 0) ColorUtils.setAlphaComponent(palette.ink, 0x4D) else palette.accent
             for (row in 0 until maxOf(filled, 1)) {
-                for (column in 0 until BAR_COLUMNS) {
-                    val x = center + (column - (BAR_COLUMNS - 1) / 2f) * DOT_STEP
-                    canvas.drawCircle(x, ground - (row + 0.5f) * DOT_STEP, 5.4f, fill)
+                for (column in 0 until columns) {
+                    val x = center + (column - (columns - 1) / 2f) * DOT_STEP
+                    canvas.drawCircle(x, ground - (row + 0.5f) * DOT_STEP, radius, fill)
                 }
             }
-            val date = card.end.minusDays((days.lastIndex - i).toLong())
-            drawText(canvas, date.format(weekday), center, ground + 46f, 30f, sans, palette.ink, Paint.Align.CENTER, slot - 12f)
-            drawText(canvas, duration(ms), center, ground + 84f, 30f, display, palette.ink, Paint.Align.CENTER, slot - 12f)
+            if (showsBarTimes) {
+                drawText(canvas, bar.label, center, ground + 46f, 30f, sans, palette.ink, Paint.Align.CENTER, slot - 12f)
+                drawText(canvas, duration(bar.ms), center, ground + 84f, 30f, display, palette.ink, Paint.Align.CENTER, slot - 12f)
+            } else if (bar.label.isNotEmpty()) {
+                text.typeface = sans
+                text.textSize = 30f
+                // Wider than its bar, so the outer ones move in to stay in line with the rest of the card.
+                val half = text.measureText(bar.label) / 2
+                val x = center.coerceIn(MARGIN + half, W - MARGIN - half)
+                drawText(canvas, bar.label, x, ground + 46f, 30f, sans, palette.ink, Paint.Align.CENTER)
+            }
         }
     }
 
@@ -362,7 +400,9 @@ class StoryCardView @JvmOverloads constructor(
     private fun dateText(start: LocalDate, end: LocalDate): String {
         val locale = Locale.getDefault()
         if (start == end) return end.format(DateTimeFormatter.ofPattern("EEE, MMM d", locale))
-        val day = DateTimeFormatter.ofPattern("MMM d", locale)
+        // The same day can come up twice in more than a year, so those say the year instead.
+        val isLong = !end.isBefore(start.plusYears(1))
+        val day = DateTimeFormatter.ofPattern(if (isLong) "MMM yyyy" else "MMM d", locale)
         return context.getString(R.string.usage_date_range, start.format(day), end.format(day))
     }
 
@@ -373,8 +413,12 @@ class StoryCardView @JvmOverloads constructor(
         const val MARGIN = 90f
         const val DOT_STEP = 15f
         const val BAR_COLUMNS = 5
+        const val BAR_GAP = 7f
+        const val MAX_BARS_WITH_TIME = 7
+        const val HOUR_LABEL_EVERY = 6
 
-        /** Room for the day and its time under the bars. */
-        const val WEEK_LABELS = 90f
+        /** Room under the bars for their labels, and for the time below each label. */
+        const val BAR_LABELS = 52f
+        const val BAR_LABELS_WITH_TIME = 90f
     }
 }

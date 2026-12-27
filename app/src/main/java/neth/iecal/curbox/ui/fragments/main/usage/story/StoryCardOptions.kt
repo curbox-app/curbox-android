@@ -11,7 +11,15 @@ enum class StoryCardDetail(@StringRes val label: Int, /** The days it covers, or
     ATTENTION(R.string.breakdown_tile_per_video),
     TOP_SITES(R.string.story_card_detail_top_sites),
     THREE_DAYS(R.string.story_card_detail_three_days, days = 3),
-    WEEK(R.string.story_card_detail_week, days = 7)
+    WEEK(R.string.story_card_detail_week, days = 7),
+
+    // Only on focus cards.
+    FOCUS_OVERVIEW(R.string.focus_stats_overview),
+    FOCUS_CHART(R.string.story_card_detail_chart),
+    FOCUS_HOURS(R.string.focus_stats_time_of_day),
+    FOCUS_GROUPS(R.string.story_card_detail_top_groups);
+
+    val isFocus get() = this == FOCUS_OVERVIEW || this == FOCUS_CHART || this == FOCUS_HOURS || this == FOCUS_GROUPS
 }
 
 /** Flat colors that go together. Names are stored, so do not rename them. */
