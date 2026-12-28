@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_permission_app_blocker">Cette fonction a besoin de l\'autorisation « Superposition sur d\'autres applis » pour marcher. Activez d\'abord cette autorisation, puis cette fonction. Si quelque chose ne marche plus, redémarrez l\'appli.\n\nEn activant ceci, vous permettez à Curbox de :\n1. Bloquer des applis\n2. Bloquer les vidéos courtes\n3. Bloquer des sites web et des mots clés\n4. Lancer le mode concentration\n5. Masquer les parties d\'une appli qui vous distraient\n6. Voir combien de temps vous passez dans chaque appli\n7. Compter les vidéos courtes que vous faites défiler et afficher ce nombre dans une bulle flottante\n8. Voir quels sites web vous visitez et pendant combien de temps\n\nCurbox a besoin de l\'accès Accessibilité pour savoir sur quelle appli, quel site ou quel écran vous êtes. Il peut ainsi bloquer ce que vous avez choisi et tenir vos statistiques à jour. Sans cet accès, rien de tout cela ne marche.\n\nCurbox ne partage jamais rien sans votre permission.\n\n</string>
+    <string name="tamper_help_popup">Le verrou d\'engagement garde Curbox actif sur votre téléphone. Le délai vous laisse le temps de réfléchir avant qu\'une règle plus souple commence. Vous pouvez utiliser l\'un, l\'autre ou les deux.</string>
+    <string name="tamper_anti_uninstall_title">Verrou d\'engagement</string>
+    <string name="tamper_anti_uninstall_off">Garder Curbox actif sur votre téléphone jusqu\'à l\'ouverture du verrou.</string>
+    <string name="tamper_anti_uninstall_on">Activé. Curbox reste actif jusqu\'à l\'ouverture du verrou.</string>
+    <string name="anti_uninstall_app_name">Verrou d\'engagement</string>
+    <string name="anti_uninstall_get_message">Pour garder Curbox actif sur votre téléphone, obtenez l\'appli gratuite du verrou d\'engagement.\n\nUne fois le verrou fermé, Curbox reste actif jusqu\'à ce que vous l\'ouvriez.</string>
+    <string name="anti_uninstall_search_message">Le verrou d\'engagement est gratuit, mais il demande quelques étapes de plus. Pour les trouver, cherchez « %1$s » sur Google.\n\nUne fois le verrou fermé, Curbox reste actif sur votre téléphone jusqu\'à ce que vous l\'ouvriez.</string>
+    <string name="anti_uninstall_search_query">how to set up Curbox tamper protection</string>
+    <string name="anti_uninstall_set_up_message">Ouvrez l\'appli du verrou d\'engagement pour la configurer et fermer le verrou.</string>
+    <string name="anti_uninstall_unlock_message">Le verrou d\'engagement garde Curbox sur votre téléphone. Pour le désactiver, ouvrez son appli et ouvrez le verrou.</string>
+    <string name="tamper_loosen_result_unlock">Les règles plus souples commencent après l\'ouverture du verrou d\'engagement. Les règles plus strictes commencent tout de suite. Vous devez aussi ouvrir le verrou pour changer ce réglage.</string>
+    <string name="tamper_unlock_needs_lock">Pour que les règles plus souples attendent l\'ouverture du verrou, activez d\'abord le verrou d\'engagement.</string>
+    <string name="escape_key_intro">Si vous êtes dans une impasse, le développeur de Curbox peut vous envoyer une clé de secours. Elle annule tous les délais et ouvre le verrou d\'engagement en une seule fois. Elle ne marche que sur ce téléphone, et une seule fois.\n\nEnvoyez-lui ce code :</string>
+    <string name="escape_key_update_anti_uninstall">Mettez d\'abord à jour l\'appli du verrou d\'engagement. Sinon, la clé ne pourra pas ouvrir le verrou.</string>
+    <string name="escape_key_done">Tous les délais sont annulés et le verrou d\'engagement est ouvert. Vos blocages marchent toujours, mais vous pouvez les changer tout de suite.</string>
+    <string name="escape_key_done_still_locked">Tous les délais sont annulés, mais le verrou d\'engagement est toujours fermé. Mettez son appli à jour, puis demandez une nouvelle clé.</string>
+    <string name="change_delay_held_by_lock">En attente de l\'ouverture du verrou d\'engagement</string>
+    <string name="change_delay_lock_gated_toast">Enregistré. Ce changement se fera après l\'ouverture du verrou d\'engagement.</string>
+    <string name="waiting_turn_off_lock">Toujours actif. Désactivation après l\'ouverture du verrou d\'engagement.</string>
+    <string name="waiting_delete_lock">Toujours actif. Suppression après l\'ouverture du verrou d\'engagement.</string>
+    <string name="waiting_edit_lock">Vos changements s\'appliquent après l\'ouverture du verrou d\'engagement.</string>
+    <string name="launcher_suspension_description">Les applis bloquées deviennent grises sur votre écran d\'accueil, et votre téléphone refuse de les ouvrir, même quand Curbox est fermé. Cela marche pour le mode concentration et le bloqueur d\'applis. Il faut l\'appli du verrou d\'engagement.</string>
+    <string name="launcher_suspension_warning_device_owner">L\'appli du verrou d\'engagement garde les applis suspendues, même après un redémarrage du téléphone. Elles se réactivent quand vous désinstallez Curbox.</string>
+    <string name="launcher_suspension_needs_shizuku">Configurez d\'abord l\'appli du verrou d\'engagement, puis réessayez.</string>
+    <string name="smart_groups_tamper_anti_uninstall">La protection des règles peut aussi garder Curbox actif sur votre téléphone jusqu\'à l\'ouverture du verrou. C\'est gratuit, mais cela demande quelques étapes de plus.</string>
+    <string name="backup_restore_confirmation">Les paramètres et les règles de la sauvegarde remplaceront les vôtres. L\'historique d\'utilisation de la sauvegarde sera ajouté. Vous devrez réactiver le verrou d\'engagement.</string>
+</resources>

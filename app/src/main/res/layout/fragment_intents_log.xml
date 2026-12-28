@@ -16,7 +16,7 @@
             android:id="@+id/btn_back"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Logged Intents"
+            app:title="@string/intent_log"
             app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge"
             app:navigationIcon="@drawable/ic_back_arrow" />
     </com.google.android.material.appbar.AppBarLayout>
