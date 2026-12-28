@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Play Store copy: the Curbox Anti Uninstall app is called the commitment lock. Keep in step with ../values/strings.xml. -->
+    <string name="accessibility_permission_app_blocker">
+        Tính năng này cần quyền Hiển thị trên ứng dụng khác để hoạt động. Vui lòng bật quyền đó trước rồi mới bật quyền này. Nếu có gì ngừng hoạt động, hãy khởi động lại ứng dụng.\n\n
+        Việc bật quyền này cho phép Curbox thực hiện các tác vụ sau:\n1. Chặn ứng dụng\n2. Chặn nội dung video ngắn\n3. Chặn trang web và từ khóa\n4. Chế độ tập trung\n5. Ẩn những phần giao diện gây xao nhãng trong ứng dụng\n6. Theo dõi thời gian bạn dùng từng ứng dụng\n7. Đếm số lượng video ngắn bạn lướt và hiển thị trên lớp phủ nổi\n8. Theo dõi các trang web bạn truy cập và thời gian sử dụng\n\n
+        Curbox cần quyền Trợ năng để nhận biết bạn đang ở ứng dụng, trang web hoặc màn hình nào để chặn theo thiết lập và lưu thống kê sử dụng. Nếu thiếu quyền này, các tính năng trên sẽ không hoạt động.\n\n
+        Curbox không bao giờ chia sẻ bất kỳ dữ liệu nào khi chưa có sự đồng ý của bạn.
+        \n\n
+    </string>
     <string name="tamper_help_popup">Khóa cam kết giữ Curbox trên điện thoại và luôn chạy. Thời gian chờ cho bạn lúc để suy nghĩ trước khi một quy tắc lỏng hơn bắt đầu. Bạn có thể dùng một hoặc cả hai.</string>
     <string name="tamper_anti_uninstall_title">Khóa cam kết</string>
     <string name="tamper_anti_uninstall_off">Giữ Curbox trên điện thoại và luôn chạy cho đến khi bạn mở khóa.</string>
@@ -13,6 +19,10 @@
     <string name="anti_uninstall_unlock_message">Khóa cam kết đang giữ Curbox trên điện thoại của bạn. Để tắt, hãy mở ứng dụng đó và mở khóa.</string>
     <string name="tamper_loosen_result_unlock">Quy tắc lỏng hơn bắt đầu sau khi bạn mở khóa cam kết. Quy tắc chặt hơn bắt đầu ngay. Bạn cũng cần mở khóa để đổi lựa chọn này.</string>
     <string name="tamper_unlock_needs_lock">Để quy tắc lỏng hơn chờ đến khi bạn mở khóa, hãy bật khóa cam kết trước.</string>
+    <string name="escape_key_intro">Nếu bạn bị kẹt, nhà phát triển Curbox có thể gửi cho bạn một mã mở khóa khẩn cấp. Mã này sẽ tắt mọi thời gian chờ và mở khóa Cam kết ngay lập tức. Mã chỉ dùng được trên máy này và chỉ một lần.\n\nHãy gửi đoạn mã sau cho nhà phát triển:</string>
+    <string name="escape_key_update_anti_uninstall">Hãy cập nhật ứng dụng Khóa cam kết trước. Nếu không, mã này sẽ không mở khóa được.</string>
+    <string name="escape_key_done">Mọi thời gian chờ đã tắt và khóa cam kết đã được mở. Các quy tắc chặn vẫn hoạt động nhưng bạn có thể chỉnh sửa ngay lập tức.</string>
+    <string name="escape_key_done_still_locked">Mọi thời gian chờ đã tắt, nhưng khóa cam kết vẫn đang khóa. Hãy cập nhật ứng dụng khóa cam kết rồi xin mã mới.</string>
     <string name="change_delay_held_by_lock">Đang chờ bạn mở khóa cam kết</string>
     <string name="change_delay_lock_gated_toast">Đã lưu. Thay đổi này sẽ xảy ra sau khi bạn mở khóa cam kết.</string>
     <string name="waiting_turn_off_lock">Vẫn đang bật. Sẽ tắt sau khi bạn mở khóa cam kết.</string>
