@@ -7,7 +7,9 @@ import android.content.Context
 import android.os.Build
 import android.os.Process
 import androidx.room.withTransaction
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.db.AppUsageEntity
 import neth.iecal.curbox.data.models.MissedUsageGap
@@ -75,35 +77,60 @@ object WellbeingUsageImporter {
         return markImported(dataStore, importedDates.size)
     }
 
-    /**
-     * Fills stretches of time when the accessibility service was not running, such as after the
-     * system killed it or the user turned it off. Only usage inside each gap is added, on top of
-     * whatever Curbox already recorded for those days. Returns true when any usage was added.
-     */
+    /** Adds app use inside candidate gaps, excluding time with the phone off or locked. */
     suspend fun importGaps(context: Context, gaps: List<MissedUsageGap>): Boolean {
         val app = context.applicationContext
-        val db = AppDatabase.getInstance(app)
-        var imported = false
-        for (gap in gaps) {
-            for ((key, day) in readGap(app, gap)) {
-                if (mergeIntoDatabase(db, key, day)) imported = true
-            }
+        check(hasUsageAccess(app)) { "Usage access is unavailable" }
+        val usage = gaps.map { gap ->
+            checkNotNull(readGap(app, gap)) { "Usage records are unavailable" }
         }
-        return imported
+        val db = AppDatabase.getInstance(app)
+        return db.withTransaction {
+            var imported = false
+            for (gapUsage in usage) {
+                for ((key, day) in gapUsage) {
+                    if (day.hourly.sum() > 0L && mergeIntoDatabase(db, key, day)) imported = true
+                }
+            }
+            imported
+        }
     }
 
-    /** True when the system saw app use during [gap], or when that cannot be checked yet. */
-    fun hasUsageIn(context: Context, gap: MissedUsageGap): Boolean {
+    enum class GapUsage { RECOVERABLE, EMPTY, UNKNOWN }
+
+    /** Unknown records keep the permission and recovery entry point available. */
+    fun inspectGap(context: Context, gap: MissedUsageGap): GapUsage {
         val app = context.applicationContext
-        if (!hasUsageAccess(app)) return true
-        return readGap(app, gap).values.any { it.hourly.sum() > 0L || it.launches > 0 }
+        return try {
+            if (!hasUsageAccess(app)) return GapUsage.UNKNOWN
+            val usage = readGap(app, gap) ?: return GapUsage.UNKNOWN
+            if (usage.values.any { it.hourly.sum() > 0L }) GapUsage.RECOVERABLE else GapUsage.EMPTY
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            CrashLogger(app).logNonFatalError(e)
+            GapUsage.UNKNOWN
+        }
     }
 
-    private fun readGap(app: Context, gap: MissedUsageGap): Map<Pair<String, String>, DayUsage> {
+    fun hasUsageIn(context: Context, gap: MissedUsageGap): Boolean =
+        inspectGap(context, gap) != GapUsage.EMPTY
+
+    internal fun shouldProcessTimelineEvent(
+        eventType: Int,
+        packageName: String?,
+        screenTimeOnly: Boolean
+    ): Boolean =
+        // A framework activity can belong to an app's task without being app use.
+        !screenTimeOnly || eventType != UsageEvents.Event.ACTIVITY_RESUMED || packageName != "android"
+
+    private fun readGap(app: Context, gap: MissedUsageGap): Map<Pair<String, String>, DayUsage>? {
         if (gap.endMs <= gap.startMs) return emptyMap()
         // Look back a little so an app that was already open when the service stopped is found.
-        return readUsage(app, gap.startMs - GAP_LOOKBACK_MS, gap.startMs, gap.endMs, ZoneId.systemDefault())
-            ?: emptyMap()
+        return readUsage(
+            app, gap.startMs - GAP_LOOKBACK_MS, gap.startMs, gap.endMs,
+            ZoneId.systemDefault(), screenTimeOnly = true
+        )
     }
 
     /**
@@ -116,12 +143,17 @@ object WellbeingUsageImporter {
         queryStart: Long,
         countFrom: Long,
         rangeEnd: Long,
-        zone: ZoneId
+        zone: ZoneId,
+        screenTimeOnly: Boolean = false
     ): Map<Pair<String, String>, DayUsage>? {
         val usageStatsManager = app.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val events = usageStatsManager.queryEvents(queryStart, rangeEnd) ?: return null
+        // An empty query can also mean Android no longer has records for an old gap.
+        if (screenTimeOnly && !events.hasNextEvent()) return null
 
-        val timeline = ActivityTimeline(ActivityTimeline.ignoredPackages(app))
+        val ignored = ActivityTimeline.ignoredPackages(app) + if (screenTimeOnly) setOf("android") else emptySet()
+        val timeline = ActivityTimeline(ignored)
+        val screenTime = if (screenTimeOnly) ScreenTimeIntervals(queryStart, rangeEnd) else null
         val periods = HashMap<String, MutableList<LongArray>>()
         val onClosed = { span: ActivityTimeline.Span, end: Long ->
             if (end > span.start) periods.getOrPut(span.packageName) { ArrayList() } += longArrayOf(span.start, end)
@@ -130,9 +162,17 @@ object WellbeingUsageImporter {
         val event = UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            timeline.process(event, onClosed)
+            screenTime?.onEvent(event.eventType, event.timeStamp)
+            if (screenTimeOnly && event.eventType == UsageEvents.Event.DEVICE_STARTUP) {
+                // Some phones omit shutdown events. A previous boot must not leave an app open.
+                timeline.closeAll(event.timeStamp, lost = true, onClosed = onClosed)
+            }
+            if (shouldProcessTimelineEvent(event.eventType, event.packageName, screenTimeOnly)) {
+                timeline.process(event, onClosed)
+            }
         }
         timeline.closeAll(rangeEnd, onClosed = onClosed)
+        screenTime?.finish()
 
         val usage = HashMap<Pair<String, String>, DayUsage>()
         fun dayUsage(date: String, packageName: String) =
@@ -143,10 +183,18 @@ object WellbeingUsageImporter {
             var visitStart = -1L
             var visitEnd = -1L
             fun countVisit() {
-                splitIntoHours(maxOf(visitStart, countFrom), minOf(visitEnd, rangeEnd), zone) { date, hour, durationMs, endWall ->
-                    val day = dayUsage(date, packageName)
-                    day.hourly[hour] += durationMs
-                    day.lastUsed = maxOf(day.lastUsed, endWall)
+                fun count(start: Long, end: Long) {
+                    splitIntoHours(start, end, zone) { date, hour, durationMs, endWall ->
+                        val day = dayUsage(date, packageName)
+                        day.hourly[hour] += durationMs
+                        day.lastUsed = maxOf(day.lastUsed, endWall)
+                    }
+                }
+                val start = maxOf(visitStart, countFrom)
+                val end = minOf(visitEnd, rangeEnd)
+                if (screenTime == null) count(start, end)
+                else for (interval in screenTime.clip(start, end)) {
+                    count(interval.startMs, interval.endMs)
                 }
             }
             for ((start, end) in list) {
@@ -162,7 +210,7 @@ object WellbeingUsageImporter {
                 if (visitStart >= 0) countVisit()
                 visitStart = start
                 visitEnd = end
-                if (start >= countFrom) {
+                if (start >= countFrom && screenTime?.contains(start) != false) {
                     val date = TimeTools.dayKey(Instant.ofEpochMilli(start).atZone(zone).toLocalDate())
                     val day = dayUsage(date, packageName)
                     day.launches++

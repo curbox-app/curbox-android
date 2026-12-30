@@ -768,8 +768,7 @@ class AllAppsUsageFragment : Fragment() {
             viewModel.missedUsageGaps.observe(viewLifecycleOwner) { gaps ->
                 val card = _header?.missedUsageCard ?: return@observe
                 if (gaps.isNotEmpty()) {
-                    val offTime = TimeTools.formatDuration(gaps.sumOf { it.endMs - it.startMs })
-                    card.tvMissedUsageBody.text = getString(R.string.usage_missed_import_message, offTime)
+                    card.tvMissedUsageBody.text = getString(R.string.usage_recovery_message)
                 }
                 val root = card.root
                 val show = gaps.isNotEmpty()
@@ -793,7 +792,7 @@ class AllAppsUsageFragment : Fragment() {
                 viewModel.consumeMissedUsageImportResult()
                 val message = when (result) {
                     AllAppsUsageViewModel.MissedUsageImportResult.ADDED -> R.string.usage_missed_import_done
-                    AllAppsUsageViewModel.MissedUsageImportResult.NOTHING -> R.string.usage_missed_import_nothing
+                    AllAppsUsageViewModel.MissedUsageImportResult.NOTHING -> R.string.usage_recovery_nothing
                     AllAppsUsageViewModel.MissedUsageImportResult.FAILED -> R.string.usage_missed_import_failed
                 }
                 Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()

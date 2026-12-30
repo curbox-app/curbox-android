@@ -82,7 +82,7 @@ enum class PermissionDisclosure(
     ),
     USAGE_MISSED(
         R.string.usage_import_wellbeing_access_title,
-        R.string.disclosure_usage_missed_reason,
+        R.string.disclosure_usage_recovery_reason,
         listOf(R.string.disclosure_usage_privacy),
         PermissionGuides::usageAccess,
         opensSettings = true
