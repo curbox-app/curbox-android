@@ -1,8 +1,8 @@
 package neth.iecal.curbox.ui.activity.unlockstep
 
 import android.content.Intent
-import android.os.Bundle
 import android.text.TextWatcher
+import android.widget.EditText
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import kotlinx.coroutines.CoroutineScope
@@ -14,10 +14,12 @@ import neth.iecal.curbox.data.db.AppDatabase
 import neth.iecal.curbox.data.db.IntentLogEntity
 import neth.iecal.curbox.data.models.UnlockTaskSetup
 import neth.iecal.curbox.ui.activity.WarningActivity
+import org.json.JSONObject
 
 /** The user types why they are opening the app. */
 internal class IntentStep(setup: UnlockTaskSetup, screen: WarningActivity) : UnlockStep(setup, screen) {
     override val unlocksWhenLast = true
+    override val input: EditText get() = binding.intentInputEdit
 
     private val minLength get() = setup.minIntentLength.coerceAtLeast(1)
     private val typed get() = binding.intentInputEdit.text.toString().trim()
@@ -87,10 +89,12 @@ internal class IntentStep(setup: UnlockTaskSetup, screen: WarningActivity) : Unl
         )
     }
 
-    override fun saveState(outState: Bundle) = outState.putString(KEY_REASON, reason)
+    override fun saveState(state: JSONObject) {
+        state.put(KEY_REASON, reason)
+    }
 
-    override fun restoreState(savedState: Bundle) {
-        reason = savedState.getString(KEY_REASON).orEmpty()
+    override fun restoreState(state: JSONObject) {
+        reason = state.optString(KEY_REASON)
     }
 
     private companion object {

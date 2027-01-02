@@ -1,19 +1,24 @@
 package neth.iecal.curbox.ui.activity.unlockstep
 
-import android.os.Bundle
 import android.os.CountDownTimer
 import android.os.SystemClock
 import android.text.TextWatcher
 import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.UnlockTaskSetup
+import java.math.BigDecimal
 import neth.iecal.curbox.ui.activity.AdaptiveMathChallenge
+import neth.iecal.curbox.ui.activity.AdaptiveMathProblem
 import neth.iecal.curbox.ui.activity.WarningActivity
+import org.json.JSONObject
 
 /** The user solves math problems that get harder. A wrong answer makes them wait. */
 internal class MathStep(setup: UnlockTaskSetup, screen: WarningActivity) : UnlockStep(setup, screen) {
+    override val input: EditText get() = binding.mathInputEdit
+
     private val challenge by lazy {
         AdaptiveMathChallenge(
             requiredAnswers = setup.adaptiveMathQuestionCount.coerceIn(1, MAX_QUESTIONS),
@@ -69,6 +74,7 @@ internal class MathStep(setup: UnlockTaskSetup, screen: WarningActivity) : Unloc
         }
         showProblem()
         screen.slideIn(binding.mathProblem)
+        screen.saveProgress()
     }
 
     private fun setProblemVisible(isVisible: Boolean) {
@@ -113,14 +119,33 @@ internal class MathStep(setup: UnlockTaskSetup, screen: WarningActivity) : Unloc
         retryTimer?.cancel()
     }
 
-    override fun saveState(outState: Bundle) = outState.putLong(KEY_RETRY_ENDS_AT_MS, retryEndsAtMs)
+    override fun saveState(state: JSONObject) {
+        val problem = challenge.currentProblem
+        state.put(KEY_RETRY_ENDS_AT_MS, retryEndsAtMs)
+            .put(KEY_SOLVED, challenge.solvedCount)
+            .put(KEY_LEVEL, challenge.difficulty)
+            .put(KEY_PROBLEM, problem.expression)
+            .put(KEY_ANSWER, problem.answer.toPlainString())
+    }
 
-    override fun restoreState(savedState: Bundle) {
-        retryEndsAtMs = savedState.getLong(KEY_RETRY_ENDS_AT_MS)
+    override fun restoreState(state: JSONObject) {
+        // That clock starts over when the phone restarts, which can only make a kept wait longer.
+        retryEndsAtMs = state.optLong(KEY_RETRY_ENDS_AT_MS)
+            .coerceAtMost(SystemClock.elapsedRealtime() + RETRY_DELAY_MS)
+        if (!state.has(KEY_PROBLEM)) return
+        challenge.restore(
+            solvedCount = state.getInt(KEY_SOLVED),
+            difficulty = state.getInt(KEY_LEVEL),
+            problem = AdaptiveMathProblem(state.getString(KEY_PROBLEM), BigDecimal(state.getString(KEY_ANSWER)))
+        )
     }
 
     private companion object {
         const val KEY_RETRY_ENDS_AT_MS = "math_retry_ends_at_ms"
+        const val KEY_SOLVED = "math_solved"
+        const val KEY_LEVEL = "math_level"
+        const val KEY_PROBLEM = "math_problem"
+        const val KEY_ANSWER = "math_answer"
         const val RETRY_DELAY_MS = 15_000L
         const val MAX_QUESTIONS = 10
         const val MAX_LEVEL = 10

@@ -11,6 +11,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.CountDownTimer
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -64,6 +65,8 @@ import androidx.core.view.isVisible
 import com.google.android.material.color.MaterialColors
 import neth.iecal.curbox.data.models.UrgeSurfConfig
 import neth.iecal.curbox.data.models.unlockTimeSource
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * The card shown over a blocked app. The user waits, does every unlock task one after another, picks
@@ -89,10 +92,18 @@ class WarningActivity : AppCompatActivity() {
     private var currentStep: UnlockStep? = null
     /** Steps the user has done, with the unlock time each one gave or [UNLOCK_TIME_ASKED]. */
     private val finishedSteps = LinkedHashMap<UnlockStep, Long>()
+    private val progressStore by lazy { WarningProgressStore(this, intent, isConfirmOnly) }
+    /** Set once an unlock used the progress up, so closing the card does not save it again. */
+    private var isProgressUsed = false
+    /** What the user had typed in a step when the card last closed, put back once it shows. */
+    private val drafts = HashMap<UnlockStep, String>()
 
     private var proceedTimer: CountDownTimer? = null
     private var countdownAnimator: ValueAnimator? = null
     private var lostUnlockMethodTimer: CountDownTimer? = null
+    /** The step whose "lost it" wait runs, or ran when the card last closed, and when it ends. */
+    private var lostUnlockMethodStep: UnlockStep? = null
+    private var lostUnlockMethodEndsAt = 0L
     private var isFocusGoalVerified = false
     private var isFocusGoalMissed = false
     private var isActionReady = false
@@ -133,7 +144,7 @@ class WarningActivity : AppCompatActivity() {
                     )
                 }
                 steps = config.unlockTasks.map { UnlockStep.create(it, this) }
-                savedInstanceState?.let(::restoreProgress)
+                restoreProgress(savedInstanceState)
                 if (config.isFocusGoalRequirementEnabled) checkFocusGoal()
                 startWait()
             }
@@ -218,7 +229,26 @@ class WarningActivity : AppCompatActivity() {
         showLostUnlockMethodOption(step)
         showGivenTime()
         showStackProgress(step)
-        if (step != null) step.show() else showUnlock()
+        if (step != null) {
+            step.show()
+            resumeStep(step)
+        } else {
+            showUnlock()
+        }
+    }
+
+    /** Puts back what the user was in the middle of on [step] when the card last closed. */
+    private fun resumeStep(step: UnlockStep) {
+        drafts.remove(step)?.let { draft ->
+            step.input?.apply {
+                setText(draft)
+                setSelection(length())
+            }
+        }
+        // Last, since a wait that ended while the card was closed moves on to the next step.
+        if (step === lostUnlockMethodStep && lostUnlockMethodTimer == null) {
+            startLostUnlockMethodWait(step, lostUnlockMethodEndsAt)
+        }
     }
 
     /** One pill for each task of a stack, filled up to the one the user is on. */
@@ -230,7 +260,9 @@ class WarningActivity : AppCompatActivity() {
         val pills = binding.stackPills
         while (pills.childCount < steps.size) layoutInflater.inflate(R.layout.item_warning_step_pill, pills)
         pills.children.forEachIndexed { index, pill ->
-            val color = if (index < place) androidx.appcompat.R.attr.colorPrimary
+            // A later step can be done already, when this one has to be done again.
+            val isReached = index < place || steps.getOrNull(index)?.let(finishedSteps::containsKey) == true
+            val color = if (isReached) androidx.appcompat.R.attr.colorPrimary
                 else com.google.android.material.R.attr.colorSurfaceContainerHighest
             pill.backgroundTintList = ColorStateList.valueOf(MaterialColors.getColor(pill, color))
         }
@@ -269,6 +301,7 @@ class WarningActivity : AppCompatActivity() {
     internal fun finishStep(step: UnlockStep, unlockMs: Long) {
         if (step in finishedSteps) return
         finishedSteps[step] = unlockMs
+        saveProgress()
         // Android can restart this screen behind a scanner, which then answers during the new wait.
         if (step !== currentStep) return
         if (step.unlocksWhenLast && nextStep() == null && !canPickTime()) unlock() else leaveStep(step)
@@ -331,6 +364,7 @@ class WarningActivity : AppCompatActivity() {
             return
         }
         steps.forEach { it.onUnlock() }
+        useUpProgress()
         recordUnlock()
 
         if (isConfirmOnly) {
@@ -549,8 +583,12 @@ class WarningActivity : AppCompatActivity() {
     }
 
     private fun showLostUnlockMethodOption(step: UnlockStep?) {
-        lostUnlockMethodTimer?.cancel()
-        lostUnlockMethodTimer = null
+        // A wait still running belongs to a step that was just done another way.
+        lostUnlockMethodTimer?.let { timer ->
+            timer.cancel()
+            lostUnlockMethodTimer = null
+            lostUnlockMethodStep = null
+        }
         binding.btnLostUnlockMethod.isEnabled = true
         binding.btnLostUnlockMethod.setText(R.string.warning_lost_unlock_method)
         binding.btnLostUnlockMethod.isVisible = isConfirmOnly && step?.canBeLost == true
@@ -566,10 +604,17 @@ class WarningActivity : AppCompatActivity() {
         }
     }
 
-    private fun startLostUnlockMethodWait(step: UnlockStep) {
+    private fun startLostUnlockMethodWait(
+        step: UnlockStep,
+        endsAt: Long = SystemClock.elapsedRealtime() + LOST_UNLOCK_METHOD_WAIT_MS
+    ) {
         if (lostUnlockMethodTimer != null) return
+        val now = SystemClock.elapsedRealtime()
+        // That clock starts over when the phone restarts, which can only make a kept wait longer.
+        lostUnlockMethodEndsAt = endsAt.coerceAtMost(now + LOST_UNLOCK_METHOD_WAIT_MS)
+        lostUnlockMethodStep = step
         binding.btnLostUnlockMethod.isEnabled = false
-        lostUnlockMethodTimer = object : CountDownTimer(LOST_UNLOCK_METHOD_WAIT_MS, 1000L) {
+        val timer = object : CountDownTimer((lostUnlockMethodEndsAt - now).coerceAtLeast(0L), 1000L) {
             override fun onTick(millisUntilFinished: Long) {
                 val seconds = (millisUntilFinished + 999L) / 1000L
                 binding.btnLostUnlockMethod.text = getString(
@@ -580,10 +625,15 @@ class WarningActivity : AppCompatActivity() {
             }
 
             override fun onFinish() {
+                lostUnlockMethodStep = null
                 finishedSteps[step] = UNLOCK_TIME_ASKED
+                saveProgress()
                 leaveStep(step)
             }
-        }.start()
+        }
+        // Set before it starts, since a wait that already ended finishes inside start().
+        lostUnlockMethodTimer = timer
+        timer.start()
     }
 
     private fun setActionReady(isReady: Boolean) {
@@ -764,6 +814,7 @@ class WarningActivity : AppCompatActivity() {
         animateLayoutChange()
         isFocusGoalMissed = true
         // Nothing can unlock now, so do not ask for a task that leads nowhere.
+        currentStep?.let { step -> typedIn(step)?.let { drafts[step] = it } }
         currentStep?.hide()
         currentStep = null
         showLostUnlockMethodOption(null)
@@ -775,26 +826,94 @@ class WarningActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         steps.forEach { it.onPause() }
+        // Every way the card goes away passes here: a tap outside it, another app, or Android itself.
+        saveProgress()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        // Another app's approval is never kept, so after a restart of this screen it is asked again.
-        val kept = finishedSteps.entries.takeWhile { it.key.task != UnlockTask.EXTERNAL }
-        outState.putIntArray(KEY_FINISHED_STEPS, kept.map { steps.indexOf(it.key) }.toIntArray())
-        outState.putLongArray(KEY_FINISHED_TASK_TIMES, kept.map { it.value }.toLongArray())
-        // Each step keeps its state apart, since the same task can be in a stack twice.
-        steps.forEachIndexed { index, step ->
-            outState.putBundle(KEY_STEP_STATE + index, Bundle().also(step::saveState))
+        if (steps.isNotEmpty() && !isProgressUsed) {
+            try {
+                outState.putString(KEY_PROGRESS, progressJson().toString())
+            } catch (e: Exception) {
+                CrashLogger(applicationContext).logNonFatalError(e)
+            }
         }
         super.onSaveInstanceState(outState)
     }
 
-    private fun restoreProgress(savedState: Bundle) {
-        val times = savedState.getLongArray(KEY_FINISHED_TASK_TIMES) ?: LongArray(0)
-        (savedState.getIntArray(KEY_FINISHED_STEPS) ?: IntArray(0)).zip(times.toList()).forEach { (index, unlockMs) ->
-            steps.getOrNull(index)?.let { finishedSteps[it] = unlockMs }
+    /** Saved after each task and each time the card goes away, so the user never has to start over. */
+    internal fun saveProgress() {
+        if (steps.isEmpty() || isProgressUsed) return
+        try {
+            progressStore.save(progressJson())
+        } catch (e: Exception) {
+            CrashLogger(applicationContext).logNonFatalError(e)
         }
-        steps.forEachIndexed { index, step -> savedState.getBundle(KEY_STEP_STATE + index)?.let(step::restoreState) }
+    }
+
+    private fun useUpProgress() {
+        isProgressUsed = true
+        try {
+            progressStore.clear()
+        } catch (e: Exception) {
+            CrashLogger(applicationContext).logNonFatalError(e)
+        }
+    }
+
+    // Steps are saved by their place in the stack, since the same task can be in it twice.
+    private fun progressJson(): JSONObject {
+        val finished = JSONArray()
+        finishedSteps.forEach { (step, unlockMs) ->
+            finished.put(JSONObject().put(KEY_STEP, steps.indexOf(step)).put(KEY_UNLOCK_MS, unlockMs))
+        }
+        val states = JSONArray()
+        steps.forEach { step -> states.put(JSONObject().also(step::saveState)) }
+        val typed = JSONObject()
+        drafts.forEach { (step, draft) -> typed.put(steps.indexOf(step).toString(), draft) }
+        currentStep?.let { step -> typedIn(step)?.let { typed.put(steps.indexOf(step).toString(), it) } }
+        val progress = JSONObject()
+            .put(KEY_FINISHED_STEPS, finished)
+            .put(KEY_STEP_STATES, states)
+            .put(KEY_DRAFTS, typed)
+        lostUnlockMethodStep?.let { step ->
+            progress.put(KEY_LOST_WAIT_STEP, steps.indexOf(step)).put(KEY_LOST_WAIT_ENDS_AT, lostUnlockMethodEndsAt)
+        }
+        return progress
+    }
+
+    private fun typedIn(step: UnlockStep): String? =
+        step.takeIf { it !in finishedSteps }?.input?.text?.toString()?.takeIf { it.isNotEmpty() }
+
+    /** Picks up after a restart of this screen, or after the user left it and the same warning came back. */
+    private fun restoreProgress(savedState: Bundle?) {
+        try {
+            val saved = savedState?.getString(KEY_PROGRESS)?.let(::JSONObject) ?: progressStore.load() ?: return
+            val states = saved.optJSONArray(KEY_STEP_STATES)
+            steps.forEachIndexed { index, step ->
+                val state = states?.optJSONObject(index) ?: return@forEachIndexed
+                try {
+                    step.restoreState(state)
+                } catch (e: Exception) {
+                    CrashLogger(applicationContext).logNonFatalError(e)
+                }
+            }
+            val finished = saved.optJSONArray(KEY_FINISHED_STEPS) ?: JSONArray()
+            for (i in 0 until finished.length()) {
+                val entry = finished.optJSONObject(i) ?: continue
+                val step = steps.getOrNull(entry.optInt(KEY_STEP, -1)) ?: continue
+                if (step.stillCounts()) finishedSteps[step] = entry.optLong(KEY_UNLOCK_MS, UNLOCK_TIME_ASKED)
+            }
+            val typed = saved.optJSONObject(KEY_DRAFTS)
+            typed?.keys()?.forEach { index ->
+                val step = steps.getOrNull(index.toIntOrNull() ?: -1) ?: return@forEach
+                if (step !in finishedSteps) drafts[step] = typed.getString(index)
+            }
+            lostUnlockMethodStep = steps.getOrNull(saved.optInt(KEY_LOST_WAIT_STEP, -1))
+                ?.takeIf { it !in finishedSteps }
+            lostUnlockMethodEndsAt = saved.optLong(KEY_LOST_WAIT_ENDS_AT)
+        } catch (e: Exception) {
+            CrashLogger(applicationContext).logNonFatalError(e)
+        }
     }
 
     override fun onDestroy() {
@@ -926,9 +1045,14 @@ class WarningActivity : AppCompatActivity() {
         private const val LOST_UNLOCK_METHOD_WAIT_MS = 5 * 60_000L
         /** Stands for "until the user leaves the app", which ends it sooner. */
         private const val ON_OPEN_UNLOCK_MINUTES = 1440
+        private const val KEY_PROGRESS = "progress"
         private const val KEY_FINISHED_STEPS = "finished_steps"
-        private const val KEY_FINISHED_TASK_TIMES = "finished_task_times"
-        private const val KEY_STEP_STATE = "step_state_"
+        private const val KEY_STEP = "step"
+        private const val KEY_UNLOCK_MS = "unlock_ms"
+        private const val KEY_STEP_STATES = "step_states"
+        private const val KEY_DRAFTS = "drafts"
+        private const val KEY_LOST_WAIT_STEP = "lost_wait_step"
+        private const val KEY_LOST_WAIT_ENDS_AT = "lost_wait_ends_at"
         private const val PROCEED_LIMIT_PREFS = "proceed_limits"
         private const val URGE_SURF_PREFS = "urge_surf"
         private const val KEY_UNLOCK_STREAK = "unlock_streak"

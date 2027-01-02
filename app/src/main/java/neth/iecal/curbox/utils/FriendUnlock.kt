@@ -86,7 +86,7 @@ object FriendUnlock {
         val list = context.resources.openRawResource(R.raw.friend_unlock_words)
             .bufferedReader().use { it.readLines() }
         val phrase = decode(list, key, wordsIn(text), now)
-        return if (phrase is Result.Valid && phrase.phrase.toString() in usedPhrases(context)) {
+        return if (phrase is Result.Valid && isUsed(context, phrase.phrase)) {
             Result.Used
         } else {
             phrase
@@ -125,6 +125,8 @@ object FriendUnlock {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit { putString(KEY_USED, used.joinToString(",")) }
     }
+
+    fun isUsed(context: Context, phrase: Long): Boolean = phrase.toString() in usedPhrases(context)
 
     private fun usedPhrases(context: Context): List<String> =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

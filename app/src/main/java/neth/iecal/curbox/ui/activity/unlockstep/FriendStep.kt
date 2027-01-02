@@ -1,9 +1,9 @@
 package neth.iecal.curbox.ui.activity.unlockstep
 
 import android.content.Intent
-import android.os.Bundle
 import android.text.TextWatcher
 import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import neth.iecal.curbox.R
@@ -11,12 +11,16 @@ import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
 import neth.iecal.curbox.data.models.UnlockTaskSetup
 import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.FriendUnlock
+import org.json.JSONObject
 
 /** The user types a phrase from their friend, who also picked how long the unlock lasts. */
 internal class FriendStep(setup: UnlockTaskSetup, screen: WarningActivity) : UnlockStep(setup, screen) {
     override val canBeLost = true
+    override val input: EditText get() = binding.friendPhraseEdit
 
     private var acceptedPhrase: Long? = null
+    /** The phrase this step took unlocked something else while the card was closed. */
+    private var isPhraseSpent = false
     private var watcher: TextWatcher? = null
 
     override fun show() {
@@ -103,14 +107,17 @@ internal class FriendStep(setup: UnlockTaskSetup, screen: WarningActivity) : Unl
         acceptedPhrase?.let { FriendUnlock.markUsed(screen, it) }
     }
 
-    override fun saveState(outState: Bundle) {
-        acceptedPhrase?.let { outState.putLong(KEY_ACCEPTED_PHRASE, it) }
+    override fun stillCounts() = !isPhraseSpent
+
+    override fun saveState(state: JSONObject) {
+        acceptedPhrase?.let { state.put(KEY_ACCEPTED_PHRASE, it) }
     }
 
-    override fun restoreState(savedState: Bundle) {
-        if (savedState.containsKey(KEY_ACCEPTED_PHRASE)) {
-            acceptedPhrase = savedState.getLong(KEY_ACCEPTED_PHRASE)
-        }
+    override fun restoreState(state: JSONObject) {
+        if (!state.has(KEY_ACCEPTED_PHRASE)) return
+        val phrase = state.getLong(KEY_ACCEPTED_PHRASE)
+        // One phrase is one yes, so a phrase another warning used since no longer counts here.
+        if (FriendUnlock.isUsed(screen, phrase)) isPhraseSpent = true else acceptedPhrase = phrase
     }
 
     private companion object {

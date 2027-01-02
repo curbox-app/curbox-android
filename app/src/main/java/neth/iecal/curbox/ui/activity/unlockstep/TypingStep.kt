@@ -4,6 +4,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.widget.EditText
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.color.MaterialColors
@@ -14,6 +15,7 @@ import neth.iecal.curbox.ui.activity.WarningActivity
 /** The user copies a sentence by hand. */
 internal class TypingStep(setup: UnlockTaskSetup, screen: WarningActivity) : UnlockStep(setup, screen) {
     override val unlocksWhenLast = true
+    override val input: EditText get() = binding.typingInputEdit
 
     // Text pasted while configuring the challenge may contain CRLF line endings, while Android
     // keyboards insert LF. Treat them as the same so visually identical multiline text can be unlocked.

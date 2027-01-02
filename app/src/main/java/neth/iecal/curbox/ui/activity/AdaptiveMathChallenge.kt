@@ -28,6 +28,13 @@ internal class AdaptiveMathChallenge(
     var currentProblem: AdaptiveMathProblem = createProblem()
         private set
 
+    /** Picks up a challenge the user left, with the same problem, so leaving never gives an easier one. */
+    fun restore(solvedCount: Int, difficulty: Int, problem: AdaptiveMathProblem) {
+        this.solvedCount = solvedCount.coerceIn(0, (requiredAnswers - 1).coerceAtLeast(0))
+        this.difficulty = difficulty.coerceIn(MIN_DIFFICULTY, MAX_DIFFICULTY)
+        currentProblem = problem
+    }
+
     fun submit(answer: BigDecimal): AdaptiveMathResult {
         val wasCorrect = answer.compareTo(currentProblem.answer) == 0
         if (wasCorrect) {

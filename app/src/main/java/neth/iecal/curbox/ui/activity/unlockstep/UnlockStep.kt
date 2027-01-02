@@ -1,10 +1,11 @@
 package neth.iecal.curbox.ui.activity.unlockstep
 
-import android.os.Bundle
+import android.widget.EditText
 import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
 import neth.iecal.curbox.data.models.UnlockTask
 import neth.iecal.curbox.data.models.UnlockTaskSetup
 import neth.iecal.curbox.ui.activity.WarningActivity
+import org.json.JSONObject
 
 /**
  * One task on the warning screen. Steps come one after another, so each one shows its own views,
@@ -23,6 +24,9 @@ internal abstract class UnlockStep(protected val setup: UnlockTaskSetup, protect
     /** Needs a thing or a person the user may lose, see [WarningActivity.EXTRA_CONFIRM_ONLY]. */
     open val canBeLost = false
 
+    /** The box the user types into. What they typed is kept with the rest of the progress. */
+    open val input: EditText? get() = null
+
     abstract fun show()
 
     open fun hide() {}
@@ -37,9 +41,13 @@ internal abstract class UnlockStep(protected val setup: UnlockTaskSetup, protect
 
     open fun onDestroy() {}
 
-    open fun saveState(outState: Bundle) {}
+    /** Whether this step, done before the card last closed, still counts now that it is back. */
+    open fun stillCounts(): Boolean = true
 
-    open fun restoreState(savedState: Bundle) {}
+    /** Kept on disk, so the user can pick this step up on a later visit too. */
+    open fun saveState(state: JSONObject) {}
+
+    open fun restoreState(state: JSONObject) {}
 
     protected fun setReady(isReady: Boolean) = screen.setStepReady(this, isReady)
 

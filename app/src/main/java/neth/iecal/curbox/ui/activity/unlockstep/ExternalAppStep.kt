@@ -20,6 +20,7 @@ import neth.iecal.curbox.data.models.ExternalUnlockCondition
 import neth.iecal.curbox.data.models.UnlockTaskSetup
 import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.DataStoreManager
+import org.json.JSONObject
 
 /** Another app checks if the user reached their goal there. */
 internal class ExternalAppStep(setup: UnlockTaskSetup, screen: WarningActivity) : UnlockStep(setup, screen) {
@@ -28,11 +29,15 @@ internal class ExternalAppStep(setup: UnlockTaskSetup, screen: WarningActivity) 
 
     private val attempt = ExternalUnlockAttempt()
     private var isChecking = false
+    /** The other app said yes. That yes is never kept, so it is asked again once the card closes. */
+    private var isApprovedByApp = false
     private val checker = screen.registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(), ::onChecked
     )
 
     override fun show() {
+        // Left over from a yes that no longer counts, so a wait can still finish this step for good.
+        isApprovedByApp = false
         binding.btnProceed.setText(R.string.warning_external_check)
         setReady(true)
     }
@@ -78,6 +83,7 @@ internal class ExternalAppStep(setup: UnlockTaskSetup, screen: WarningActivity) 
                     revision == ApiAuthStore.revision(screen) &&
                     ExternalUnlockProviders.isAvailable(screen, condition)
                 ) {
+                    isApprovedByApp = true
                     finish()
                 } else {
                     toast(R.string.warning_external_denied)
@@ -100,7 +106,21 @@ internal class ExternalAppStep(setup: UnlockTaskSetup, screen: WarningActivity) 
         return ApiRestrictionPolicy.warningStillCurrent(settings, screen.mode, target, screen.config)
     }
 
+    override fun stillCounts() = !isApprovedByApp
+
+    override fun saveState(state: JSONObject) {
+        state.put(KEY_APPROVED_BY_APP, isApprovedByApp)
+    }
+
+    override fun restoreState(state: JSONObject) {
+        isApprovedByApp = state.optBoolean(KEY_APPROVED_BY_APP)
+    }
+
     override fun onDestroy() = attempt.clear()
 
     private fun toast(message: Int) = Toast.makeText(screen, message, Toast.LENGTH_LONG).show()
+
+    private companion object {
+        const val KEY_APPROVED_BY_APP = "approved_by_app"
+    }
 }
