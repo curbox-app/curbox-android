@@ -1332,6 +1332,7 @@
     <string name="disclosure_notification_access_privacy">🔒 Curbox does not save what your notifications say or send them anywhere. Your phone holds them and gives them back.</string>
     <string name="disclosure_usage_import_reason">Curbox needs usage access to read your past screen time from your phone. It reads which apps you opened and for how long, then adds that to your stats.</string>
     <string name="disclosure_usage_missed_reason">Curbox needs usage access to fill in the screen time it missed while it was off. It reads which apps you opened and for how long, then adds that to your stats.</string>
+    <string name="disclosure_usage_tracking_reason">Curbox needs usage access to count your app time from the records your phone keeps. It reads which apps you opened and for how long.</string>
     <string name="disclosure_usage_recovery_reason">Curbox needs usage access to check for app use missing from your stats. It reads which apps you opened and for how long. Time with the phone off or the screen locked is not added.</string>
     <string name="disclosure_usage_privacy">🔒 Your screen time is saved on your phone. Curbox does not send it anywhere without your permission.</string>
     <string name="disclosure_battery_title">Run in the background</string>
@@ -1623,6 +1624,9 @@
     <string name="usage_tracking_settings_description">Choose which usage data the accessibility service saves on this device.</string>
     <string name="app_usage_tracking">App Usage Tracking</string>
     <string name="website_usage_tracking">Website Usage Tracking</string>
+    <string name="app_usage_from_usage_stats">Use Phone Usage Records</string>
+    <string name="app_usage_from_usage_stats_description">Curbox counts app time by seeing which app is on your screen. Turn this on to count it from the records your phone keeps instead, like Digital Wellbeing does.</string>
+    <string name="app_usage_needs_usage_access">Usage access is off, so Curbox still counts by seeing your screen. Tap to allow usage access.</string>
     <string name="clear_usage_history">Clear usage history</string>
     <string name="clear_app_usage_history">App usage</string>
     <string name="clear_website_usage_history">Website usage</string>

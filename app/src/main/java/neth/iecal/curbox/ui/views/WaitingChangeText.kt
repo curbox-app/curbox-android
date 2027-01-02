@@ -89,6 +89,7 @@ class WaitingChangeText(private val context: Context) {
             GatedSettingsField.GRAYSCALE_GROUPS,
             GatedSettingsField.REEL_COUNTER,
             GatedSettingsField.APP_USAGE_TRACKING,
+            GatedSettingsField.APP_USAGE_SOURCE,
             GatedSettingsField.WEBSITE_USAGE_TRACKING,
             GatedSettingsField.LAUNCHER_SUSPENSION -> emptyList()
         }

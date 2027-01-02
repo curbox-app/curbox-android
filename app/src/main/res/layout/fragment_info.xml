@@ -190,6 +190,41 @@
                     android:layout_marginBottom="8dp" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switch_app_usage_from_usage_stats"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="56dp"
+                    android:text="@string/app_usage_from_usage_stats" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_usage_from_usage_stats_description"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    style="@style/TextAppearance.Material3.BodySmall" />
+
+                <TextView
+                    android:id="@+id/text_app_usage_needs_usage_access"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:paddingVertical="8dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:text="@string/app_usage_needs_usage_access"
+                    android:textColor="?attr/colorPrimary"
+                    android:visibility="gone"
+                    style="@style/TextAppearance.Material3.BodySmall" />
+
+                <neth.iecal.curbox.ui.views.WaitingChangeView
+                    android:id="@+id/waiting_app_usage_from_usage_stats"
+                    style="@style/Widget.Curbox.WaitingChange"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_website_usage_tracking"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

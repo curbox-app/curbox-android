@@ -20,7 +20,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.data.db.AppDatabase
@@ -38,10 +40,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Measures screen time per app.
  *
- * With usage access, time comes from system usage events and is counted the way Digital
- * Wellbeing counts it (see [ActivityTimeline]). Accessibility window changes only tell the
- * tracker when to read new events. Without usage access, the foreground window from
- * accessibility events is timed instead.
+ * By default the foreground window from accessibility events is timed. When the user picks usage
+ * records and usage access is on, time comes from system usage events instead and is counted the
+ * way Digital Wellbeing counts it (see [ActivityTimeline]). Accessibility window changes then only
+ * tell the tracker when to read new events.
  */
 class AppUsageTracker {
 
@@ -76,7 +78,9 @@ class AppUsageTracker {
     private var sessionStartWall = 0L
     private var lastCommitElapsed = 0L
     private var screenOn = true
-    @Volatile private var trackingEnabled = true
+    // Off until the settings are read, so tracking starts once, in the way the user picked.
+    @Volatile private var trackingEnabled = false
+    private var usageStatsChosen = false
 
     // Usage event mode. Only touched from [scope], except the flag.
     @Volatile private var useUsageEvents = false
@@ -95,20 +99,23 @@ class AppUsageTracker {
         screenOn = powerManager.isInteractive
         registerScreenReceiver()
         fillGapSinceLastRun(System.currentTimeMillis())
-        startTracking()
         settingsJob = scope.launch {
-            service.dataStoreManager.settings.collect { settings ->
-                val enabled = settings.isAppUsageTrackingEnabled
-                mainHandler.post {
-                    if (destroyed) return@post
-                    val wasEnabled = trackingEnabled
-                    trackingEnabled = enabled
-                    when {
-                        !enabled -> stopTracking()
-                        !wasEnabled -> startTracking()
+            service.dataStoreManager.settings
+                .map { it.isAppUsageTrackingEnabled to it.useUsageStatsForAppUsage }
+                .distinctUntilChanged()
+                .collect { (enabled, usageStats) ->
+                    mainHandler.post {
+                        if (destroyed) return@post
+                        val wasEnabled = trackingEnabled
+                        trackingEnabled = enabled
+                        usageStatsChosen = usageStats
+                        when {
+                            !enabled -> stopTracking()
+                            !wasEnabled -> startTracking()
+                            else -> checkMode()
+                        }
                     }
                 }
-            }
         }
     }
 
@@ -165,8 +172,11 @@ class AppUsageTracker {
         switchTo(foreground)
     }
 
+    private fun wantsUsageEvents(): Boolean =
+        usageStatsChosen && WellbeingUsageImporter.hasUsageAccess(service)
+
     private fun startTracking() {
-        useUsageEvents = WellbeingUsageImporter.hasUsageAccess(service)
+        useUsageEvents = wantsUsageEvents()
         if (useUsageEvents) {
             launchGuarded { startTimeline() }
             if (screenOn) startHeartbeat()
@@ -180,10 +190,10 @@ class AppUsageTracker {
         launchGuarded { timeline = null }
     }
 
-    /** Switches between usage events and accessibility when usage access was granted or removed. */
+    /** Switches between usage events and accessibility when the choice or usage access changed. */
     private fun checkMode() {
         if (destroyed || !trackingEnabled) return
-        if (WellbeingUsageImporter.hasUsageAccess(service) == useUsageEvents) return
+        if (wantsUsageEvents() == useUsageEvents) return
         if (useUsageEvents) {
             launchGuarded {
                 syncEvents()

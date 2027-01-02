@@ -30,6 +30,8 @@ data class Settings(
     val usageRecapConfig: UsageRecapConfig = UsageRecapConfig(),
     val nudgeConfig: NudgeConfig = NudgeConfig(),
     val isAppUsageTrackingEnabled: Boolean = true,
+    /** Counts app time from the phone's usage records instead of accessibility, while usage access is on. */
+    val useUsageStatsForAppUsage: Boolean = false,
     val wellbeingUsageImported: Boolean = false,
     /** Candidate gaps to check against the phone's app records before importing usage. */
     val missedUsageGaps: List<MissedUsageGap> = emptyList(),

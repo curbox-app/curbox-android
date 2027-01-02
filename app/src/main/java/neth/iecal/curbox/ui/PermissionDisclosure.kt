@@ -87,6 +87,13 @@ enum class PermissionDisclosure(
         PermissionGuides::usageAccess,
         opensSettings = true
     ),
+    USAGE_TRACKING(
+        R.string.usage_import_wellbeing_access_title,
+        R.string.disclosure_usage_tracking_reason,
+        listOf(R.string.disclosure_usage_privacy),
+        PermissionGuides::usageAccess,
+        opensSettings = true
+    ),
     BATTERY(
         R.string.disclosure_battery_title,
         R.string.disclosure_battery_reason,

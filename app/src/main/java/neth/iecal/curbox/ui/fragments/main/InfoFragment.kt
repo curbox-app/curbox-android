@@ -38,6 +38,7 @@ import neth.iecal.curbox.data.models.GatedSettingsField
 import neth.iecal.curbox.databinding.FragmentInfoBinding
 import neth.iecal.curbox.databinding.ItemThemeOptionBinding
 import neth.iecal.curbox.tipjar.TipJar
+import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.fragments.BackupViewModel
 import neth.iecal.curbox.ui.views.dots.DotMotion
@@ -51,6 +52,8 @@ import neth.iecal.curbox.utils.DonationPrompt
 import neth.iecal.curbox.utils.LanguageUtils
 import neth.iecal.curbox.utils.AntiUninstallBridge
 import neth.iecal.curbox.utils.PermissionUtils
+import neth.iecal.curbox.utils.SystemPermission
+import neth.iecal.curbox.utils.WellbeingUsageImporter
 import rikka.shizuku.Shizuku
 import neth.iecal.curbox.utils.TimeTools
 import neth.iecal.curbox.utils.UsageArchive
@@ -69,6 +72,8 @@ class InfoFragment : Fragment() {
     private val binding get() = _binding!!
     private val dataStore by lazy { DataStoreManager(requireContext()) }
     private var renderingTrackingSettings = false
+    private var usageStatsChosen = false
+    private var awaitingUsageAccess = false
     private var renderingLauncherSuspension = false
     private var artAnimationsChoice: Boolean? = null
 
@@ -201,12 +206,23 @@ class InfoFragment : Fragment() {
             binding.switchAppUsageTracking.isChecked = !checked
             viewLifecycleOwner.lifecycleScope.launch { dataStore.updateAppUsageTrackingEnabled(checked) }
         }
+        binding.switchAppUsageFromUsageStats.setOnCheckedChangeListener { _, checked ->
+            if (renderingTrackingSettings) return@setOnCheckedChangeListener
+            binding.switchAppUsageFromUsageStats.isChecked = !checked
+            if (checked && !WellbeingUsageImporter.hasUsageAccess(requireContext())) {
+                askForUsageAccess()
+            } else {
+                viewLifecycleOwner.lifecycleScope.launch { dataStore.updateUseUsageStatsForAppUsage(checked) }
+            }
+        }
+        binding.textAppUsageNeedsUsageAccess.setOnClickListener { askForUsageAccess() }
         binding.switchWebsiteUsageTracking.setOnCheckedChangeListener { _, checked ->
             if (renderingTrackingSettings) return@setOnCheckedChangeListener
             binding.switchWebsiteUsageTracking.isChecked = !checked
             viewLifecycleOwner.lifecycleScope.launch { dataStore.updateWebsiteUsageTrackingEnabled(checked) }
         }
         binding.waitingAppUsageTracking.bindTo(viewLifecycleOwner, GatedSettingsField.APP_USAGE_TRACKING)
+        binding.waitingAppUsageFromUsageStats.bindTo(viewLifecycleOwner, GatedSettingsField.APP_USAGE_SOURCE)
         binding.waitingWebsiteUsageTracking.bindTo(viewLifecycleOwner, GatedSettingsField.WEBSITE_USAGE_TRACKING)
         binding.btnClearUsageHistory.setOnClickListener { showClearUsageHistoryDialog() }
         viewLifecycleOwner.lifecycleScope.launch {
@@ -214,12 +230,38 @@ class InfoFragment : Fragment() {
                 dataStore.settings.collect { settings ->
                     renderingTrackingSettings = true
                     binding.switchAppUsageTracking.isChecked = settings.isAppUsageTrackingEnabled
+                    binding.switchAppUsageFromUsageStats.isChecked = settings.useUsageStatsForAppUsage
+                    binding.switchAppUsageFromUsageStats.isEnabled = settings.isAppUsageTrackingEnabled
                     binding.switchWebsiteUsageTracking.isChecked = settings.isWebsiteUsageTrackingEnabled
                     renderingTrackingSettings = false
+                    usageStatsChosen = settings.useUsageStatsForAppUsage
+                    renderUsageAccessHint()
                     binding.textUsageTrackingWarning.isVisible =
                         !settings.isAppUsageTrackingEnabled || !settings.isWebsiteUsageTrackingEnabled
                 }
             }
+        }
+    }
+
+    // Without usage access the tracker keeps counting through accessibility, so say why.
+    private fun renderUsageAccessHint() {
+        binding.textAppUsageNeedsUsageAccess.isVisible =
+            usageStatsChosen && !WellbeingUsageImporter.hasUsageAccess(requireContext())
+    }
+
+    private fun askForUsageAccess() {
+        PermissionDisclosure.USAGE_TRACKING.show(requireContext()) {
+            awaitingUsageAccess = SystemPermission.USAGE_ACCESS.open(requireContext())
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        renderUsageAccessHint()
+        if (!awaitingUsageAccess) return
+        awaitingUsageAccess = false
+        if (WellbeingUsageImporter.hasUsageAccess(requireContext())) {
+            viewLifecycleOwner.lifecycleScope.launch { dataStore.updateUseUsageStatsForAppUsage(true) }
         }
     }
 

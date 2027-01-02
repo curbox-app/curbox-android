@@ -87,6 +87,7 @@ class LiveAndRequested(val live: Settings, val requested: Settings, val isLocked
         GatedSettingsField.SCHEDULED_NOTIFICATIONS -> scheduledNotificationsConfig.isActive
         GatedSettingsField.UI_HIDER -> uiHiderConfig.isActive
         GatedSettingsField.APP_USAGE_TRACKING -> isAppUsageTrackingEnabled
+        GatedSettingsField.APP_USAGE_SOURCE -> useUsageStatsForAppUsage
         GatedSettingsField.WEBSITE_USAGE_TRACKING -> isWebsiteUsageTrackingEnabled
         GatedSettingsField.LAUNCHER_SUSPENSION -> isLauncherSuspensionEnabled
         // These have no single switch, so a waiting change to them is always an edit.

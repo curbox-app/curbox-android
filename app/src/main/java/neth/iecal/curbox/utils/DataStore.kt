@@ -426,6 +426,7 @@ class DataStoreManager(private val context: Context) {
                 grayscaleGroups = current.grayscaleGroups,
                 ghostAppsConfig = current.ghostAppsConfig,
                 isAppUsageTrackingEnabled = current.isAppUsageTrackingEnabled,
+                useUsageStatsForAppUsage = current.useUsageStatsForAppUsage,
                 isWebsiteUsageTrackingEnabled = current.isWebsiteUsageTrackingEnabled,
                 isLauncherSuspensionEnabled = current.isLauncherSuspensionEnabled,
                 mindfulMessageConfig = current.mindfulMessageConfig,
@@ -753,6 +754,10 @@ class DataStoreManager(private val context: Context) {
 
     suspend fun updateAppUsageTrackingEnabled(isEnabled: Boolean) {
         updateGated(GatedSettingsField.APP_USAGE_TRACKING) { isEnabled }
+    }
+
+    suspend fun updateUseUsageStatsForAppUsage(useUsageStats: Boolean) {
+        updateGated(GatedSettingsField.APP_USAGE_SOURCE) { useUsageStats }
     }
 
     suspend fun updateWebsiteUsageTrackingEnabled(isEnabled: Boolean) {
@@ -1117,6 +1122,9 @@ class DataStoreManager(private val context: Context) {
                 GatedSettingsField.APP_USAGE_TRACKING -> settings.copy(
                     isAppUsageTrackingEnabled = gson.fromJson(valueJson, Boolean::class.java)
                 )
+                GatedSettingsField.APP_USAGE_SOURCE -> settings.copy(
+                    useUsageStatsForAppUsage = gson.fromJson(valueJson, Boolean::class.java)
+                )
                 GatedSettingsField.WEBSITE_USAGE_TRACKING -> settings.copy(
                     isWebsiteUsageTrackingEnabled = gson.fromJson(valueJson, Boolean::class.java)
                 )
@@ -1150,6 +1158,7 @@ class DataStoreManager(private val context: Context) {
                 GatedSettingsField.GHOST_APPS -> settings.ghostAppsConfig
                 GatedSettingsField.UI_HIDER -> settings.uiHiderConfig
                 GatedSettingsField.APP_USAGE_TRACKING -> settings.isAppUsageTrackingEnabled
+                GatedSettingsField.APP_USAGE_SOURCE -> settings.useUsageStatsForAppUsage
                 GatedSettingsField.WEBSITE_USAGE_TRACKING -> settings.isWebsiteUsageTrackingEnabled
                 GatedSettingsField.LAUNCHER_SUSPENSION -> settings.isLauncherSuspensionEnabled
                 GatedSettingsField.CHANGE_DELAY -> SettingsChangeDelayPrefs(

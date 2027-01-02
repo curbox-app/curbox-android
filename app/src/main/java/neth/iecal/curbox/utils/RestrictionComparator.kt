@@ -86,6 +86,9 @@ object RestrictionComparator {
                     uiHider(current.uiHiderConfig, proposed.uiHiderConfig)
                 GatedSettingsField.APP_USAGE_TRACKING ->
                     !current.isAppUsageTrackingEnabled || proposed.isAppUsageTrackingEnabled
+                // Accessibility is the default way to count, so only moving away from it waits.
+                GatedSettingsField.APP_USAGE_SOURCE ->
+                    current.useUsageStatsForAppUsage || !proposed.useUsageStatsForAppUsage
                 GatedSettingsField.WEBSITE_USAGE_TRACKING ->
                     !current.isWebsiteUsageTrackingEnabled || proposed.isWebsiteUsageTrackingEnabled
                 GatedSettingsField.LAUNCHER_SUSPENSION ->
