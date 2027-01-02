@@ -64,6 +64,14 @@
                     android:layout_marginTop="4dp"
                     android:textAppearance="?attr/textAppearanceBodyMedium" />
 
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/setup_warning"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorError" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/shizukuButton"
                     android:layout_width="match_parent"

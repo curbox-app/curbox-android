@@ -28,7 +28,7 @@ Commitment Lock makes itself the device owner of your phone. That is the stronge
 
 • With Shizuku, setup takes a few seconds and you stay signed in to everything
 • Without Shizuku, you run one command from a computer. Sign out of every account on the phone first, then sign back in after
-• Another user or a separate space for apps, like Secure Folder or a work profile, has to be removed first
+• Setup can delete a work profile, Secure Folder or other separate space for apps, and everything in it. Back them up first
 
 <b>Before you lock it</b>
 

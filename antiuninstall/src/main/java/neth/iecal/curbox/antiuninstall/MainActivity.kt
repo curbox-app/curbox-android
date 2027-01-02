@@ -257,21 +257,36 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    /** Warns before setup that a lock can't be taken back quickly. The button waits so it gets read. */
-    private fun maybeShowTryFirst() {
+    /** Warns before setup that a lock can't be taken back quickly. */
+    private fun maybeShowTryFirst() =
+        showSetupWarning(KEY_SAW_TRY_FIRST, R.string.try_first_title, R.string.try_first_message) {
+            maybeShowBackUp()
+        }
+
+    /** Setup can delete a work profile or Secure Folder, with everything in it. */
+    private fun maybeShowBackUp() =
+        showSetupWarning(KEY_SAW_BACK_UP, R.string.back_up_title, R.string.back_up_message) {}
+
+    /** Shows a warning once before setup, then [next]. The button waits so it gets read. */
+    private fun showSetupWarning(key: String, @StringRes title: Int, @StringRes message: Int, next: () -> Unit) {
+        if (Protection.isSetUp(this)) return
         val prefs = getSharedPreferences(PREFS_APP, MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_SAW_TRY_FIRST, false) || Protection.isSetUp(this)) return
+        if (prefs.getBoolean(key, false)) {
+            next()
+            return
+        }
 
         val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.try_first_title)
-            .setMessage(R.string.try_first_message)
+            .setTitle(title)
+            .setMessage(message)
             .setCancelable(false)
             .setPositiveButton(R.string.try_first_agree) { _, _ ->
-                prefs.edit().putBoolean(KEY_SAW_TRY_FIRST, true).apply()
+                prefs.edit().putBoolean(key, true).apply()
+                next()
             }
             .setNegativeButton(R.string.terms_exit) { _, _ -> finishAffinity() }
             .show()
-        countDown(dialog.getButton(AlertDialog.BUTTON_POSITIVE), TRY_FIRST_SECONDS)
+        countDown(dialog.getButton(AlertDialog.BUTTON_POSITIVE), WARNING_SECONDS)
     }
 
     private fun countDown(button: Button, secondsLeft: Int) {
@@ -712,8 +727,9 @@ class MainActivity : AppCompatActivity() {
         const val PREFS_APP = "app"
         const val KEY_TERMS_VERSION = "acceptedTermsVersion"
         /** Raise this when the terms or privacy policy change, so everyone agrees to the new ones. */
-        const val TERMS_VERSION = 4
+        const val TERMS_VERSION = 5
         const val KEY_SAW_TRY_FIRST = "sawTryFirst"
-        const val TRY_FIRST_SECONDS = 20
+        const val KEY_SAW_BACK_UP = "sawBackUp"
+        const val WARNING_SECONDS = 20
     }
 }
