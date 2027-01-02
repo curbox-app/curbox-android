@@ -36,6 +36,12 @@ class GroupWebsitesFragment : Fragment() {
     companion object {
         private const val FILE_BUFFER_SIZE = 64 * 1024
         private const val KEYWORD_LIST_URL = "https://github.com/curbox-app/website_packs"
+        private const val ARG_TYPED_ONLY = "typed_only"
+
+        /** With [typedOnly], websites can only be typed in, for groups that can't hold a list from a file. */
+        fun newInstance(typedOnly: Boolean) = GroupWebsitesFragment().apply {
+            arguments = Bundle().apply { putBoolean(ARG_TYPED_ONLY, typedOnly) }
+        }
     }
 
     private var _binding: FragmentGroupWebsitesBinding? = null
@@ -67,6 +73,11 @@ class GroupWebsitesFragment : Fragment() {
             if (actionId != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
             addTypedKeyword()
             true
+        }
+        if (arguments?.getBoolean(ARG_TYPED_ONLY) == true) {
+            binding.btnImport.visibility = View.GONE
+            binding.btnExport.visibility = View.GONE
+            binding.btnDownloadList.visibility = View.GONE
         }
         binding.btnImport.setOnClickListener { importLauncher.launch("text/plain") }
         binding.btnExport.setOnClickListener { exportLauncher.launch("websites.txt") }

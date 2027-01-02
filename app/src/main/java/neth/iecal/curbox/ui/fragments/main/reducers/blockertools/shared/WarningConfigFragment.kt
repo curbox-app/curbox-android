@@ -12,6 +12,7 @@ import com.journeyapps.barcodescanner.ScanContract
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
+import neth.iecal.curbox.data.models.ManualFocusGroup
 import neth.iecal.curbox.data.models.UnlockTask
 import neth.iecal.curbox.databinding.FragmentWarningConfigBinding
 import neth.iecal.curbox.ui.views.GhostAppsTip
@@ -112,7 +113,7 @@ class WarningConfigFragment : Fragment() {
         formController.bind(config, isNew, supportsOnEachOpen)
         viewLifecycleOwner.lifecycleScope.launch {
             val groups = DataStoreManager(requireContext()).settings.first().manualFocusGroups
-            formController.bindFocusGroups(groups)
+            formController.bindFocusGroups(extraFocusGroups() + groups)
             val conditions = DataStoreManager(requireContext()).settings.first().externalUnlockConditions
                 .filter { ExternalUnlockProviders.isAvailable(requireContext(), it) }
             formController.bindExternalConditions(conditions)
@@ -121,6 +122,13 @@ class WarningConfigFragment : Fragment() {
         formController.setupListeners(::saveConfig)
         qrController.setupListeners()
         nfcController.setupListeners()
+    }
+
+    /** Focus groups that are not saved yet, such as the ones in a shared file being looked over. */
+    private fun extraFocusGroups(): List<ManualFocusGroup> {
+        val ids = arguments?.getStringArrayList(ARG_EXTRA_FOCUS_IDS).orEmpty()
+        val names = arguments?.getStringArrayList(ARG_EXTRA_FOCUS_NAMES).orEmpty()
+        return ids.zip(names) { id, name -> ManualFocusGroup(groupId = id, groupName = name) }
     }
 
     private fun saveConfig() {
@@ -157,6 +165,8 @@ class WarningConfigFragment : Fragment() {
         const val ARG_REQUEST_KEY = "arg_request_key"
         const val ARG_IS_NEW = "arg_is_new"
         const val ARG_SUPPORTS_ON_EACH_OPEN = "arg_supports_on_each_open"
+        private const val ARG_EXTRA_FOCUS_IDS = "arg_extra_focus_ids"
+        private const val ARG_EXTRA_FOCUS_NAMES = "arg_extra_focus_names"
         const val RESULT_KEY = "request_key_warning_config"
         const val RESULT_CONFIG = "result_config"
 
@@ -164,7 +174,9 @@ class WarningConfigFragment : Fragment() {
             config: AppBlockerWarningScreenConfig,
             requestKey: String = RESULT_KEY,
             isNew: Boolean = false,
-            supportsOnEachOpen: Boolean = false
+            supportsOnEachOpen: Boolean = false,
+            /** Focus groups to offer for the focus goal besides the saved ones, as ID to name. */
+            extraFocusGroups: Map<String, String> = emptyMap()
         ): WarningConfigFragment {
             return WarningConfigFragment().apply {
                 arguments = Bundle().apply {
@@ -172,6 +184,8 @@ class WarningConfigFragment : Fragment() {
                     putString(ARG_REQUEST_KEY, requestKey)
                     putBoolean(ARG_IS_NEW, isNew)
                     putBoolean(ARG_SUPPORTS_ON_EACH_OPEN, supportsOnEachOpen)
+                    putStringArrayList(ARG_EXTRA_FOCUS_IDS, ArrayList(extraFocusGroups.keys))
+                    putStringArrayList(ARG_EXTRA_FOCUS_NAMES, ArrayList(extraFocusGroups.values))
                 }
             }
         }

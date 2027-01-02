@@ -41,6 +41,7 @@ import neth.iecal.curbox.tipjar.TipJar
 import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.activity.SelectAppsActivity
 import neth.iecal.curbox.ui.fragments.BackupViewModel
+import neth.iecal.curbox.ui.fragments.main.share.RuleSharePicker
 import neth.iecal.curbox.ui.views.dots.DotMotion
 import neth.iecal.curbox.utils.AppIcon
 import neth.iecal.curbox.utils.AppIcons
@@ -91,6 +92,7 @@ class InfoFragment : Fragment() {
         if (uri != null) backupViewModel.export(uri)
     }
     private var exportIncludesSettings = true
+    private val ruleSharePicker = RuleSharePicker(this)
     private val usageExportPicker = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
@@ -155,6 +157,8 @@ class InfoFragment : Fragment() {
 
     private fun setupBackup() {
         binding.btnBackup.setOnClickListener { showBackupChoicesDialog() }
+        binding.btnShareRules.setOnClickListener { ruleSharePicker.show() }
+        binding.btnOpenSharedRules.setOnClickListener { ruleSharePicker.openFile() }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 backupViewModel.status.collect { status ->

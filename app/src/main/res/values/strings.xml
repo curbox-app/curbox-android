@@ -2507,4 +2507,63 @@
     <string name="tour_group_warning_body">Write a note to yourself, and pick what it takes to open the app anyway, like typing a sentence or solving a math problem.</string>
     <string name="tour_group_done_title">Save it</string>
     <string name="tour_group_done_body">Tap Done to turn the rule on. You can change it later from the Apps and Websites list.</string>
+
+    <!-- Shared rules, the .cbox files of utils/RuleShare.kt -->
+    <string name="rule_share_title">Share rules</string>
+    <string name="rule_share_description">Send your groups to a friend as a .cbox file. When they open it, Curbox shows them each rule first. They can change its apps, websites, and how it unlocks before they add it. Your own codes, tags, and friend are not sent.</string>
+    <string name="rule_share_button">Share rules</string>
+    <string name="rule_share_groups">Share groups</string>
+    <string name="rule_share_open_file">Open a shared file</string>
+    <string name="rule_share_pick_title">What do you want to share?</string>
+    <string name="rule_share_save_file">Save file</string>
+    <string name="rule_share_focus_label">%1$s (focus)</string>
+    <string name="rule_share_nothing">You have no groups to share yet.</string>
+    <string name="rule_share_nothing_picked">Pick at least one group.</string>
+    <string name="rule_share_message">Here are my Curbox rules. Open the file with Curbox to look through them and add them.</string>
+    <string name="rule_share_saved">File saved.</string>
+    <string name="rule_share_failed">Could not make the file. Please try again.</string>
+    <string name="rule_share_default_file_name">Curbox rules</string>
+    <string name="rule_import_label">Add shared rules</string>
+    <string name="rule_import_title">Shared rules</string>
+    <string name="rule_import_hint">Someone shared these rules with you. Look through them before you add them. Tap a rule to change its apps, websites, and how it unlocks. Nothing changes until you tap Add.</string>
+    <string name="rule_import_failed">This file could not be opened. It may not be a Curbox rules file, or it may need a newer version of Curbox.</string>
+    <string name="rule_import_finish_setup">Finish setting up Curbox first. Then open the file again.</string>
+    <string name="rule_import_kind_app_group">Apps and websites</string>
+    <string name="rule_import_kind_focus_group">Focus</string>
+    <string name="rule_import_include">Add this rule</string>
+    <string name="rule_import_limit_each_open">Pauses each time you open one</string>
+    <string name="rule_import_limit_whole_time">Blocked the whole time</string>
+    <string name="rule_import_limit_by_day">A different limit each day</string>
+    <string name="rule_import_no_unlock">You can\'t unlock it while it\'s on.</string>
+    <string name="rule_import_lost_goal">Its focus goal was left out, since that focus group is not in this file.</string>
+    <string name="rule_import_needs_setup">Set up how it unlocks before you add it.</string>
+    <string name="rule_import_setup_first">Set up how \"%1$s\" unlocks first.</string>
+    <string name="rule_import_setup_qr">Pick your own code to scan.</string>
+    <string name="rule_import_setup_nfc">Pick your own NFC tag to tap.</string>
+    <string name="rule_import_setup_friend">Pick a friend who can unlock it.</string>
+    <string name="rule_import_setup_external">Pick the app where you finish a goal.</string>
+    <string name="rule_import_setup_other">Finish setting up \"%1$s\".</string>
+    <string name="rule_import_unlock_section">HOW IT UNLOCKS</string>
+    <string name="rule_import_unlock_button">Change how it unlocks</string>
+    <string name="rule_import_focus_from_file">%1$s (in this file)</string>
+    <plurals name="rule_import_missing_apps">
+        <item quantity="one">%d app is not on this phone</item>
+        <item quantity="other">%d apps are not on this phone</item>
+    </plurals>
+    <plurals name="rule_import_add">
+        <item quantity="one">Add %d rule</item>
+        <item quantity="other">Add %d rules</item>
+    </plurals>
+    <plurals name="rule_import_added">
+        <item quantity="one">Added %d rule.</item>
+        <item quantity="other">Added %d rules.</item>
+    </plurals>
+    <string name="rule_import_save_failed">Could not add the rules. Please try again.</string>
+    <string name="rule_import_edit_title">Change rule</string>
+    <string name="rule_import_apps_section">APPS</string>
+    <string name="rule_import_websites_section">WEBSITES AND KEYWORDS</string>
+    <string name="rule_import_rule_section">WHEN IT BLOCKS</string>
+    <string name="rule_import_not_on_phone">Not on this phone</string>
+    <string name="rule_import_remove_app">Remove %1$s</string>
+    <string name="rule_import_change_later">You can change everything else after you add it.</string>
 </resources>

@@ -249,6 +249,38 @@
             android:name=".ui.activity.SelectAppsActivity"
             android:exported="false" />
 
+        <!-- Opens shared rules, the .cbox files of utils/RuleShare.kt. Curbox sends them with its
+             own type, but chat apps and file managers often pass on a general type instead, so
+             that type and the file name are matched too. A file that isn't one is refused. -->
+        <activity
+            android:name=".ui.activity.RuleImportActivity"
+            android:exported="true"
+            android:label="@string/rule_import_label"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/vnd.curbox" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.cbox" />
+                <data android:pathPattern=".*\\..*\\.cbox" />
+                <data android:pathPattern=".*\\..*\\..*\\.cbox" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.curbox" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".nfc.NfcTriggerActivity"
             android:exported="true"

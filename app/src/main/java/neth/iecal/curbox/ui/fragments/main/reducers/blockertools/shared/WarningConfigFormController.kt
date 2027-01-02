@@ -510,7 +510,7 @@ internal class WarningConfigFormController(
 
     /** Opens the first card that is not set up yet and says what it still needs. */
     private fun validateTasks(): Boolean {
-        val card = taskSteps.cards.firstOrNull { !isSetUp(taskSteps.setupOf(it)) } ?: return true
+        val card = taskSteps.cards.firstOrNull { !taskSteps.setupOf(it).isSetUp() } ?: return true
         openStep(card)
         when (card.task) {
             UnlockTask.QR -> binding.qrError.isVisible = true
@@ -525,17 +525,6 @@ internal class WarningConfigFormController(
                 numericInputs().filter { it.task == card.task }.all { validateNumericInput(it) }
         }
         return false
-    }
-
-    private fun isSetUp(setup: UnlockTaskSetup): Boolean = when (setup.task) {
-        UnlockTask.QR -> setup.qrKeys.isNotEmpty()
-        UnlockTask.NFC -> setup.nfcKeys.isNotEmpty()
-        UnlockTask.TYPING -> setup.typingSentence.isNotBlank()
-        UnlockTask.EXTERNAL -> setup.externalUnlockCondition != null
-        UnlockTask.FRIEND -> FriendUnlock.isKey(setup.friendUnlockKey)
-        UnlockTask.INTENT -> setup.minIntentLength >= 1
-        UnlockTask.MATH -> setup.adaptiveMathQuestionCount >= MIN_MATH_QUESTIONS &&
-            setup.adaptiveMathStartingLevel >= MIN_MATH_LEVEL
     }
 
     private fun countText(@PluralsRes text: Int, count: Int, vararg more: Any): String? =
@@ -728,10 +717,23 @@ internal class WarningConfigFormController(
         const val DAYS_INDEX = 2
         const val MINUTES_PER_HOUR = 60L
         const val MINUTES_PER_DAY = 1_440L
-        const val MIN_MATH_QUESTIONS = 1
-        const val MIN_MATH_LEVEL = 1
         const val MIN_FOCUS_MINUTES = 15
     }
+}
+
+private const val MIN_MATH_QUESTIONS = 1
+private const val MIN_MATH_LEVEL = 1
+
+/** True when the task has what it needs to be done, such as at least one code or a sentence. */
+internal fun UnlockTaskSetup.isSetUp(): Boolean = when (task) {
+    UnlockTask.QR -> qrKeys.isNotEmpty()
+    UnlockTask.NFC -> nfcKeys.isNotEmpty()
+    UnlockTask.TYPING -> typingSentence.isNotBlank()
+    UnlockTask.EXTERNAL -> externalUnlockCondition != null
+    UnlockTask.FRIEND -> FriendUnlock.isKey(friendUnlockKey)
+    UnlockTask.INTENT -> minIntentLength >= 1
+    UnlockTask.MATH -> adaptiveMathQuestionCount >= MIN_MATH_QUESTIONS &&
+        adaptiveMathStartingLevel >= MIN_MATH_LEVEL
 }
 
 private data class FocusGroupUnlockOption(

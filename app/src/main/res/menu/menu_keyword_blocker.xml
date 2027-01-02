@@ -7,6 +7,14 @@
         android:checkable="true"
         app:showAsAction="never" />
     <item
+        android:id="@+id/menu_share_groups"
+        android:title="@string/rule_share_groups"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_open_shared_rules"
+        android:title="@string/rule_share_open_file"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/menu_help"
         android:title="@string/help"
         app:showAsAction="never" />

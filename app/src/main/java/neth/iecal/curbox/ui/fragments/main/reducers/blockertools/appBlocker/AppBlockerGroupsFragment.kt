@@ -29,6 +29,7 @@ import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.AppGroup
 import neth.iecal.curbox.ui.activity.FragmentActivity
 import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.DisableWarningGate
+import neth.iecal.curbox.ui.fragments.main.share.RuleSharePicker
 import neth.iecal.curbox.ui.fragments.main.usage.SmartGroupsBottomSheet
 import neth.iecal.curbox.ui.views.WaitingChangeText
 import neth.iecal.curbox.ui.views.WaitingChangeView
@@ -59,6 +60,7 @@ class AppBlockerGroupsFragment : Fragment() {
     private val viewModel: AppBlockerSettingViewModel by activityViewModels()
     private val adapter = AppGroupAdapter()
     private val disableWarningGate = DisableWarningGate(this)
+    private val ruleSharePicker = RuleSharePicker(this)
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -247,8 +249,12 @@ class AppBlockerGroupsFragment : Fragment() {
         popup.menu.findItem(R.id.menu_block_unsupported_browsers).isChecked =
             viewModel.blockUnsupportedBrowsers.value
         popup.setOnMenuItemClickListener { item ->
-            if (item.itemId != R.id.menu_block_unsupported_browsers) return@setOnMenuItemClickListener false
-            viewModel.setBlockUnsupportedBrowsers(!item.isChecked)
+            when (item.itemId) {
+                R.id.menu_block_unsupported_browsers -> viewModel.setBlockUnsupportedBrowsers(!item.isChecked)
+                R.id.menu_share_groups -> ruleSharePicker.show()
+                R.id.menu_open_shared_rules -> ruleSharePicker.openFile()
+                else -> return@setOnMenuItemClickListener false
+            }
             true
         }
         popup.show()

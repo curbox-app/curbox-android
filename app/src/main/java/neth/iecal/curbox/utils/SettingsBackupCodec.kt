@@ -48,6 +48,15 @@ object SettingsBackupCodec {
     fun decode(input: InputStream): Settings = decodeBackup(input).settings
 
     fun decodeBackup(input: InputStream): Backup {
+        val root = readObject(input)
+        require(root.get("format")?.asString == FORMAT) { "Not a Curbox settings backup" }
+        require(root.get("version")?.toString() == VERSION.toString()) { "Unsupported backup version" }
+        val payload = root.getAsJsonObject("settings") ?: error("Missing settings")
+        return Backup(readSettings(payload), websiteLists(root))
+    }
+
+    /** Reads a JSON object of at most [MAX_BYTES], refusing one nested too deeply. */
+    internal fun readObject(input: InputStream): JsonObject {
         val bytes = ByteArrayOutputStream()
         val buffer = ByteArray(8192)
         while (true) {
@@ -58,17 +67,20 @@ object SettingsBackupCodec {
         }
         val json = bytes.toString(Charsets.UTF_8.name())
         validateDepth(json)
-        val root = JsonParser.parseString(json).asJsonObject
-        require(root.get("format")?.asString == FORMAT) { "Not a Curbox settings backup" }
-        require(root.get("version")?.toString() == VERSION.toString()) { "Unsupported backup version" }
-        val payload = root.getAsJsonObject("settings") ?: error("Missing settings")
+        val root = JsonParser.parseString(json)
+        require(root.isJsonObject) { "Not a Curbox file" }
+        return root.asJsonObject
+    }
+
+    /** Checks settings from a file, then upgrades them the way a restore does. */
+    internal fun readSettings(payload: JsonObject): Settings {
         validateJson(payload)
         val settings = gson.fromJson(payload, Settings::class.java)
         validateSettings(settings)
-        return Backup(portableSettings(settings).also(::validateSettings), websiteLists(root))
+        return portableSettings(settings).also(::validateSettings)
     }
 
-    private fun websiteLists(root: JsonObject): Map<String, List<String>> {
+    internal fun websiteLists(root: JsonObject): Map<String, List<String>> {
         val lists = root.get("websiteLists") ?: return emptyMap()
         require(lists.isJsonObject) { "Invalid website lists" }
         return lists.asJsonObject.entrySet().associate { (id, websites) ->
