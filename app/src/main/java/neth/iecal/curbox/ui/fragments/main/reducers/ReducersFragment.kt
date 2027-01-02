@@ -48,12 +48,17 @@ class ReducersFragment : Fragment() {
 
         val unlockButton = view.findViewById<ExtendedFloatingActionButton>(R.id.fab_unlock)
         unlockButton.setOnClickListener { UnlockSheet.show(childFragmentManager) }
-        val askAiButton = view.findViewById<View>(R.id.fab_ask_ai)
+        val askAiButton = view.findViewById<ExtendedFloatingActionButton>(R.id.fab_ask_ai)
         askAiButton.setOnClickListener { AskAiSheet.show(childFragmentManager) }
-        askAiButton.tooltipText = getString(R.string.ask_ai_button)
         view.findViewById<NestedScrollView>(R.id.reducers_scroll).setOnScrollChangeListener(
             NestedScrollView.OnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-                if (scrollY > oldScrollY) unlockButton.shrink() else if (scrollY < oldScrollY) unlockButton.extend()
+                if (scrollY > oldScrollY) {
+                    unlockButton.shrink()
+                    askAiButton.shrink()
+                } else if (scrollY < oldScrollY) {
+                    unlockButton.extend()
+                    askAiButton.extend()
+                }
             }
         )
         keepAboveBottomNav(unlockButton, askAiButton)
