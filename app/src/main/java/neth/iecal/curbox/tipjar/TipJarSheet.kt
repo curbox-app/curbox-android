@@ -16,6 +16,7 @@ import androidx.transition.TransitionManager
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import neth.iecal.curbox.R
@@ -166,9 +167,24 @@ class TipJarSheet : BottomSheetDialogFragment() {
 
     private fun tip() {
         val activity = requireActivity()
-        if (selected == TipJar.monthly.value) {
-            TipJar.manage(activity)
-        } else if (!TipJar.buy(activity, selected)) {
+        val tier = selected
+        when {
+            tier == TipJar.monthly.value -> TipJar.manage(activity)
+            // Without a price Google Play can't take the tip yet, so the note would only stand in the way.
+            TipJar.prices.value[tier] == null -> buy(activity, tier)
+            // Play forbids pointing to other ways to pay, even without naming them, so the note only
+            // states the fee.
+            else -> MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.tip_jar_fee_title)
+                .setMessage(R.string.tip_jar_fee_body)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.tip_jar_fee_continue) { _, _ -> buy(activity, tier) }
+                .show()
+        }
+    }
+
+    private fun buy(activity: FragmentActivity, tier: TipTier) {
+        if (!TipJar.buy(activity, tier)) {
             Toast.makeText(activity, R.string.tip_jar_unavailable, Toast.LENGTH_LONG).show()
         }
     }

@@ -477,6 +477,11 @@ class InfoFragment : Fragment() {
     }
 
     private fun setupClickListeners() {
+        binding.btnReplayTour.setOnClickListener {
+            val host = activity as? neth.iecal.curbox.ui.activity.FragmentActivity ?: return@setOnClickListener
+            if (host.startAppTour()) neth.iecal.curbox.ui.tour.AppTours.replayed(host)
+        }
+
         binding.btnDocs.setOnClickListener {
             openUrl("https://curbox.app/docs/")
         }

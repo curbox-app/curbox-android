@@ -1,5 +1,6 @@
 package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.appBlocker
 
+import neth.iecal.curbox.ui.tour.AppTours
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -74,6 +75,8 @@ class CreateAppGroupFragment : Fragment() {
         val groupId = requireActivity().intent.getStringExtra("group_id") ?: arguments?.getString("group_id")
         val prefillPackage = requireActivity().intent.getStringExtra("prefill_package")
         binding.btnDeleteGroup.visibility = View.GONE
+
+        if (groupId == null && savedInstanceState == null) offerEditorTour(view)
 
         if (groupId == null && !isPrefilled && prefillPackage != null) {
             isPrefilled = true
@@ -290,6 +293,23 @@ class CreateAppGroupFragment : Fragment() {
             parentFragmentManager,
             UsageBasedSettingsFragment.FRAGMENT_ID
         )
+    }
+
+    /** Shows a new user what each part of a group does, once nothing else covers the screen. */
+    private fun offerEditorTour(view: View) {
+        view.post {
+            val host = activity as? androidx.appcompat.app.AppCompatActivity ?: return@post
+            if (_binding == null) return@post
+            val show = { AppTours.maybeShowGroupEditor(host) { id -> _binding?.root?.findViewById(id) } }
+            if (view.hasWindowFocus()) return@post show()
+            view.viewTreeObserver.addOnWindowFocusChangeListener(object : android.view.ViewTreeObserver.OnWindowFocusChangeListener {
+                override fun onWindowFocusChanged(hasFocus: Boolean) {
+                    if (!hasFocus) return
+                    if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnWindowFocusChangeListener(this)
+                    if (_binding != null) show()
+                }
+            })
+        }
     }
 
     override fun onDestroyView() {

@@ -53,6 +53,9 @@ import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.ui.moveBack
 import neth.iecal.curbox.ui.moveForward
 import neth.iecal.curbox.utils.OnboardingState
+import neth.iecal.curbox.ui.tour.AppTours
+import neth.iecal.curbox.ui.tour.TourOverlay
+import android.view.ViewTreeObserver
 import java.time.ZoneId
 
 class FragmentActivity : AppCompatActivity() {
@@ -183,6 +186,8 @@ class FragmentActivity : AppCompatActivity() {
                     lifecycleScope.launch {
                         // Comes before the other prompts, since the user's protection is off until they act.
                         if (maybeAskToSetUpLockAgain() || showedAnnouncement) return@launch
+                        // The tour is offered once the usage screen is ready, and is enough for one launch.
+                        if (AppTours.shouldOfferMain(this@FragmentActivity)) return@launch
                         val showedCommunity = CommunityPrompt.maybeShow(this@FragmentActivity)
                         if (!showedCommunity) neth.iecal.curbox.utils.DonationPrompt.maybeShow(this@FragmentActivity)
                     }
@@ -367,6 +372,49 @@ class FragmentActivity : AppCompatActivity() {
             }
             .show()
         return true
+    }
+
+    /** Called by the usage screen once it shows, so a new user is offered the tour there. */
+    fun onUsageScreenReady() {
+        if (!AppTours.shouldOfferMain(this)) return
+        val decor = window.decorView
+        // Waits for the terms or any other dialog to close first.
+        if (decor.hasWindowFocus()) {
+            offerTourNow()
+            return
+        }
+        decor.viewTreeObserver.addOnWindowFocusChangeListener(object : ViewTreeObserver.OnWindowFocusChangeListener {
+            override fun onWindowFocusChanged(hasFocus: Boolean) {
+                if (!hasFocus) return
+                if (decor.viewTreeObserver.isAlive) decor.viewTreeObserver.removeOnWindowFocusChangeListener(this)
+                offerTourNow()
+            }
+        })
+    }
+
+    private fun offerTourNow() {
+        if (isFinishing || isDestroyed || !AppTours.shouldOfferMain(this)) return
+        if (startAppTour()) AppTours.markMainSeen(this)
+    }
+
+    /** Shows the tour of the main tabs. Returns false when the tabs aren't on screen. */
+    fun startAppTour(): Boolean {
+        val bottomNav = findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottom_nav)
+        if (!bottomNav.isVisible) return false
+        val steps = AppTours.mainSteps(
+            navItem = { id -> bottomNav.findViewById<android.view.View>(id)?.takeIf { it.isShown } },
+            selectTab = { id ->
+                if (bottomNav.selectedItemId != id && !supportFragmentManager.isStateSaved) {
+                    bottomNav.selectedItemId = id
+                    supportFragmentManager.executePendingTransactions()
+                }
+            },
+            findInTab = { tab, id ->
+                val fragment = tabTags[tab]?.let { supportFragmentManager.findFragmentByTag(it) }
+                fragment?.takeIf { it.isVisible }?.view?.findViewById<android.view.View>(id)?.takeIf { it.isShown }
+            }
+        )
+        return TourOverlay.show(this, steps, startLabel = R.string.tour_show_me)
     }
 
     private fun openUrl(url: String) {

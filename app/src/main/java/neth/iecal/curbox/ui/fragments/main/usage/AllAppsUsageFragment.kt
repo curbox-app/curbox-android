@@ -209,6 +209,8 @@ class AllAppsUsageFragment : Fragment() {
 
         private fun setupUsageScreen() {
             usageScreenReady = true
+            // A new user's first look at the real screen is a good moment to offer the tour.
+            view?.post { (activity as? FragmentActivity)?.onUsageScreenReady() }
             viewLifecycleOwner.lifecycleScope.launch {
                 val settings = DataStoreManager(requireContext()).settings.first()
                 _header?.backgroundArt?.setMotion(settings.artAnimationsChoice)

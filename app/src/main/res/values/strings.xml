@@ -405,6 +405,9 @@
     <string name="tip_jar_join_price">Tip %1$s a month</string>
     <string name="tip_jar_switch_price">Switch to %1$s a month</string>
     <string name="tip_jar_manage">Manage in Google Play</string>
+    <string name="tip_jar_fee_title">Before you tip</string>
+    <string name="tip_jar_fee_body">Google Play keeps part of every tip as its fee, so not all of it reaches me. You can still tip here if you like. Thank you either way!</string>
+    <string name="tip_jar_fee_continue">Continue</string>
     <string name="tip_jar_footer">A tip doesn\'t unlock anything. Every feature stays free for everyone. Google Play takes the payment, so Curbox never sees your card.</string>
     <string name="tip_jar_footer_monthly">A monthly tip doesn\'t unlock anything either. Google Play takes it once a month, and you can stop it any time in Google Play.</string>
     <string name="tip_jar_unavailable_note">Google Play isn\'t answering, so prices can\'t load. Check your connection and try again.</string>
@@ -2461,4 +2464,51 @@
     <string name="block_log_clear">Clear log</string>
     <string name="block_log_clear_title">Clear the log?</string>
     <string name="block_log_clear_message">This removes every blocked attempt from the list. You can\'t get them back.</string>
+
+    <!-- App tour -->
+    <string name="tour_step_counter">%1$d of %2$d</string>
+    <string name="tour_next">Next</string>
+    <string name="tour_back">Back</string>
+    <string name="tour_skip">Skip tour</string>
+    <string name="tour_not_now">Not now</string>
+    <string name="tour_show_me">Show me</string>
+    <string name="tour_done">Got it</string>
+    <string name="tour_replay_title">Watch the tour again</string>
+    <string name="tour_replay_hint">A quick look at every tab</string>
+
+    <string name="tour_intro_title">Want a quick look around?</string>
+    <string name="tour_intro_body">It takes about a minute. You can stop at any time.</string>
+    <string name="tour_usage_title">Usage</string>
+    <string name="tour_usage_body">This shows how long you were on your phone each day. Tap a bar to see that day. Scroll down and tap any app to see when you use it, or to give it a limit.</string>
+    <string name="tour_smart_groups_title">Smart groups</string>
+    <string name="tour_smart_groups_body">Not sure where to start? Smart groups looks at the apps you use most and suggests limits for them. You pick which ones to keep.</string>
+    <string name="tour_focus_title">Focus</string>
+    <string name="tour_focus_body">Need to get something done? Slide this ruler to pick how many minutes you want to focus.</string>
+    <string name="tour_focus_start_title">Start a session</string>
+    <string name="tour_focus_start_body">Tap here, pick the apps to block, and start. They stay blocked until the time is up.</string>
+    <string name="tour_reducers_title">Your rules</string>
+    <string name="tour_reducers_body">This is where your rules live. Apps and Websites blocks apps at set hours, or after a set time each day. Short Form Video hides reels and shorts but keeps the rest of the app.</string>
+    <string name="tour_gentle_title">Gentle helpers</string>
+    <string name="tour_gentle_body">Scroll down for softer tools, like a gray screen, Do Not Disturb, and reminders to take a break. At the bottom, Tamper protection makes your rules harder to undo on a weak day.</string>
+    <string name="tour_unlock_title">Unlock</string>
+    <string name="tour_unlock_body">Need a blocked app for a moment? Tap Unlock, do the task the rule asks for, and pick how long.</string>
+    <string name="tour_info_title">Settings</string>
+    <string name="tour_info_body">Tap here to pick what Curbox tracks, change the theme or icon, and save a backup of your rules. You can watch this tour again from here too.</string>
+    <string name="tour_blocked_title">When you open a blocked app</string>
+    <string name="tour_blocked_body">A card shows up over it with your own message. You can go back, or earn a short unlock if the rule allows it. That\'s all. You\'re ready to go.</string>
+
+    <string name="tour_group_intro_title">New to groups?</string>
+    <string name="tour_group_intro_body">A group is one rule for a set of apps. Here is what each part does.</string>
+    <string name="tour_group_apps_title">Pick the apps</string>
+    <string name="tour_group_apps_body">Name the group, like Social, then pick the apps it should block.</string>
+    <string name="tour_group_websites_title">Websites and words</string>
+    <string name="tour_group_websites_body">You can also block websites, or any web address that has a word you pick, like casino.</string>
+    <string name="tour_group_hours_title">Active hours</string>
+    <string name="tour_group_hours_body">Pick when this rule is on. For example, school days from 9 to 3.</string>
+    <string name="tour_group_limit_title">Usage limit</string>
+    <string name="tour_group_limit_body">Pick how much time you get in these apps while the rule is on, like 30 minutes. Set it to 0 to block them the whole time.</string>
+    <string name="tour_group_warning_title">What you see when blocked</string>
+    <string name="tour_group_warning_body">Write a note to yourself, and pick what it takes to open the app anyway, like typing a sentence or solving a math problem.</string>
+    <string name="tour_group_done_title">Save it</string>
+    <string name="tour_group_done_body">Tap Done to turn the rule on. You can change it later from the Apps and Websites list.</string>
 </resources>
