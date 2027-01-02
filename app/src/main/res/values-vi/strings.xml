@@ -11,8 +11,6 @@
     <string name="proceed">Tiếp tục</string>
     <string name="cancel">Hủy</string>
     <string name="proceed_in">Vui lòng đợi %1$d giây trước khi nhấn tiếp tục</string>
-    <string name="warning_breathe_in">Hít vào</string>
-    <string name="warning_breathe_out">Thở ra</string>
     <string name="warning_seconds_short">%1$ds</string>
     <string name="warning_time_step_title">Bạn cần bao nhiêu phút?</string>
     <string name="warning_picker_add_minute">Thêm một phút</string>
@@ -58,30 +56,46 @@
     <string name="focus_stats_finished">Đã xong</string>
     <string name="focus_stats_ended_early">Kết thúc sớm</string>
     <string name="focus_stats_running">Đang diễn ra</string>
+    <string name="focus_stats_last_days">%1$d ngày gần đây</string>
+    <string name="focus_stats_all_time">Toàn thời gian</string>
+    <string name="focus_stats_week_of">Tuần %1$s</string>
+    <string name="focus_stats_show_all">Hiển thị tất cả</string>
+    <string name="focus_stats_tap_day">Chạm vào một cột để xem riêng ngày đó.</string>
+    <string name="focus_stats_tap_week">Chạm vào một cột để xem riêng tuần đó.</string>
+    <string name="focus_stats_tap_month">Chạm vào một cột để xem riêng tháng đó.</string>
+    <string name="focus_stats_more_than_average">Nhiều hơn trung bình mỗi ngày %1$s</string>
+    <string name="focus_stats_less_than_average">Ít hơn trung bình mỗi ngày %1$s</string>
+    <string name="focus_stats_same_as_average">Gần bằng mức trung bình mỗi ngày của bạn</string>
+    <string name="focus_stats_a_day">Trung bình %1$s mỗi ngày</string>
+    <string name="focus_stats_period_empty">Không có phiên tập trung nào trong khoảng thời gian này.</string>
+    <string name="focus_stats_days_focused">Số ngày đã tập trung</string>
+    <string name="focus_stats_days_of">%1$d trên %2$d</string>
+    <string name="focus_stats_peak_hour">Bạn tập trung nhiều nhất vào khoảng %1$s.</string>
+    <string name="focus_stats_hour_value">%1$s đến %2$s: %3$s</string>
+    <string name="focus_stats_deleted_groups">Nhóm đã xóa</string>
     <string name="focus_pomodoro">Hẹn giờ Pomodoro</string>
     <string name="focus_pomodoro_summary">Lặp lại khoảng thời gian tập trung đã chọn với một khoảng nghỉ ngắn giữa mỗi vòng.</string>
     <string name="focus_pomodoro_break_minutes">Phút nghỉ</string>
     <string name="focus_pomodoro_intervals">Vòng tập trung</string>
     <string name="focus_pomodoro_focus_progress">%1$s • Tập trung %2$d/%3$d</string>
     <string name="focus_pomodoro_break_progress">%1$s • Nghỉ sau lượt tập trung %2$d/%3$d</string>
-    <plurals name="focus_stats_days">
-        <item quantity="other">%d ngày</item>
-    </plurals>
-    <plurals name="focus_stats_group_detail">
-        <item quantity="other">%1$d phiên</item>
-    </plurals>
-    <plurals name="focus_stats_pomodoro_rounds">
-        <item quantity="other">Pomodoro, %1$d vòng</item>
-    </plurals>
+    <string name="card_brand_lead">theo dõi bởi</string>
     <string name="focus_card_theme_mono">Đơn sắc</string>
     <string name="focus_card_edit">Sửa thẻ</string>
     <string name="focus_card_rotate">Xoay video</string>
     <string name="focus_card_format_story">Tin 9:16</string>
     <string name="focus_card_format_post">Bài đăng 4:5</string>
     <string name="focus_card_format_square">Vuông 1:1</string>
+    <string name="focus_card_length">%1$d giây</string>
+    <string name="focus_card_length_description">Tạo video dài %1$d giây</string>
+    <string name="focus_card_music_none">Không có nhạc</string>
     <string name="focus_card_making_video">Đang tạo video</string>
     <string name="focus_card_making_video_hint">Việc này mất vài giây.</string>
     <string name="focus_card_percent">%1$d%%</string>
+    <string name="focus_card_making_video_background">Bạn có thể đóng màn hình này hoặc thoát Curbox. Video vẫn sẽ tiếp tục được tạo.</string>
+    <string name="focus_video_channel">Video tập trung</string>
+    <string name="focus_video_ready">Video tập trung của bạn đã sẵn sàng</string>
+    <string name="focus_video_ready_text">Chạm để chia sẻ.</string>
     <string name="focus_card_save">Lưu thẻ</string>
     <string name="focus_card_saved">Đã lưu. Bạn có thể xem trong Thống kê tập trung, mục Thẻ đã lưu.</string>
     <string name="focus_card_save_gallery">Lưu vào thư viện</string>
@@ -99,6 +113,7 @@
     <string name="focus_card_phase_focus">đang tập trung…</string>
     <string name="focus_card_phase_break">đang nghỉ</string>
     <string name="focus_timelapse_breaks">Ghi cả lúc nghỉ</string>
+    <string name="focus_timelapse_length">Thời lượng video</string>
     <string name="focus_timelapse">Quay timelapse</string>
     <string name="focus_timelapse_summary">Cứ vài giây Curbox lại chụp một ảnh bằng camera, hoặc chụp màn hình. Khi xong, bạn sẽ có một video 10 giây để chia sẻ.</string>
     <string name="focus_timelapse_camera_denied">Curbox cần camera để quay timelapse.</string>
@@ -115,6 +130,51 @@
     <string name="focus_timelapse_screen_denied">Curbox cần ghi màn hình để tạo timelapse màn hình.</string>
     <string name="focus_timelapse_notif_screen_text">Cứ vài giây Curbox lưu một ảnh nhỏ màn hình của bạn. Không có gì rời khỏi điện thoại trừ khi bạn chia sẻ.</string>
     <string name="focus_timelapse_stop_screen">Dừng ghi</string>
+    <string name="focus_beats">Âm thanh tập trung</string>
+    <string name="focus_beats_summary">Âm nhạc êm dịu do điện thoại tự tạo theo thời gian thực. Không lời và không lặp lại, giúp tâm trí bạn luôn tập trung vào công việc.</string>
+    <string name="focus_beats_soft">Nhịp nhẹ nhàng</string>
+    <string name="focus_beats_calm">Êm ả trôi</string>
+    <string name="focus_beats_noise">Tiếng ồn nâu</string>
+    <string name="focus_beats_soft_hint">Tiếng trống nhẹ và đàn piano ấm áp với nhịp độ chậm rãi, đều đặn.</string>
+    <string name="focus_beats_calm_hint">Hợp âm chậm, nhẹ nhàng và không có trống. Phù hợp để đọc sách.</string>
+    <string name="focus_beats_noise_hint">Âm thanh trầm đều như tiếng sóng vỗ từ xa, giúp lấn át tiếng ồn xung quanh.</string>
+    <string name="focus_beats_upbeat">Sôi nổi</string>
+    <string name="focus_beats_upbeat_hint">Nhịp điệu nhanh và tươi sáng hơn giúp bạn tỉnh táo. Phù hợp cho những việc nhẹ nhàng.</string>
+    <string name="focus_beats_jazz">Jazz quán cà phê</string>
+    <string name="focus_beats_jazz_hint">Nhạc jazz êm dịu như ở quán cà phê với tiếng chổi trống nhẹ và bass trầm. Phù hợp cho công việc sáng tạo.</string>
+    <string name="focus_beats_piano">Piano êm dịu</string>
+    <string name="focus_beats_piano_hint">Tiếng đàn piano chậm rãi, nhẹ nhàng như ai đó đang chơi khẽ ở phòng bên cạnh.</string>
+    <string name="focus_beats_rain">Tiếng mưa</string>
+    <string name="focus_beats_rain_hint">Tiếng mưa rơi đều bên khung cửa sổ. Âm thanh thiên nhiên giúp tâm trí thư giãn khi làm việc.</string>
+    <string name="focus_beats_ocean">Sóng biển</string>
+    <string name="focus_beats_ocean_hint">Những con sóng chậm, khoảng sáu nhịp mỗi phút. Hít vào khi sóng vỗ vào bờ và thở ra khi sóng rút.</string>
+    <string name="focus_beats_night">Lái xe đêm</string>
+    <string name="focus_beats_night_hint">Âm thanh synth đều đặn ở tông trầm cùng tiếng bass chuyển động liên tục. Phù hợp khi lập trình và làm việc nặng.</string>
+    <string name="focus_beats_guitar">Guitar</string>
+    <string name="focus_beats_guitar_hint">Tiếng đàn guitar mộc ấm áp được gảy nhẹ bằng tay. Phù hợp khi viết lách, gửi email và viết nhật ký.</string>
+    <string name="focus_beats_space">Không gian sâu thẳm</string>
+    <string name="focus_beats_space_hint">Không có giai điệu, chỉ có những hợp âm trầm chậm trôi. Phù hợp khi cần suy nghĩ sâu như làm toán hay lập kế hoạch.</string>
+    <string name="focus_beats_choir">Hợp xướng từ xa</string>
+    <string name="focus_beats_choir_hint">Những giọng hát không lời vang vọng trong không gian rộng lớn. Hãy hít thở theo nhịp lên xuống của âm thanh.</string>
+    <string name="focus_beats_lights">Cực quang</string>
+    <string name="focus_beats_lights_hint">Hợp âm trong trẻo, ngân vang rồi dịu dần. Phù hợp khi vẽ, thiết kế và lên ý tưởng lớn.</string>
+    <string name="focus_beats_bowls">Chuông xoay Tây Tạng</string>
+    <string name="focus_beats_bowls_hint">Tiếng chuông đồng ngân vang kéo dài xen kẽ khoảng lặng. Giúp bạn tĩnh tâm trước khi bắt đầu.</string>
+    <string name="focus_beats_underwater">Dưới lòng đại dương</string>
+    <string name="focus_beats_underwater_hint">Âm thanh trầm ấm, mơ hồ cùng tiếng bọt khí và cá voi từ xa. Giúp tách biệt khỏi thế giới bên ngoài.</string>
+    <string name="focus_beats_forest">Rừng xanh</string>
+    <string name="focus_beats_forest_hint">Tiếng chim hót từ xa, gió thổi qua tán lá và dòng suối nhỏ. Tươi mát, nhẹ nhàng, hợp để lên kế hoạch ngày mới.</string>
+    <string name="focus_beats_fire">Lò sưởi</string>
+    <string name="focus_beats_fire_hint">Tiếng củi cháy lách tách trong đêm tĩnh lặng. Ấm cúng và chậm rãi, rất hợp để đọc sách.</string>
+    <string name="focus_beats_mood_beats">Nhịp điệu</string>
+    <string name="focus_beats_mood_calm">Tĩnh lặng</string>
+    <string name="focus_beats_mood_dreamy">Mơ màng</string>
+    <string name="focus_beats_mood_nature">Thiên nhiên</string>
+    <string name="focus_beats_change">Chọn âm thanh khác</string>
+    <string name="focus_beats_notif_title">Đang phát âm thanh tập trung</string>
+    <string name="focus_beats_notif_break">Âm thanh tập trung tạm nghỉ trong giờ giải lao</string>
+    <string name="focus_beats_notif_preview">Đang nghe thử âm thanh tập trung</string>
+    <string name="focus_beats_stop">Tắt</string>
     <string name="focus_card_theme_ink">Mực</string>
     <string name="focus_card_theme_photo">Ảnh</string>
     <string name="focus_card_theme_polaroid">Polaroid</string>
@@ -140,12 +200,6 @@
     <string name="focus_card_share_title">Chia sẻ thẻ tập trung</string>
     <string name="focus_card_share_text">Mình vừa tập trung được %1$s cùng Curbox. curbox.app</string>
     <string name="focus_card_share_failed">Không chia sẻ được thẻ. Vui lòng thử lại.</string>
-    <plurals name="focus_card_streak">
-        <item quantity="other">Chuỗi %d ngày</item>
-    </plurals>
-    <plurals name="focus_card_minutes_word">
-        <item quantity="other">phút tập trung</item>
-    </plurals>
     <string name="quick_setup_guide">Hướng dẫn thiết lập nhanh</string>
     <string name="curbox_needs_accessibility_permissions_to_help">Curbox cần có quyền Trợ năng để giúp bạn theo dõi thời gian dùng màn hình của mình. Quá trình thiết lập khác nhau tùy theo cách bạn cài đặt ứng dụng.</string>
     <string name="fdroid_installation">Cài đặt F-Droid</string>
@@ -153,7 +207,7 @@
     <string name="apk_installation">Cài đặt APK</string>
     <string name="if_you_installed_from_an_apk">Nếu bạn đã cài đặt từ APK, hãy làm theo các bước sau:\n\n1️⃣ Mở Cài đặt → Ứng dụng → Curbox\n\n2️⃣ Nhấn vào Quyền → Truy cập ứng dụng đặc biệt → Trợ năng → Bật Curbox\n\n3️⃣ Quay lại Thông tin ứng dụng Curbox → Cuộn xuống → Nhấn vào Cài đặt hạn chế → Cho phép\n\n💡 Mẹo chuyên nghiệp: Cài đặt qua ứng dụng F-Droid để thiết lập mượt mà hơn! 🚀</string>
     <string name="usage_timeline">Dòng thời gian sử dụng</string>
-    <string name="screentime">Thời gian sử dụng màn hình</string>
+    <string name="screentime">Thời gian dùng màn hình</string>
     <string name="app_opens">Mở ứng dụng</string>
     <string name="add_to_blocked_apps">Thêm vào ứng dụng bị chặn</string>
     <string name="label_empty_dash">-</string>
@@ -178,7 +232,7 @@
     <string name="put_in_messages_and_counters_floating">Hiện lời nhắc nhẹ nhàng trên màn hình</string>
     <string name="reel_counter">Bộ đếm video ngắn</string>
     <string name="track_the_number_of_reels_consumed">Đếm số video ngắn bạn xem</string>
-    <string name="grayscale_filter">Bộ lọc thang độ xám</string>
+    <string name="grayscale_filter">Bộ lọc thang màu xám</string>
     <string name="reduce_visual_stimulation">Chuyển màn hình sang đen trắng</string>
     <string name="hello_this_is_nethical_the_creator">Xin chào, cảm ơn bạn đã dùng Curbox!\n\nTôi là Nethical, một lập trình viên 18 tuổi, sinh ra và lớn lên dưới chân dãy Himalaya của Ấn Độ. Tôi lập trình gần mười năm, phần lớn là làm ứng dụng Android, và từ nhỏ đã yêu thích cả nghệ thuật lẫn khoa học.\n\nTôi bắt đầu Curbox cách đây gần 3 năm vì chưa có công cụ quản lý thời gian màn hình mã nguồn mở nào, còn các công cụ trả phí thì làm khá tệ. Tôi hy vọng nó sẽ mang lại điều tích cực cho cuộc sống của bạn.</string>
     <string name="join_the_focus_pack">Gia nhập hội tập trung</string>
@@ -212,42 +266,42 @@
     <string name="donate_card_donate">Ủng hộ</string>
     <string name="donate_card_share">Chia sẻ Curbox</string>
     <string name="donate_card_debug_next">Thẻ tiếp theo</string>
-    <string-array name="donate_card_titles">
-        <item>Không quảng cáo, không bán dữ liệu</item>
-        <item>Do một học sinh làm ra</item>
-        <item>Đến nay đã hơn 1.500 giờ</item>
-        <item>Miễn phí cho mọi người</item>
-        <item>Curbox có giúp được bạn không?</item>
-        <item>Bản cập nhật đến từ đâu</item>
-    </string-array>
-    <string-array name="donate_card_bodies">
-        <item>Curbox không hiện quảng cáo và không bán dữ liệu của bạn. Ứng dụng sống nhờ tiền ủng hộ từ chính người dùng.</item>
-        <item>Mình làm Curbox song song với việc học và thi cử. Tiền ủng hộ giúp mình dành nhiều thời gian hơn cho nó.</item>
-        <item>Đó là thời gian để làm nên Curbox. Một chút ủng hộ giúp mình tiếp tục.</item>
-        <item>Ai cũng có thể dùng Curbox miễn phí. Nếu nó giúp được bạn, một chút ủng hộ sẽ giúp nó luôn như vậy.</item>
-        <item>Nếu nó giúp bạn tiết kiệm được chút thời gian, hãy cân nhắc ủng hộ một ít. Chỉ vài chục nghìn đồng cũng giúp được.</item>
-        <item>Sửa lỗi và làm tính năng mới cần thời gian. Tiền ủng hộ cho mình thời gian đó.</item>
-    </string-array>
-    <string-array name="share_card_titles">
-        <item>Bạn biết ai sẽ thích Curbox không?</item>
-        <item>Một cách khác để giúp</item>
-        <item>Curbox lan tỏa nhờ truyền miệng</item>
-        <item>Dễ hơn khi có bạn đồng hành</item>
-    </string-array>
-    <string-array name="share_card_bodies">
-        <item>Gửi cho họ nhé. Miễn phí, chạy không cần mạng và không có quảng cáo.</item>
-        <item>Kể cho một người bạn về Curbox là giúp nó lớn lên, mà chẳng tốn gì.</item>
-        <item>Vì không có quảng cáo nên hầu hết mọi người biết đến Curbox nhờ ai đó kể.</item>
-        <item>Giảm thời gian dùng điện thoại sẽ dễ hơn khi có bạn cùng làm. Gửi Curbox cho họ nhé.</item>
-    </string-array>
-    <string-array name="share_card_bodies_ads">
-        <item>Gửi cho họ nhé. Miễn phí cho mọi người.</item>
-        <item>Kể cho một người bạn về Curbox là giúp nó lớn lên, mà chẳng tốn gì.</item>
-        <item>Hầu hết mọi người biết đến Curbox nhờ ai đó kể.</item>
-        <item>Giảm thời gian dùng điện thoại sẽ dễ hơn khi có bạn cùng làm. Gửi Curbox cho họ nhé.</item>
-    </string-array>
     <string name="share_curbox_message">Mình đang dùng Curbox để giảm thời gian dùng điện thoại. Miễn phí và không có quảng cáo: https://curbox.app</string>
     <string name="share_curbox_message_ads">Mình đang dùng Curbox để giảm thời gian dùng điện thoại. Miễn phí nhé: https://curbox.app</string>
+    <string name="tip_jar_title">Hũ tiền ủng hộ</string>
+    <string name="tip_jar_pitch">Mình đã dành hơn 1.500 giờ để xây dựng Curbox song song với việc học và thi cử. Ứng dụng hoàn toàn miễn phí, không quảng cáo và không bao giờ bán dữ liệu của bạn. Khoản ủng hộ của bạn sẽ giúp mình tiếp tục phát triển ứng dụng.</string>
+    <string name="btn_tip">Gửi ủng hộ</string>
+    <string name="cannot_tip_share">Không thể ủng hộ? Chia sẻ Curbox cũng là cách giúp rất nhiều rồi.</string>
+    <string name="tip_prompt_footer">Curbox vẫn hoàn toàn miễn phí dù bạn có ủng hộ hay không.</string>
+    <string name="usage_footer_tip">Curbox miễn phí và không có quảng cáo. Khoản ủng hộ giúp duy trì dự án.</string>
+    <string name="btn_tip_again">Ủng hộ thêm</string>
+    <string name="tip_jar_body">Nếu Curbox giúp ích cho bạn, bạn có thể gửi một khoản ủng hộ nhỏ bên dưới.</string>
+    <string name="tip_jar_one_time">Một lần</string>
+    <string name="tip_jar_monthly">Hàng tháng</string>
+    <string name="tip_tier_cookie">Bánh quy</string>
+    <string name="tip_tier_coffee">Cà phê</string>
+    <string name="tip_tier_lunch">Bữa trưa</string>
+    <string name="tip_tier_pizza">Tiệc pizza</string>
+    <string name="tip_tier_sprout">Mầm non</string>
+    <string name="tip_tier_flower">Bông hoa</string>
+    <string name="tip_tier_tree">Cây xanh</string>
+    <string name="tip_jar_price_monthly">%1$s mỗi tháng</string>
+    <string name="tip_jar_your_plan">Gói của bạn</string>
+    <string name="tip_jar_button_price">Ủng hộ %1$s</string>
+    <string name="tip_jar_join_price">Ủng hộ %1$s mỗi tháng</string>
+    <string name="tip_jar_switch_price">Chuyển sang %1$s mỗi tháng</string>
+    <string name="tip_jar_manage">Quản lý trên Google Play</string>
+    <string name="tip_jar_footer">Việc ủng hộ không mở khóa thêm tính năng nào. Mọi tính năng đều miễn phí cho tất cả mọi người. Thanh toán do Google Play xử lý nên Curbox không bao giờ thấy thông tin thẻ của bạn.</string>
+    <string name="tip_jar_footer_monthly">Ủng hộ hàng tháng cũng không mở khóa thêm tính năng nào. Google Play sẽ thu mỗi tháng một lần và bạn có thể hủy bất cứ lúc nào trên Google Play.</string>
+    <string name="tip_jar_unavailable_note">Google Play không phản hồi nên chưa thể tải bảng giá. Hãy kiểm tra kết nối mạng và thử lại.</string>
+    <string name="tip_jar_unavailable">Google Play hiện chưa thể nhận ủng hộ. Hãy kiểm tra kết nối mạng và thử lại.</string>
+    <string name="tip_jar_pending">Khoản ủng hộ của bạn đang được xử lý. Google Play sẽ tự động hoàn tất.</string>
+    <string name="tip_jar_thanks_title">Cảm ơn bạn!</string>
+    <string name="tip_jar_thanks_body">Khoản ủng hộ của bạn rất có ý nghĩa, giúp mình giữ Curbox miễn phí cho mọi người.</string>
+    <string name="tip_jar_thanks_body_monthly">Bạn đã đăng ký ủng hộ Curbox hàng tháng. Điều này giúp mình duy trì Curbox miễn phí cho mọi người. Bạn có thể hủy bất cứ lúc nào trên Google Play.</string>
+    <string name="tip_jar_thanks_close">Đóng</string>
+    <string name="tip_jar_thanks_toast">Đã gửi ủng hộ thành công. Cảm ơn bạn!</string>
+    <string name="tip_jar_monthly_supporter">Bạn đang ủng hộ Curbox hàng tháng. Cảm ơn bạn rất nhiều!</string>
     <string name="extension_promo_label">Mới</string>
     <string name="extension_promo_title">Curbox đã có trên máy tính</string>
     <string name="extension_promo_body">Tiện ích Curbox cho trình duyệt chạy trên Chrome và Firefox. Nó cho biết bạn dành bao lâu trên mỗi trang web, chặn những trang làm bạn xao nhãng và giúp bạn tập trung.</string>
@@ -275,6 +329,12 @@
     <string name="community_prompt_telegram">Tham gia trên Telegram</string>
     <string name="community_prompt_reddit">Tham gia trên Reddit</string>
     <string name="community_prompt_dismiss">Không, cảm ơn</string>
+    <string name="community_prompt_footer_discord">Máy chủ Discord là cách duy nhất để chúng mình gửi thông báo khẩn cấp cho bạn. Bạn đã có sẵn Discord, chỉ cần một chạm là tham gia được ngay.</string>
+    <string name="star_prompt_label">Một cách ủng hộ miễn phí</string>
+    <string name="star_prompt_title">Tặng Curbox một ngôi sao nhé?</string>
+    <string name="star_prompt_body">Curbox miễn phí và mã nguồn mở. Mỗi ngôi sao trên GitHub giúp nhiều người tìm thấy ứng dụng hơn khi họ cần giảm thời gian dùng màn hình.</string>
+    <string name="star_prompt_footer">Bạn đã có sẵn ứng dụng GitHub, chỉ cần một chạm là xong.</string>
+    <string name="star_prompt_open">Gắn sao trên GitHub</string>
     <string name="system_diagnostics">Chẩn đoán hệ thống</string>
     <string name="view_and_share_application_crash_logs">Xem và chia sẻ nhật ký sự cố của ứng dụng để giúp cải thiện Curbox.</string>
     <string name="view_crash_logs">Xem nhật ký sự cố</string>
@@ -302,18 +362,9 @@
     <string name="usage_limit_summary_uniform">Bạn có %1$s mỗi ngày.</string>
     <string name="usage_limit_summary_zero">Không được dùng chút nào. Sẽ bị chặn suốt giờ hoạt động.</string>
     <string name="usage_limit_summary_per_day">Ngày đặt là 0 sẽ bị chặn trong giờ hoạt động của ngày đó.</string>
-    <plurals name="usage_limit_hours">
-        <item quantity="other">%d giờ</item>
-    </plurals>
-    <plurals name="usage_limit_minutes">
-        <item quantity="other">%d phút</item>
-    </plurals>
     <string name="video_limit_title">Số video được xem</string>
     <string name="video_limit_description">Bạn được xem bao nhiêu video ngắn trong giờ hoạt động? Sau đó, video sẽ bị chặn cho đến khi giờ hoạt động kết thúc.</string>
     <string name="video_limit_hint">Video</string>
-    <plurals name="video_limit_summary_uniform">
-        <item quantity="other">Bạn được xem %d video mỗi ngày.</item>
-    </plurals>
     <string name="video_limit_summary_zero">Đặt 0 nghĩa là không giới hạn video. Chỉ tính giới hạn thời gian.</string>
     <string name="video_limit_summary_per_day">Ngày đặt là 0 sẽ không giới hạn video. Chỉ tính giới hạn thời gian.</string>
     <string name="schedule_summary_all_day">Cả ngày, mỗi ngày</string>
@@ -382,16 +433,20 @@
     <string name="usage_welcome_star_repo">Gắn dấu sao kho lưu trữ của chúng tôi</string>
     <string name="whats_new_title">Có gì mới</string>
     <string name="whats_new_dismiss">Hiểu rồi</string>
+    <string name="old_lock_removed_title">Thiết lập lại khóa bảo vệ</string>
+    <string name="old_lock_removed_message">Bản cập nhật này đã gỡ bỏ khóa bảo vệ cũ tích hợp sẵn trong Curbox. Vì vậy khóa chống gỡ cài đặt và độ trễ thay đổi cài đặt hiện đều đã tắt, các thay đổi đang chờ cũng đã được áp dụng.\n\nNếu bạn vẫn muốn dùng, hãy dành một phút để thiết lập lại.</string>
+    <string name="old_lock_removed_set_up">Thiết lập lại</string>
+    <string name="old_lock_removed_later">Để sau</string>
     <string name="no_auto_dnd_groups_yet_create">Chưa có nhóm Auto DND nào. Tạo một cái!</string>
     <string name="desc_10_apps_included">10 ứng dụng • Đã bao gồm</string>
     <string name="create_autodnd_group">Tạo nhóm DND tự động</string>
     <string name="configure_schedule">Định cấu hình lịch trình</string>
     <string name="active_hours">Giờ hoạt động</string>
     <string name="track_the_number_of_short_videos">Theo dõi số lượng video ngắn bạn cuộn</string>
-    <string name="grayscale_filter_setup">Thiết lập bộ lọc thang độ xám</string>
-    <string name="no_grayscale_groups_yet_create_one">Chưa có nhóm thang độ xám nào. Tạo một cái!</string>
+    <string name="grayscale_filter_setup">Thiết lập bộ lọc thang màu xám</string>
+    <string name="no_grayscale_groups_yet_create_one">Chưa có nhóm thang màu xám nào. Hãy tạo một nhóm!</string>
     <string name="desc_10_apps">10 ứng dụng</string>
-    <string name="create_grayscale_group">Tạo nhóm thang độ xám</string>
+    <string name="create_grayscale_group">Tạo nhóm thang màu xám</string>
     <string name="apps_to_greyscale">ỨNG DỤNG CHUYỂN MÀU XÁM</string>
     <string name="apps_to_keep_in_color">ỨNG DỤNG GIỮ NGUYÊN MÀU</string>
     <string name="grayscale_exclude_selected_title">Xám ở mọi nơi trừ ứng dụng đã chọn</string>
@@ -423,7 +478,7 @@
     <string name="export_data_as_csv">Xuất dữ liệu dưới dạng CSV</string>
     <string name="usage">Mức sử dụng</string>
     <string name="focus">Tập trung</string>
-    <string name="reducers">Công cụ</string>
+    <string name="reducers">Giảm xao nhãng</string>
     <string name="info">Thông tin</string>
     <string name="app_version">Phiên bản %1$s</string>
     <string name="info_section_blocking_tracking">Chặn và theo dõi</string>
@@ -452,7 +507,7 @@
     <string name="group_saved_successfully">Đã lưu nhóm thành công</string>
     <string name="settings_save_failed">Không thể lưu thay đổi của bạn. Vui lòng thử lại.</string>
     <string name="settings_saving">Đang lưu</string>
-    <string name="active_reducers">Công cụ đang bật</string>
+    <string name="active_reducers">Giảm xao nhãng đang bật</string>
     <string name="add_a_reducer">Thêm công cụ</string>
     <string name="mindful_messages">Tin nhắn chánh niệm</string>
     <string name="enable_mindful_messages">Kích hoạt tin nhắn chánh niệm</string>
@@ -510,9 +565,6 @@
     <string name="mindful_picture_size">Cỡ ảnh</string>
     <string name="mindful_picture_strength">Độ đậm ảnh</string>
     <string name="undo">Hoàn tác</string>
-    <plurals name="mindful_videos_left">
-        <item quantity="other">%d video</item>
-    </plurals>
     <string name="mindful_time_or_videos_left">%1$s hoặc %2$s</string>
     <string name="reel_counter_appearance">Hiển thị bộ đếm</string>
     <string name="reel_checkpoints">Chỉ hiện tại các mốc</string>
@@ -561,6 +613,11 @@
     <string name="nfc_focus_stopped">Đã dừng chế độ tập trung</string>
     <string name="nfc_focus_no_group">Không tìm thấy nhóm tập trung nào để bắt đầu</string>
     <string name="nfc_focus_not_exitable">Phiên tập trung này không thể kết thúc sớm</string>
+    <string name="quick_start_focus">Bắt đầu tập trung</string>
+    <string name="quick_unlock">Mở khóa ứng dụng</string>
+    <string name="quick_focus_confirm_title">Bắt đầu %1$s trong %2$s?</string>
+    <string name="quick_focus_confirm_message">Bạn sẽ không thể kết thúc phiên này sớm.</string>
+    <string name="focus_tile_break">Nghỉ ngơi, còn %1$s</string>
     <string name="nfc_tag_unrecognized">Thẻ NFC Curbox không được nhận dạng</string>
     <string name="onboarding_non_session_title">Android từ chối à?</string>
     <string name="onboarding_restricted_settings_desc">Bạn đã cài Curbox ngoài cửa hàng ứng dụng nên Android có thể chặn một bước. Mở Thông tin ứng dụng của Curbox, nhấn vào ba chấm ở trên cùng và cho phép cài đặt bị hạn chế. Sau đó thử lại.</string>
@@ -601,20 +658,12 @@
     <string name="warning_config_title">Màn hình cảnh báo</string>
     <string name="warning_config_desc">Màn hình này chỉ hiện khi bạn mở ứng dụng ngoài lịch của mình. Hãy chọn điều gì xảy ra tiếp theo.</string>
     <string name="label_wait_desc">Một khoảng dừng ngắn cho bạn chút thời gian để đổi ý.</string>
-    <string name="label_qr_auth">Mã của bạn</string>
     <string name="btn_generate_new">Tạo mới</string>
     <string name="btn_scan_existing">Quét hiện có</string>
     <string name="label_configured_qr">Mã đã lưu</string>
-    <string name="label_nfc_auth">Thẻ NFC của bạn</string>
     <string name="label_configured_nfc">Thẻ đã lưu</string>
-    <string name="label_typing_auth">Câu của bạn</string>
     <string name="label_typing_desc">Bạn sẽ cần gõ chính xác câu này, từng chữ một, để vào.</string>
-    <string name="label_intent_auth">Lý do của bạn</string>
     <string name="label_intent_min_desc">Chọn số chữ cái tối thiểu mà lý do của bạn cần có trước khi được vào.</string>
-    <plurals name="warning_intent_chars_needed">
-        <item quantity="one">Viết ít nhất %1$d ký tự (còn thiếu %2$d ký tự)</item>
-        <item quantity="other">Viết ít nhất %1$d ký tự (còn thiếu %2$d ký tự)</item>
-    </plurals>
     <string name="label_limit_unlock_frequency">Giới hạn số lần mình có thể mở khóa</string>
     <string name="label_vibrate_brightness">Rung và bật màn hình sáng tối đa</string>
     <string name="label_reducer_analytics">Thống kê công cụ</string>
@@ -668,14 +717,53 @@
     <string name="ui_hider_desc">Viết các script nhỏ để đọc giao diện của ứng dụng rồi vẽ lớp phủ, nhấn Quay lại hoặc về Màn hình chính. Đây là tính năng nâng cao, dành cho người quen với script đơn giản và phát triển Android.\nMình rất khuyên bạn tham gia Discord của Curbox để khám phá và xin thêm script.</string>
     <string name="enable_ui_hider">Bật UI Hider</string>
     <string name="ui_hider_enable_subtitle">Chạy script của bạn trên các ứng dụng được hỗ trợ</string>
-    <string name="ui_hider_scripts">Script</string>
+    <string name="ui_hider_for_any_app">Dùng sẵn cho mọi ứng dụng</string>
+    <string name="ui_hider_for_one_app">Dùng sẵn cho một ứng dụng</string>
+    <string name="ui_hider_hint_posts_with_words">Giống như ẩn nội dung tiết lộ cốt truyện của bộ phim bạn chưa xem.</string>
+    <string name="ui_hider_hint_only_posts_with_words">Giống như ứng dụng video chỉ hiển thị nội dung về toán và khoa học.</string>
+    <string name="ui_hider_hint_search_words">Tìm kiếm từ khóa bạn đã đặt và kết quả vẫn sẽ bị che lại.</string>
+    <string name="ui_hider_hint_sponsored_posts">Che các bài viết được gắn nhãn tài trợ, quảng cáo hoặc gợi ý cho bạn.</string>
+    <string name="ui_hider_hint_buttons_with_words">Như nút Mua sắm, Khám phá hoặc Shorts.</string>
+    <string name="ui_hider_hint_buy_buttons">Xem thoải mái đi, còn việc mua hàng thì để tới sáng mai.</string>
+    <string name="ui_hider_hint_like_counts">Xem bài viết mà không bị phân tâm bởi số lượt thích.</string>
+    <string name="ui_hider_hint_screen_part">Như hàng tin (Stories) ở phía trên hoặc thanh nút bấm ở phía dưới.</string>
+    <string name="ui_hider_hint_faded_apps">Mọi thứ vẫn hoạt động bình thường, nhưng ứng dụng sẽ bớt cuốn hút hơn.</string>
+    <string name="ui_hider_hint_forced_breaks">Ví dụ dùng 10 phút rồi nghỉ 5 phút, hoạt động đúng theo đồng hồ.</string>
+    <string name="ui_hider_hint_pages_with_words">Dành cho những nội dung bạn không bao giờ muốn đọc. Phần trên vẫn mở để bạn quay lại.</string>
+    <string name="ui_hider_hint_bedtime_curtain">Một lớp che sẽ phủ dần từ trên xuống mỗi phút, cho đến khi che kín toàn bộ ứng dụng.</string>
+    <string name="ui_hider_hint_scroll_limit">Chỉ tính số phút bạn lướt. Hết giờ thì bảng tin bị che lại, các phần khác của ứng dụng vẫn dùng bình thường.</string>
+    <string name="ui_hider_own_scripts">Kịch bản của bạn</string>
+    <string name="ui_hider_needs_picks">Chạm để thiết lập</string>
+    <string name="ui_hider_not_installed">Chưa cài trên máy này</string>
     <string name="ui_hider_add_script">Thêm script</string>
+    <string name="ui_hider_new_script">Kịch bản mới</string>
     <string name="ui_hider_editor_title">Chỉnh sửa script</string>
+    <string name="ui_hider_use_rule">Dùng quy tắc này</string>
+    <string name="ui_hider_choices">Lựa chọn của bạn</string>
+    <string name="ui_hider_nothing_picked">Chưa chọn gì</string>
+    <string name="ui_hider_pick_first">Hãy chọn mục này trước: %1$s</string>
+    <string name="ui_hider_show_script">Hiện kịch bản</string>
+    <string name="ui_hider_hide_script">Ẩn kịch bản</string>
     <string name="ui_hider_package_hint">Gói ứng dụng (ví dụ: com.instagram.android)</string>
     <string name="ui_hider_label_hint">Nhãn (tùy chọn)</string>
     <string name="ui_hider_script_label">SCRIPT</string>
     <string name="ui_hider_source_hint">if app != \"com.instagram.android\" { return }\n…</string>
     <string name="ui_hider_preset_note">Cài đặt trước này đi kèm với ứng dụng. Bạn có thể đọc nó ở đây và bật hoặc tắt nó, nhưng bạn không thể thay đổi nó.</string>
+    <string name="ui_hider_add_variable">Thêm biến</string>
+    <string name="ui_hider_variable_title">Bạn muốn chọn loại nào?</string>
+    <string name="ui_hider_variable_apps">Ứng dụng</string>
+    <string name="ui_hider_variable_words">Danh sách từ khóa</string>
+    <string name="ui_hider_variable_schedule">Giờ và ngày</string>
+    <string name="ui_hider_variable_time">Thời điểm trong ngày</string>
+    <string name="ui_hider_variable_number">Một con số</string>
+    <string name="ui_hider_variable_toggle">Công tắc bật/tắt</string>
+    <string name="ui_hider_variable_choice">Một mục trong danh sách</string>
+    <string name="ui_hider_variable_text">Một đoạn văn bản</string>
+    <string name="ui_hider_word_hint">Từ hoặc cụm từ</string>
+    <string name="ui_hider_words_help">Để thêm nhiều từ cùng lúc, hãy ngăn cách bằng dấu phẩy</string>
+    <string name="ui_hider_words_full">Bạn có thể thêm tối đa %1$d mục</string>
+    <string name="ui_hider_number_range">Từ %1$d đến %2$d</string>
+    <string name="ui_hider_number_from">Từ %1$d trở lên</string>
     <string name="node_picker_start">Bật bộ chọn thành phần UI</string>
     <string name="node_picker_channel_name">Bộ chọn thành phần UI</string>
     <string name="node_picker_notif_title">Bộ chọn thành phần UI</string>
@@ -779,6 +867,22 @@
     <string name="tamper_unsaved_title">Lưu lựa chọn của bạn?</string>
     <string name="tamper_unsaved_message">Bạn đã chọn \"%1$s\" nhưng chưa lưu.</string>
     <string name="tamper_unsaved_leave">Rời đi mà không lưu</string>
+    <string name="escape_key_button">Bị khóa ngoài? Dùng mã mở khóa khẩn cấp</string>
+    <string name="escape_key_title">Mã mở khóa khẩn cấp</string>
+    <string name="escape_key_intro">Nếu bạn bị kẹt, nhà phát triển Curbox có thể gửi cho bạn một mã mở khóa khẩn cấp. Mã này sẽ tắt mọi thời gian chờ và mở khóa Cam kết ngay lập tức. Mã chỉ dùng được trên máy này và chỉ một lần.\n\nHãy gửi đoạn mã sau cho nhà phát triển:</string>
+    <string name="escape_key_send">Gửi mã</string>
+    <string name="escape_key_copy">Sao chép</string>
+    <string name="escape_key_copied">Đã sao chép mã</string>
+    <string name="escape_key_share_text">Vui lòng gửi cho mình mã mở khóa khẩn cấp Curbox. Mã của mình là %1$s</string>
+    <string name="escape_key_update_anti_uninstall">Hãy cập nhật ứng dụng Khóa cam kết trước. Nếu không, mã này sẽ không mở khóa được.</string>
+    <string name="escape_key_hint">Dán mã mở khóa khẩn cấp</string>
+    <string name="escape_key_use">Dùng mã</string>
+    <string name="escape_key_wrong">Mã này không khớp với điện thoại này. Hãy kiểm tra xem bạn đã dán đủ toàn bộ mã chưa.</string>
+    <string name="escape_key_expired">Mã này đã hết hạn. Hãy xin một mã mới.</string>
+    <string name="escape_key_failed">Đã xảy ra lỗi. Vui lòng thử lại.</string>
+    <string name="escape_key_done_title">Đã tắt các khóa</string>
+    <string name="escape_key_done">Mọi thời gian chờ đã tắt và khóa cam kết đã được mở. Các quy tắc chặn vẫn hoạt động nhưng bạn có thể chỉnh sửa ngay lập tức.</string>
+    <string name="escape_key_done_still_locked">Mọi thời gian chờ đã tắt, nhưng khóa cam kết vẫn đang khóa. Hãy cập nhật ứng dụng khóa cam kết rồi xin mã mới.</string>
     <string name="change_delay_10m">10 phút</string>
     <string name="change_delay_1h">1 giờ</string>
     <string name="change_delay_4h">4 giờ</string>
@@ -795,7 +899,7 @@
     <string name="change_delay_cancelled_toast">Thay đổi đang chờ đã bị hủy. Không có gì thay đổi.</string>
     <string name="change_delay_field_app_groups">Ứng dụng và trang web</string>
     <string name="change_delay_field_auto_dnd">DND tự động</string>
-    <string name="change_delay_field_reel_blocker">Chặn video ngắn</string>
+    <string name="change_delay_field_reel_blocker">Chặn video ngắn (Reels/Shorts)</string>
     <string name="change_delay_field_keyword_blocker">Trình duyệt không được hỗ trợ</string>
     <string name="change_delay_field_reel_counter">Bộ đếm video ngắn</string>
     <string name="change_delay_field_grayscale">Thang màu xám</string>
@@ -822,6 +926,9 @@
     <string name="waiting_apps_added">Ứng dụng được thêm: %1$s</string>
     <string name="waiting_websites_removed">Trang web bị gỡ: %1$s</string>
     <string name="waiting_websites_added">Trang web được thêm: %1$s</string>
+    <string name="waiting_website_lists_changed">Danh sách đã thay đổi: %1$s</string>
+    <string name="waiting_website_lists_removed">Danh sách đã xóa: %1$s</string>
+    <string name="waiting_website_lists_added">Danh sách đã thêm: %1$s</string>
     <string name="waiting_exceptions_removed">Ngoại lệ bị gỡ: %1$s</string>
     <string name="waiting_exceptions_added">Ngoại lệ được thêm: %1$s</string>
     <string name="waiting_times_removed">Giờ gửi bị gỡ: %1$s</string>
@@ -882,6 +989,26 @@
     <string name="group_usage_left">Còn lại %1$s trong lịch trình này</string>
     <string name="warning_show_on_each_open">Hiện mỗi lần tôi mở các ứng dụng này</string>
     <string name="warning_current_app_session">Phiên ứng dụng hiện tại</string>
+    <string name="unlock_button">Mở khóa</string>
+    <string name="unlock_sheet_title">Mở khóa tạm thời</string>
+    <string name="unlock_sheet_body">Bạn vẫn sẽ phải vượt qua các bước kiểm tra như thường lệ trước.</string>
+    <string name="unlock_search_hint">Tìm ứng dụng và trang web</string>
+    <string name="unlock_search_empty">Không có mục bị chặn nào khớp với \"%1$s\".</string>
+    <string name="unlock_sheet_empty">Bạn chưa bật nhóm chặn nào.</string>
+    <string name="unlock_sheet_nothing_blocked">Hiện tại không có gì bị chặn.</string>
+    <string name="unlock_section_unlocked">Đang được mở khóa</string>
+    <string name="unlock_section_apps">Ứng dụng</string>
+    <string name="unlock_section_websites">Trang web</string>
+    <string name="unlock_status_blocked">Bị chặn bởi %1$s</string>
+    <string name="unlock_status_never">Bị chặn bởi %1$s. Không thể mở khóa.</string>
+    <string name="unlock_status_on_each_open">Bị chặn bởi %1$s. Mở ứng dụng để mở khóa.</string>
+    <string name="unlock_status_on_each_visit">Bị chặn bởi %1$s. Truy cập trang web để mở khóa.</string>
+    <string name="unlock_status_unlocked">Còn %1$s</string>
+    <string name="unlock_status_unlocked_app">Còn %1$s. Chạm để mở.</string>
+    <string name="unlock_lock_again">Khóa</string>
+    <string name="unlock_lock_again_desc">Khóa lại %1$s</string>
+    <string name="unlock_two_names">%1$s và %2$s</string>
+    <string name="unlock_and_more">%1$s và %2$d mục khác</string>
     <string name="language">Ngôn ngữ</string>
     <string name="info_official_documentation">Tài liệu chính thức</string>
     <string name="crash_logs_title">Nhật ký sự cố</string>
@@ -1004,26 +1131,14 @@
     <string name="focus_group_locked">Khóa cho đến khi hết giờ</string>
     <string name="focus_group_dnd_on">Bật Không làm phiền</string>
     <string name="desc_back_to_groups">Quay lại</string>
-    <plurals name="focus_group_apps">
-        <item quantity="other">%d ứng dụng</item>
-    </plurals>
-    <plurals name="focus_group_websites">
-        <item quantity="other">%d trang web</item>
-    </plurals>
     <string name="focus_grayscale_row">Màn hình xám</string>
     <string name="focus_ui_hider_row">Ẩn một phần ứng dụng</string>
     <string name="focus_grayscale_pick_title">Chuyển xám khi bạn tập trung</string>
     <string name="focus_ui_hider_pick_title">Ẩn khi bạn tập trung</string>
-    <string name="focus_grayscale_none">Bạn chưa có nhóm thang độ xám nào. Hãy tạo một nhóm trong Bộ lọc thang độ xám trước.</string>
+    <string name="focus_grayscale_none">Bạn chưa có nhóm thang màu xám nào. Hãy tạo một nhóm trong Bộ lọc thang màu xám trước.</string>
     <string name="focus_ui_hider_none">Bạn chưa có script UI Hider nào. Hãy thêm một script trong UI Hider trước.</string>
     <string name="focus_group_grayscale_on">Màn hình chuyển xám</string>
     <string name="focus_group_ui_hider_on">Ẩn một phần ứng dụng</string>
-    <plurals name="focus_group_grayscale_groups">
-        <item quantity="other">%d nhóm thang độ xám</item>
-    </plurals>
-    <plurals name="focus_group_ui_hider_scripts">
-        <item quantity="other">%d script</item>
-    </plurals>
     <string name="focus_delete_group_title">Xóa nhóm tập trung</string>
     <string name="focus_delete_group_message">Bạn có chắc muốn xóa nhóm này không? Mọi thống kê tập trung của nhóm cũng sẽ bị xóa.</string>
     <string name="focus_no_browser_title">Không có trình duyệt nào được chọn</string>
@@ -1033,7 +1148,7 @@
     <string name="focus_block_notice_title">Thông báo chặn trang web</string>
     <string name="focus_block_notice_message">Bạn đã chặn một số trang web, nhưng danh sách \'Ứng dụng bị chặn\' chưa có trình duyệt nào.\n\nViệc chặn trang web chỉ hoạt động trên trình duyệt được hỗ trợ (như Chrome hoặc Firefox). Các trình duyệt khác vẫn vào được những trang này. Nếu cần, hãy chặn luôn các trình duyệt không được hỗ trợ.</string>
     <string name="focus_add_websites_title">Thêm trang web/từ khóa</string>
-    <string name="warning_fixed_unlock_duration_lower">Thời lượng mở khóa cố định: %1$d phút</string>
+    <string name="warning_fixed_unlock_duration_lower">Thời gian mở khóa cố định: %1$d phút</string>
     <string name="warning_fixed_unlock_duration_input">Thời gian bạn được dùng</string>
     <string name="warning_wait_before_unlock_input">Chờ trước khi vào</string>
     <string name="warning_intent_min_length_input">Số chữ tối thiểu</string>
@@ -1075,10 +1190,6 @@
     <string name="warning_math_check_answer">Kiểm tra câu trả lời</string>
     <string name="warning_math_answer_required">Nhập một số</string>
     <string name="warning_math_incorrect">Sai rồi. Hãy chờ một chút rồi thử lại.</string>
-    <plurals name="warning_math_retry_in">
-        <item quantity="one">Thử lại sau %1$d giây</item>
-        <item quantity="other">Thử lại sau %1$d giây</item>
-    </plurals>
     <string name="warning_option_never_unlock">Không bao giờ cho tôi vào</string>
     <string name="warning_option_never_unlock_desc">Ứng dụng vẫn bị chặn. Không có cách nào vượt qua.</string>
     <string name="warning_option_require_effort">Bắt tôi làm một việc trước</string>
@@ -1095,7 +1206,6 @@
     <string name="warning_option_nfc_desc">Đưa điện thoại lại gần một miếng dán NFC nhỏ của bạn.</string>
     <string name="warning_option_adaptive_math">Giải toán</string>
     <string name="warning_option_adaptive_math_desc">Trả lời các câu hỏi khó dần lên.</string>
-    <string name="label_adaptive_math">Bài toán</string>
     <string name="label_adaptive_math_desc">Chọn số câu trả lời đúng cần có để vào.</string>
     <string name="label_adaptive_math_level_desc">Cấp 1 là phép cộng đơn giản. Cấp 10 dùng phân số, lũy thừa và căn.</string>
     <string name="label_focus_goal_unlock">Tập trung trước</string>
@@ -1120,6 +1230,9 @@
     <string name="warning_on_each_open_desc">Nếu tắt, nó chỉ hiện ra ngoài lịch của bạn.</string>
     <string name="warning_qr_setup_desc">Tạo mã mới để in, hoặc quét mã bạn đã có. Bất kỳ mã nào đã lưu đều mở khóa được ứng dụng.</string>
     <string name="warning_nfc_setup_desc">Ghi một thẻ mới, hoặc thêm thẻ bạn đã có. Bất kỳ thẻ nào đã lưu đều mở khóa được ứng dụng.</string>
+    <string name="warning_qr_missing">Hãy thêm một mã QR trước. Nếu không bạn sẽ không thể mở khóa được.</string>
+    <string name="warning_nfc_missing">Hãy thêm một thẻ NFC trước. Nếu không bạn sẽ không thể mở khóa được.</string>
+    <string name="warning_typing_missing">Hãy nhập một câu mẫu trước.</string>
     <string name="warning_btn_make_code">Tạo mới</string>
     <string name="warning_btn_scan_code">Quét mã tôi có</string>
     <string name="warning_btn_write_tag">Ghi thẻ mới</string>
@@ -1154,11 +1267,13 @@
     <string name="focus_nfc_loaded">Đã tải giá trị từ thẻ</string>
     <string name="focus_nfc_load_invalid">Thẻ đó không phải là thẻ tập trung Curbox</string>
     <string name="app_group_edit_title">Chỉnh sửa nhóm ứng dụng</string>
-    <string name="grayscale_group_edit_title">Chỉnh sửa nhóm thang độ xám</string>
+    <string name="grayscale_group_edit_title">Chỉnh sửa nhóm thang màu xám</string>
     <string name="autodnd_group_edit_title">Chỉnh sửa nhóm Tự động Không làm phiền</string>
     <string name="keyword_group_edit_title">Chỉnh sửa nhóm từ khóa</string>
     <string name="autodnd_scheduled">Đã lên lịch</string>
     <string name="keyword_imported_count">Đã nhập %1$d từ khóa</string>
+    <string name="website_list_moved_name">Danh sách nhập trước đây</string>
+    <string name="website_list_unnamed">Tệp đã nhập</string>
     <string name="keyword_no_new_import">Không có từ khóa mới để nhập</string>
     <string name="keyword_import_failed">Không thể nhập từ khóa</string>
     <string name="keyword_export_success">Đã xuất từ khóa thành công</string>
@@ -1183,7 +1298,7 @@
     <string name="usage_ignore_title">Thêm vào các gói bị bỏ qua?</string>
     <string name="usage_ignore_message">Sau đó, số liệu thống kê của ứng dụng này sẽ không còn hiển thị.</string>
     <string name="rule_type_app_blocker">Trình chặn ứng dụng</string>
-    <string name="rule_type_grayscale">Thang độ xám</string>
+    <string name="rule_type_grayscale">Thang màu xám</string>
     <string name="create_new_rule_title">Tạo quy tắc mới</string>
     <string name="synced_browsing">Lịch sử web đã đồng bộ</string>
     <string name="synced_other_devices">THIẾT BỊ KHÁC</string>
@@ -1214,12 +1329,12 @@
     <string name="clear_website_usage_history">Sử dụng trang web</string>
     <string name="usage_history_cleared">Đã xóa lịch sử sử dụng. Dữ liệu hôm nay được giữ lại để giới hạn thời gian vẫn hoạt động.</string>
     <string name="ghost_apps_title">Ứng dụng ma</string>
-    <string name="ghost_apps_description">Một số ứng dụng chỉ hiện lên trong tích tắc, như bong bóng chat hay một lần kiểm tra nhanh của hệ thống. Curbox có thể tưởng bạn đã rời ứng dụng. Khi đó thang độ xám có thể chớp, hoặc một ứng dụng có thể bắt bạn mở khóa lại. Curbox học các ứng dụng này khi bạn dùng, rồi bỏ qua những lần hiện lên chớp nhoáng đó. Bạn dùng càng nhiều, nó càng tốt hơn.</string>
+    <string name="ghost_apps_description">Một số ứng dụng chỉ hiện lên trong tích tắc, như bong bóng chat hay một lần kiểm tra nhanh của hệ thống. Curbox có thể tưởng bạn đã rời ứng dụng. Khi đó thang màu xám có thể chớp, hoặc một ứng dụng có thể bắt bạn mở khóa lại. Curbox học các ứng dụng này khi bạn dùng, rồi bỏ qua những lần hiện lên chớp nhoáng đó. Bạn dùng càng nhiều, nó càng tốt hơn.</string>
     <string name="ghost_apps_empty">Chưa tìm thấy ứng dụng ma nào.</string>
     <string name="ghost_apps_choose">Chọn ứng dụng ma</string>
     <string name="ghost_apps_remove">Gỡ %1$s</string>
     <string name="ghost_apps_tip_title">Về ứng dụng ma</string>
-    <string name="ghost_apps_tip_message">Một số ứng dụng chỉ hiện lên trong tích tắc, như bong bóng chat hay một lần kiểm tra nhanh của hệ thống. Chúng mình gọi đó là ứng dụng ma.\n\nKhi một ứng dụng ma hiện lên, Curbox có thể tưởng bạn đã rời ứng dụng. Thang độ xám có thể chớp, hoặc một ứng dụng có thể bắt bạn mở khóa lại.\n\nCurbox học xem ứng dụng nào là ứng dụng ma khi bạn dùng. Vài lần đầu, bạn vẫn có thể thấy màn hình chớp hoặc phải mở khóa thêm một lần. Sau đó, Curbox nhận ra ứng dụng ma và bỏ qua nó. Bạn dùng tính năng này càng nhiều, nó càng tốt hơn.\n\nBạn có thể xem hoặc thay đổi danh sách ở trang Thông tin.</string>
+    <string name="ghost_apps_tip_message">Một số ứng dụng chỉ hiện lên trong tích tắc, như bong bóng chat hay một lần kiểm tra nhanh của hệ thống. Chúng mình gọi đó là ứng dụng ma.\n\nKhi một ứng dụng ma hiện lên, Curbox có thể tưởng bạn đã rời ứng dụng. Thang màu xám có thể chớp, hoặc một ứng dụng có thể bắt bạn mở khóa lại.\n\nCurbox học xem ứng dụng nào là ứng dụng ma khi bạn dùng. Vài lần đầu, bạn vẫn có thể thấy màn hình chớp hoặc phải mở khóa thêm một lần. Sau đó, Curbox nhận ra ứng dụng ma và bỏ qua nó. Bạn dùng tính năng này càng nhiều, nó càng tốt hơn.\n\nBạn có thể xem hoặc thay đổi danh sách ở trang Thông tin.</string>
     <string name="never_show_again">Không hiện lại</string>
     <string name="usage_tracking_disabled_warning">Giới hạn thời gian sẽ không hoạt động với ứng dụng hoặc trang web khi tắt theo dõi chúng.</string>
     <string name="launcher_suspension_title">Chế độ tạm dừng ứng dụng</string>
@@ -1228,7 +1343,7 @@
     <string name="launcher_suspension_warning">Ứng dụng đã tạm dừng sẽ tự chạy lại khi bạn gỡ Curbox hoặc khởi động lại điện thoại, kể cả khi Shizuku đã dừng.</string>
     <string name="launcher_suspension_warning_device_owner">Curbox Anti Uninstall giữ ứng dụng ở trạng thái tạm dừng, kể cả sau khi khởi động lại điện thoại. Chúng sẽ chạy lại khi bạn gỡ Curbox.</string>
     <string name="launcher_suspension_needs_shizuku">Hãy khởi động Shizuku hoặc thiết lập ứng dụng Curbox Anti Uninstall trước, rồi thử lại.</string>
-    <string name="launcher_suspension_dialog_message">Curbox đang chặn %1$s. To unlock it, open Curbox, go to Reducers, and tap Unlock.</string>
+    <string name="launcher_suspension_dialog_message">Curbox đang chặn %1$s. Để mở khóa, hãy mở Curbox, vào mục Giảm xao nhãng và nhấn Mở khóa.</string>
     <string name="unit_minutes">Phút</string>
     <string name="unit_hours">Giờ</string>
     <string name="unit_days">Ngày</string>
@@ -1236,6 +1351,10 @@
     <string name="backup_settings_title">Sao lưu cài đặt</string>
     <string name="backup_settings_description">Lưu cài đặt, quy tắc và lịch sử sử dụng vào một tệp. Bạn chỉ có thể khôi phục bản sao lưu trong lúc thiết lập. Lịch sử sử dụng được lưu dưới dạng bảng, bạn cũng có thể mở bằng ứng dụng bảng tính.</string>
     <string name="backup_save">Lưu bản sao lưu</string>
+    <string name="banking_app_title">Ứng dụng ngân hàng không mở được?</string>
+    <string name="banking_app_row_hint">Hãy tải Curbox từ Play Store để thay thế</string>
+    <string name="banking_app_message">Một số ứng dụng ngân hàng sẽ không mở khi Curbox đang bật, vì bản Curbox này không được tải từ Play Store. Phiên bản trên Play Store hoạt động bình thường với các ứng dụng đó.\n\nCách chuyển sang bản Play Store:\n1. Lưu bản sao lưu ngay tại màn hình này.\n2. Gỡ cài đặt bản Curbox hiện tại.\n3. Cài đặt Curbox từ Play Store.\n4. Khôi phục bản sao lưu trong lúc thiết lập.\n\nBản Play Store sẽ lược bỏ một số tính năng nâng cao như ẩn thành phần giao diện.</string>
+    <string name="banking_app_open_play_store">Mở Play Store</string>
     <string name="backup_choices_title">Bạn muốn lưu gì?</string>
     <string name="backup_choice_settings">Cài đặt và quy tắc</string>
     <string name="backup_choice_usage_history">Toàn bộ lịch sử sử dụng</string>
@@ -1257,11 +1376,18 @@
     <string name="theme_lavender">Oải hương</string>
     <string name="theme_blush">Hồng phấn</string>
     <string name="theme_clay">Đất sét</string>
+    <string name="app_icon_title">Biểu tượng ứng dụng</string>
+    <string name="app_icon_description">Chọn giao diện biểu tượng Curbox trên màn hình chính. Một số máy có thể mất vài giây để cập nhật biểu tượng mới.</string>
+    <string name="app_icon_butter">Bơ vàng</string>
+    <string name="app_icon_classic">Cổ điển</string>
+    <string name="app_icon_night">Ban đêm</string>
+    <string name="app_icon_failed">Không thể đổi biểu tượng ứng dụng. Vui lòng thử lại.</string>
     <string name="art_animations_title">Hiệu ứng động của hình</string>
     <string name="art_animations_description">Hình phía sau thống kê sử dụng sẽ chuyển động và phản ứng khi bạn chạm. Hãy tắt nếu Curbox chạy chậm hoặc bạn muốn tiết kiệm pin. Bạn vẫn sẽ thấy hình.</string>
     <string name="art_animations_checkbox">Tắt hiệu ứng động của hình</string>
     <string name="art_animations_slow">Curbox đã tắt hiệu ứng vì chúng quá nặng với điện thoại của bạn. Bỏ chọn ô này nếu vẫn muốn dùng.</string>
-    <string name="usage_art_god">Thần</string>
+    <string name="usage_art_angel">Thiên thần</string>
+    <string name="usage_art_bones">Bộ xương</string>
     <string name="usage_art_black_hole">Hố đen</string>
     <string name="usage_art_galaxy">Thiên hà</string>
     <string name="usage_art_saturn">Sao Thổ</string>
@@ -1287,14 +1413,21 @@
     <string name="usage_missed_import_done">Đã thêm thời gian dùng màn hình bị thiếu vào thống kê.</string>
     <string name="usage_missed_import_nothing">Không tìm thấy thời gian dùng màn hình trong lúc Curbox tắt.</string>
     <string name="usage_missed_import_failed">Không thể thêm thời gian dùng màn hình bị thiếu. Hãy thử lại.</string>
-    <plurals name="usage_import_wellbeing_done">
-        <item quantity="other">Đã nhập %d ngày thời gian dùng màn hình trước đây</item>
-    </plurals>
     <string name="warning_option_external">Hoàn thành mục tiêu trong ứng dụng khác</string>
     <string name="warning_option_external_desc">Một ứng dụng khác kiểm tra mục tiêu của bạn trước, như chạy bộ hay một buổi học.</string>
     <string name="warning_option_friend">Nhờ bạn bè</string>
     <string name="warning_option_friend_desc">Bạn bè gửi cho bạn một cụm 4 từ. Họ chọn bạn được dùng bao lâu.</string>
-    <string name="warning_friend_setup_title">Bạn bè của bạn</string>
+    <string name="warning_section_tasks_picked">Những việc bạn cần làm</string>
+    <string name="warning_add_task">Thêm thử thách khác</string>
+    <string name="warning_move_task_up">Đưa lên trên</string>
+    <string name="warning_remove_task">Xóa thử thách</string>
+    <string name="warning_task_not_set_up">Chưa thiết lập</string>
+    <string name="warning_friend_set_up">Đã thiết lập người bạn hỗ trợ</string>
+    <string name="warning_stack_section_desc">Bạn phải hoàn thành tất cả các bước này theo thứ tự từ trên xuống dưới.</string>
+    <string name="warning_stack_time_desc">Thời gian mở khóa bắt đầu tính sau thử thách cuối cùng.</string>
+    <string name="warning_stack_time_friend">Bạn của bạn sẽ chọn thời lượng mở khóa khi gửi cụm từ cho bạn.</string>
+    <string name="warning_stack_place">Bước %1$d</string>
+    <string name="warning_stack_step">Bước %1$d / %2$d</string>
     <string name="warning_friend_setup_desc">Gửi đường link cho bạn bè. Họ chọn một mật mã ở đó và gửi lại cho bạn mã thiết lập. Dán mã vào bên dưới.</string>
     <string name="warning_friend_send_link">Gửi link cho bạn bè</string>
     <string name="warning_friend_setup_code">Mã thiết lập</string>
@@ -1310,7 +1443,7 @@
     <string name="warning_friend_expired">Cụm từ này đã quá cũ. Hãy xin một cụm mới.</string>
     <string name="warning_friend_used">Bạn đã dùng cụm từ này rồi. Hãy xin một cụm mới.</string>
     <string name="warning_friend_ask_message">Bạn cho mình dùng %1$s nhé? Bạn có thể tạo cụm từ mở khóa ở đây: %2$s</string>
-    <string name="warning_friend_ask_turn_off_message">Bạn cho mình tắt một lệnh chặn trong Curbox nhé? Chọn \"Turn the block off\" ở đây: %1$s</string>
+    <string name="warning_friend_ask_turn_off_message">Bạn cho mình tắt một lệnh chặn trong Curbox nhé? Chọn \"Tắt chặn\" ở đây: %1$s</string>
     <string name="warning_friend_not_for_turning_off">Cụm từ này chỉ mở ứng dụng trong một lúc. Hãy xin cụm từ để tắt chặn.</string>
     <string name="warning_friend_only_for_turning_off">Cụm từ này dùng để tắt chặn. Hãy xin cụm từ cho bạn thêm thời gian.</string>
     <string name="warning_friend_blocked_app">một ứng dụng bị chặn</string>
@@ -1403,22 +1536,6 @@
     <string name="analytics_mindful_pauses">Tạm dừng chú tâm</string>
     <string name="analytics_time_unlocked">Thời gian mở khóa sau đó</string>
     <string name="analytics_no_intents">Không có lần tạm dừng chú tâm nào trong thời gian này.</string>
-    <plurals name="analytics_opens">
-        <item quantity="one">Đã mở %d lần</item>
-        <item quantity="other">Đã mở %d lần</item>
-    </plurals>
-    <plurals name="analytics_apps_count">
-        <item quantity="one">%d ứng dụng</item>
-        <item quantity="other">%d ứng dụng</item>
-    </plurals>
-    <plurals name="analytics_videos_count">
-        <item quantity="one">%d video</item>
-        <item quantity="other">%d video</item>
-    </plurals>
-    <plurals name="analytics_pauses_count">
-        <item quantity="one">%d lần tạm dừng</item>
-        <item quantity="other">%d lần tạm dừng</item>
-    </plurals>
     <string name="sip_stretch">Uống nước và vươn vai</string>
     <string name="sip_stretch_card_desc">Nghỉ giải lao để uống nước và vươn vai</string>
     <string name="enable_sip_stretch">Bật Uống nước và vươn vai</string>
@@ -1431,16 +1548,6 @@
     <string name="sip_stretch_break_title">Đến giờ nghỉ rồi</string>
     <string name="sip_stretch_break_body">Ứng dụng sẽ mở lại khi hết giờ.</string>
     <string name="sip_stretch_go_home">Về màn hình chính</string>
-    <string-array name="sip_stretch_tips">
-        <item>Uống một cốc nước đầy.</item>
-        <item>Đứng dậy và vươn tay lên trời.</item>
-        <item>Xoay vai ra sau năm lần.</item>
-        <item>Nhìn ra cửa sổ, ngắm một thứ ở thật xa.</item>
-        <item>Đi bộ một vòng quanh phòng.</item>
-        <item>Hít vào thật chậm, rồi thở ra hết.</item>
-        <item>Nhẹ nhàng xoay đầu sang hai bên.</item>
-        <item>Lắc nhẹ bàn tay và cổ tay.</item>
-    </string-array>
     <string name="urge_surf">Lướt cơn thèm</string>
     <string name="urge_surf_card_desc">Vượt qua cơn thèm mạnh</string>
     <string name="urge_surf_intro">Cơn thèm giống như một con sóng. Nó dâng lên, lên đỉnh rồi lắng xuống, thường chỉ trong vài phút. Lướt cơn thèm giúp bạn chờ nó qua đi. Bạn chấm điểm cơn thèm, nghĩ về nó một chút, rồi chơi một trò ghép hình nhẹ nhàng hoặc vận động cơ thể trong 3 phút. Sau đó bạn chấm điểm lại và xem nó đã giảm bao nhiêu.</string>
@@ -1449,18 +1556,11 @@
     <string name="urge_surf_auto_offer_note">Liên tục vượt qua màn hình chặn là dấu hiệu của một cơn thèm mạnh. Sau 3 lần mở khóa liên tiếp, màn hình chặn sẽ gợi ý trợ giúp kể cả khi nút ở trên đang tắt. Nhấn Hủy sẽ đếm lại từ đầu.</string>
     <string name="urge_surf_stats_title">Những cơn thèm của bạn</string>
     <string name="urge_surf_stats_empty">Chưa có gì ở đây. Kết quả sẽ hiện ở đây sau khi bạn vượt qua một cơn thèm.</string>
-    <plurals name="urge_surf_stats_sessions">
-        <item quantity="other">Bạn đã vượt qua %d cơn thèm.</item>
-    </plurals>
     <string name="urge_surf_stats_average">Trung bình, cơn thèm của bạn chuyển từ %1$s sang %2$s.</string>
-    <plurals name="urge_surf_stats_went_down">
-        <item quantity="other">Cơn thèm đã giảm %1$d lần trong %2$d lần.</item>
-    </plurals>
     <string name="urge_surf_clear_history">Xóa lịch sử</string>
     <string name="urge_surf_clear_history_confirm">Xóa tất cả kết quả về cơn thèm? Không thể hoàn tác.</string>
     <string name="urge_surf_clear">Xóa</string>
     <string name="urge_surf_struggling">Tôi đang khó kiềm chế</string>
-    <string name="urge_surf_repeated_blocks">Bạn đã mở khóa ứng dụng bị chặn vài lần liên tiếp. Đó có thể là một cơn thèm mạnh. Bạn có muốn được giúp vượt qua không?</string>
     <string name="urge_surf_close">Đóng</string>
     <string name="urge_surf_rate_before_title">Cơn thèm mạnh đến mức nào?</string>
     <string name="urge_surf_rate_before_body">Nhấn vào một số. 0 là không có chút nào. 10 là bạn không nghĩ được gì khác.</string>
@@ -1469,11 +1569,6 @@
     <string name="urge_surf_rate_low">Không có</string>
     <string name="urge_surf_rate_high">Rất mạnh</string>
     <string name="urge_surf_rating_description">Chấm %d</string>
-    <string-array name="urge_surf_reflect_prompts">
-        <item>Một tiếng nữa bạn sẽ thấy thế nào về chuyện này?</item>
-        <item>Lẽ ra bạn định làm gì thay vào đó?</item>
-        <item>Bạn sẽ nói gì với một người bạn đang cảm thấy như vậy?</item>
-    </string-array>
     <string name="urge_surf_reflect_body">Dành một chút để thật sự nghĩ về điều này.</string>
     <string name="urge_surf_continue">Tiếp tục</string>
     <string name="urge_surf_continue_in">Tiếp tục sau %d</string>
@@ -1487,14 +1582,8 @@
     <string name="urge_surf_move_options">Squat 30 cái\nhoặc leo lên xuống cầu thang\nhoặc đi bộ nhanh</string>
     <string name="urge_surf_move_effort">Vận động đủ mạnh để thở nhanh hơn. Vươn vai không tính. Điện thoại sẽ rung khi hết giờ.</string>
     <string name="urge_surf_result_scores">%1$d → %2$d</string>
-    <plurals name="urge_surf_result_down">
-        <item quantity="other">Cơn thèm đã giảm %d điểm. Cơn thèm sẽ lắng xuống khi bạn chờ nó qua.</item>
-    </plurals>
     <string name="urge_surf_result_same">Cơn thèm vẫn như cũ, nhưng bạn vẫn không chiều theo nó. Điều đó đáng ghi nhận.</string>
     <string name="urge_surf_result_up">Có những cơn thèm lâu lắng xuống hơn. Dù vậy bạn vẫn vượt qua cơn này mà không chiều theo nó.</string>
-    <plurals name="urge_surf_result_usual_drop">
-        <item quantity="other">Cơn thèm của bạn thường giảm %d điểm trong 3 phút.</item>
-    </plurals>
     <string name="urge_surf_go_home">Về màn hình chính</string>
     <string name="scheduled_notifications">Thông báo theo lịch</string>
     <string name="scheduled_notifications_card_desc">Nhận thông báo vào giờ cố định</string>
@@ -1504,31 +1593,29 @@
     <string name="scheduled_notifications_add_time">Thêm giờ</string>
     <string name="scheduled_notifications_pick_time">Chọn giờ nhận thông báo</string>
     <string name="scheduled_notifications_allowed_apps">ỨNG DỤNG LUÔN ĐƯỢC THÔNG BÁO</string>
+    <string name="scheduled_notifications_allow_priority">Cho phép cuộc trò chuyện ưu tiên</string>
+    <string name="scheduled_notifications_allow_priority_desc">Tin nhắn từ các cuộc trò chuyện bạn đánh dấu là Ưu tiên trong Android sẽ luôn hiển thị ngay lập tức, ngay cả khi các cuộc trò chuyện khác trong ứng dụng đó đang chờ đến giờ giao.</string>
     <string name="scheduled_notifications_note">Cuộc gọi, báo thức và các thông báo đang chạy như nhạc hay bản đồ luôn đến ngay. Một thông báo có thể kêu ngắn trước khi Curbox giữ lại. Nếu bạn tắt tính năng này, các thông báo đang được giữ vẫn sẽ đến vào giờ nhận tiếp theo.</string>
     <string name="scheduled_notifications_access_title">Cho phép truy cập thông báo</string>
     <string name="scheduled_notifications_access_missing">Quyền truy cập thông báo đang tắt, nên không có thông báo nào được giữ.</string>
     <string name="scheduled_notifications_allow_access">Cho phép truy cập</string>
     <string name="scheduled_notifications_ping_title">Thông báo của bạn đây</string>
-    <plurals name="scheduled_notifications_ping_body">
-        <item quantity="other">%d thông báo đã chờ đến giờ này.</item>
-    </plurals>
     <string name="help_reducers">Công cụ chặn và công cụ giảm kích thích giúp bạn lấy lại sự tập trung.</string>
     <string name="help_focus">Chế độ tập trung giúp bạn tránh xa những thứ gây xao nhãng trong một khoảng thời gian.</string>
     <string name="help_usage">Theo dõi việc dùng ứng dụng để hiểu rõ hơn thói quen số của bạn.</string>
     <string name="help_app_blocker">Chặn các ứng dụng và trang web gây xao nhãng, lấy lại quyền kiểm soát thời gian dùng màn hình.</string>
     <string name="help_ui_hider">Ẩn các phần cụ thể trong ứng dụng bằng script tùy chỉnh.</string>
     <string name="help_reel_counter">Đếm số video ngắn bạn xem để xây dựng thói quen số tốt hơn.</string>
-    <string name="help_grayscale">Giảm kích thích thị giác bằng cách chuyển màn hình sang thang độ xám với một số ứng dụng.</string>
+    <string name="help_grayscale">Giảm kích thích thị giác bằng cách chuyển màn hình sang thang màu xám cho một số ứng dụng cụ thể.</string>
     <string name="warning_scan_qr_code_prompt">Quét mã QR hoặc mã vạch để mở khóa sau này. Gần như mã nào cũng được, kể cả mã trên hộp sản phẩm trong nhà, nên không cần in mã mới.</string>
-    <plurals name="website_usage_show_more">
-        <item quantity="other">Xem thêm (%d)</item>
-    </plurals>
     <string name="website_usage_show_less">Thu gọn</string>
     <string name="warning_unlock_dynamic_time">Hỏi mỗi lần</string>
     <string name="warning_unlock_minutes">%d phút</string>
     <string name="warning_unlock_remove">Gỡ</string>
     <string name="mindful_message_default">Tin nhắn chánh niệm</string>
     <string name="app_blocker_service_label">Trình chặn ứng dụng Curbox</string>
+    <string name="app_blocker_service_description">Chặn ứng dụng và theo dõi thời gian sử dụng để giữ cân bằng số</string>
+    <string name="ui_hider_service_description">Kiểm tra thành phần giao diện trợ năng để tạo kịch bản ẩn giao diện</string>
     <string name="reels_widget_label">Thống kê video ngắn</string>
     <string name="screentime_widget_label">Thống kê thời gian dùng màn hình</string>
     <string name="art_widget_label">Tranh chấm</string>
@@ -1537,34 +1624,6 @@
     <string name="art_widget_show_screen_time">Hiện thời gian dùng màn hình hôm nay</string>
     <string name="timer_notification_channel_name">Bộ hẹn giờ chặn ứng dụng</string>
     <string name="timer_notification_channel_description">Đếm ngược đang chạy cho ứng dụng bị chặn</string>
-    <string-array name="days_of_week_monday_first">
-        <item>Thứ Hai</item>
-        <item>Thứ Ba</item>
-        <item>Thứ Tư</item>
-        <item>Thứ Năm</item>
-        <item>Thứ Sáu</item>
-        <item>Thứ Bảy</item>
-        <item>Chủ Nhật</item>
-    </string-array>
-    <string-array name="days_of_week_sunday_first">
-        <item>Chủ Nhật</item>
-        <item>Thứ Hai</item>
-        <item>Thứ Ba</item>
-        <item>Thứ Tư</item>
-        <item>Thứ Năm</item>
-        <item>Thứ Sáu</item>
-        <item>Thứ Bảy</item>
-    </string-array>
-    <string-array name="usage_days_of_week">
-        <item>Cùng giới hạn mỗi ngày</item>
-        <item>Thứ Hai</item>
-        <item>Thứ Ba</item>
-        <item>Thứ Tư</item>
-        <item>Thứ Năm</item>
-        <item>Thứ Sáu</item>
-        <item>Thứ Bảy</item>
-        <item>Chủ Nhật</item>
-    </string-array>
     <string name="app_groups_empty_title">Chưa có nhóm nào</string>
     <string name="app_groups_empty_body">Chưa biết bắt đầu từ đâu? Curbox có thể xem cách bạn dùng điện thoại và gợi ý các nhóm hợp với thói quen của bạn.</string>
     <string name="app_groups_empty_smart">Xem gợi ý thông minh</string>
@@ -1612,9 +1671,6 @@
     <string name="smart_group_rule_add_to_pause">Dừng lại trước khi mở, giống các ứng dụng khác</string>
     <string name="smart_group_rule_grayscale">Các ứng dụng này chuyển sang màu xám khi bạn dùng</string>
     <string name="smart_group_rule_quiet_nights">Không làm phiền từ %1$s đến %2$s</string>
-    <plurals name="smart_group_rule_batch_notifications">
-        <item quantity="other">Thông báo %d lần mỗi ngày</item>
-    </plurals>
     <string name="smart_group_batch_times">Thông báo sẽ đến lúc %1$s.</string>
     <string name="smart_group_now_daily">Hiện bạn dành khoảng %1$s mỗi ngày ở đây.</string>
     <string name="smart_group_now_opens">Bạn mở chúng khoảng %1$d lần mỗi ngày.</string>
@@ -1638,42 +1694,16 @@
     <string name="smart_group_reason_batch_notifications">Bạn mở ứng dụng khoảng %1$d lần mỗi ngày. Mỗi thông báo lại kéo bạn quay về điện thoại một chút. Nhận thông báo vài lần mỗi ngày nghĩa là ít bị kéo hơn và bớt căng thẳng hơn.</string>
     <string name="smart_group_reason_batch_instant">Tin nhắn trò chuyện và cuộc gọi vẫn đến ngay.</string>
     <string name="smart_group_needs_access">Curbox cần bạn cho phép trước. Nhấn Cho phép, bật Curbox, rồi quay lại đây.</string>
-    <string name="smart_group_grayscale_optional">Có hiệu lực ngay bằng cách làm nhạt màu. Để có màu xám hoàn toàn, bạn có thể hoàn tất một bước cài đặt tùy chọn trong Thang độ xám sau.</string>
+    <string name="smart_group_grayscale_optional">Có hiệu lực ngay bằng cách làm nhạt màu. Để có màu xám hoàn toàn, bạn có thể hoàn tất một bước cài đặt tùy chọn trong Thang màu xám sau.</string>
     <string name="smart_group_allow_access">Cho phép</string>
     <string name="smart_group_seconds">%1$d giây</string>
     <string name="smart_group_saves_month">Giúp bạn lấy lại khoảng %1$s mỗi tháng</string>
     <string name="smart_group_more_items">+%1$d</string>
-    <plurals name="smart_groups_added">
-        <item quantity="other">Xong. Bạn có thể thay đổi hoặc tắt bất cứ lúc nào.</item>
-    </plurals>
-    <plurals name="smart_groups_tamper_title">
-        <item quantity="other">Lựa chọn của bạn đã được bật</item>
-    </plurals>
     <string name="smart_groups_tamper_body">Hiện tại, mọi quy tắc đều dễ hoàn tác. Chống gian lận có thể khiến Curbox chờ một lúc trước khi quy tắc lỏng hơn bắt đầu. Tính năng này vẫn tắt trừ khi bạn bật.</string>
     <string name="smart_groups_tamper_how">Cách hoạt động</string>
     <string name="smart_groups_tamper_details">Quy tắc lỏng hơn cho bạn thêm thời gian, như thêm phút dùng Instagram hoặc tắt một lệnh chặn. Với thời gian chờ 1 giờ, thay đổi đó sẽ bắt đầu sau một giờ. Quy tắc chặt hơn luôn có hiệu lực ngay. Bạn chọn thời gian chờ, từ 10 phút đến 2 ngày.</string>
     <string name="smart_groups_tamper_anti_uninstall">Chống gian lận cũng có thể ngăn Curbox bị gỡ hoặc bị tắt. Tính năng này miễn phí, nhưng cần thêm vài bước để cài đặt.</string>
     <string name="smart_groups_tamper_open">Cho tôi xem</string>
-    <string-array name="smart_group_messages_limit">
-        <item>Bạn đặt giới hạn này là có lý do. Bạn của tương lai sẽ vui vì bạn đã giữ nó.</item>
-        <item>Bảng tin không bao giờ hết. Bạn là người quyết định khi nào dừng.</item>
-        <item>Đây có phải là việc bạn muốn làm lúc này không?</item>
-        <item>Hít thở chậm ba lần. Cơn thèm sẽ qua sau một hai phút.</item>
-    </string-array>
-    <string-array name="smart_group_messages_pause">
-        <item>Bạn vào đây để làm gì?</item>
-        <item>Đây là lựa chọn, hay chỉ là thói quen?</item>
-        <item>Hãy để ý cơn thèm. Bạn không cần làm theo nó.</item>
-    </string-array>
-    <string-array name="smart_group_messages_bedtime">
-        <item>Không có gì ở đây quan trọng bằng một giấc ngủ ngon.</item>
-        <item>Ngày mai bạn sẽ thấy khỏe hơn nếu được nghỉ ngơi nhiều hơn.</item>
-        <item>Đặt điện thoại xuống và để đầu óc chậm lại.</item>
-    </string-array>
-    <string-array name="smart_group_messages_morning">
-        <item>Hãy bắt đầu ngày mới bằng kế hoạch của bạn, không phải bảng tin của người khác.</item>
-        <item>Buổi sáng quyết định cả ngày. Hãy bắt đầu bằng điều gì đó tốt.</item>
-    </string-array>
     <string name="breakdown_section_daily">Theo từng ngày</string>
     <string name="breakdown_section_hours">Thời điểm trong ngày</string>
     <string name="breakdown_section_short_videos">Video ngắn</string>
@@ -1750,114 +1780,8 @@
     <string name="nudge_action_snooze">Thêm 5 phút</string>
     <string name="nudge_action_snooze_reels">Thêm 5 video</string>
     <string name="nudge_action_help">Giúp tôi dừng lại</string>
-    <plurals name="nudge_seconds">
-        <item quantity="other">%d giây</item>
-    </plurals>
-    <plurals name="nudge_minutes">
-        <item quantity="other">%d phút</item>
-    </plurals>
     <string name="nudge_two_apps">%1$s và %2$s</string>
     <string name="nudge_many_apps">%1$s, %2$s và các ứng dụng khác</string>
-    <string-array name="nudge_session">
-        <item>%3$s trên %1$s|Bạn vẫn thấy vui, hay đã sẵn sàng dừng lại?</item>
-        <item>%3$s trên %1$s|Bạn đã tìm thấy thứ mình cần chưa?</item>
-        <item>%3$s trên %1$s|Bạn muốn tiếp tục hay nghỉ một chút?</item>
-        <item>%3$s trên %1$s|Đây có phải lúc tốt để dừng lại không?</item>
-    </string-array>
-    <string-array name="nudge_session_again">
-        <item>Vẫn đang dùng %1$s|Đã %3$s rồi. Nghỉ một chút nhé?</item>
-        <item>Đã %3$s trên %1$s|Lát nữa nó vẫn còn đó. Dừng ở đây nhé?</item>
-        <item>Đã %3$s trên %1$s|Hãy ngẩng lên và cho mắt nghỉ một chút.</item>
-        <item>Vẫn đang dùng %1$s|Đã %3$s rồi. Bạn muốn làm việc khác không?</item>
-    </string-array>
-    <string-array name="nudge_session_video">
-        <item>%3$s trên %1$s|Bạn muốn dừng trước video tiếp theo không?</item>
-        <item>%3$s trên %1$s|Xem tiếp, hay vậy là đủ rồi?</item>
-        <item>%3$s trên %1$s|Đây là lúc tốt để đứng dậy vươn vai.</item>
-    </string-array>
-    <string-array name="nudge_session_game">
-        <item>%3$s trên %1$s|Bạn muốn dừng sau ván này không?</item>
-        <item>%3$s trên %1$s|Chơi nốt rồi nghỉ một chút nhé?</item>
-        <item>%3$s trên %1$s|Đây là lúc tốt để cho mắt nghỉ ngơi.</item>
-    </string-array>
-    <string-array name="nudge_reels">
-        <item>Bạn đã xem %2$d video ngắn|Để video này là video cuối nhé?</item>
-        <item>Đã xem %2$d video ngắn|Đây có phải lúc tốt để dừng lại không?</item>
-        <item>%2$d video ngắn liền một mạch|Bạn còn nhớ video đầu tiên không?</item>
-    </string-array>
-    <string-array name="nudge_reels_again">
-        <item>Đã đến %2$d video ngắn|Bạn vẫn đang lướt. Nghỉ một chút nhé?</item>
-        <item>Đã xem %2$d video ngắn|Đặt điện thoại xuống 2 phút nhé?</item>
-        <item>Vậy là %2$d video ngắn rồi|Như vậy là nhiều cho một lần. Dừng ở đây nhé?</item>
-    </string-array>
-    <string-array name="nudge_reason">
-        <item>%3$s trên %1$s|Lý do để dừng của bạn: \"%5$s\"</item>
-        <item>Vì sao bạn muốn bớt dùng điện thoại|Bạn đã viết: \"%5$s\"</item>
-    </string-array>
-    <string-array name="nudge_reopen">
-        <item>%2$d lần mở trong giờ qua|Bạn cứ mở %1$s mãi.</item>
-        <item>Lại kiểm tra lần nữa à?|%2$d lần trong giờ qua trên %1$s.</item>
-    </string-array>
-    <string-array name="nudge_over_usual">
-        <item>Lướt nhiều hơn bình thường|Hôm nay %3$s, thường chỉ khoảng %5$s. Tính cả các ứng dụng như %1$s.</item>
-        <item>Vượt thời gian thường lệ|Hôm nay %3$s. Hầu hết các ngày là %5$s. Tính cả các ứng dụng như %1$s.</item>
-    </string-array>
-    <string-array name="nudge_bedtime_soon">
-        <item>Còn %3$s nữa là đến giờ ngủ|Đây là lúc tốt để kết thúc với %1$s.</item>
-        <item>Còn %3$s đến giờ ngủ|Xong việc này rồi cất điện thoại nhé?</item>
-    </string-array>
-    <string-array name="nudge_late_night">
-        <item>Đã quá giờ đi ngủ|Bây giờ là %4$s. Giờ đi ngủ của bạn là %5$s.</item>
-        <item>Đã %4$s rồi|Đã quá giờ ngủ %5$s. Đi ngủ thôi?</item>
-    </string-array>
-    <string-array name="nudge_late_night_again">
-        <item>Đã %4$s rồi|Đóng %1$s rồi đi ngủ nhé?</item>
-        <item>Vẫn còn thức lúc %4$s?|%1$s có thể đợi đến sáng mai.</item>
-    </string-array>
-    <string-array name="nudge_snooze_over">
-        <item>5 phút của bạn đã hết|Sẵn sàng đóng %1$s chưa?</item>
-        <item>Vậy là thêm 5 phút rồi|Đến lúc đóng %1$s như bạn đã định chưa?</item>
-    </string-array>
-    <string-array name="nudge_snooze_over_reels">
-        <item>Vậy là thêm %2$d video rồi|Sẵn sàng đóng %1$s chưa?</item>
-        <item>Đã xem xong %2$d video|Đến lúc đóng %1$s như bạn đã định chưa?</item>
-    </string-array>
-    <string-array name="nudge_win_listened">
-        <item>Bạn đã đóng %1$s|Làm tốt lắm. Hãy tận hưởng giờ nghỉ.</item>
-        <item>Tuyệt, bạn đã dừng lại|Đóng %1$s là phần khó nhất.</item>
-        <item>Dừng đúng lúc|%1$s đã được đóng. Hãy tận hưởng giờ nghỉ.</item>
-    </string-array>
-    <string-array name="nudge_win_progress">
-        <item>Bạn đã đóng %1$s|Hôm nay bạn đã dừng %2$d lần. Tuyệt.</item>
-        <item>Tuyệt, bạn lại dừng được rồi|Hôm nay là lần thứ %2$d.</item>
-    </string-array>
-    <string-array name="nudge_win_milestone">
-        <item>Tổng cộng %2$d lần dừng đúng lúc|Bạn đã nghe theo %2$d lời nhắc. Làm tốt lắm.</item>
-    </string-array>
-    <string-array name="nudge_win_kept_word">
-        <item>Bạn đã giữ lời|Thêm 5 nữa, rồi bạn đóng %1$s. Tuyệt.</item>
-        <item>Bạn đã dừng đúng như đã nói|%1$s đã được đóng. Làm tốt lắm.</item>
-    </string-array>
-    <string-array name="nudge_win_goodnight">
-        <item>Chúc ngủ ngon|%1$s đã được đóng. Ngủ ngon nhé.</item>
-        <item>Đến giờ ngủ rồi|Bạn đã đóng %1$s. Hẹn gặp lại ngày mai.</item>
-    </string-array>
-    <string-array name="nudge_win_comeback">
-        <item>Bạn lại đóng nó rồi|Tốt lắm. Dừng lại lần thứ hai cũng đáng ghi nhận.</item>
-        <item>Tuyệt, %1$s đã được đóng|Phải thử hai lần, và vậy cũng không sao.</item>
-    </string-array>
-    <string-array name="nudge_relapse">
-        <item>Lại vào %1$s à?|Giờ nghỉ của bạn kéo dài %3$s. Đóng lại nhé?</item>
-        <item>Bạn lại mở %1$s rồi|Bạn vẫn muốn nghỉ chứ?</item>
-    </string-array>
-    <string-array name="nudge_relapse_other_app">
-        <item>Giờ lại vào %1$s?|Bạn vừa đóng %5$s để nghỉ mà.</item>
-        <item>Từ %5$s sang %1$s|Bạn vẫn muốn nghỉ chứ?</item>
-    </string-array>
-    <string-array name="nudge_relapse_late_night">
-        <item>Đã %4$s rồi|Bạn vừa định đi ngủ mà. Đóng %1$s nhé?</item>
-        <item>Lại vào %1$s lúc %4$s?|Nó có thể đợi đến sáng mai.</item>
-    </string-array>
     <string name="story_card_open">Chia sẻ thời gian dùng màn hình</string>
     <string name="story_card_screen_time">Thời gian dùng màn hình</string>
     <string name="story_card_description">Thẻ tin. %1$s, %2$s</string>
@@ -1883,97 +1807,22 @@
     <string name="story_card_no_time">0m</string>
     <string name="story_card_share_title">Chia sẻ thẻ tin</string>
     <string name="story_card_share_text">%1$s. Tạo bằng curbox.app</string>
-    <string name="sample_usage_4_hours">4 giờ</string>
-    <string name="over_a_year_that_is_60">Đó là trọn 1 tuần trong cuộc đời bạn nhìn chằm chằm vào màn hình mỗi năm.</string>
-    <string name="what_are_you_making_room_for">Bạn đang nhường chỗ cho điều gì?</string>
-    <string name="commit_to_these_goals">Cam kết thực hiện những mục tiêu này.</string>
-    <string name="choose_your_first_target">Chọn mục tiêu đầu tiên của bạn.</string>
-    <string name="instagram">Instagram</string>
-    <string name="tiktok">TikTok</string>
-    <string name="youtube">YouTube</string>
-    <string name="reddit">Reddit</string>
-    <string name="other_select_later">Khác (Chọn sau)</string>
-    <string name="daily_limit">Giới hạn hàng ngày</string>
-    <string name="add_friction_to_this_app">Thêm ma sát vào ứng dụng này</string>
-    <string name="skip_choosing_a_target_app">Tôi sẽ chọn cái này sau</string>
-    <string name="enable_permissions">Bật quyền</string>
-    <string name="dnd_access_dialog_message">Curbox cần điều này để bật chế độ Không làm phiền cho bạn, nhờ đó nó có thể tắt tiếng cuộc gọi và cảnh báo trong khi bạn tập trung. Không có nó, Curbox không thể tự mình tắt tiếng những phiền nhiễu.\n\n🔒 Curbox không thu thập, gửi hoặc lưu trữ bất kỳ dữ liệu nào của bạn trên máy chủ mà không có sự cho phép của bạn.\n\n🛡️ Curbox tôn trọng sự yên bình của bạn: Curbox chỉ sử dụng điều này để tắt tiếng những phiền nhiễu khi bạn yêu cầu.</string>
-    <string name="label_rather_spend_time">Tôi thà dành thời gian này...</string>
-    <string name="node_picker_need_accessibility">Vui lòng bật dịch vụ Trợ năng cho Curbox trước.</string>
-    <string name="node_picker_need_overlay">Vui lòng cấp quyền \"Hiển thị trên các ứng dụng khác\" trước.</string>
-    <string name="service_protection_admin_locked">Hãy tắt tính năng bảo vệ chống can thiệp trước.</string>
-    <string name="anti_uninstall_card_subtitle">Làm cho việc gỡ bỏ Curbox trở nên khó khăn hơn</string>
-    <string name="anti_uninstall_subtitle">Khi tính năng này được bật, bạn không thể gỡ cài đặt Curbox cho đến khi bạn tắt nó theo cách bạn đã chọn. Hãy coi nó như một chiếc dây an toàn cho ý chí của bạn.</string>
-    <string name="anti_uninstall_limits_warning">Điều này không có nghĩa là không thể gỡ cài đặt Curbox. Nó chỉ làm cho việc gỡ cài đặt trở nên khó khăn hơn.</string>
-    <string name="anti_uninstall_disable_warning">Curbox tự cài đặt để bảo vệ sự tập trung của bạn. Trước tiên hãy tắt tính năng bảo vệ chống giả mạo bên trong ứng dụng.</string>
-    <string name="anti_uninstall_setup_again">Đã xảy ra lỗi. Vui lòng chọn lại phương pháp mở khóa của bạn.</string>
-    <string name="anti_uninstall_admin_explanation">Curbox sử dụng tính năng này để ngăn việc tự gỡ cài đặt khi tính năng bảo vệ được bật.</string>
-    <string name="anti_uninstall_admin_needed">Cần có sự cho phép này để duy trì cài đặt Curbox.</string>
-    <string name="anti_uninstall_help_popup">Khi tính năng này được bật, bạn không thể gỡ cài đặt Curbox và không thể tắt các dịch vụ của nó cho đến khi bạn tắt nó bằng phương pháp bạn đã chọn: mật khẩu, chờ vài ngày hoặc thời gian hồi chiêu một ngày mà bạn có thể dừng bất cứ lúc nào.</string>
-    <string name="anti_uninstall_status_off_title">Bảo vệ đã tắt</string>
-    <string name="anti_uninstall_status_off_body">Curbox có thể được gỡ cài đặt ngay bây giờ.</string>
-    <string name="anti_uninstall_status_on_title">Bảo vệ đang bật</string>
-    <string name="anti_uninstall_status_unlocking_title">Tắt sớm</string>
-    <string name="anti_uninstall_status_unlocking_body">Tính năng bảo vệ sẽ tắt sau %1$s.</string>
-    <string name="anti_uninstall_summary_password">Mật khẩu của bạn là cần thiết để tắt bảo vệ.</string>
-    <plurals name="anti_uninstall_summary_timed">
-        <item quantity="one">Sau khi bạn yêu cầu, tính năng bảo vệ sẽ tắt sau %1$d ngày.</item>
-        <item quantity="other">Sau khi bạn yêu cầu, tính năng bảo vệ sẽ tắt sau %1$d ngày.</item>
-    </plurals>
-    <string name="anti_uninstall_summary_cooldown">Cần phải chờ một ngày để tắt tính năng bảo vệ. Yêu cầu có thể bị hủy bất cứ lúc nào.</string>
-    <string name="anti_uninstall_pick_mode">Nên tắt tính năng bảo vệ như thế nào?</string>
-    <string name="anti_uninstall_mode_password_title">Mật khẩu</string>
-    <string name="anti_uninstall_mode_password_desc">Tắt bảo vệ ngay lập tức bằng mật khẩu.</string>
-    <string name="anti_uninstall_mode_timed_title">Hẹn giờ chờ trước khi tắt</string>
-    <string name="anti_uninstall_mode_timed_desc">Tự tắt sau một số ngày nhất định.</string>
-    <string name="anti_uninstall_mode_cooldown_title">Chờ một ngày</string>
-    <string name="anti_uninstall_mode_cooldown_desc">Yêu cầu tắt bảo vệ, sau đó đợi một ngày. Yêu cầu có thể bị hủy bất cứ lúc nào.</string>
-    <string name="anti_uninstall_days_hint">Những ngày chờ đợi</string>
-    <string name="anti_uninstall_days_error">Nhập ít nhất một ngày.</string>
-    <string name="anti_uninstall_turn_on">Bật bảo vệ</string>
-    <string name="anti_uninstall_turn_off">Tắt bảo vệ</string>
-    <string name="anti_uninstall_keep_on">Tiếp tục bảo vệ</string>
-    <string name="anti_uninstall_turned_on">Bảo vệ đang bật.</string>
-    <string name="anti_uninstall_start">Bắt đầu</string>
-    <string name="anti_uninstall_save">Lưu</string>
-    <string name="anti_uninstall_set_password_title">Đặt mật khẩu</string>
-    <string name="anti_uninstall_enter_password_title">Nhập mật khẩu của bạn</string>
-    <string name="anti_uninstall_password_hint">Mật khẩu</string>
-    <string name="anti_uninstall_password_confirm_hint">Hãy gõ lại lần nữa</string>
-    <string name="anti_uninstall_password_too_short">Chọn một mật khẩu có ít nhất bốn chữ cái.</string>
-    <string name="anti_uninstall_password_mismatch">Hai mật khẩu không khớp nhau.</string>
-    <string name="anti_uninstall_wrong_password">Mật khẩu đó sai.</string>
-    <plurals name="anti_uninstall_timed_confirm">
-        <item quantity="one">Tính năng bảo vệ sẽ tự động tắt sau %1$d ngày. Khi thời gian chờ đã bắt đầu, bạn không thể hủy.</item>
-        <item quantity="other">Tính năng bảo vệ sẽ tự động tắt sau %1$d ngày. Khi thời gian chờ đã bắt đầu, bạn không thể hủy.</item>
-    </plurals>
-    <string name="anti_uninstall_cooldown_confirm">Tính năng bảo vệ sẽ tắt sau một ngày. Bạn có thể ngừng chờ đợi bất cứ lúc nào trước đó.</string>
-    <string name="change_delay_title">Độ trễ thay đổi cài đặt</string>
-    <string name="change_delay_card_subtitle">Cài đặt yếu hơn hãy đợi trước khi áp dụng</string>
-    <string name="change_delay_subtitle">Điều này giúp ngăn chặn những thay đổi bốc đồng làm suy yếu các quy tắc của bạn. Những thay đổi chặt chẽ hơn sẽ được áp dụng ngay lập tức. Những thay đổi yếu hơn sẽ chờ bộ đếm thời gian và có thể bị hủy trước khi áp dụng.</string>
-    <string name="change_delay_master_title">Bật độ trễ thay đổi</string>
-    <string name="change_delay_master_desc">Tắt tính năng này hoặc chọn thời gian chờ ngắn hơn cũng phải chờ hết độ trễ.</string>
-    <string name="change_delay_tamper_lock_title">Cũng yêu cầu tắt tính năng chống giả mạo</string>
-    <string name="change_delay_tamper_lock_desc">Những thay đổi yếu hơn vẫn đang chờ xử lý trong khi tính năng chống giả mạo được bật, ngay cả sau khi hết giờ. Tắt tính năng chống giả mạo để áp dụng chúng.</string>
-    <string name="change_delay_duration_header">Những thay đổi yếu hơn phải đợi bao lâu?</string>
-    <string name="change_delay_none">Không có</string>
-    <string name="change_delay_pending_empty">Không có gì đang chờ đợi ngay bây giờ.</string>
-    <string name="change_delay_blocked_by_tamper">Đang chờ tính năng chống giả mạo tắt</string>
-    <string name="change_delay_tamper_gated_toast">Lưu lại sau này. Thay đổi này sẽ không áp dụng cho đến khi tắt tính năng chống giả mạo.</string>
-    <string name="change_delay_pending_note">Nếu bạn thực hiện một thay đổi chặt chẽ hơn đối với cùng một công cụ trong khi thay đổi đang chờ thì thay đổi đang chờ sẽ bị xóa.</string>
-    <string name="change_delay_review_title">Khoan đã!</string>
-    <string name="change_delay_review_message">Thay đổi này làm suy yếu các quy tắc %1$s nên nó sẽ không được áp dụng ngay lập tức. Nó áp dụng trong %2$s. Các quy tắc hiện tại vẫn có hiệu lực cho đến lúc đó.</string>
-    <string name="change_delay_review_message_no_timer">Thay đổi này làm suy yếu các quy tắc %1$s nên nó sẽ không được áp dụng ngay lập tức. Các quy tắc hiện tại vẫn có hiệu lực cho đến khi được phép thay đổi.</string>
-    <string name="change_delay_review_tamper_note">Nó sẽ không áp dụng cho đến khi tắt tính năng chống giả mạo.</string>
-    <string name="change_delay_review_replaced_note">Một sự thay đổi cho công cụ này đã được chờ đợi. Cái mới này thay thế nó và bộ đếm thời gian bắt đầu lại.</string>
-    <string name="change_delay_review_keep">Tiếp tục chờ</string>
-    <string name="change_delay_review_undo">Hủy thay đổi này</string>
-    <string name="change_delay_dropped_toast">Sự thay đổi chặt chẽ hơn đang hoạt động. Thay đổi đang chờ xử lý cho %1$s đã bị xóa.</string>
-    <string name="onboarding_app_limit_group_name">Giới hạn %1$s</string>
-    <string name="onboarding_need_more_permissions">Tôi vẫn cần thêm quyền</string>
-    <string name="more_from_nethical">Thêm từ Nethical</string>
-    <string name="langowage_name">Langowage</string>
-    <string name="langowage_description">Học tiếng Nhật trong các trận đấu 60 giây đối đầu với người chơi khác</string>
-    <string name="backup_restore_title">Bạn đã có bản sao lưu?</string>
-    <string name="backup_restore_intro">Khôi phục cài đặt và quy tắc trước khi hoàn tất thiết lập. Bạn không thể khôi phục sau này.</string>
+    <string name="block_log_title">Lịch sử bị chặn</string>
+    <string name="block_log_card_desc">Xem lại mỗi lần Curbox ngăn mở ứng dụng</string>
+    <string name="block_log_most_blocked">Bị chặn nhiều nhất</string>
+    <string name="block_log_today">Hôm nay</string>
+    <string name="block_log_yesterday">Hôm qua</string>
+    <string name="block_log_reason_group">Nhóm: %1$s</string>
+    <string name="block_log_reason_group_unnamed">Nhóm ứng dụng</string>
+    <string name="block_log_reason_focus">Chế độ tập trung</string>
+    <string name="block_log_reason_focus_named">Chế độ tập trung: %1$s</string>
+    <string name="block_log_reason_website">Trang web: %1$s</string>
+    <string name="block_log_reason_website_unnamed">Trang web</string>
+    <string name="block_log_reason_short_video">Video ngắn</string>
+    <string name="block_log_reason_unknown">Đã chặn</string>
+    <string name="block_log_empty_title">Chưa có lượt chặn nào</string>
+    <string name="block_log_empty_desc">Khi Curbox chặn một ứng dụng, lịch sử sẽ hiển thị tại đây.</string>
+    <string name="block_log_clear">Xóa lịch sử</string>
+    <string name="block_log_clear_title">Xóa lịch sử bị chặn?</string>
+    <string name="block_log_clear_message">Thao tác này sẽ xóa toàn bộ các lần bị chặn khỏi danh sách và không thể khôi phục lại.</string>
 </resources>
