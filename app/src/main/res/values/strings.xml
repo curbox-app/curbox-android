@@ -1090,12 +1090,16 @@
     <string name="tamper_unsaved_leave">Leave without saving</string>
     <string name="escape_key_button">Locked out? Use an escape key</string>
     <string name="escape_key_title">Escape key</string>
-    <string name="escape_key_intro">If you are stuck, the Curbox developer can send you an escape key. It turns off every wait and unlocks the commitment lock, all at once. It works only on this phone, only once.\n\nSend them this code:</string>
-    <string name="escape_key_send">Ask for a key</string>
-    <string name="escape_key_request_title">Ask on our website</string>
-    <string name="escape_key_request_message">Ask for a key at curbox.app/getescapekey. When you tap Open website, we copy your code so you can paste it there.\n\nWe don\'t answer escape key requests sent by email, so you won\'t hear back that way.\n\nA person reads each request, and an answer can take up to 7 days. You only get a key with a good reason, so do not count on one. If you have another way to unlock, use that instead.</string>
-    <string name="escape_key_no_reply_back">Go back</string>
-    <string name="escape_key_open_website">Open website</string>
+    <string name="escape_key_intro">If you are stuck, the Curbox developer may make you an escape key. It turns off every wait and unlocks the commitment lock, all at once. It works only on this phone, only once.</string>
+    <string name="escape_key_step_1" translatable="false">1</string>
+    <string name="escape_key_step_2" translatable="false">2</string>
+    <string name="escape_key_step_3" translatable="false">3</string>
+    <string name="escape_key_step_form_title">Fill in the form on our website</string>
+    <string name="escape_key_step_form_body">Curbox can\'t send a request for you. Open the form and paste this code in it. We copy it for you.</string>
+    <string name="escape_key_open_form">Open the form</string>
+    <string name="escape_key_step_wait_title">Wait for our email</string>
+    <string name="escape_key_step_wait_body">The key comes to the email you give in the form. A person reads each request, so it can take up to 7 days. You only get a key with a good reason.\n\nEmails sent to us get no answer.</string>
+    <string name="escape_key_step_use_title">Use the key</string>
     <string name="escape_key_no_browser_title">No browser found</string>
     <string name="escape_key_no_browser_message">Your code is copied. Open %1$s in a browser on any device to ask for a key.</string>
     <string name="escape_key_copy">Copy</string>

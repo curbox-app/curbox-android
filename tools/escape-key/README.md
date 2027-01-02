@@ -5,9 +5,9 @@ turns the settings change delay and "After I unlock" off, and unlocks Commitment
 Blocks themselves stay on.
 
 1. The user opens Tamper protection and taps "Locked out? Use an escape key". Curbox shows a
-   request code like `ABCDE-12345` and a button to ask for a key. The button says email requests get
-   no answer, copies the code, and opens the form at https://curbox.app/getescapekey/. Commitment
-   Lock has the same button.
+   request code like `ABCDE-12345` and a button to ask for a key. The dialog's steps say to fill in
+   the form at https://curbox.app/getescapekey/ and that email requests get no answer. Its button
+   copies the code and opens the form. Commitment Lock has the same dialog.
 2. You make a key for that code and pick when it runs out:
 
    ```bash

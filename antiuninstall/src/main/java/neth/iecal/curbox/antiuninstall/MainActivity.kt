@@ -653,7 +653,7 @@ class MainActivity : AppCompatActivity() {
             getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(shown, shown))
             Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
         }
-        dialogBinding.sendButton.setOnClickListener { EscapeKeyRequest.ask(this, shown) }
+        dialogBinding.sendButton.setOnClickListener { EscapeKeyRequest.openForm(this, shown) }
         dialogBinding.inputKey.doAfterTextChanged { dialogBinding.inputLayoutKey.error = null }
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.escape_key_title)

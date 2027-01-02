@@ -52,7 +52,7 @@ object EscapeKeyDialog {
                 }
             }
             binding.btnEscapeSend.isEnabled = true
-            binding.btnEscapeSend.setOnClickListener { EscapeKeyRequest.ask(context, request.shown) }
+            binding.btnEscapeSend.setOnClickListener { EscapeKeyRequest.openForm(context, request.shown) }
         }
 
         binding.inputEscapeKey.doAfterTextChanged { binding.layoutEscapeKey.error = null }
