@@ -125,6 +125,7 @@ class InfoFragment : Fragment() {
         setupThemePicker(restoring = savedInstanceState != null)
         setupIconPicker(restoring = savedInstanceState != null)
         setupArtAnimations()
+        setupAskAi()
         setupGhostApps()
         setupClickListeners()
         setupBackup()
@@ -420,6 +421,22 @@ class InfoFragment : Fragment() {
                         artAnimationsChoice = choice
                         renderArtAnimations()
                     }
+            }
+        }
+    }
+
+    private fun setupAskAi() {
+        // A click listener, so filling in the box does not count as a choice.
+        binding.checkboxAskAiHidden.setOnClickListener {
+            val hidden = binding.checkboxAskAiHidden.isChecked
+            viewLifecycleOwner.lifecycleScope.launch { dataStore.updateAskAiHidden(hidden) }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                dataStore.settings
+                    .map { it.isAskAiHidden }
+                    .distinctUntilChanged()
+                    .collect { binding.checkboxAskAiHidden.isChecked = it }
             }
         }
     }

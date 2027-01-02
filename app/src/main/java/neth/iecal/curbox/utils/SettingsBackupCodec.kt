@@ -72,12 +72,16 @@ object SettingsBackupCodec {
         return root.asJsonObject
     }
 
-    /** Checks settings from a file, then upgrades them the way a restore does. */
-    internal fun readSettings(payload: JsonObject): Settings {
+    /**
+     * Checks settings from a file, then upgrades them the way a restore does. A rules file leaves
+     * out the sender's friend, so [friendToSetUp] lets a friend step come without one, for the
+     * user to set up before the rule is added.
+     */
+    internal fun readSettings(payload: JsonObject, friendToSetUp: Boolean = false): Settings {
         validateJson(payload)
         val settings = gson.fromJson(payload, Settings::class.java)
-        validateSettings(settings)
-        return portableSettings(settings).also(::validateSettings)
+        validateSettings(settings, friendToSetUp)
+        return portableSettings(settings).also { validateSettings(it, friendToSetUp) }
     }
 
     internal fun websiteLists(root: JsonObject): Map<String, List<String>> {
@@ -157,7 +161,7 @@ object SettingsBackupCodec {
     }
 
     @Suppress("DEPRECATION")
-    private fun validateSettings(settings: Settings) {
+    private fun validateSettings(settings: Settings, friendToSetUp: Boolean = false) {
         fun schedule(config: AppTimeConfig) {
             require(config.dailyIntervals.keys.all { it in 0..6 })
             (config.everydayIntervals + config.dailyIntervals.values.flatten()).forEach {
@@ -176,7 +180,10 @@ object SettingsBackupCodec {
             config.unlockTasks.forEach { task ->
                 require(task.qrKeys.values.all { it == -1L || it > 0L })
                 require(task.nfcKeys.values.all { it == -1L || it > 0L })
-                require(task.task != UnlockTask.FRIEND || FriendUnlock.isKey(task.friendUnlockKey))
+                require(
+                    task.task != UnlockTask.FRIEND || FriendUnlock.isKey(task.friendUnlockKey) ||
+                        (friendToSetUp && task.friendUnlockKey.isEmpty())
+                )
             }
         }
         settings.blockedAppGroups.forEach {

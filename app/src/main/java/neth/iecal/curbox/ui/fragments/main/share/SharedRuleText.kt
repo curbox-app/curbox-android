@@ -10,8 +10,14 @@ import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.appBlocker.appG
 import neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared.TaskChoice
 import neth.iecal.curbox.utils.TimeTools
 
-fun Context.sharedRuleKind(rule: SharedRule): String =
-    getString(if (rule.appGroup != null) R.string.rule_import_kind_app_group else R.string.rule_import_kind_focus_group)
+fun Context.sharedRuleKind(rule: SharedRule): String = getString(
+    when {
+        rule.appGroup != null && rule.isChange -> R.string.rule_import_kind_app_group_change
+        rule.appGroup != null -> R.string.rule_import_kind_app_group
+        rule.isChange -> R.string.rule_import_kind_focus_group_change
+        else -> R.string.rule_import_kind_focus_group
+    }
+)
 
 /** What the rule blocks and when, so it can be judged before it is added. */
 fun Context.sharedRuleDetails(rule: SharedRule): String {

@@ -26,6 +26,8 @@ data class Settings(
     val artAnimationsChoice: Boolean? = null,
     /** Id of the picked AppTheme. Empty until the user picks one, which means the default. */
     val appTheme: String = "",
+    /** The Ask AI button of the Reducers screen, for people who would rather not see it. */
+    val isAskAiHidden: Boolean = false,
     val usageTrackerIgnoredApps: List<String> = listOf(),
     val usageRecapConfig: UsageRecapConfig = UsageRecapConfig(),
     val nudgeConfig: NudgeConfig = NudgeConfig(),

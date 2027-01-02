@@ -717,6 +717,10 @@ class DataStoreManager(private val context: Context) {
         settingsDataStore.updateData { it.copy(appTheme = themeId) }
     }
 
+    suspend fun updateAskAiHidden(hidden: Boolean) {
+        settingsDataStore.updateData { it.copy(isAskAiHidden = hidden) }
+    }
+
     suspend fun updateLauncherSuspensionEnabled(isEnabled: Boolean) {
         updateGated(GatedSettingsField.LAUNCHER_SUSPENSION) { isEnabled }
     }

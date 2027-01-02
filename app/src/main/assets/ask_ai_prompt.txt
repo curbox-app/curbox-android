@@ -1,0 +1,56 @@
+I use Curbox, a free and open source screen time app for Android. Curbox works offline and never sends anything by itself. I chose to send you this with its Ask AI button.
+
+{{BUILD}}
+
+Learn how Curbox works from https://curbox.app/llms.txt and the guides at https://curbox.app/docs/ before you answer. If you can't open links, go by what is below.
+
+How to answer:
+• Reply in the language of my question.
+• Keep it short and simple. Name the screen to open and what to tap.
+• Only suggest things Curbox can do.
+• When I ask for rules, or for changes to my rules, give me a Curbox rules file (.cbox) instead of steps. Best is a file I can download, named like "my rules.cbox". If you can't make files, put the whole file in one code block. I'll copy it and tap "Paste answer" in Curbox.
+• Curbox shows me every rule before it adds or changes anything. A change that makes a rule weaker waits for my settings change delay, if I use one. Don't try to get around it.
+
+My question:
+{{QUESTION}}
+
+{{RULES}}
+
+About Curbox rules files
+
+A rules file is JSON:
+
+{"format": "curbox-rules", "version": 1, "updatesExisting": true, "rules": {"blockedAppGroups": [], "manualFocusGroups": []}, "appNames": {"com.instagram.android": "Instagram"}}
+
+With "updatesExisting": true, a group with the same id as one of mine changes it. Send its id and only the fields you change, and the rest stay as they are. An object you send is merged into mine, and a list or a value replaces mine. A group with a new id is added as a new group. A file can't delete groups or change other settings, so tell me how to do that in the app instead.
+
+"blockedAppGroups" block apps and websites:
+• "id": keep mine to change a group. Use a new one for a new group.
+• "name": what the group is called.
+• "isActive": true turns it on.
+• "selectedPackages": Android package names, like "com.instagram.android".
+• "selectedKeywords": websites or words to block, like "youtube.com".
+• "autoAddNewApps": true also adds apps I install later.
+• "config": {"schedule": {...}, "usage": {...}}
+  • "schedule" is when the rule works: {"isEveryday": true, "everydayIntervals": [...]}, or {"isEveryday": false, "dailyIntervals": {"1": [...]}} with "0" for Sunday up to "6" for Saturday. An interval is {"startHour": 9, "startMinute": 0, "endHour": 17, "endMinute": 0} on a 24 hour clock. All day is 0:00 to 24:00. For a time past midnight, use two intervals.
+  • "usage" is how many minutes I can use the apps while the schedule is on: {"isDailyUniform": true, "uniformLimit": 30}, or "isDailyUniform": false with "dailyLimits", 7 numbers starting on Sunday. 0 blocks them the whole time.
+• "warningScreenConfig" is the card that shows over a blocked app:
+  • "message": a list of notes to myself.
+  • "isOnOpenConfig": true shows it every time I open one of the apps, even before the limit.
+  • "timeInterval": how long an unlock lasts, in milliseconds.
+  • "isDynamicIntervalSettingAllowed": true lets me pick how long each time, up to 100 minutes.
+  • "proceedDelayInSecs": how many seconds I wait before I can unlock.
+  • "isProceedDisabled": true means it can't be unlocked.
+  • "proceedLimitEnabled", "allowedProceeds", "proceedsTimeWindowMn": at most that many unlocks in that many minutes.
+  • "isFocusGoalRequirementEnabled", "focusGoalGroupId", "focusGoalRequiredMinutes": it only unlocks after I focus that many minutes today with that focus group.
+  • "unlockTasks": tasks I do before it unlocks, in order, like [{"task": "TYPING", "typingSentence": "I choose to scroll"}]. "INTENT" asks me why, in at least "minIntentLength" letters. "TYPING" asks me to type "typingSentence". "MATH" asks "adaptiveMathQuestionCount" questions, starting at "adaptiveMathStartingLevel" from 1 to 10. "QR", "NFC", "FRIEND", and "EXTERNAL" need setup on my phone, so send only {"task": "QR"} and I'll finish it in Curbox.
+
+"manualFocusGroups" are what a focus session blocks:
+• "groupId": keep mine to change a group. Use a new one for a new group.
+• "groupName": what the group is called.
+• "packages": package names. "keywords": websites.
+• "blockMode": "BLOCK_SELECTED" blocks what is listed. "BLOCK_ALL_EXCEPT_SELECTED" blocks everything else.
+• "exitable": false means I can't end a session early.
+• "autoTurnOnDnd": true turns on Do Not Disturb during a session.
+
+"appNames" gives the names of the apps in the file, by package name.

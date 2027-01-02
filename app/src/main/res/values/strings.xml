@@ -2530,6 +2530,9 @@
     <string name="rule_import_finish_setup">Finish setting up Curbox first. Then open the file again.</string>
     <string name="rule_import_kind_app_group">Apps and websites</string>
     <string name="rule_import_kind_focus_group">Focus</string>
+    <string name="rule_import_kind_app_group_change">Changes your apps and websites rule</string>
+    <string name="rule_import_kind_focus_group_change">Changes your focus rule</string>
+    <string name="rule_import_hint_changes">Some of these change rules you already have, and the rest are new. Look through them, and tap one to change its apps, websites, and how it unlocks. Nothing changes until you tap Save. If a change makes a rule weaker, it still waits for your settings change delay.</string>
     <string name="rule_import_include">Add this rule</string>
     <string name="rule_import_limit_each_open">Pauses each time you open one</string>
     <string name="rule_import_limit_whole_time">Blocked the whole time</string>
@@ -2558,6 +2561,18 @@
         <item quantity="one">Added %d rule.</item>
         <item quantity="other">Added %d rules.</item>
     </plurals>
+    <plurals name="rule_import_save">
+        <item quantity="one">Save %d rule</item>
+        <item quantity="other">Save %d rules</item>
+    </plurals>
+    <plurals name="rule_import_changed">
+        <item quantity="one">Changed %d rule.</item>
+        <item quantity="other">Changed %d rules.</item>
+    </plurals>
+    <plurals name="rule_import_kept_focus">
+        <item quantity="one">%d focus rule stays the same, since its session can\'t be ended early.</item>
+        <item quantity="other">%d focus rules stay the same, since their sessions can\'t be ended early.</item>
+    </plurals>
     <string name="rule_import_save_failed">Could not add the rules. Please try again.</string>
     <string name="rule_import_edit_title">Change rule</string>
     <string name="rule_import_apps_section">APPS</string>
@@ -2566,4 +2581,38 @@
     <string name="rule_import_not_on_phone">Not on this phone</string>
     <string name="rule_import_remove_app">Remove %1$s</string>
     <string name="rule_import_change_later">You can change everything else after you add it.</string>
+
+    <!-- Ask AI, ui/fragments/main/reducers/AskAiSheet.kt. What the AI is told is in assets/ask_ai_prompt.txt. -->
+    <string name="ask_ai_button">Ask AI</string>
+    <string name="ask_ai_title">Ask AI</string>
+    <string name="ask_ai_subtitle">Optional. Curbox stays offline and only shares text with the AI app you pick.</string>
+    <string name="ask_ai_more">More</string>
+    <string name="ask_ai_question_hint">Ask anything about Curbox</string>
+    <string name="ask_ai_share_rules">Include my rules</string>
+    <string name="ask_ai_send">Ask</string>
+    <string name="ask_ai_suggestion_1">Limit Instagram to 30 minutes a day</string>
+    <string name="ask_ai_suggestion_2">Block social apps after 10 pm</string>
+    <string name="ask_ai_suggestion_3">How do I make unlocking harder?</string>
+    <string name="ask_ai_paste_later">Paste an answer</string>
+    <string name="ask_ai_answer_body">When the AI answers, copy all of it and tap Paste answer. If it gave you a .cbox file, just tap the file.</string>
+    <string name="ask_ai_paste">Paste answer</string>
+    <string name="ask_ai_edit">Edit question</string>
+    <string name="ask_ai_preview">See what gets sent</string>
+    <string name="ask_ai_preview_title">What gets sent</string>
+    <string name="ask_ai_preview_note">Your codes, tags, and friend are never included.</string>
+    <string name="ask_ai_copy">Copy instead</string>
+    <string name="ask_ai_open_file">Open a .cbox file</string>
+    <string name="ask_ai_hide">Hide Ask AI button</string>
+    <string name="ask_ai_pick_app">Pick an AI app</string>
+    <string name="ask_ai_no_app">No app here can take it. Pick Copy instead from the menu, then paste it into any AI website.</string>
+    <string name="ask_ai_copied">Copied. Paste it into any AI app or website.</string>
+    <string name="ask_ai_failed">Could not get your question ready. Please try again.</string>
+    <string name="ask_ai_rules_too_long">You have too many rules to send, so only your question goes.</string>
+    <string name="ask_ai_paste_empty">Copy the AI\'s answer first, then tap Paste answer.</string>
+    <string name="ask_ai_paste_no_rules">What you copied has no Curbox rules in it. Ask the AI to give you a .cbox file.</string>
+    <string name="ask_ai_paste_failed">Could not open the answer. Please try again.</string>
+    <string name="ask_ai_hidden">Hidden. You can bring it back from the Info tab.</string>
+    <string name="ask_ai_settings_title">Ask AI</string>
+    <string name="ask_ai_settings_description">A button on the Reducers tab that sends a question about Curbox to an AI app you pick. It\'s optional, and Curbox itself stays offline.</string>
+    <string name="ask_ai_settings_hide">Hide the Ask AI button</string>
 </resources>

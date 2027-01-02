@@ -1275,6 +1275,22 @@
     </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <!-- Optional. It shows once settings say the user has not hidden it, so it never flashes.
+         It sits above Unlock, smaller, since it is the second thing to do here. Its margins are
+         4dp short, since a small button is padded to a 48dp touch target. -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fab_ask_ai"
+        style="@style/Widget.Material3.FloatingActionButton.Small.Surface"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="80dp"
+        android:contentDescription="@string/ask_ai_button"
+        android:visibility="gone"
+        app:elevation="2dp"
+        app:srcCompat="@drawable/ic_ask_ai_24" />
+
     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/fab_unlock"
         android:layout_width="wrap_content"

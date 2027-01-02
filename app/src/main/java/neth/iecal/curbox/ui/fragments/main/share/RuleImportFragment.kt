@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -32,6 +33,7 @@ class RuleImportFragment : Fragment() {
     private val binding get() = _binding!!
     private val viewModel: RuleImportViewModel by activityViewModels()
     private val adapter = RuleAdapter()
+    private val header = HeaderAdapter()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentRuleImportBinding.inflate(inflater, container, false)
@@ -41,7 +43,7 @@ class RuleImportFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         // The title and hint scroll with the rules.
-        binding.rvRules.adapter = ConcatAdapter(HeaderAdapter(), adapter)
+        binding.rvRules.adapter = ConcatAdapter(header, adapter)
         binding.btnClose.setOnClickListener { requireActivity().finish() }
         binding.fabAdd.setOnClickListener { add() }
 
@@ -64,8 +66,11 @@ class RuleImportFragment : Fragment() {
         when (state) {
             is RuleImportViewModel.State.Ready -> {
                 adapter.submitList(state.rules)
+                header.showChanges(state.rules.any { it.isChange })
                 val count = state.rules.count { it.isIncluded }
-                b.fabAdd.text = resources.getQuantityString(R.plurals.rule_import_add, count, count)
+                // Saving a change adds nothing, so the button only says Add when every rule is new.
+                val label = if (state.rules.any { it.isIncluded && it.isChange }) R.plurals.rule_import_save else R.plurals.rule_import_add
+                b.fabAdd.text = resources.getQuantityString(label, count, count)
                 b.fabAdd.isEnabled = count > 0 && !state.isSaving
                 if (count > 0) b.fabAdd.show() else b.fabAdd.hide()
                 if (state.saveFailed) {
@@ -81,12 +86,15 @@ class RuleImportFragment : Fragment() {
     /** Shows the new groups where they live, so the user sees they were added. */
     private fun finishWith(added: RuleImportViewModel.State.Added) {
         val total = added.appGroups + added.focusGroups
-        Toast.makeText(
-            requireContext(),
-            resources.getQuantityString(R.plurals.rule_import_added, total, total),
-            Toast.LENGTH_LONG
-        ).show()
-        val screen = if (added.appGroups > 0) AppBlockerGroupsFragment.FRAGMENT_ID else FocusFragment.FRAGMENT_ID
+        val message = buildList {
+            if (total > 0) add(resources.getQuantityString(R.plurals.rule_import_added, total, total))
+            if (added.changed > 0) add(resources.getQuantityString(R.plurals.rule_import_changed, added.changed, added.changed))
+            if (added.keptFocusGroups > 0) {
+                add(resources.getQuantityString(R.plurals.rule_import_kept_focus, added.keptFocusGroups, added.keptFocusGroups))
+            }
+        }.joinToString(" ")
+        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+        val screen = if (added.appGroups + added.changedAppGroups > 0) AppBlockerGroupsFragment.FRAGMENT_ID else FocusFragment.FRAGMENT_ID
         startActivity(Intent(requireContext(), FragmentActivity::class.java).putExtra("fragment", screen))
         requireActivity().finish()
     }
@@ -113,8 +121,20 @@ class RuleImportFragment : Fragment() {
     }
 
     private class HeaderAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        private var hasChanges = false
+
+        /** A file that changes the user's own rules is not from someone else, so it says so. */
+        fun showChanges(changes: Boolean) {
+            if (changes == hasChanges) return
+            hasChanges = changes
+            notifyItemChanged(0)
+        }
+
         override fun getItemCount() = 1
-        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            holder.itemView.findViewById<TextView>(R.id.tv_hint)
+                .setText(if (hasChanges) R.string.rule_import_hint_changes else R.string.rule_import_hint)
+        }
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
             val view = LayoutInflater.from(parent.context).inflate(R.layout.item_shared_rule_header, parent, false)
             return object : RecyclerView.ViewHolder(view) {}

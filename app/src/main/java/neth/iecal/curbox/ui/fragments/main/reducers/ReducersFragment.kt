@@ -10,11 +10,18 @@ import android.widget.ImageView
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import neth.iecal.curbox.BuildConfig
 import neth.iecal.curbox.R
 
 import android.content.Intent
 import neth.iecal.curbox.ui.activity.FragmentActivity
+import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.ViewUtils
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -41,12 +48,15 @@ class ReducersFragment : Fragment() {
 
         val unlockButton = view.findViewById<ExtendedFloatingActionButton>(R.id.fab_unlock)
         unlockButton.setOnClickListener { UnlockSheet.show(childFragmentManager) }
+        val askAiButton = view.findViewById<View>(R.id.fab_ask_ai)
+        askAiButton.setOnClickListener { AskAiSheet.show(childFragmentManager) }
+        askAiButton.tooltipText = getString(R.string.ask_ai_button)
         view.findViewById<NestedScrollView>(R.id.reducers_scroll).setOnScrollChangeListener(
             NestedScrollView.OnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
                 if (scrollY > oldScrollY) unlockButton.shrink() else if (scrollY < oldScrollY) unlockButton.extend()
             }
         )
-        keepAboveBottomNav(unlockButton)
+        keepAboveBottomNav(unlockButton, askAiButton)
 
         appBlockerCard.setOnClickListener {
             val intent = Intent(requireContext(), FragmentActivity::class.java).apply {
@@ -215,6 +225,19 @@ class ReducersFragment : Fragment() {
         return view
     }
 
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val askAiButton = view.findViewById<View>(R.id.fab_ask_ai)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                DataStoreManager(requireContext().applicationContext).settings
+                    .map { it.isAskAiHidden }
+                    .distinctUntilChanged()
+                    .collect { hidden -> askAiButton.isVisible = !hidden }
+            }
+        }
+    }
+
     override fun onDestroyView() {
         bottomNavListener?.let { bottomNav?.removeOnLayoutChangeListener(it) }
         bottomNavListener = null
@@ -226,15 +249,17 @@ class ReducersFragment : Fragment() {
      * This screen draws behind the bottom navigation, which grows once it pads itself for the
      * gesture bar. Changing layout from inside its layout pass must wait a frame.
      */
-    private fun keepAboveBottomNav(button: View) {
+    private fun keepAboveBottomNav(vararg buttons: View) {
         val nav = activity?.findViewById<View>(R.id.bottom_nav) ?: return
-        val baseMargin = (button.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
+        val baseMargins = buttons.map { (it.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin }
         val listener = View.OnLayoutChangeListener { navView, _, _, _, _, _, _, _, _ ->
-            val params = button.layoutParams as ViewGroup.MarginLayoutParams
-            val margin = baseMargin + if (navView.isShown) navView.height else 0
-            if (params.bottomMargin != margin) {
-                params.bottomMargin = margin
-                button.post { button.layoutParams = params }
+            buttons.forEachIndexed { index, button ->
+                val params = button.layoutParams as ViewGroup.MarginLayoutParams
+                val margin = baseMargins[index] + if (navView.isShown) navView.height else 0
+                if (params.bottomMargin != margin) {
+                    params.bottomMargin = margin
+                    button.post { button.layoutParams = params }
+                }
             }
         }
         bottomNav = nav

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_preview"
+        android:title="@string/ask_ai_preview" />
+    <item
+        android:id="@+id/action_copy"
+        android:title="@string/ask_ai_copy" />
+    <item
+        android:id="@+id/action_open_file"
+        android:title="@string/ask_ai_open_file" />
+    <item
+        android:id="@+id/action_hide"
+        android:title="@string/ask_ai_hide" />
+</menu>
