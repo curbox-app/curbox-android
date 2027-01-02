@@ -1,0 +1,66 @@
+Curbox bloque les applis et les sites web et suit votre temps d'écran. Il est gratuit et open source. Bloquez applis, sites, reels et shorts, fixez des limites par jour, lancez le mode concentration et voyez où passent vos heures. Hors ligne, sans compte, sans pub.
+
+Pour votre bien-être, une détox numérique, vos études, ou pour arrêter le doomscrolling et l'addiction au téléphone.
+
+<b>Bloquez applis et sites web</b>
+
+• <b>Bloqueur d'applis</b> : bloquez une appli complètement, selon des horaires ou après une limite par jour. Par exemple, 1 heure de jeux entre 18 h et 21 h
+• <b>Bloqueur de sites</b> : bloquez un site entier ou une seule partie, comme m.youtube.com/shorts
+• <b>Bloqueur de mots clés</b> : bloquez par exemple les sites pour adultes, et importez des listes toutes prêtes
+• <b>Bloqueur de vidéos courtes</b> : arrêtez Instagram Reels, YouTube Shorts, Facebook Reels, TikTok et Snapchat Spotlight, et gardez le reste de l'appli. Autorisez quelques vidéos ou minutes par jour, et les reels reçus en message sur Instagram
+• <b>Masqueur d'éléments</b> : masquez seulement ce qui vous distrait. Cachez l'accueil de YouTube, gardez la recherche
+• <b>Suspension d'applis</b> : les applis bloquées sont grisées et ne s'ouvrent plus, même Curbox fermé. Nécessite Shizuku ou Curbox Commitment Lock
+• Les nouvelles applis peuvent rejoindre un blocage toutes seules
+
+<b>Gardez votre concentration</b>
+
+• <b>Mode concentration</b> : bloquez vos choix jusqu'à la fin d'un minuteur, ou tout sauf le nécessaire. Avec cycles Pomodoro
+• <b>Timelapse</b> : enregistrez votre bureau ou votre écran, puis partagez une carte
+• <b>Sons de concentration</b> : musique calme sans paroles, comme du jazz, la pluie ou un bruit brun
+• <b>Ne pas déranger auto</b> : activé aux heures que vous choisissez
+• <b>Notifications programmées</b> : retenues, puis reçues ensemble à heures fixes
+• <b>Nuances de gris</b> : seulement pour les applis que vous choisissez
+
+<b>Ne cédez plus aussi facilement</b>
+
+Quand votre temps est écoulé, choisissez comment débloquer :
+
+• Aucun moyen d'entrer
+• Un court déblocage, de durée fixe ou au choix
+• Scanner un QR code ou le code-barres d'une boîte de céréales, dans une autre pièce
+• Recopier exactement une longue phrase
+• Écrire pourquoi vous ouvrez l'appli, et vous relire plus tard
+• Approcher un tag NFC
+• Résoudre des calculs de plus en plus difficiles
+• Demander à un ami une phrase de 4 mots. Marche hors ligne
+• Finir d'abord votre temps de concentration du jour
+• Limiter le nombre de déblocages
+
+<b>Rappels en douceur</b>
+
+• <b>Messages de réflexion</b> : un petit mot sur une appli, avec vos mots, vos images et des chiffres en direct
+• <b>Coups de pouce</b> : un rappel après trop de temps sur votre téléphone
+• <b>Boire et s'étirer</b> : une pause après une longue utilisation
+• <b>Surfer sur l'envie</b> : un exercice pour laisser passer une forte envie
+
+<b>Voyez votre temps d'écran</b>
+
+• Applis et sites par jour, semaine et heure. L'historique reste sur votre téléphone
+• Votre historique récent visible dès le premier jour
+• Compteur de vidéos courtes avec votre temps d'attention par vidéo
+• Groupes intelligents qui proposent des limites selon vos habitudes
+• Bilans par jour, semaine et mois
+• Statistiques de concentration, cartes à partager et widgets
+
+<b>Difficile à annuler</b>
+
+• <b>Délai de changement</b> : une règle assouplie attend le temps choisi, comme un jour. Une règle plus stricte s'applique tout de suite
+• <b>Curbox Commitment Lock</b> : une appli gratuite qui empêche de désinstaller Curbox
+
+<b>Privé et léger</b>
+
+Curbox n'a pas l'autorisation internet : vos données ne quittent jamais votre téléphone. Il pèse environ 3 Mo et ménage la batterie. Sauvegardez règles et historique, choisissez un des 8 thèmes et gardez Curbox actif avec Shizuku.
+
+<b>Pour les développeurs</b>
+
+Avec l'API Curbox, les applis autorisées lancent le mode concentration, changent des réglages et lisent vos statistiques.

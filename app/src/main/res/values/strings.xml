@@ -1345,6 +1345,7 @@
     <string name="disclosure_notification_access_privacy">🔒 Curbox does not save what your notifications say or send them anywhere. Your phone holds them and gives them back.</string>
     <string name="disclosure_usage_import_reason">Curbox needs usage access to read your past screen time from your phone. It reads which apps you opened and for how long, then adds that to your stats.</string>
     <string name="disclosure_usage_missed_reason">Curbox needs usage access to fill in the screen time it missed while it was off. It reads which apps you opened and for how long, then adds that to your stats.</string>
+    <string name="disclosure_usage_recovery_reason">Curbox needs usage access to check for app use missing from your stats. It reads which apps you opened and for how long. Time with the phone off or the screen locked is not added.</string>
     <string name="disclosure_usage_privacy">🔒 Your screen time is saved on your phone. Curbox does not send it anywhere without your permission.</string>
     <string name="disclosure_battery_title">Run in the background</string>
     <string name="disclosure_battery_reason">Phones stop apps in the background to save battery. If Curbox is stopped, your blocks stop too. This asks your phone to leave Curbox running.</string>
@@ -1727,6 +1728,9 @@
     <string name="usage_missed_import_done">Missed screen time was added to your stats.</string>
     <string name="usage_missed_import_nothing">No screen time was found for the time Curbox was off.</string>
     <string name="usage_missed_import_failed">Could not add missed screen time. Please try again.</string>
+    <string name="usage_recovery_title">Check for missed screen time</string>
+    <string name="usage_recovery_message">Some screen time may be missing. Check your phone’s app records and add any use found? Time with the phone off or the screen locked is not added.</string>
+    <string name="usage_recovery_nothing">No app use was found to add.</string>
     <plurals name="usage_import_wellbeing_done">
         <item quantity="one">Imported %d day of past screen time</item>
         <item quantity="other">Imported %d days of past screen time</item>

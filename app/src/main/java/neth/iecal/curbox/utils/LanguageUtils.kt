@@ -17,6 +17,7 @@ object LanguageUtils {
         Locale.forLanguageTag("en"),
         Locale.forLanguageTag("ar"),
         Locale.forLanguageTag("es"),
+        Locale.forLanguageTag("fr"),
         Locale.forLanguageTag("it"),
         Locale.forLanguageTag("ja"),
         Locale.forLanguageTag("pt-BR"),

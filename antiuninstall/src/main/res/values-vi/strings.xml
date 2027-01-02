@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Khóa cam kết Curbox</string>
+    <string name="admin_description">Ngăn không cho gỡ cài đặt hoặc tắt Curbox.</string>
+    <string name="guard_channel">Bảo vệ</string>
+    <string name="guard_notification">Curbox đang được bảo vệ</string>
+    <string name="guard_notification_unlocked">Đã mở khóa. Curbox hiện không được bảo vệ.</string>
+    <string name="intro">Ứng dụng này giúp giữ Curbox luôn hoạt động trên điện thoại của bạn. Khi đang khóa, Curbox không thể bị gỡ cài đặt, buộc dừng hoặc xóa dữ liệu; điện thoại không thể bị đặt lại từ Cài đặt, khởi động vào chế độ an toàn hay chuyển sang người dùng khác, và công tắc Trợ năng của Curbox sẽ tự động bật lại nếu bị tắt. Sau khi thiết lập, Curbox cũng có thể tạm dừng ứng dụng và chuyển màn hình sang thang màu xám mà không cần Shizuku.</string>
+    <string name="intro_old_android">Ứng dụng này giúp giữ Curbox luôn hoạt động trên điện thoại của bạn. Khi đang khóa, Curbox không thể bị gỡ cài đặt, điện thoại không thể bị đặt lại từ Cài đặt, khởi động vào chế độ an toàn hay chuyển sang người dùng khác, và công tắc Trợ năng của Curbox sẽ tự động bật lại nếu bị tắt. Trên Android 10 trở xuống, Curbox vẫn có thể bị xóa dữ liệu trong Cài đặt khiến các quy tắc bị mất. Sau khi thiết lập, Curbox cũng có thể tạm dừng ứng dụng và chuyển màn hình sang thang màu xám mà không cần Shizuku.</string>
+    <string name="admin_support_message">Curbox đã tắt mục này. Mở Curbox để xem lý do.</string>
+    <string name="status_not_set_up">Chưa thiết lập</string>
+    <string name="status_locked">Đang khóa</string>
+    <string name="status_unlocked">Đã mở khóa</string>
+    <string name="setup_title">Thiết lập</string>
+    <string name="setup_shizuku_ready">Chỉ cần chạm vào nút bên dưới là xong. Mất vài giây thôi và bạn vẫn giữ nguyên đăng nhập trên mọi tài khoản.</string>
+    <string name="setup_shizuku_missing">Cách dễ nhất là dùng Shizuku. Hãy cài đặt, khởi động Shizuku rồi quay lại đây.</string>
+    <string name="setup_shizuku">Thiết lập qua Shizuku</string>
+    <string name="setup_shizuku_start">Mở Shizuku</string>
+    <string name="setup_shizuku_get">Tải Shizuku</string>
+    <string name="setup_running">Đang thiết lập. Quá trình này mất vài giây.</string>
+    <string name="setup_failed">Thiết lập không thành công. Phản hồi từ Android:\n%1$s</string>
+    <string name="setup_android_said">Phản hồi từ Android:\n%1$s</string>
+    <string name="setup_problem_accounts">Các tài khoản đang đăng nhập trên máy đang chặn quá trình thiết lập. Hãy đăng xuất khỏi các tài khoản trong Cài đặt, thiết lập xong rồi đăng nhập lại.</string>
+    <string name="setup_problem_users">Điện thoại này đang có người dùng khác hoặc không gian ứng dụng riêng (như Thư mục bảo mật, Không gian thứ hai, Ứng dụng kép, Tài khoản khách hoặc Hồ sơ công việc). Android sẽ không hoàn tất thiết lập cho đến khi bạn xóa chúng.</string>
+    <string name="setup_problem_curbox_owner">Curbox hiện đã là chủ sở hữu thiết bị và mỗi điện thoại chỉ có thể có một ứng dụng giữ quyền này. Trong Curbox, hãy mở mục Giữ Curbox hoạt động và nhấn Tắt quản trị viên thiết bị, sau đó thử lại tại đây.</string>
+    <string name="setup_problem_other_owner">Một ứng dụng khác đã quản lý điện thoại này với tư cách chủ sở hữu thiết bị và mỗi máy chỉ có thể có một ứng dụng giữ quyền này. Điều này thường gặp trên điện thoại của công ty hoặc trường học.</string>
+    <string name="setup_problem_blocked">Điện thoại của bạn đã chặn quá trình thiết lập. Trên máy Xiaomi, Redmi và POCO, hãy bật Gỡ lỗi USB (Cài đặt bảo mật) trong Tùy chọn nhà phát triển rồi thử lại.</string>
+    <string name="setup_problem_shizuku">Shizuku đã dừng trước khi thiết lập xong. Hãy khởi động lại Shizuku rồi thử lại một lần nữa.</string>
+    <string name="setup_permission_denied">Shizuku cần bạn cấp phép để thực hiện thiết lập.</string>
+    <string name="setup_computer">Không có Shizuku? Kết nối máy tính và chạy lệnh này một lần. Hãy đăng xuất toàn bộ tài khoản trên điện thoại trước, rồi đăng nhập lại sau khi xong.</string>
+    <string name="setup_done">Đã xong. Bây giờ hãy chọn cách bạn muốn mở khóa sau này.</string>
+    <string name="copy">Sao chép</string>
+    <string name="copied">Đã sao chép</string>
+    <string name="cancel">Hủy</string>
+    <string name="curbox_missing">Curbox chưa được cài trên máy này. Chỉ cần cài vào là ứng dụng sẽ được bảo vệ ngay lập tức.</string>
+    <string name="unlocked_help">Chọn cách mở khóa sau này, rồi bật khóa.</string>
+    <string name="mode_wait_title">Chờ theo ngày</string>
+    <string name="mode_wait_desc">Khi muốn mở khóa, bạn phải chờ hết khoảng thời gian này trước. Chỉ tính thời gian điện thoại được bật. Bạn có thể hủy chờ bất cứ lúc nào.</string>
+    <string name="days_1">1 ngày</string>
+    <string name="days_3">3 ngày</string>
+    <string name="days_7">1 tuần</string>
+    <string name="days_14">2 tuần</string>
+    <string name="days_30">1 tháng</string>
+    <string name="days_other">Khác</string>
+    <string name="days_hint">Số ngày phải chờ</string>
+    <string name="days_error">Hãy nhập ít nhất 1 ngày.</string>
+    <string name="days_too_many">Chỉ chọn tối đa %1$d ngày.</string>
+    <string name="mode_password_title">Mật khẩu</string>
+    <string name="mode_password_desc">Mở khóa ngay khi bạn nhập đúng mật khẩu. Hãy đưa mật khẩu cho một người bạn giữ để bạn không thể tự mở khóa nhanh chóng.</string>
+    <string name="password_hint">Mật khẩu</string>
+    <string name="password_confirm_hint">Nhập lại mật khẩu</string>
+    <string name="password_note">Nếu lỡ quên mật khẩu, bạn vẫn có thể mở khóa bằng cách chờ %1$d ngày.</string>
+    <string name="password_too_short">Hãy chọn mật khẩu có ít nhất 4 ký tự.</string>
+    <string name="password_mismatch">Hai mật khẩu không khớp nhau.</string>
+    <string name="adb_switch">Đồng thời tắt Gỡ lỗi USB</string>
+    <string name="adb_switch_help">Người có máy tính có thể dùng Gỡ lỗi USB để vượt qua khóa bảo vệ. Các ứng dụng cần quyền này như Shizuku sẽ ngừng hoạt động cho đến khi bạn mở khóa.</string>
+    <string name="dns_switch">Đồng thời khóa DNS</string>
+    <string name="dns_switch_help">Điện thoại dùng dịch vụ DNS để tìm trang web. Một số dịch vụ DNS giúp chặn trang người lớn hoặc độc hại trên mọi ứng dụng. Tùy chọn này giữ cố định DNS bạn chọn cho đến khi mở khóa, tuy nhiên một số ứng dụng và trình duyệt vẫn có thể dùng DNS riêng.</string>
+    <string name="dns_hint">Tên máy chủ DNS</string>
+    <string name="dns_helper">Dùng tên Private DNS do nhà cung cấp DNS cấp, ví dụ: family.dns.mullvad.net.</string>
+    <string name="dns_checking">Đang kiểm tra xem mạng của bạn có hoạt động bình thường với DNS này không. Quá trình mất khoảng 20 giây.</string>
+    <string name="dns_error_name">Hãy nhập tên miền dạng family.dns.mullvad.net. Không nhập địa chỉ IP hay đường dẫn.</string>
+    <string name="dns_error_unreachable">Điện thoại không thể kết nối tới DNS này nên đã hoàn tác về thiết lập cũ và chưa khóa DNS mới. Hãy kiểm tra lại tên DNS và kết nối mạng rồi thử lại.</string>
+    <string name="dns_error_refused">Android không cho phép ứng dụng này đổi DNS nên chưa có thay đổi nào được khóa.</string>
+    <string name="dns_add">Khóa DNS</string>
+    <string name="dns_add_title">Khóa luôn cả DNS?</string>
+    <string name="dns_add_message">Điện thoại sẽ giữ nguyên %1$s cho đến khi bạn mở khóa. Bạn không thể đổi hoặc tắt trước lúc đó. Cách mở khóa vẫn giữ nguyên.</string>
+    <string name="apps_title">Đồng thời giữ các ứng dụng khác</string>
+    <string name="apps_help">Các ứng dụng bạn chọn sẽ không thể bị gỡ cài đặt cho đến khi mở khóa, chẳng hạn như VPN hoặc ứng dụng chặn khác. Bạn vẫn có thể buộc dừng hoặc xóa dữ liệu của chúng.</string>
+    <string name="apps_pick">Chọn ứng dụng</string>
+    <string name="apps_add">Thêm ứng dụng</string>
+    <string name="apps_done">Xong</string>
+    <string name="apps_next">Tiếp theo</string>
+    <string name="apps_picked">Đã chọn: %1$s</string>
+    <string name="apps_locked">Không thể gỡ cài đặt: %1$s</string>
+    <string name="apps_none">Không còn ứng dụng nào khác để thêm.</string>
+    <string name="apps_add_title">Giữ luôn các ứng dụng này?</string>
+    <string name="apps_add_message">Cho đến khi mở khóa, bạn sẽ không thể gỡ %1$s. Bạn có thể thêm ứng dụng khác sau, nhưng không thể bỏ bớt. Cách mở khóa vẫn giữ nguyên.</string>
+    <string name="lock">Khóa</string>
+    <string name="lock_checking">Đang kiểm tra DNS</string>
+    <string name="remove">Gỡ bỏ ứng dụng này</string>
+    <string name="remove_title">Gỡ bỏ ứng dụng này?</string>
+    <string name="remove_message">Ứng dụng sẽ ngừng làm chủ sở hữu thiết bị để bạn có thể gỡ cài đặt. Nếu muốn dùng lại, bạn sẽ phải thiết lập từ đầu.</string>
+    <string name="remove_failed">Thao tác không thành công. Hãy thử lại sau giây lát.</string>
+    <string name="locked_password">Đang khóa. Nhập mật khẩu của bạn để mở khóa.</string>
+    <string name="unlocking">Vẫn đang khóa. Sẽ mở khóa sau %1$s.</string>
+    <string name="unlock">Mở khóa</string>
+    <string name="keep_locked">Giữ nguyên khóa</string>
+    <string name="unlock_title">Bắt đầu đếm ngược chờ?</string>
+    <string name="unlock_start">Bắt đầu chờ</string>
+    <string name="keep_locked_title">Dừng chờ mở khóa?</string>
+    <string name="keep_locked_message">Sẽ mở khóa sau %1$s. Nếu dừng bây giờ, lần chờ tiếp theo sẽ phải đếm lại từ đầu.</string>
+    <string name="keep_waiting">Tiếp tục chờ</string>
+    <string name="enter_password_title">Nhập mật khẩu của bạn</string>
+    <string name="wrong_password">Mật khẩu không đúng.</string>
+    <string name="forgot_password">Tôi quên mật khẩu</string>
+    <string name="forgot_title">Mở khóa không cần mật khẩu?</string>
+    <string name="forgot_message">Khóa sẽ mở sau %1$d ngày. Chỉ tính thời gian điện thoại được bật. Bạn có thể dừng chờ bất cứ lúc nào và mật khẩu vẫn dùng được trong lúc chờ.</string>
+    <string name="escape_key_button">Bị khóa ngoài? Dùng mã mở khóa khẩn cấp</string>
+    <string name="escape_key_title">Mã mở khóa khẩn cấp</string>
+    <string name="escape_key_intro">Nếu bạn bị kẹt, nhà phát triển Curbox có thể gửi cho bạn một mã mở khóa khẩn cấp để mở khóa ứng dụng này. Mã chỉ dùng được trên máy này và chỉ một lần.\n\nNếu vẫn mở được Curbox, hãy dùng mã ở trong Curbox để tắt luôn cả các thời gian chờ trong đó.\n\nHãy gửi đoạn mã sau cho nhà phát triển:</string>
+    <string name="escape_key_send">Gửi mã</string>
+    <string name="escape_key_share_text">Vui lòng gửi cho mình mã mở khóa khẩn cấp Curbox. Mã của mình là %1$s</string>
+    <string name="escape_key_hint">Dán mã mở khóa khẩn cấp</string>
+    <string name="escape_key_use">Dùng mã</string>
+    <string name="escape_key_wrong">Mã này không khớp với điện thoại này. Hãy kiểm tra xem bạn đã dán đủ toàn bộ mã chưa.</string>
+    <string name="escape_key_expired">Mã này đã hết hạn. Hãy xin một mã mới.</string>
+    <string name="escape_key_done_title">Đã mở khóa</string>
+    <string name="escape_key_done">Ứng dụng này đã được mở khóa. Giờ bạn có thể đổi thiết lập khóa hoặc gỡ ứng dụng này.</string>
+    <string name="adb_locked">Gỡ lỗi USB đang tắt và sẽ giữ nguyên trạng thái tắt cho đến khi mở khóa.</string>
+    <string name="adb_open">Gỡ lỗi USB đang được phép. Người có máy tính có thể dùng nó để vượt qua khóa.</string>
+    <string name="dns_locked">DNS đang được khóa thành %1$s và sẽ giữ nguyên cho đến khi mở khóa.</string>
+    <string name="remaining">%1$dg %2$dp %3$ds</string>
+    <string name="remaining_with_days">%1$dn %2$dg %3$dp %4$ds</string>
+    <string name="released">Ứng dụng này không còn là chủ sở hữu thiết bị nữa. Giờ bạn có thể gỡ cài đặt.</string>
+    <string name="terms_title">Trước khi bắt đầu</string>
+    <string name="terms_body">Khóa cam kết được thiết kế rất chặt chẽ. Dưới đây là những điều bạn cần biết.</string>
+    <string name="terms_not_curbox">Các điều khoản này khác với điều khoản của ứng dụng Curbox. Hãy đọc kỹ ngay cả khi bạn đã đồng ý điều khoản của Curbox.</string>
+    <string name="terms_points">Ứng dụng có thể khóa một số phần trên chính điện thoại của bạn và việc mở khóa có thể mất nhiều ngày.\n\nNếu bạn làm mất mật khẩu, không ai có nghĩa vụ phải hỗ trợ bạn mở lại. Bạn có thể phải xóa sạch dữ liệu điện thoại để thoát ra, nên hãy sao lưu mọi thứ quan trọng trước.\n\nBạn tự chịu mọi rủi ro khi sử dụng. Ứng dụng không đi kèm bảo đảm nào và nhà phát triển không chịu trách nhiệm cho những gì xảy ra.\n\nỨng dụng không có quyền truy cập internet. Không có dữ liệu nào rời khỏi máy bạn.</string>
+    <string name="terms_footer">Nhấn \"Tôi đồng ý\" nghĩa là bạn đủ 18 tuổi trở lên (hoặc có phụ huynh/người giám hộ đồng ý thay) và chấp nhận Điều khoản sử dụng cũng như Chính sách quyền riêng tư.</string>
+    <string name="terms_read_terms">Đọc Điều khoản sử dụng</string>
+    <string name="terms_read_privacy">Đọc Chính sách quyền riêng tư</string>
+    <string name="terms_agree">Tôi đồng ý</string>
+    <string name="terms_exit">Để sau</string>
+    <string name="terms_of_use">Điều khoản sử dụng</string>
+    <string name="privacy_policy">Chính sách quyền riêng tư</string>
+    <string name="close">Đóng</string>
+    <string name="terms_full">Điều khoản sử dụng Khóa cam kết
+        \nCập nhật lần cuối: 26/12/2026
+        \n\nCác điều khoản này là thỏa thuận giữa bạn và nhà phát triển Khóa cam kết (Commitment Lock), được biết đến trên mạng là Nethical (\"chúng tôi\"). Tài liệu này áp dụng cho ứng dụng Khóa cam kết. Curbox là một ứng dụng riêng biệt với điều khoản riêng.
+        \n\nKhi nhấn \"Tôi đồng ý\" hoặc sử dụng ứng dụng, bạn chấp nhận các điều khoản này và Chính sách quyền riêng tư. Nếu không đồng ý, vui lòng không sử dụng ứng dụng.
+        \n\n1. Đối tượng sử dụng
+        \nBạn phải đủ 18 tuổi trở lên. Nếu chưa đủ 18 tuổi, phụ huynh hoặc người giám hộ phải đọc và đồng ý thay cho bạn, đồng thời chịu trách nhiệm về cách bạn sử dụng ứng dụng.
+        \n\n2. Chỉ sử dụng trên điện thoại của chính bạn
+        \nChỉ sử dụng Khóa cam kết trên điện thoại thuộc quyền sở hữu của bạn hoặc bạn có quyền quản lý hợp pháp, và phải có sự đồng ý của người sử dụng thiết bị đó. Tuyệt đối không dùng để kiểm soát, theo dõi, giam hãm hoặc gây hại cho bất kỳ ai.
+        \n\n3. Chức năng của ứng dụng
+        \nKhóa cam kết tự thiết lập làm chủ sở hữu thiết bị (device owner) — quyền kiểm soát cao nhất mà Android cấp cho ứng dụng. Khi đang khóa, ứng dụng có thể:
+        \n• ngăn không cho gỡ cài đặt, buộc dừng hoặc xóa dữ liệu Curbox và Khóa cam kết
+        \n• ngăn không cho gỡ cài đặt các ứng dụng khác nếu bạn chọn
+        \n• ngăn đặt lại điện thoại từ Cài đặt
+        \n• ngăn khởi động điện thoại vào chế độ an toàn (Safe Mode)
+        \n• ngăn thêm hoặc chuyển sang người dùng khác
+        \n• tắt Gỡ lỗi USB nếu bạn chọn (đồng thời làm các ứng dụng như Shizuku ngừng hoạt động)
+        \n• giữ cố định Private DNS theo dịch vụ DNS bạn chọn và tắt DNS bảo mật riêng của Chrome để Chrome dùng chung DNS đó
+        \n• tự động bật lại công tắc Trợ năng của Curbox nếu bị tắt
+        \n\nTrong thời gian giữ quyền chủ sở hữu thiết bị, ứng dụng cũng cho phép Curbox tạm dừng ứng dụng và chuyển màn hình sang thang màu xám.
+        \n\nĐể thiết lập, ứng dụng tạm thời thay đổi một cài đặt ẩn của Android theo cách không được Android hỗ trợ chính thức. Tùy dòng máy và hãng sản xuất, việc thiết lập có thể thất bại hoặc hoạt động khác nhau.
+        \n\n4. Rủi ro bạn chấp nhận
+        \nKhóa cam kết cố tình hoạt động rất nghiêm ngặt. Bạn hiểu và chấp nhận rằng:
+        \n• Bạn có thể tự khóa chính mình khỏi một số chức năng trên điện thoại. Thời gian chờ mở khóa phụ thuộc số ngày bạn đã chọn và không tính thời gian máy tắt nguồn.
+        \n• Nếu quên hoặc mất mật khẩu, bạn có thể không mở khóa lại được. Cách duy nhất có thể là xóa toàn bộ dữ liệu máy từ chế độ khôi phục (Recovery).
+        \n• Sau khi xóa máy, điện thoại có thể yêu cầu mật khẩu tài khoản Google trước khi cho dùng lại.
+        \n• Bạn có thể không thêm được tài khoản khách, hồ sơ công việc hoặc không gian riêng cho ứng dụng. Một số ứng dụng có thể hoạt động hạn chế và máy có thể hiển thị thông báo đang được tổ chức quản lý.
+        \n• Bản cập nhật Android, hệ điều hành hoặc lỗi ứng dụng có thể khiến khóa ngừng hoạt động hoặc không mở được.
+        \n• Curbox có thể chặn cả những ứng dụng bạn cần ngay vào lúc gấp.
+        \n• Nếu bạn khóa DNS mà dịch vụ DNS đó gặp sự cố hoặc bị mạng chặn, điện thoại có thể mất kết nối internet cho đến khi mở khóa.
+        \n\n5. Trách nhiệm của bạn
+        \nBạn tự chịu trách nhiệm về thiết bị, các lựa chọn trong ứng dụng và mật khẩu của mình. Hãy sao lưu dữ liệu quan trọng trước khi thiết lập và tuân thủ pháp luật tại nơi bạn sinh sống.
+        \n\n6. Không dùng cho trường hợp khẩn cấp hoặc y tế
+        \nKhông phụ thuộc vào Khóa cam kết hay chiếc điện thoại đang bị khóa cho các tình huống khẩn cấp, y tế, an toàn hoặc công việc quan trọng. Khóa cam kết không phải là tư vấn hay điều trị y tế.
+        \n\n7. Mã mở khóa khẩn cấp và hỗ trợ
+        \nNếu bị kẹt, bạn có thể xin mã mở khóa khẩn cấp. Việc cấp mã là hỗ trợ thiện chí, không phải nghĩa vụ dịch vụ; chúng tôi không cam kết phản hồi nhanh hay luôn cấp mã.
+        \n\n8. Không bảo đảm
+        \nỨng dụng được cung cấp miễn phí \"nguyên trạng\" và \"theo khả năng sẵn có\" mà không có bất kỳ bảo đảm nào.
+        \n\n9. Giới hạn trách nhiệm
+        \nTrong phạm vi tối đa pháp luật cho phép, chúng tôi không chịu trách nhiệm cho bất kỳ thiệt hại hoặc mất mát nào phát sinh từ việc sử dụng hoặc không thể mở khóa ứng dụng. Nếu có trách nhiệm phát sinh, mức bồi thường tối đa là số tiền bạn đã trả cho Khóa cam kết hoặc 1.000 Rupee Ấn Độ, tùy mức nào lớn hơn.
+        \n\n10. Bồi hoàn
+        \nNếu có bên thứ ba khiếu nại chúng tôi do cách bạn sử dụng ứng dụng hoặc vi phạm điều khoản/pháp luật, bạn đồng ý chi trả các tổn thất và chi phí hợp lý cho chúng tôi.
+        \n\n11. Phần mềm tự do
+        \nKhóa cam kết là phần mềm mã nguồn mở theo giấy phép GNU GPL v3. Nếu bạn dùng bản do người khác chỉnh sửa hoặc biên dịch lại, chúng tôi không chịu trách nhiệm cho bản đó.
+        \n\n12. Phiên bản thử nghiệm và thay đổi
+        \nKhóa cam kết vẫn đang trong giai đoạn thử nghiệm và có thể thay đổi hoặc ngừng cung cấp bất kỳ lúc nào mà không cần báo trước.
+        \n\n13. Ngừng sử dụng
+        \nBạn có thể ngừng sử dụng bất cứ lúc nào bằng cách mở khóa, nhấn Gỡ bỏ ứng dụng này rồi gỡ cài đặt.
+        \n\n14. Thay đổi điều khoản
+        \nKhi điều khoản thay đổi, ứng dụng sẽ hỏi bạn đồng ý lại. Nếu không đồng ý, hãy ngừng sử dụng.
+        \n\n15. Tranh chấp và luật áp dụng
+        \nĐiều khoản này tuân theo pháp luật Ấn Độ. Nếu có vấn đề, vui lòng gửi email cho chúng tôi và chờ 30 ngày để xử lý trước.
+        \n\n16. Điều khoản chung
+        \nNếu có bản dịch khác với bản tiếng Anh, bản tiếng Anh là bản có giá trị pháp lý cao nhất.
+        \n\nLiên hệ
+        \nquestphone@proton.me</string>
+    <string name="privacy_full">Chính sách quyền riêng tư Khóa cam kết
+        \nCập nhật lần cuối: 26/12/2026
+        \n\nTóm tắt ngắn gọn
+        \nKhóa cam kết không có quyền truy cập internet. Ứng dụng không thể gửi bất cứ thứ gì ra khỏi điện thoại của bạn và chúng tôi không bao giờ thấy dữ liệu của bạn.
+        \n\nDữ liệu lưu trên điện thoại
+        \n• Các thiết lập khóa: trạng thái khóa, cách mở khóa, số ngày chờ, trạng thái tắt Gỡ lỗi USB, DNS đã khóa và danh sách ứng dụng được giữ lại.
+        \n• Mã băm (hash) tạo từ mật khẩu của bạn thay cho mật khẩu gốc. Không dùng mật khẩu trùng với các dịch vụ khác.
+        \n• Thời gian bạn đã chờ để mở khóa.
+        \n• Một mã ngẫu nhiên phục vụ tính năng mã mở khóa khẩn cấp (không chứa thông tin cá nhân).
+        \n• Phiên bản điều khoản bạn đã đồng ý và trạng thái đã xem cảnh báo thiết lập.
+        \n\nMọi dữ liệu đều nằm trong bộ nhớ riêng của ứng dụng, không sao lưu lên đám mây và sẽ bị xóa sạch khi gỡ ứng dụng.
+        \n\nDữ liệu ứng dụng chỉ kiểm tra mà không lưu
+        \n• Danh sách ứng dụng có biểu tượng trên màn hình chính (để khôi phục các ứng dụng bị Curbox tạm dừng khi cần).
+        \n• Trạng thái đã cài Curbox và Shizuku hay chưa.
+        \n• Các dịch vụ Trợ năng đang bật.
+        \n• Thiết lập Private DNS và khả năng kết nối mạng khi kiểm tra DNS.
+        \n\nỨng dụng không đọc tin nhắn, ảnh, tệp, danh bạ, vị trí, tài khoản hay nội dung trên màn hình của bạn.
+        \n\nKhông thu thập dữ liệu
+        \nKhông quảng cáo, không phân tích hành vi, không theo dõi, không tài khoản và không bán dữ liệu.
+        \n\nLiên hệ
+        \nquestphone@proton.me</string>
+    <string name="try_first_title">Hãy dùng thử Curbox một mình trước</string>
+    <string name="try_first_message">Khi ứng dụng này đã được thiết lập và khóa, bạn sẽ không thể gỡ cài đặt hoặc tắt Curbox. Để mở khóa, bạn cần mật khẩu hoặc phải chờ hết số ngày đã chọn.\n\nHãy dùng Curbox riêng trong vài ngày trước và chỉ khóa lại khi bạn thấy các giới hạn đã phù hợp.</string>
+    <string name="try_first_agree">Tôi đã hiểu</string>
+    <string name="try_first_agree_wait">Tôi đã hiểu (%1$d)</string>
+</resources>

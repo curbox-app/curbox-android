@@ -123,7 +123,7 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
     private val _wellbeingImportResult = MutableLiveData<Int?>()
     val wellbeingImportResult: LiveData<Int?> = _wellbeingImportResult
 
-    // Times the service was off. The fragment asks the user before importing them.
+    // Candidate gaps. The fragment asks the user before checking and importing app use.
     private val _missedUsageGaps = MutableLiveData<List<MissedUsageGap>>(emptyList())
     val missedUsageGaps: LiveData<List<MissedUsageGap>> = _missedUsageGaps
 
@@ -358,7 +358,20 @@ class AllAppsUsageViewModel(application: Application) : AndroidViewModel(applica
         // Any finished import hides the card, even one that found nothing.
         // A failed import keeps it so the user can try again.
         val offerImport = !hasHistory.await() && !settings.await().wellbeingUsageImported
-        val missedGaps = settings.await().missedUsageGaps
+        val savedGaps = settings.await().missedUsageGaps
+        val missedGaps = savedGaps.filter {
+            WellbeingUsageImporter.inspectGap(getApplication(), it) != WellbeingUsageImporter.GapUsage.EMPTY
+        }
+        val emptyGaps = savedGaps - missedGaps.toSet()
+        if (emptyGaps.isNotEmpty()) {
+            try {
+                DataStoreManager(getApplication()).removeMissedUsageGaps(emptyGaps)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                CrashLogger(getApplication()).logNonFatalError(error)
+            }
+        }
 
         // Everything goes out together, so the screen is laid out once.
         withContext(Dispatchers.Main) {

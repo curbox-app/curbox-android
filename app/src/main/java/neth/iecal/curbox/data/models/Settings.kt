@@ -31,7 +31,7 @@ data class Settings(
     val nudgeConfig: NudgeConfig = NudgeConfig(),
     val isAppUsageTrackingEnabled: Boolean = true,
     val wellbeingUsageImported: Boolean = false,
-    /** Times the service was off. The user is asked before usage for them is imported. */
+    /** Candidate gaps to check against the phone's app records before importing usage. */
     val missedUsageGaps: List<MissedUsageGap> = emptyList(),
     val isWebsiteUsageTrackingEnabled: Boolean = true,
     /** Blocked apps are also paused through Shizuku so the launcher greys them out. */

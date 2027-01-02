@@ -11,6 +11,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
+import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -23,7 +24,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import neth.iecal.curbox.CrashLogger
 import neth.iecal.curbox.data.db.AppDatabase
-import neth.iecal.curbox.data.db.AppUsageDao
 import neth.iecal.curbox.data.db.AppUsageEntity
 import neth.iecal.curbox.data.models.MissedUsageGap
 import neth.iecal.curbox.services.BaseBlockingService
@@ -60,7 +60,7 @@ class AppUsageTracker {
     }
 
     private lateinit var service: BaseBlockingService
-    private lateinit var dao: AppUsageDao
+    private lateinit var db: AppDatabase
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
@@ -90,7 +90,7 @@ class AppUsageTracker {
         this.service = service
         this.ownPackage = service.packageName
         this.launcherPackage = getDefaultLauncherPackageName(service.packageManager)
-        this.dao = AppDatabase.getInstance(service).appUsageDao()
+        this.db = AppDatabase.getInstance(service)
         val powerManager = service.getSystemService(Context.POWER_SERVICE) as PowerManager
         screenOn = powerManager.isInteractive
         registerScreenReceiver()
@@ -113,15 +113,15 @@ class AppUsageTracker {
     }
 
     /**
-     * Remembers the time between the last usage this tracker recorded and now, when the service
-     * was killed, crashed, or turned off, so the usage screen can offer to import it. [connectedAt]
+     * Checks the interval since the last usage record. This can include normal sleep or a phone
+     * restart, so it is only a candidate gap, not proof that the service stopped. [connectedAt]
      * bounds the range so rows the new tracker writes are never picked as the start.
      */
     private fun fillGapSinceLastRun(connectedAt: Long) {
         scope.launch {
             try {
                 if (!service.dataStoreManager.settings.first().isAppUsageTrackingEnabled) return@launch
-                val lastRecorded = dao.latestTimestampBefore(connectedAt) ?: return@launch
+                val lastRecorded = db.appUsageDao().latestTimestampBefore(connectedAt) ?: return@launch
                 val installedAt = service.packageManager
                     .getPackageInfo(service.packageName, 0).firstInstallTime
                 val gap = MissedUsageGap(
@@ -322,46 +322,46 @@ class AppUsageTracker {
         lastCommitElapsed = nowElapsed
 
         val segments = splitIntoHourlySegments(startWall, endWall)
-        scope.launch {
-            if (!trackingEnabled) return@launch
+        launchGuarded {
+            if (!trackingEnabled) return@launchGuarded
             segments.forEach { addUsage(it.date, packageName, it.hour, it.durationMs, it.endWall) }
         }
     }
 
     private fun recordLaunch(packageName: String, wall: Long) {
         val date = TimeTools.dayKey(Instant.ofEpochMilli(wall).atZone(ZoneId.systemDefault()).toLocalDate())
-        scope.launch {
-            if (!trackingEnabled) return@launch
-            val existing = dao.get(date, packageName)
-            dao.upsert(
-                existing?.copy(
-                    launchCount = existing.launchCount + 1,
-                    lastUsed = maxOf(existing.lastUsed, wall)
-                ) ?: AppUsageEntity(
-                    date = date,
-                    packageName = packageName,
-                    launchCount = 1,
-                    lastUsed = wall
-                )
-            )
+        launchGuarded {
+            if (!trackingEnabled) return@launchGuarded
+            updateUsage(date, packageName) { row ->
+                row.copy(launchCount = row.launchCount + 1, lastUsed = maxOf(row.lastUsed, wall))
+            }
         }
     }
 
     private suspend fun addUsage(date: String, packageName: String, hour: Int, durationMs: Long, wall: Long) {
         if (durationMs <= 0 || !trackingEnabled) return
-        val existing = dao.get(date, packageName)
-        val hourly = parseHourly(existing?.hourlyUsage)
-        hourly[hour] += durationMs
-        dao.upsert(
-            AppUsageEntity(
-                date = date,
-                packageName = packageName,
-                totalTime = (existing?.totalTime ?: 0L) + durationMs,
+        updateUsage(date, packageName) { row ->
+            val hourly = parseHourly(row.hourlyUsage)
+            hourly[hour] += durationMs
+            row.copy(
+                totalTime = row.totalTime + durationMs,
                 hourlyUsage = serializeHourly(hourly),
-                launchCount = existing?.launchCount ?: 0,
-                lastUsed = maxOf(existing?.lastUsed ?: 0L, wall)
+                lastUsed = maxOf(row.lastUsed, wall)
             )
-        )
+        }
+    }
+
+    // A suspended read can interleave with another tracker write or an import in the UI process.
+    private suspend fun updateUsage(
+        date: String,
+        packageName: String,
+        update: (AppUsageEntity) -> AppUsageEntity
+    ) {
+        db.withTransaction {
+            val dao = db.appUsageDao()
+            val row = dao.get(date, packageName) ?: AppUsageEntity(date, packageName)
+            dao.upsert(update(row))
+        }
     }
 
     private data class Segment(val date: String, val hour: Int, val durationMs: Long, val endWall: Long)

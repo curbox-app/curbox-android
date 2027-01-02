@@ -253,6 +253,16 @@ class ReelAppConfig {
             return null
         """.trimIndent()
 
+        // Both viewers preload neighbouring pages. The first match can belong to a hidden video.
+        private fun visibleTextFunction() = """
+            fn visibleText(viewId) {
+                for node in findAll(id=app + ":id/" + viewId) {
+                    if isOnScreen(node) and node.text != null { return node.text }
+                }
+                return ""
+            }
+        """.trimIndent()
+
         val reelData: Map<String, ReelAppData> = mapOf(
             INSTAGRAM_PACKAGE to instagramData(INSTAGRAM_PACKAGE),
             "com.myinsta.android" to instagramData("com.myinsta.android"),
@@ -306,6 +316,56 @@ class ReelAppConfig {
                 scriptSource = snapchatScript(),
                 comparisonResultCleanser = ::cleanSnapchatComparator,
                 eventType = AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
+                countsFirstReel = true
+            ),
+
+            "tv.danmaku.bili" to ReelAppData(
+                scriptSource = """
+                    ${isOnScreenFunction()}
+                    ${visibleTextFunction()}
+
+                    pager = find(id="tv.danmaku.bili:id/story_view_pager")
+                    if not isOnScreen(pager) { return null }
+                    for page in findAll(id="tv.danmaku.bili:id/video_controller") {
+                        if isOnScreen(page) and page.h >= pager.h * 0.99 {
+                            author = visibleText("name")
+                            title = visibleText("title")
+                            if author == "" or title == "" { return "" }
+                            return author + "\n" + title
+                        }
+                    }
+                    return null
+                """.trimIndent(),
+                eventType = AccessibilityEvent.TYPE_VIEW_SCROLLED or
+                    AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or
+                    AccessibilityEvent.TYPE_VIEW_SELECTED,
+                countsFirstReel = true
+            ),
+
+            "com.xingin.xhs" to ReelAppData(
+                scriptSource = """
+                    ${isOnScreenFunction()}
+                    ${visibleTextFunction()}
+
+                    # The full-screen player has an obfuscated ID. Photo notes lack this control.
+                    fn hasPlayer(label) {
+                        for page in findAll(desc=label) {
+                            if isOnScreen(page) and page.w >= screen.width * 0.9 and
+                                page.h >= screen.height * 0.95 { return true }
+                        }
+                        return false
+                    }
+
+                    author = visibleText("matrixNickNameView")
+                    if author == "" { return null }
+                    if not hasPlayer("暂停") and not hasPlayer("播放") { return null }
+                    title = visibleText("noteContentText")
+                    # The feed can move between the separate author and caption lookups.
+                    if title == "" or visibleText("matrixNickNameView") != author { return "" }
+                    return author + "\n" + title
+                """.trimIndent(),
+                eventType = AccessibilityEvent.TYPE_VIEW_SCROLLED or
+                    AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
                 countsFirstReel = true
             ),
 
