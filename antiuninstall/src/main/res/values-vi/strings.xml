@@ -99,8 +99,6 @@
     <string name="escape_key_button">Bị khóa ngoài? Dùng mã mở khóa khẩn cấp</string>
     <string name="escape_key_title">Mã mở khóa khẩn cấp</string>
     <string name="escape_key_intro">Nếu bạn bị kẹt, nhà phát triển Curbox có thể gửi cho bạn một mã mở khóa khẩn cấp để mở khóa ứng dụng này. Mã chỉ dùng được trên máy này và chỉ một lần.\n\nNếu vẫn mở được Curbox, hãy dùng mã ở trong Curbox để tắt luôn cả các thời gian chờ trong đó.\n\nHãy gửi đoạn mã sau cho nhà phát triển:</string>
-    <string name="escape_key_send">Gửi mã</string>
-    <string name="escape_key_share_text">Vui lòng gửi cho mình mã mở khóa khẩn cấp Curbox. Mã của mình là %1$s</string>
     <string name="escape_key_hint">Dán mã mở khóa khẩn cấp</string>
     <string name="escape_key_use">Dùng mã</string>
     <string name="escape_key_wrong">Mã này không khớp với điện thoại này. Hãy kiểm tra xem bạn đã dán đủ toàn bộ mã chưa.</string>
