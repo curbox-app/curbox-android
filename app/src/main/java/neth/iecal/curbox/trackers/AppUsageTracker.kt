@@ -113,8 +113,8 @@ class AppUsageTracker {
     }
 
     /**
-     * Remembers the time between the last usage this tracker recorded and now, when the service
-     * was killed, crashed, or turned off, so the usage screen can offer to import it. [connectedAt]
+     * Checks the interval since the last usage record. This can include normal sleep or a phone
+     * restart, so it is only a candidate gap, not proof that the service stopped. [connectedAt]
      * bounds the range so rows the new tracker writes are never picked as the start.
      */
     private fun fillGapSinceLastRun(connectedAt: Long) {
