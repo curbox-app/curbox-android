@@ -15,7 +15,7 @@ object ExternalUnlockProviders {
     const val EXTRA_REQUEST_ID = "request_id"
 
     /** Lists the apps that can check a goal. */
-    const val APPS_PAGE_URL = "https://curbox.app/get-addons/"
+    const val APPS_PAGE_URL = "https://curbox.app/get-add-ons/"
 
     suspend fun register(context: Context, packageName: String, args: Bundle) {
         val id = args.getString("id").orEmpty()
