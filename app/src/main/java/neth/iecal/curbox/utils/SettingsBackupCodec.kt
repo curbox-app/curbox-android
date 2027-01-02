@@ -161,9 +161,11 @@ object SettingsBackupCodec {
         fun warning(config: AppBlockerWarningScreenConfig) {
             require(config.timeInterval > 0 && config.proceedDelayInSecs >= 0)
             require(config.allowedProceeds >= 0 && config.proceedsTimeWindowMn in 1..Long.MAX_VALUE / 60_000L)
-            require(config.qrKeys.values.all { it == -1L || it > 0L })
-            require(config.nfcKeys.values.all { it == -1L || it > 0L })
-            require(UnlockTask.FRIEND !in config.unlockTasks || FriendUnlock.isKey(config.friendUnlockKey))
+            config.unlockTasks.forEach { task ->
+                require(task.qrKeys.values.all { it == -1L || it > 0L })
+                require(task.nfcKeys.values.all { it == -1L || it > 0L })
+                require(task.task != UnlockTask.FRIEND || FriendUnlock.isKey(task.friendUnlockKey))
+            }
         }
         settings.blockedAppGroups.forEach {
             requireNotNull(it.blockingType)

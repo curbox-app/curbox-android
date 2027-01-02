@@ -25,6 +25,7 @@ import neth.iecal.curbox.data.models.TimeInterval
 import neth.iecal.curbox.data.models.UiHiderConfig
 import neth.iecal.curbox.data.models.UiHiderScript
 import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.data.models.UnlockTaskSetup
 import neth.iecal.curbox.data.models.UnlockTimeSource
 import neth.iecal.curbox.data.models.WebsiteListRef
 import neth.iecal.curbox.data.models.unlockTimeSource
@@ -280,9 +281,8 @@ class WaitingChangeText(private val context: Context) {
     ) {
         if (old == new) return
         val linesBefore = size
-        fun stays(task: UnlockTask) = task in old.unlockTasks && task in new.unlockTasks
         addValue(R.string.waiting_way_in, wayIn(old), wayIn(new))
-        addValue(R.string.warning_external_condition, old.externalUnlockCondition?.label, new.externalUnlockCondition?.label)
+        addValue(R.string.warning_external_condition, externalConditions(old), externalConditions(new))
         addValue(R.string.warning_fixed_unlock_duration_input, unlockTime(old), unlockTime(new))
         addValue(
             R.string.warning_wait_before_unlock_input,
@@ -292,36 +292,51 @@ class WaitingChangeText(private val context: Context) {
         addToggle(R.string.warning_show_on_each_open, old.isOnOpenConfig, new.isOnOpenConfig)
         addValue(R.string.label_limit_unlock_frequency, unlockLimit(old), unlockLimit(new))
         addValue(R.string.label_focus_goal_unlock, focusGoal(old), focusGoal(new))
-        if (stays(UnlockTask.INTENT)) {
-            addValue(R.string.warning_intent_min_length_input, "${old.minIntentLength}", "${new.minIntentLength}")
-        }
-        if (stays(UnlockTask.MATH)) {
-            addValue(
-                R.string.warning_math_question_count_input,
-                "${old.adaptiveMathQuestionCount}", "${new.adaptiveMathQuestionCount}"
-            )
-            addValue(
-                R.string.warning_math_starting_level_input,
-                "${old.adaptiveMathStartingLevel}", "${new.adaptiveMathStartingLevel}"
-            )
-        }
-        if (stays(UnlockTask.QR)) {
-            addValue(R.string.label_configured_qr, "${old.qrKeys.size}", "${new.qrKeys.size}")
-        }
-        if (stays(UnlockTask.NFC)) {
-            addValue(R.string.label_configured_nfc, "${old.nfcKeys.size}", "${new.nfcKeys.size}")
-        }
-        if (stays(UnlockTask.FRIEND) && old.friendUnlockKey != new.friendUnlockKey) {
-            add(context.getString(R.string.waiting_friend_changed))
-        }
+        taskPairs(old, new).forEach { (before, after) -> addTask(before, after) }
         addToggle(R.string.label_vibrate_brightness, old.vibrateAndIncBrightness, new.vibrateAndIncBrightness)
         if (size == linesBefore) add(context.getString(R.string.waiting_warning_screen))
     }
 
+    /** Each task that stays, with itself after: the first math task with the first one, and so on. */
+    private fun taskPairs(
+        old: AppBlockerWarningScreenConfig,
+        new: AppBlockerWarningScreenConfig
+    ): List<Pair<UnlockTaskSetup, UnlockTaskSetup>> = old.unlockTasks.mapIndexedNotNull { index, before ->
+        val copy = old.unlockTasks.take(index).count { it.task == before.task }
+        new.unlockTasks.filter { it.task == before.task }.getOrNull(copy)?.let { before to it }
+    }
+
+    private fun MutableList<String>.addTask(before: UnlockTaskSetup, after: UnlockTaskSetup) {
+        when (before.task) {
+            UnlockTask.INTENT -> addValue(
+                R.string.warning_intent_min_length_input, "${before.minIntentLength}", "${after.minIntentLength}"
+            )
+            UnlockTask.MATH -> {
+                addValue(
+                    R.string.warning_math_question_count_input,
+                    "${before.adaptiveMathQuestionCount}", "${after.adaptiveMathQuestionCount}"
+                )
+                addValue(
+                    R.string.warning_math_starting_level_input,
+                    "${before.adaptiveMathStartingLevel}", "${after.adaptiveMathStartingLevel}"
+                )
+            }
+            UnlockTask.QR -> addValue(R.string.label_configured_qr, "${before.qrKeys.size}", "${after.qrKeys.size}")
+            UnlockTask.NFC -> addValue(R.string.label_configured_nfc, "${before.nfcKeys.size}", "${after.nfcKeys.size}")
+            UnlockTask.FRIEND -> if (before.friendUnlockKey != after.friendUnlockKey) {
+                add(context.getString(R.string.waiting_friend_changed))
+            }
+            UnlockTask.TYPING, UnlockTask.EXTERNAL -> Unit
+        }
+    }
+
+    private fun externalConditions(config: AppBlockerWarningScreenConfig): String? =
+        config.unlockTasks.mapNotNull { it.externalUnlockCondition?.label }.joinToString(", ").ifEmpty { null }
+
     private fun wayIn(config: AppBlockerWarningScreenConfig): String {
         val wayIn = WayInChoice.of(config)
         if (wayIn != WayInChoice.TASK) return context.getString(wayIn.title)
-        return config.unlockTasks.joinToString(", ") { context.getString(TaskChoice.of(it).title) }
+        return config.unlockTasks.joinToString(", ") { context.getString(TaskChoice.of(it.task).title) }
     }
 
     /** Null when the unlock time is not up to this setting, like with a code that has its own. */

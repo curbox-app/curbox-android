@@ -4,12 +4,12 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import neth.iecal.curbox.R
-import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.data.models.UnlockTaskSetup
 import neth.iecal.curbox.nfc.NfcUnlockUtils
 import neth.iecal.curbox.ui.activity.WarningActivity
 
 /** The user holds the phone to one of their saved tags. */
-internal class NfcStep(screen: WarningActivity) : UnlockStep(UnlockTask.NFC, screen) {
+internal class NfcStep(setup: UnlockTaskSetup, screen: WarningActivity) : UnlockStep(setup, screen) {
     override val canBeLost = true
 
     private var isReaderOn = false
@@ -31,7 +31,7 @@ internal class NfcStep(screen: WarningActivity) : UnlockStep(UnlockTask.NFC, scr
         isReaderOn = NfcUnlockUtils.isNfcReady(screen) && NfcUnlockUtils.enableReader(screen) { tag ->
             if (isScanned) return@enableReader
             NfcUnlockUtils.feedback(screen)
-            val unlockMs = NfcUnlockUtils.keysFromTag(tag).firstNotNullOfOrNull { config.nfcKeys[it] }
+            val unlockMs = NfcUnlockUtils.keysFromTag(tag).firstNotNullOfOrNull { setup.nfcKeys[it] }
             if (unlockMs != null) {
                 isScanned = true
                 finish(unlockMs)

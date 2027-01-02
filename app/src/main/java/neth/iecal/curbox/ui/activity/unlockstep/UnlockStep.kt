@@ -3,15 +3,19 @@ package neth.iecal.curbox.ui.activity.unlockstep
 import android.os.Bundle
 import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
 import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.data.models.UnlockTaskSetup
 import neth.iecal.curbox.ui.activity.WarningActivity
 
 /**
  * One task on the warning screen. Steps come one after another, so each one shows its own views,
  * decides when the main button can be tapped, and calls [finish] once the user has done it.
+ *
+ * The same task can be in a stack twice. Those steps share their views, so a step leaves them empty
+ * in [hide] for the next one.
  */
-internal abstract class UnlockStep(val task: UnlockTask, protected val screen: WarningActivity) {
+internal abstract class UnlockStep(protected val setup: UnlockTaskSetup, protected val screen: WarningActivity) {
+    val task: UnlockTask get() = setup.task
     protected val binding get() = screen.binding
-    protected val config get() = screen.config
 
     /** The tap that ends this step also unlocks when it is the last one. */
     open val unlocksWhenLast = false
@@ -43,14 +47,14 @@ internal abstract class UnlockStep(val task: UnlockTask, protected val screen: W
     protected fun finish(unlockMs: Long = UNLOCK_TIME_ASKED) = screen.finishStep(this, unlockMs)
 
     companion object {
-        fun create(task: UnlockTask, screen: WarningActivity): UnlockStep = when (task) {
-            UnlockTask.QR -> QrStep(screen)
-            UnlockTask.TYPING -> TypingStep(screen)
-            UnlockTask.INTENT -> IntentStep(screen)
-            UnlockTask.NFC -> NfcStep(screen)
-            UnlockTask.MATH -> MathStep(screen)
-            UnlockTask.FRIEND -> FriendStep(screen)
-            UnlockTask.EXTERNAL -> ExternalAppStep(screen)
+        fun create(setup: UnlockTaskSetup, screen: WarningActivity): UnlockStep = when (setup.task) {
+            UnlockTask.QR -> QrStep(setup, screen)
+            UnlockTask.TYPING -> TypingStep(setup, screen)
+            UnlockTask.INTENT -> IntentStep(setup, screen)
+            UnlockTask.NFC -> NfcStep(setup, screen)
+            UnlockTask.MATH -> MathStep(setup, screen)
+            UnlockTask.FRIEND -> FriendStep(setup, screen)
+            UnlockTask.EXTERNAL -> ExternalAppStep(setup, screen)
         }
     }
 }

@@ -23,6 +23,7 @@ import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.ManualFocusGroup
 import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
 import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.data.models.UnlockTaskSetup
 import neth.iecal.curbox.data.models.UnlockTimeSource
 import neth.iecal.curbox.data.models.WarningMessageText
 import neth.iecal.curbox.databinding.FragmentWarningConfigBinding
@@ -32,6 +33,7 @@ internal class WarningConfigFormController(
     private val fragment: Fragment,
     private val binding: FragmentWarningConfigBinding,
     private val keysFor: (UnlockTask) -> Map<String, Long>,
+    private val fillKeys: (UnlockTask, Map<String, Long>) -> Unit,
     private val onStackChanged: () -> Unit,
     private val onEachOpenChanged: () -> Unit
 ) {
@@ -48,7 +50,7 @@ internal class WarningConfigFormController(
         UnlockTask.EXTERNAL to binding.externalSetupContainer
     )
     private val taskSteps = WarningTaskSteps(
-        binding, taskSetups, ::summaryOf, ::onTasksChanged,
+        binding, taskSetups, ::readFields, ::fillFields, ::summaryOf, ::onTasksChanged,
         onOpened = {
             hideKeyboard()
             refreshUnlockConfiguration(animate = true)
@@ -75,12 +77,16 @@ internal class WarningConfigFormController(
         }
     }
 
+    private fun showExternalCondition(condition: ExternalUnlockCondition?) {
+        selectedExternalCondition = condition
+        binding.externalConditionDropdown.setText(condition?.let { "${it.label} (${it.packageName})" }.orEmpty(), false)
+    }
+
     fun bind(
         config: AppBlockerWarningScreenConfig,
         isNew: Boolean,
         supportsOnEachOpen: Boolean
     ) {
-        selectedExternalCondition = config.externalUnlockCondition
         this.supportsOnEachOpen = supportsOnEachOpen
         val isOnEachOpenEnabled = supportsOnEachOpen && config.isOnOpenConfig
         binding.onEachOpenContainer.isVisible = supportsOnEachOpen
@@ -92,19 +98,15 @@ internal class WarningConfigFormController(
 
         if (!isNew) {
             wayInChoices.select(WayInChoice.of(config))
-            taskSteps.select(config.unlockTasks)
+            taskSteps.select(config.unlockTasks.map {
+                it.copy(
+                    minIntentLength = it.minIntentLength.coerceAtLeast(1),
+                    adaptiveMathQuestionCount = it.adaptiveMathQuestionCount.coerceAtLeast(MIN_MATH_QUESTIONS),
+                    adaptiveMathStartingLevel = it.adaptiveMathStartingLevel.coerceAtLeast(MIN_MATH_LEVEL)
+                )
+            })
         }
         timeChoices.select(if (config.isDynamicIntervalSettingAllowed) TimeChoice.ASK else TimeChoice.FIXED)
-
-        binding.typingSentenceEdit.setText(config.typingSentence)
-        binding.friendSetupCodeInput.setText(FriendUnlock.setupCode(config.friendUnlockKey))
-        val intentMinLength = config.minIntentLength.coerceAtLeast(1)
-        updateIntentMinLengthInput(intentMinLength.toLong())
-
-        val mathQuestionCount = config.adaptiveMathQuestionCount.coerceAtLeast(MIN_MATH_QUESTIONS)
-        updateMathQuestionCountInput(mathQuestionCount.toLong())
-        val mathStartingLevel = config.adaptiveMathStartingLevel.coerceAtLeast(MIN_MATH_LEVEL)
-        updateMathStartingLevelInput(mathStartingLevel.toLong())
 
         val focusGoalMinutes = config.focusGoalRequiredMinutes.coerceAtLeast(MIN_FOCUS_MINUTES)
         updateFocusGoalMinutesInput(focusGoalMinutes.toLong())
@@ -224,7 +226,6 @@ internal class WarningConfigFormController(
     }
 
     fun createConfig(): AppBlockerWarningScreenConfig {
-        val tasks = selectedTasks()
         return AppBlockerWarningScreenConfig(
             message = WarningMessageText.parse(binding.warningMsgEdit.text.toString()),
 
@@ -232,14 +233,11 @@ internal class WarningConfigFormController(
             isDynamicIntervalSettingAllowed = usesTimeChoice() && selectedTime() == TimeChoice.ASK,
             isProceedDisabled = wayInChoices.selected == WayInChoice.NEVER,
             isWarningDialogHidden = false,
-            unlockTasks = tasks,
-            qrKeys = if (UnlockTask.QR in tasks) keysFor(UnlockTask.QR) else emptyMap(),
-            nfcKeys = if (UnlockTask.NFC in tasks) keysFor(UnlockTask.NFC) else emptyMap(),
-            typingSentence = binding.typingSentenceEdit.text.toString(),
-            friendUnlockKey = if (UnlockTask.FRIEND in tasks) friendKey().orEmpty() else "",
-            minIntentLength = numericInputValue(binding.intentMinLengthInput).toInt(),
-            adaptiveMathQuestionCount = numericInputValue(binding.mathQuestionCountInput).toInt(),
-            adaptiveMathStartingLevel = numericInputValue(binding.mathStartingLevelInput).toInt(),
+            unlockTasks = if (wayInChoices.selected == WayInChoice.TASK) {
+                taskSteps.tasks.map { it.ownFieldsOnly() }
+            } else {
+                emptyList()
+            },
             isFocusGoalRequirementEnabled = binding.focusGoalRequirementSwitch.isChecked,
             focusGoalGroupId = if (binding.focusGoalRequirementSwitch.isChecked) {
                 selectedFocusGroupId
@@ -252,8 +250,7 @@ internal class WarningConfigFormController(
             proceedLimitEnabled = binding.proceedLimitSwitch.isChecked,
             allowedProceeds = numericInputValue(binding.allowedProceedsInput).toInt(),
             proceedsTimeWindowMn = selectedProceedWindowMinutes(),
-            isOnOpenConfig = isOnEachOpenEnabled(),
-            externalUnlockCondition = if (UnlockTask.EXTERNAL in tasks) selectedExternalCondition else null
+            isOnOpenConfig = isOnEachOpenEnabled()
         )
     }
 
@@ -290,33 +287,8 @@ internal class WarningConfigFormController(
             scrollTo(binding.taskSection)
             return false
         }
-        if (UnlockTask.QR in tasks && keysFor(UnlockTask.QR).isEmpty()) {
-            binding.qrError.isVisible = true
-            openStep(UnlockTask.QR)
-            return false
-        }
-        if (UnlockTask.NFC in tasks && keysFor(UnlockTask.NFC).isEmpty()) {
-            binding.nfcError.isVisible = true
-            openStep(UnlockTask.NFC)
-            return false
-        }
-        if (UnlockTask.TYPING in tasks && binding.typingSentenceEdit.text.isNullOrBlank()) {
-            binding.typingSentenceLayout.error = fragment.getString(R.string.warning_typing_missing)
-            openStep(UnlockTask.TYPING)
-            return false
-        }
-        if (UnlockTask.EXTERNAL in tasks && selectedExternalCondition == null) {
-            binding.externalConditionLayout.error = fragment.getString(R.string.warning_external_select)
-            openStep(UnlockTask.EXTERNAL)
-            return false
-        }
-        if (UnlockTask.FRIEND in tasks && friendKey() == null) {
-            binding.friendSetupCodeLayout.error = fragment.getString(R.string.warning_friend_setup_invalid)
-            openStep(UnlockTask.FRIEND)
-            return false
-        }
-        val inputsInUse = numericInputs().filter { it.task == null || it.task in tasks }
-        if (!inputsInUse.all { validateNumericInput(it) }) {
+        if (tasks.isNotEmpty() && !validateTasks()) return false
+        if (!numericInputs().filter { it.task == null }.all { validateNumericInput(it) }) {
             return false
         }
         if (binding.focusGoalRequirementSwitch.isChecked &&
@@ -420,7 +392,6 @@ internal class WarningConfigFormController(
         } else {
             showNumericInputMinimumError(numericInput.minimumValue, numericInput.inputLayout)
         }
-        numericInput.task?.let(::openStep)
         numericInput.input.requestFocus()
         return false
     }
@@ -449,22 +420,22 @@ internal class WarningConfigFormController(
         binding.unlockChallengeError.isVisible = false
         binding.taskError.isVisible = false
         refreshUnlockConfiguration(animate = true)
-        if (wayIn == WayInChoice.TASK && taskSteps.tasks.isEmpty()) scrollTo(binding.taskSection)
+        if (wayIn == WayInChoice.TASK && taskSteps.cards.isEmpty()) scrollTo(binding.taskSection)
     }
 
-    private fun onTasksChanged(oldTasks: List<UnlockTask>) {
-        val wasStacked = oldTasks.size > 1
+    private fun onTasksChanged(oldCards: List<WarningTaskSteps.Card>) {
+        val wasStacked = oldCards.size > 1
         hideKeyboard()
         binding.taskError.isVisible = false
-        if (isStacked() && !wasStacked) keepShortestKeyTime(oldTasks)
+        if (isStacked() && !wasStacked) keepShortestKeyTime(oldCards)
         refreshUnlockConfiguration(animate = true)
         if (isStacked() != wasStacked) onStackChanged()
-        (taskSteps.tasks - oldTasks.toSet()).firstOrNull()?.let(::revealStep)
+        (taskSteps.cards - oldCards.toSet()).firstOrNull()?.let(::revealStep)
     }
 
     /** Codes and tags lose their own times in a stack, so it starts with the shortest of them. */
-    private fun keepShortestKeyTime(oldTasks: List<UnlockTask>) {
-        val times = oldTasks.flatMap { keysFor(it).values }
+    private fun keepShortestKeyTime(oldCards: List<WarningTaskSteps.Card>) {
+        val times = oldCards.map(taskSteps::setupOf).flatMap { it.qrKeys.values + it.nfcKeys.values }
         if (times.isEmpty()) return
         val shortestMs = times.filter { it != UNLOCK_TIME_ASKED }.minOrNull()
         timeChoices.select(if (shortestMs == null) TimeChoice.ASK else TimeChoice.FIXED)
@@ -472,20 +443,99 @@ internal class WarningConfigFormController(
     }
 
     /** What a task is set to, in one line, or null when it is not set up yet. */
-    private fun summaryOf(task: UnlockTask): String? = when (task) {
-        UnlockTask.QR -> countText(R.plurals.warning_codes_saved, keysFor(task).size)
-        UnlockTask.NFC -> countText(R.plurals.warning_tags_saved, keysFor(task).size)
-        UnlockTask.TYPING -> binding.typingSentenceEdit.text.toString().trim().ifEmpty { null }
+    private fun summaryOf(setup: UnlockTaskSetup): String? = when (setup.task) {
+        UnlockTask.QR -> countText(R.plurals.warning_codes_saved, setup.qrKeys.size)
+        UnlockTask.NFC -> countText(R.plurals.warning_tags_saved, setup.nfcKeys.size)
+        UnlockTask.TYPING -> setup.typingSentence.trim().ifEmpty { null }
             ?.let { fragment.getString(R.string.warning_typing_quote, it) }
-        UnlockTask.INTENT ->
-            countText(R.plurals.warning_letters_needed, numericInputValue(binding.intentMinLengthInput).toInt())
+        UnlockTask.INTENT -> countText(R.plurals.warning_letters_needed, setup.minIntentLength)
         UnlockTask.MATH -> countText(
             R.plurals.warning_answers_needed,
-            numericInputValue(binding.mathQuestionCountInput).toInt(),
-            numericInputValue(binding.mathStartingLevelInput).toInt()
+            setup.adaptiveMathQuestionCount,
+            setup.adaptiveMathStartingLevel
         )
-        UnlockTask.FRIEND -> friendKey()?.let { fragment.getString(R.string.warning_friend_set_up) }
-        UnlockTask.EXTERNAL -> selectedExternalCondition?.label
+        UnlockTask.FRIEND -> setup.friendUnlockKey.takeIf(FriendUnlock::isKey)
+            ?.let { fragment.getString(R.string.warning_friend_set_up) }
+        UnlockTask.EXTERNAL -> setup.externalUnlockCondition?.label
+    }
+
+    /**
+     * What the fields of a task say now. A number that is not a number, or too big, counts as 0 so
+     * that [validateTasks] opens its card again.
+     */
+    private fun readFields(task: UnlockTask): UnlockTaskSetup = when (task) {
+        UnlockTask.QR -> UnlockTaskSetup(task, qrKeys = keysFor(task).toMap())
+        UnlockTask.NFC -> UnlockTaskSetup(task, nfcKeys = keysFor(task).toMap())
+        UnlockTask.TYPING -> UnlockTaskSetup(task, typingSentence = binding.typingSentenceEdit.text.toString())
+        UnlockTask.INTENT -> UnlockTaskSetup(task, minIntentLength = intInputValue(binding.intentMinLengthInput))
+        UnlockTask.MATH -> UnlockTaskSetup(
+            task,
+            adaptiveMathQuestionCount = intInputValue(binding.mathQuestionCountInput),
+            adaptiveMathStartingLevel = intInputValue(binding.mathStartingLevelInput)
+        )
+        UnlockTask.FRIEND -> UnlockTaskSetup(task, friendUnlockKey = friendKey().orEmpty())
+        UnlockTask.EXTERNAL -> UnlockTaskSetup(task, externalUnlockCondition = selectedExternalCondition)
+    }
+
+    /** Shows the setup of one card in the fields of its task, which every card of that task shares. */
+    private fun fillFields(setup: UnlockTaskSetup) {
+        when (setup.task) {
+            UnlockTask.QR -> fillKeys(setup.task, setup.qrKeys)
+            UnlockTask.NFC -> fillKeys(setup.task, setup.nfcKeys)
+            UnlockTask.TYPING -> binding.typingSentenceEdit.setText(setup.typingSentence)
+            UnlockTask.INTENT -> updateIntentMinLengthInput(setup.minIntentLength.toLong())
+            UnlockTask.MATH -> {
+                updateMathQuestionCountInput(setup.adaptiveMathQuestionCount.toLong())
+                updateMathStartingLevelInput(setup.adaptiveMathStartingLevel.toLong())
+            }
+            UnlockTask.FRIEND -> binding.friendSetupCodeInput.setText(FriendUnlock.setupCode(setup.friendUnlockKey))
+            UnlockTask.EXTERNAL -> showExternalCondition(setup.externalUnlockCondition)
+        }
+        clearTaskErrors(setup.task)
+    }
+
+    /** The errors belong to the card that had the fields before. */
+    private fun clearTaskErrors(task: UnlockTask) {
+        when (task) {
+            UnlockTask.QR -> binding.qrError.isVisible = false
+            UnlockTask.NFC -> binding.nfcError.isVisible = false
+            UnlockTask.TYPING -> binding.typingSentenceLayout.error = null
+            UnlockTask.FRIEND -> binding.friendSetupCodeLayout.error = null
+            UnlockTask.EXTERNAL -> binding.externalConditionLayout.error = null
+            UnlockTask.INTENT, UnlockTask.MATH -> numericInputs()
+                .filter { it.task == task }
+                .forEach { it.inputLayout.error = null }
+        }
+    }
+
+    /** Opens the first card that is not set up yet and says what it still needs. */
+    private fun validateTasks(): Boolean {
+        val card = taskSteps.cards.firstOrNull { !isSetUp(taskSteps.setupOf(it)) } ?: return true
+        openStep(card)
+        when (card.task) {
+            UnlockTask.QR -> binding.qrError.isVisible = true
+            UnlockTask.NFC -> binding.nfcError.isVisible = true
+            UnlockTask.TYPING ->
+                binding.typingSentenceLayout.error = fragment.getString(R.string.warning_typing_missing)
+            UnlockTask.EXTERNAL ->
+                binding.externalConditionLayout.error = fragment.getString(R.string.warning_external_select)
+            UnlockTask.FRIEND ->
+                binding.friendSetupCodeLayout.error = fragment.getString(R.string.warning_friend_setup_invalid)
+            UnlockTask.INTENT, UnlockTask.MATH ->
+                numericInputs().filter { it.task == card.task }.all { validateNumericInput(it) }
+        }
+        return false
+    }
+
+    private fun isSetUp(setup: UnlockTaskSetup): Boolean = when (setup.task) {
+        UnlockTask.QR -> setup.qrKeys.isNotEmpty()
+        UnlockTask.NFC -> setup.nfcKeys.isNotEmpty()
+        UnlockTask.TYPING -> setup.typingSentence.isNotBlank()
+        UnlockTask.EXTERNAL -> setup.externalUnlockCondition != null
+        UnlockTask.FRIEND -> FriendUnlock.isKey(setup.friendUnlockKey)
+        UnlockTask.INTENT -> setup.minIntentLength >= 1
+        UnlockTask.MATH -> setup.adaptiveMathQuestionCount >= MIN_MATH_QUESTIONS &&
+            setup.adaptiveMathStartingLevel >= MIN_MATH_LEVEL
     }
 
     private fun countText(@PluralsRes text: Int, count: Int, vararg more: Any): String? =
@@ -501,6 +551,7 @@ internal class WarningConfigFormController(
         val wayIn = wayInChoices.selected
         val tasks = selectedTasks()
         val isStack = tasks.size > 1
+        val isFriendTime = UnlockTimeSource.of(tasks) == UnlockTimeSource.FRIEND
         val isTimeChoiceVisible = usesTimeChoice() && !isOnEachOpenEnabled()
         binding.taskSection.isVisible = wayIn == WayInChoice.TASK
         binding.taskSectionTitle.setText(
@@ -514,8 +565,11 @@ internal class WarningConfigFormController(
         binding.timeChoices.isVisible = isTimeChoiceVisible
         binding.stackTimeNote.isVisible = isStack
         binding.stackTimeNote.setText(
-            if (UnlockTimeSource.of(tasks) == UnlockTimeSource.FRIEND) R.string.warning_stack_time_friend
-            else R.string.warning_stack_time_desc
+            when {
+                !isFriendTime -> R.string.warning_stack_time_desc
+                tasks.count { it == UnlockTask.FRIEND } > 1 -> R.string.warning_stack_time_friends
+                else -> R.string.warning_stack_time_friend
+            }
         )
         binding.timingContainer.isVisible = isTimeChoiceVisible && selectedTime() == TimeChoice.FIXED
         binding.proceedDelayContainer.isVisible = wayIn != null && wayIn != WayInChoice.NEVER
@@ -557,25 +611,25 @@ internal class WarningConfigFormController(
     }
 
     /** Scrolls only as far as it takes to see the whole card. */
-    private fun revealStep(task: UnlockTask) {
-        val card = taskSteps.cardOf(task)
-        card.post { card.requestRectangleOnScreen(Rect(0, 0, card.width, card.height)) }
+    private fun revealStep(card: WarningTaskSteps.Card) {
+        val view = card.view
+        view.post { view.requestRectangleOnScreen(Rect(0, 0, view.width, view.height)) }
     }
 
     /** Shows the card of a task that still needs something before the user can save. */
-    private fun openStep(task: UnlockTask) {
-        taskSteps.open(task)
+    private fun openStep(card: WarningTaskSteps.Card) {
+        taskSteps.open(card)
         refreshUnlockConfiguration(animate = true)
-        revealStep(task)
+        revealStep(card)
     }
 
     private fun selectedTasks(): List<UnlockTask> =
-        if (wayInChoices.selected == WayInChoice.TASK) taskSteps.tasks else emptyList()
+        if (wayInChoices.selected == WayInChoice.TASK) taskSteps.cards.map { it.task } else emptyList()
 
     private fun usesTimeChoice(): Boolean = when (wayInChoices.selected) {
         WayInChoice.NO_TASK -> true
-        WayInChoice.TASK -> taskSteps.tasks.isNotEmpty() &&
-            UnlockTimeSource.of(taskSteps.tasks) == UnlockTimeSource.WARNING
+        WayInChoice.TASK -> taskSteps.cards.isNotEmpty() &&
+            UnlockTimeSource.of(taskSteps.cards.map { it.task }) == UnlockTimeSource.WARNING
         else -> false
     }
 
@@ -657,6 +711,9 @@ internal class WarningConfigFormController(
     private fun numericInputValue(input: TextInputEditText): Long {
         return input.text?.toString()?.toLongOrNull() ?: 0L
     }
+
+    private fun intInputValue(input: TextInputEditText): Int =
+        numericInputValue(input).takeIf { it <= Int.MAX_VALUE }?.toInt() ?: 0
 
     private fun setNumericInputValue(input: TextInputEditText, value: Long) {
         val text = value.toString()

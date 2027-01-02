@@ -2,27 +2,30 @@ package neth.iecal.curbox.ui.activity.unlockstep
 
 import android.content.Intent
 import android.os.Bundle
+import android.text.TextWatcher
 import android.view.inputmethod.EditorInfo
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
-import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.data.models.UnlockTaskSetup
 import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.FriendUnlock
 
 /** The user types a phrase from their friend, who also picked how long the unlock lasts. */
-internal class FriendStep(screen: WarningActivity) : UnlockStep(UnlockTask.FRIEND, screen) {
+internal class FriendStep(setup: UnlockTaskSetup, screen: WarningActivity) : UnlockStep(setup, screen) {
     override val canBeLost = true
 
     private var acceptedPhrase: Long? = null
+    private var watcher: TextWatcher? = null
 
     override fun show() {
         binding.friendPhraseLayout.isVisible = true
         binding.btnAskFriend.isVisible = true
         binding.btnAskFriend.setOnClickListener { askFriend() }
         binding.btnProceed.setText(R.string.warning_friend_check)
-        binding.friendPhraseEdit.doAfterTextChanged {
+        binding.friendPhraseEdit.removeTextChangedListener(watcher)
+        watcher = binding.friendPhraseEdit.doAfterTextChanged {
             binding.friendPhraseLayout.error = null
             updateReadiness()
         }
@@ -38,6 +41,9 @@ internal class FriendStep(screen: WarningActivity) : UnlockStep(UnlockTask.FRIEN
     }
 
     override fun hide() {
+        binding.friendPhraseEdit.removeTextChangedListener(watcher)
+        binding.friendPhraseEdit.text?.clear()
+        binding.friendPhraseLayout.error = null
         binding.friendPhraseLayout.isVisible = false
         binding.btnAskFriend.isVisible = false
     }
@@ -48,18 +54,23 @@ internal class FriendStep(screen: WarningActivity) : UnlockStep(UnlockTask.FRIEN
 
     override fun submit() {
         val result = FriendUnlock.check(
-            screen, config.friendUnlockKey, binding.friendPhraseEdit.text.toString()
+            screen, setup.friendUnlockKey, binding.friendPhraseEdit.text.toString()
         )
-        if (result is FriendUnlock.Result.Valid && result.turnsBlockOff == screen.isConfirmOnly) {
+        // Two friend tasks can share a friend, and one phrase is one yes.
+        val isTaken = result is FriendUnlock.Result.Valid &&
+            screen.steps.any { it is FriendStep && it.acceptedPhrase == result.phrase }
+        if (result is FriendUnlock.Result.Valid && !isTaken && result.turnsBlockOff == screen.isConfirmOnly) {
             acceptedPhrase = result.phrase
             finish(if (result.turnsBlockOff) UNLOCK_TIME_ASKED else result.unlockMs)
             return
         }
         binding.friendPhraseLayout.error = screen.getString(
             when (result) {
-                is FriendUnlock.Result.Valid ->
-                    if (screen.isConfirmOnly) R.string.warning_friend_not_for_turning_off
-                    else R.string.warning_friend_only_for_turning_off
+                is FriendUnlock.Result.Valid -> when {
+                    isTaken -> R.string.warning_friend_used
+                    screen.isConfirmOnly -> R.string.warning_friend_not_for_turning_off
+                    else -> R.string.warning_friend_only_for_turning_off
+                }
                 FriendUnlock.Result.Expired -> R.string.warning_friend_expired
                 FriendUnlock.Result.Used -> R.string.warning_friend_used
                 FriendUnlock.Result.Wrong -> R.string.warning_friend_wrong
@@ -69,7 +80,7 @@ internal class FriendStep(screen: WarningActivity) : UnlockStep(UnlockTask.FRIEN
     }
 
     private fun askFriend() {
-        val url = FriendUnlock.askUrl(config.friendUnlockKey)
+        val url = FriendUnlock.askUrl(setup.friendUnlockKey)
         val message = if (screen.isConfirmOnly) {
             screen.getString(R.string.warning_friend_ask_turn_off_message, url)
         } else {

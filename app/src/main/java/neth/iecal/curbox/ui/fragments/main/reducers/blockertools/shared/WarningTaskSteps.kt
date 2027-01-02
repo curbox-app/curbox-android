@@ -2,12 +2,14 @@ package neth.iecal.curbox.ui.fragments.main.reducers.blockertools.shared
 
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import androidx.core.view.children
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import com.google.android.material.color.MaterialColors
 import neth.iecal.curbox.R
 import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.data.models.UnlockTaskSetup
 import neth.iecal.curbox.databinding.FragmentWarningConfigBinding
 import neth.iecal.curbox.databinding.ItemWarningChoiceBinding
 import neth.iecal.curbox.databinding.ItemWarningStepBinding
@@ -15,75 +17,107 @@ import java.util.Locale
 
 /**
  * The tasks the user picked, as cards in the order they are done, and the list to add more from.
- * One card is open at a time and holds what its task needs from [setups]. The others sum it up in
- * one line.
+ * A task can be picked more than once, and each card has its own setup. One card is open at a time
+ * and holds the fields of its task from [fields], filled in with that card's setup. The others sum
+ * it up in one line.
  *
  * Taps only change what is picked. The views follow in [refresh], so the caller can animate it.
  */
 internal class WarningTaskSteps(
     private val binding: FragmentWarningConfigBinding,
-    private val setups: Map<UnlockTask, View>,
+    private val fields: Map<UnlockTask, View>,
+    /** What the fields of a task say now. */
+    private val readFields: (UnlockTask) -> UnlockTaskSetup,
+    /** Shows a setup in the fields of its task. */
+    private val fillFields: (UnlockTaskSetup) -> Unit,
     /** What a task is set to, or null when the user still has to set it up. */
-    private val summaryOf: (UnlockTask) -> String?,
-    private val onTasksChanged: (oldTasks: List<UnlockTask>) -> Unit,
+    private val summaryOf: (UnlockTaskSetup) -> String?,
+    private val onTasksChanged: (oldCards: List<Card>) -> Unit,
     private val onOpened: () -> Unit
 ) {
-    var tasks: List<UnlockTask> = emptyList()
-        private set
-    val isStacked: Boolean get() = tasks.size > 1
+    /** One picked task. Its [setup] is out of date while the fields of its task belong to it. */
+    inner class Card(internal var setup: UnlockTaskSetup) {
+        val task: UnlockTask get() = setup.task
+        internal val step: ItemWarningStepBinding = createStep(this)
+        val view: View get() = step.root
+    }
 
-    private var openTask: UnlockTask? = null
+    var cards: List<Card> = emptyList()
+        private set
+    val isStacked: Boolean get() = cards.size > 1
+
+    /** The setups of the picked tasks, in order, with what their fields say now. */
+    val tasks: List<UnlockTaskSetup> get() = cards.map(::setupOf)
+
+    private var openCard: Card? = null
     private var isAdding = false
     private val inflater = LayoutInflater.from(binding.root.context)
 
-    private val steps: Map<UnlockTask, ItemWarningStepBinding>
-    private val choices: Map<UnlockTask, ItemWarningChoiceBinding>
+    /** The card each task's fields were last filled in for. */
+    private val fieldOwners = mutableMapOf<UnlockTask, Card>()
 
     init {
         binding.taskSteps.removeAllViews()
-        steps = TaskChoice.values().associate { it.task to createStep(it) }
-        choices = TaskChoice.values().associate { it.task to createChoice(it) }
+        TaskChoice.values().forEach(::createChoice)
         binding.btnAddTask.setOnClickListener {
             isAdding = !isAdding
-            if (isAdding) openTask = null
+            if (isAdding) openCard = null
             onOpened()
         }
     }
 
-    fun select(tasks: List<UnlockTask>) {
-        this.tasks = tasks
+    fun select(setups: List<UnlockTaskSetup>) {
+        cards = setups.map { Card(it) }
     }
 
-    /** Opens the card of a task that still needs something. */
-    fun open(task: UnlockTask) {
-        openTask = task
+    fun setupOf(card: Card): UnlockTaskSetup =
+        if (fieldOwners[card.task] === card) readFields(card.task) else card.setup
+
+    /** Opens a card, for example one that still needs something. */
+    fun open(card: Card) {
+        openCard = card
         isAdding = false
     }
 
-    fun cardOf(task: UnlockTask): View = steps.getValue(task).root
-
+    /** The open card gets the fields of its task here, once the caller hid the keyboard they may have. */
     fun refresh() {
-        val cards = tasks.map(::cardOf)
-        if (binding.taskSteps.children.toList() != cards) {
+        openCard?.let(::giveFieldsTo)
+        val views = cards.map { it.view }
+        if (binding.taskSteps.children.toList() != views) {
             binding.taskSteps.removeAllViews()
-            cards.forEach(binding.taskSteps::addView)
+            views.forEach(binding.taskSteps::addView)
         }
-        tasks.forEachIndexed { index, task -> showStep(steps.getValue(task), task, index) }
+        cards.forEachIndexed { index, card -> showStep(card, index) }
 
-        choices.forEach { (task, choice) -> choice.root.isVisible = task !in tasks }
-        binding.taskChoices.isVisible = tasks.isEmpty() || isAdding
-        binding.btnAddTask.isVisible = tasks.isNotEmpty() && tasks.size < choices.size
+        binding.taskChoices.isVisible = cards.isEmpty() || isAdding
+        binding.btnAddTask.isVisible = cards.isNotEmpty() && cards.size < MAX_TASKS
         binding.btnAddTask.setText(if (isAdding) R.string.cancel else R.string.warning_add_task)
         binding.btnAddTask.setIconResource(if (isAdding) 0 else R.drawable.baseline_add_24)
     }
 
-    private fun showStep(step: ItemWarningStepBinding, task: UnlockTask, index: Int) {
-        val isOpen = task == openTask
+    /** Keeps what the last card typed in the fields, then fills them in for [card]. */
+    private fun giveFieldsTo(card: Card) {
+        val owner = fieldOwners[card.task]
+        if (owner !== card) {
+            owner?.let { it.setup = readFields(it.task) }
+            fillFields(card.setup)
+            fieldOwners[card.task] = card
+        }
+        val taskFields = fields.getValue(card.task)
+        if (taskFields.parent !== card.step.stepSetup) {
+            (taskFields.parent as? ViewGroup)?.removeView(taskFields)
+            card.step.stepSetup.addView(taskFields)
+        }
+    }
+
+    private fun showStep(card: Card, index: Int) {
+        val step = card.step
+        val isOpen = card === openCard
         step.stepPlace.isVisible = isStacked
         step.stepPlace.text = String.format(Locale.getDefault(), "%d", index + 1)
         step.stepPlace.contentDescription = step.root.context.getString(R.string.warning_stack_place, index + 1)
 
-        val summary = summaryOf(task)
+        val summary = summaryOf(setupOf(card))
         step.stepSummary.isVisible = !isOpen
         step.stepSummary.text = summary ?: step.root.context.getString(R.string.warning_task_not_set_up)
         step.stepSummary.setTextColor(
@@ -99,23 +133,21 @@ internal class WarningTaskSteps(
         step.btnMoveUp.isVisible = index > 0
     }
 
-    private fun createStep(choice: TaskChoice): ItemWarningStepBinding {
-        val task = choice.task
+    private fun createStep(card: Card): ItemWarningStepBinding {
         val step = ItemWarningStepBinding.inflate(inflater, binding.taskSteps, false)
-        step.stepTitle.setText(choice.title)
-        step.stepSetup.addView(setups.getValue(task))
+        step.stepTitle.setText(TaskChoice.of(card.task).title)
         step.stepHeader.setOnClickListener {
-            if (openTask == task) openTask = null else open(task)
+            if (openCard === card) openCard = null else open(card)
             onOpened()
         }
         step.btnMoveUp.setOnClickListener {
-            val place = tasks.indexOf(task)
-            change(tasks.toMutableList().apply { add(place - 1, removeAt(place)) })
+            val place = cards.indexOf(card)
+            change(cards.toMutableList().apply { add(place - 1, removeAt(place)) })
         }
         step.btnRemoveTask.setOnClickListener {
-            val left = tasks - task
+            val left = cards - card
             // A code or tag that is now on its own sets the time again, so show what it gives.
-            openTask = left.singleOrNull()
+            openCard = left.singleOrNull()
             change(left)
         }
         return step
@@ -127,15 +159,21 @@ internal class WarningTaskSteps(
         row.choiceRadio.isInvisible = true
         row.choiceAdd.isVisible = true
         row.root.setOnClickListener {
-            open(choice.task)
-            change(tasks + choice.task)
+            val card = Card(UnlockTaskSetup(choice.task))
+            open(card)
+            change(cards + card)
         }
         return row
     }
 
-    private fun change(newTasks: List<UnlockTask>) {
-        val oldTasks = tasks
-        tasks = newTasks
-        onTasksChanged(oldTasks)
+    private fun change(newCards: List<Card>) {
+        val oldCards = cards
+        cards = newCards
+        onTasksChanged(oldCards)
+    }
+
+    private companion object {
+        /** Enough for any real stack, and the warning screen still shows where the user is. */
+        const val MAX_TASKS = 10
     }
 }

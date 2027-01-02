@@ -15,7 +15,7 @@ internal object ApiRestrictionPolicy {
     fun warningStillCurrent(
         settings: Settings, mode: Int, target: String, expected: AppBlockerWarningScreenConfig
     ): Boolean {
-        if (expected.externalUnlockCondition == null) return false
+        if (expected.unlockTasks.none { it.externalUnlockCondition != null }) return false
         val current = when (mode) {
             Constants.WARNING_SCREEN_MODE_APP_BLOCKER -> settings.blockedAppGroups
                 .firstOrNull { it.id == target && it.isActive }?.warningScreenConfig

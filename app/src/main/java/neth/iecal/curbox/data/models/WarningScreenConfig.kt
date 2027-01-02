@@ -19,6 +19,41 @@ const val UNLOCK_TIME_ASKED = -1L
  */
 enum class UnlockTask { QR, TYPING, INTENT, NFC, MATH, FRIEND, EXTERNAL }
 
+/**
+ * One task of a stack and what it needs. A stack can hold the same task more than once, and each
+ * copy has its own setup, such as another sentence or other codes. Only the fields of [task] count.
+ * Versions up to 11 kept these fields on the warning screen itself, under the same names.
+ */
+data class UnlockTaskSetup(
+    val task: UnlockTask = UnlockTask.INTENT,
+    val qrKeys: Map<String, Long> = mapOf(), // qr code content -> Duration of unlock, or UNLOCK_TIME_ASKED
+    val nfcKeys: Map<String, Long> = mapOf(), // nfc tag key (written UUID or UID) -> Duration of unlock, or UNLOCK_TIME_ASKED
+    val typingSentence: String = "",
+    val minIntentLength: Int = 1,
+    val adaptiveMathQuestionCount: Int = 3,
+    val adaptiveMathStartingLevel: Int = 3,
+    val externalUnlockCondition: ExternalUnlockCondition? = null,
+    /** Key shared with the friend's page, as 32 hex digits. See FriendUnlock. */
+    val friendUnlockKey: String = "",
+) {
+    /** The same setup with every field [task] does not use back at its default. */
+    fun ownFieldsOnly(): UnlockTaskSetup {
+        val blank = UnlockTaskSetup(task)
+        return when (task) {
+            UnlockTask.QR -> blank.copy(qrKeys = qrKeys)
+            UnlockTask.NFC -> blank.copy(nfcKeys = nfcKeys)
+            UnlockTask.TYPING -> blank.copy(typingSentence = typingSentence)
+            UnlockTask.INTENT -> blank.copy(minIntentLength = minIntentLength)
+            UnlockTask.MATH -> blank.copy(
+                adaptiveMathQuestionCount = adaptiveMathQuestionCount,
+                adaptiveMathStartingLevel = adaptiveMathStartingLevel
+            )
+            UnlockTask.FRIEND -> blank.copy(friendUnlockKey = friendUnlockKey)
+            UnlockTask.EXTERNAL -> blank.copy(externalUnlockCondition = externalUnlockCondition)
+        }
+    }
+}
+
 /** Who decides how long an unlock lasts. It is always one of these, so times never compete. */
 enum class UnlockTimeSource {
     /** The warning screen: the time saved with it, or the user each time when that is allowed. */
@@ -40,8 +75,12 @@ enum class UnlockTimeSource {
     }
 }
 
+/** The tasks of the stack in order, without what each one needs. */
+val AppBlockerWarningScreenConfig.taskTypes: List<UnlockTask>
+    get() = unlockTasks.map { it.task }
+
 val AppBlockerWarningScreenConfig.unlockTimeSource: UnlockTimeSource
-    get() = UnlockTimeSource.of(unlockTasks)
+    get() = UnlockTimeSource.of(taskTypes)
 
 //You can setup a custom message to appear here!
 @JsonAdapter(WarningScreenConfigAdapterFactory::class)
@@ -58,21 +97,12 @@ data class AppBlockerWarningScreenConfig(
     val allowedProceeds: Int = 3,
     val proceedsTimeWindowMn: Long = 60L,
     /** Tasks to finish before the unlock, done one after another in this order. */
-    val unlockTasks: List<UnlockTask> = listOf(),
-    val qrKeys: Map<String,Long> = mapOf(), // qr code content -> Duration of unlock, or UNLOCK_TIME_ASKED
-    val nfcKeys: Map<String,Long> = mapOf(), // nfc tag key (written UUID or UID) -> Duration of unlock, or UNLOCK_TIME_ASKED
-    val typingSentence: String = "",
-    val minIntentLength: Int = 1,
-    val adaptiveMathQuestionCount: Int = 3,
-    val adaptiveMathStartingLevel: Int = 3,
+    val unlockTasks: List<UnlockTaskSetup> = listOf(),
     val isFocusGoalRequirementEnabled: Boolean = false,
     val focusGoalGroupId: String = "",
     val focusGoalRequiredMinutes: Int = 60,
     /** For app groups, grant access only for the current selected-app session. */
     val isOnOpenConfig: Boolean = false,
-    val externalUnlockCondition: ExternalUnlockCondition? = null,
-    /** Key shared with the friend's page, as 32 hex digits. See FriendUnlock. */
-    val friendUnlockKey: String = "",
 )
 
 /**

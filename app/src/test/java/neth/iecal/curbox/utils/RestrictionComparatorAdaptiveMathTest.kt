@@ -2,6 +2,7 @@ package neth.iecal.curbox.utils
 
 import neth.iecal.curbox.data.models.AppBlockerWarningScreenConfig
 import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.data.models.UnlockTaskSetup
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -9,19 +10,22 @@ import org.junit.Test
 class RestrictionComparatorAdaptiveMathTest {
     private val base = AppBlockerWarningScreenConfig()
 
+    private fun math(setup: UnlockTaskSetup = UnlockTaskSetup(UnlockTask.MATH)) =
+        base.copy(unlockTasks = listOf(setup))
+
     @Test
     fun enablingAdaptiveMathIsStricter() {
         assertTrue(
             RestrictionComparator.warningConfig(
                 base,
-                base.copy(unlockTasks = listOf(UnlockTask.MATH))
+                math()
             )
         )
     }
 
     @Test
     fun disablingAdaptiveMathIsWeaker() {
-        val old = base.copy(unlockTasks = listOf(UnlockTask.MATH))
+        val old = math()
 
         assertFalse(
             RestrictionComparator.warningConfig(
@@ -33,60 +37,48 @@ class RestrictionComparatorAdaptiveMathTest {
 
     @Test
     fun increasingQuestionCountIsStricter() {
-        val old = base.copy(
-            unlockTasks = listOf(UnlockTask.MATH),
-            adaptiveMathQuestionCount = 3
-        )
+        val old = math(UnlockTaskSetup(UnlockTask.MATH, adaptiveMathQuestionCount = 3))
 
         assertTrue(
             RestrictionComparator.warningConfig(
                 old,
-                old.copy(adaptiveMathQuestionCount = 5)
+                math(UnlockTaskSetup(UnlockTask.MATH, adaptiveMathQuestionCount = 5))
             )
         )
     }
 
     @Test
     fun decreasingQuestionCountIsWeaker() {
-        val old = base.copy(
-            unlockTasks = listOf(UnlockTask.MATH),
-            adaptiveMathQuestionCount = 5
-        )
+        val old = math(UnlockTaskSetup(UnlockTask.MATH, adaptiveMathQuestionCount = 5))
 
         assertFalse(
             RestrictionComparator.warningConfig(
                 old,
-                old.copy(adaptiveMathQuestionCount = 3)
+                math(UnlockTaskSetup(UnlockTask.MATH, adaptiveMathQuestionCount = 3))
             )
         )
     }
 
     @Test
     fun increasingStartingLevelIsStricter() {
-        val old = base.copy(
-            unlockTasks = listOf(UnlockTask.MATH),
-            adaptiveMathStartingLevel = 2
-        )
+        val old = math(UnlockTaskSetup(UnlockTask.MATH, adaptiveMathStartingLevel = 2))
 
         assertTrue(
             RestrictionComparator.warningConfig(
                 old,
-                old.copy(adaptiveMathStartingLevel = 4)
+                math(UnlockTaskSetup(UnlockTask.MATH, adaptiveMathStartingLevel = 4))
             )
         )
     }
 
     @Test
     fun decreasingStartingLevelIsWeaker() {
-        val old = base.copy(
-            unlockTasks = listOf(UnlockTask.MATH),
-            adaptiveMathStartingLevel = 4
-        )
+        val old = math(UnlockTaskSetup(UnlockTask.MATH, adaptiveMathStartingLevel = 4))
 
         assertFalse(
             RestrictionComparator.warningConfig(
                 old,
-                old.copy(adaptiveMathStartingLevel = 2)
+                math(UnlockTaskSetup(UnlockTask.MATH, adaptiveMathStartingLevel = 2))
             )
         )
     }

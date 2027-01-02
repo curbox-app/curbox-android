@@ -4,18 +4,18 @@ import android.widget.Toast
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import neth.iecal.curbox.R
-import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.data.models.UnlockTaskSetup
 import neth.iecal.curbox.ui.PermissionDisclosure
 import neth.iecal.curbox.ui.activity.PortraitCaptureActivity
 import neth.iecal.curbox.ui.activity.WarningActivity
 
 /** The user scans one of their saved codes. */
-internal class QrStep(screen: WarningActivity) : UnlockStep(UnlockTask.QR, screen) {
+internal class QrStep(setup: UnlockTaskSetup, screen: WarningActivity) : UnlockStep(setup, screen) {
     override val canBeLost = true
 
     private val scanner = screen.registerForActivityResult(ScanContract()) { result ->
         val code = result.contents
-        val unlockMs = code?.let { config.qrKeys[it] }
+        val unlockMs = code?.let { setup.qrKeys[it] }
         when {
             code == null -> toast(R.string.warning_cancelled)
             unlockMs == null -> toast(R.string.warning_invalid_qr)

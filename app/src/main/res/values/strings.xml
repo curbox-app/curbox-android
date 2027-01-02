@@ -1755,6 +1755,7 @@
     <string name="warning_stack_section_desc">You must finish all of these, from top to bottom.</string>
     <string name="warning_stack_time_desc">The time starts after your last task.</string>
     <string name="warning_stack_time_friend">Your friend picks the time when they send you a phrase.</string>
+    <string name="warning_stack_time_friends">Each friend picks a time when they send you a phrase. You get the shortest one.</string>
     <string name="warning_stack_place">Step %1$d</string>
     <string name="warning_stack_step">Step %1$d of %2$d</string>
     <string name="warning_friend_setup_desc">Send your friend the link. They pick a secret there and send you a setup code. Paste the code below.</string>

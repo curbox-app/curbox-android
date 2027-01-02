@@ -17,12 +17,12 @@ import neth.iecal.curbox.api.ApiRestrictionPolicy
 import neth.iecal.curbox.api.ExternalUnlockAttempt
 import neth.iecal.curbox.api.ExternalUnlockProviders
 import neth.iecal.curbox.data.models.ExternalUnlockCondition
-import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.data.models.UnlockTaskSetup
 import neth.iecal.curbox.ui.activity.WarningActivity
 import neth.iecal.curbox.utils.DataStoreManager
 
 /** Another app checks if the user reached their goal there. */
-internal class ExternalAppStep(screen: WarningActivity) : UnlockStep(UnlockTask.EXTERNAL, screen) {
+internal class ExternalAppStep(setup: UnlockTaskSetup, screen: WarningActivity) : UnlockStep(setup, screen) {
     override val unlocksWhenLast = true
     override val canBeLost = true
 
@@ -39,7 +39,7 @@ internal class ExternalAppStep(screen: WarningActivity) : UnlockStep(UnlockTask.
 
     override fun submit() {
         if (isChecking) return
-        val condition = config.externalUnlockCondition ?: return toast(R.string.warning_external_unavailable)
+        val condition = setup.externalUnlockCondition ?: return toast(R.string.warning_external_unavailable)
         isChecking = true
         screen.lifecycleScope.launch {
             try {
@@ -63,7 +63,7 @@ internal class ExternalAppStep(screen: WarningActivity) : UnlockStep(UnlockTask.
     }
 
     private fun onChecked(result: ActivityResult) {
-        val condition = config.externalUnlockCondition
+        val condition = setup.externalUnlockCondition
         val revision = ApiAuthStore.revision(screen)
         val isApproved = attempt.consume(
             runCatching { result.data?.getStringExtra(ExternalUnlockProviders.EXTRA_REQUEST_ID) }.getOrNull(),
@@ -97,7 +97,7 @@ internal class ExternalAppStep(screen: WarningActivity) : UnlockStep(UnlockTask.
         if (!ExternalUnlockProviders.isRegistered(screen, condition)) return false
         val target = screen.intent.getStringExtra("result_id") ?: return false
         val settings = DataStoreManager(screen).settings.first()
-        return ApiRestrictionPolicy.warningStillCurrent(settings, screen.mode, target, config)
+        return ApiRestrictionPolicy.warningStillCurrent(settings, screen.mode, target, screen.config)
     }
 
     override fun onDestroy() = attempt.clear()

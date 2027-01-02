@@ -3,29 +3,32 @@ package neth.iecal.curbox.ui.activity.unlockstep
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.os.SystemClock
+import android.text.TextWatcher
 import android.view.inputmethod.EditorInfo
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import neth.iecal.curbox.R
-import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.data.models.UnlockTaskSetup
 import neth.iecal.curbox.ui.activity.AdaptiveMathChallenge
 import neth.iecal.curbox.ui.activity.WarningActivity
 
 /** The user solves math problems that get harder. A wrong answer makes them wait. */
-internal class MathStep(screen: WarningActivity) : UnlockStep(UnlockTask.MATH, screen) {
+internal class MathStep(setup: UnlockTaskSetup, screen: WarningActivity) : UnlockStep(setup, screen) {
     private val challenge by lazy {
         AdaptiveMathChallenge(
-            requiredAnswers = config.adaptiveMathQuestionCount.coerceIn(1, MAX_QUESTIONS),
-            startingDifficulty = config.adaptiveMathStartingLevel.coerceIn(1, MAX_LEVEL)
+            requiredAnswers = setup.adaptiveMathQuestionCount.coerceIn(1, MAX_QUESTIONS),
+            startingDifficulty = setup.adaptiveMathStartingLevel.coerceIn(1, MAX_LEVEL)
         )
     }
     private var retryTimer: CountDownTimer? = null
+    private var watcher: TextWatcher? = null
     private var retryEndsAtMs = 0L
 
     override fun show() {
         setProblemVisible(true)
         binding.btnProceed.setText(R.string.warning_math_check_answer)
-        binding.mathInputEdit.doAfterTextChanged { binding.mathInputLayout.error = null }
+        binding.mathInputEdit.removeTextChangedListener(watcher)
+        watcher = binding.mathInputEdit.doAfterTextChanged { binding.mathInputLayout.error = null }
         binding.mathInputEdit.setOnEditorActionListener { _, actionId, _ ->
             if (actionId != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
             binding.btnProceed.performClick()
@@ -36,7 +39,12 @@ internal class MathStep(screen: WarningActivity) : UnlockStep(UnlockTask.MATH, s
         if (isRetryWaiting()) startRetryWait()
     }
 
-    override fun hide() = setProblemVisible(false)
+    override fun hide() {
+        binding.mathInputEdit.removeTextChangedListener(watcher)
+        binding.mathInputEdit.text?.clear()
+        binding.mathInputLayout.error = null
+        setProblemVisible(false)
+    }
 
     override fun submit() {
         if (isRetryWaiting()) return

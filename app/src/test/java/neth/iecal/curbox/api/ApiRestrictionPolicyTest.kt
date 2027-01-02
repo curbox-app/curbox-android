@@ -7,7 +7,9 @@ import org.junit.Test
 
 class ApiRestrictionPolicyTest {
     private val condition = ExternalUnlockCondition("provider", "goal", "Goal", "Check", listOf("cert"))
-    private val config = AppBlockerWarningScreenConfig(externalUnlockCondition = condition)
+    private val config = AppBlockerWarningScreenConfig(
+        unlockTasks = listOf(UnlockTaskSetup(UnlockTask.EXTERNAL, externalUnlockCondition = condition))
+    )
     private val app = AppGroup(id = "apps", isActive = true, warningScreenConfig = config)
     private val websites = AppGroup(
         id = "keywords", isActive = true, selectedKeywords = listOf("example.com"), warningScreenConfig = config
@@ -23,7 +25,9 @@ class ApiRestrictionPolicyTest {
             Constants.WARNING_SCREEN_MODE_VIEW_BLOCKER to "reel")) {
             assertTrue(ApiRestrictionPolicy.warningStillCurrent(settings, mode, target, config))
             for (changed in listOf(config.copy(isProceedDisabled = true),
-                config.copy(timeInterval = 1L), config.copy(externalUnlockCondition = condition.copy(id = "other")))) {
+                config.copy(timeInterval = 1L), config.copy(unlockTasks = listOf(
+                    UnlockTaskSetup(UnlockTask.EXTERNAL, externalUnlockCondition = condition.copy(id = "other"))
+                )))) {
                 assertFalse(ApiRestrictionPolicy.warningStillCurrent(settings, mode, target, changed))
             }
         }

@@ -62,6 +62,13 @@ class WarningConfigFragment : Fragment() {
                     else -> null
                 }.orEmpty()
             },
+            fillKeys = { task, keys ->
+                when (task) {
+                    UnlockTask.QR -> qrController?.bind(keys)
+                    UnlockTask.NFC -> nfcController?.bind(keys)
+                    else -> Unit
+                }
+            },
             onStackChanged = { refreshKeyLists() },
             onEachOpenChanged = {
                 refreshKeyLists()
@@ -110,8 +117,6 @@ class WarningConfigFragment : Fragment() {
                 .filter { ExternalUnlockProviders.isAvailable(requireContext(), it) }
             formController.bindExternalConditions(conditions)
         }
-        qrController.bind(config.qrKeys)
-        nfcController.bind(config.nfcKeys)
         formController.refreshUnlockConfiguration(animate = false)
         formController.setupListeners(::saveConfig)
         qrController.setupListeners()

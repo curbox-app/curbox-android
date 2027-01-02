@@ -28,6 +28,7 @@ import neth.iecal.curbox.data.models.TimeInterval
 import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
 import neth.iecal.curbox.data.models.UiHiderConfig
 import neth.iecal.curbox.data.models.UnlockTask
+import neth.iecal.curbox.data.models.UnlockTaskSetup
 import neth.iecal.curbox.data.models.UnlockTimeSource
 import neth.iecal.curbox.data.models.unlockTimeSource
 import neth.iecal.curbox.data.models.upgradeLegacyConfig
@@ -485,10 +486,6 @@ object RestrictionComparator {
         // the usage limit still gives free time before the block starts.
         if (n.isProceedDisabled || n.isWarningDialogHidden) return !o.isOnOpenConfig || n.isOnOpenConfig
 
-        // Different providers or conditions cannot be compared for restriction strength.
-        if (o.externalUnlockCondition != null &&
-            o.externalUnlockCondition != n.externalUnlockCondition) return false
-
         // "On each open" warns sooner, but one unlock then lasts until the user leaves the app.
         val onEachOpenOk = o.isOnOpenConfig == n.isOnOpenConfig
         // Websites use the unlock time even in an "on each open" group.
@@ -506,16 +503,9 @@ object RestrictionComparator {
             else -> true
         }
         // Every task has to be done, so more of them is stricter. Their order makes no difference.
-        val tasksOk = n.unlockTasks.containsAll(o.unlockTasks)
-        val qrOk = UnlockTask.QR !in o.unlockTasks || unlockKeysOk(o, n) { it.qrKeys }
-        val nfcOk = UnlockTask.NFC !in o.unlockTasks || unlockKeysOk(o, n) { it.nfcKeys }
-        // Another key may belong to someone who says yes more easily, or to the user.
-        val friendOk = UnlockTask.FRIEND !in o.unlockTasks || n.friendUnlockKey == o.friendUnlockKey
-        // Only a sentence that still has all of the old one in it is sure to take as much typing.
-        val typingSentenceOk = UnlockTask.TYPING !in o.unlockTasks || o.typingSentence in n.typingSentence
-        val mathOk = UnlockTask.MATH !in o.unlockTasks ||
-            n.adaptiveMathQuestionCount.coerceAtLeast(1) >= o.adaptiveMathQuestionCount.coerceAtLeast(1) &&
-            n.adaptiveMathStartingLevel.coerceIn(1, 10) >= o.adaptiveMathStartingLevel.coerceIn(1, 10)
+        // Each old task needs a new one of its own that is at least as hard, since one task done
+        // once cannot stand in for two.
+        val tasksOk = everyOneMatched(o.unlockTasks, n.unlockTasks) { old, new -> taskOk(o, n, old, new) }
         val focusGoalOk = when {
             o.isFocusGoalRequirementEnabled && !n.isFocusGoalRequirementEnabled -> false
             o.isFocusGoalRequirementEnabled && n.isFocusGoalRequirementEnabled ->
@@ -524,19 +514,60 @@ object RestrictionComparator {
                     o.focusGoalRequiredMinutes.coerceAtLeast(1)
             else -> true
         }
-        val intentMinLengthOk = UnlockTask.INTENT !in o.unlockTasks ||
-            n.minIntentLength.coerceAtLeast(1) >= o.minIntentLength.coerceAtLeast(1)
 
         return !neverUnlockedBefore && onEachOpenOk && unlockTimeOk &&
-            proceedDelayOk && vibrateOk && proceedLimitOk && tasksOk && qrOk && nfcOk &&
-            friendOk && typingSentenceOk && mathOk && focusGoalOk && intentMinLengthOk
+            proceedDelayOk && vibrateOk && proceedLimitOk && tasksOk && focusGoalOk
+    }
+
+    /** [new] is the same task as [old] and asks for at least as much. */
+    private fun taskOk(
+        o: AppBlockerWarningScreenConfig,
+        n: AppBlockerWarningScreenConfig,
+        old: UnlockTaskSetup,
+        new: UnlockTaskSetup
+    ): Boolean = old.task == new.task && when (old.task) {
+        UnlockTask.QR -> unlockKeysOk(o, n, old.qrKeys, new.qrKeys)
+        UnlockTask.NFC -> unlockKeysOk(o, n, old.nfcKeys, new.nfcKeys)
+        // Another key may belong to someone who says yes more easily, or to the user.
+        UnlockTask.FRIEND -> new.friendUnlockKey == old.friendUnlockKey
+        // Only a sentence that still has all of the old one in it is sure to take as much typing.
+        UnlockTask.TYPING -> old.typingSentence in new.typingSentence
+        UnlockTask.MATH ->
+            new.adaptiveMathQuestionCount.coerceAtLeast(1) >= old.adaptiveMathQuestionCount.coerceAtLeast(1) &&
+                new.adaptiveMathStartingLevel.coerceIn(1, 10) >= old.adaptiveMathStartingLevel.coerceIn(1, 10)
+        UnlockTask.INTENT -> new.minIntentLength.coerceAtLeast(1) >= old.minIntentLength.coerceAtLeast(1)
+        // Different providers or conditions cannot be compared for restriction strength.
+        UnlockTask.EXTERNAL -> new.externalUnlockCondition == old.externalUnlockCondition
+    }
+
+    /**
+     * True when every one of [old] can be paired with a different one of [new] that [fits] it. The
+     * pairs are searched for, because the first fit is not always right: a short sentence taking
+     * the new long one would leave nothing for the old long one.
+     */
+    private fun <T> everyOneMatched(old: List<T>, new: List<T>, fits: (T, T) -> Boolean): Boolean {
+        val pairedWith = IntArray(new.size) { -1 }
+        fun pair(oldIndex: Int, tried: BooleanArray): Boolean {
+            for (newIndex in new.indices) {
+                if (tried[newIndex] || !fits(old[oldIndex], new[newIndex])) continue
+                tried[newIndex] = true
+                val other = pairedWith[newIndex]
+                if (other == -1 || pair(other, tried)) {
+                    pairedWith[newIndex] = oldIndex
+                    return true
+                }
+            }
+            return false
+        }
+        return old.indices.all { pair(it, BooleanArray(new.size)) }
     }
 
     /** The longest unlock the warning screen can give. */
     private fun longestUnlockMs(config: AppBlockerWarningScreenConfig): Long = when (config.unlockTimeSource) {
         UnlockTimeSource.FRIEND -> FriendUnlock.MAX_UNLOCK_MS
         UnlockTimeSource.KEY -> {
-            val keys = if (UnlockTask.QR in config.unlockTasks) config.qrKeys else config.nfcKeys
+            val task = config.unlockTasks.single()
+            val keys = if (task.task == UnlockTask.QR) task.qrKeys else task.nfcKeys
             keys.values.maxOfOrNull {
                 if (it == UNLOCK_TIME_ASKED) MAX_PICKED_UNLOCK_MINUTES * 60_000L else it
             } ?: 0L
@@ -554,9 +585,10 @@ object RestrictionComparator {
     private fun unlockKeysOk(
         old: AppBlockerWarningScreenConfig,
         new: AppBlockerWarningScreenConfig,
-        keysOf: (AppBlockerWarningScreenConfig) -> Map<String, Long>
-    ): Boolean = keysOf(new).all { (key, ownDuration) ->
-        val oldDuration = keysOf(old)[key] ?: return@all false
+        oldKeys: Map<String, Long>,
+        newKeys: Map<String, Long>
+    ): Boolean = newKeys.all { (key, ownDuration) ->
+        val oldDuration = oldKeys[key] ?: return@all false
         if (old.unlockTimeSource != UnlockTimeSource.KEY) return@all true
         val duration = when {
             new.unlockTimeSource == UnlockTimeSource.KEY -> ownDuration

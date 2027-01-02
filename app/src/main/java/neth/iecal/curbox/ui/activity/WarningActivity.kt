@@ -46,6 +46,7 @@ import neth.iecal.curbox.data.models.UNLOCK_TIME_ASKED
 import neth.iecal.curbox.data.models.UnlockTask
 import neth.iecal.curbox.data.models.UnlockTimeSource
 import neth.iecal.curbox.databinding.DialogWarningOverlayBinding
+import neth.iecal.curbox.ui.activity.unlockstep.IntentStep
 import neth.iecal.curbox.ui.activity.unlockstep.UnlockStep
 import neth.iecal.curbox.utils.DataStoreManager
 import neth.iecal.curbox.utils.FocusGoalProgress
@@ -83,10 +84,11 @@ class WarningActivity : AppCompatActivity() {
     private var isOpenedInApp = false
     private var isCancelable = true
 
-    private var steps: List<UnlockStep> = emptyList()
+    internal var steps: List<UnlockStep> = emptyList()
+        private set
     private var currentStep: UnlockStep? = null
-    /** Tasks the user has done, with the unlock time each one gave or [UNLOCK_TIME_ASKED]. */
-    private val finishedTasks = LinkedHashMap<UnlockTask, Long>()
+    /** Steps the user has done, with the unlock time each one gave or [UNLOCK_TIME_ASKED]. */
+    private val finishedSteps = LinkedHashMap<UnlockStep, Long>()
 
     private var proceedTimer: CountDownTimer? = null
     private var countdownAnimator: ValueAnimator? = null
@@ -207,7 +209,7 @@ class WarningActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun nextStep(): UnlockStep? = steps.firstOrNull { it.task !in finishedTasks }
+    private fun nextStep(): UnlockStep? = steps.firstOrNull { it !in finishedSteps }
 
     private fun showNextStep() {
         animateLayoutChange()
@@ -237,11 +239,9 @@ class WarningActivity : AppCompatActivity() {
     /** Every task is done. All that is left is to pick the time, if it is the user's to pick. */
     private fun showUnlock() {
         if (canPickTime()) {
-            if (UnlockTask.INTENT in finishedTasks) {
-                binding.intentEcho.text = getString(
-                    R.string.warning_typing_quote,
-                    binding.intentInputEdit.text.toString().trim()
-                )
+            val reasons = steps.filterIsInstance<IntentStep>().map { it.reason }
+            if (reasons.isNotEmpty()) {
+                binding.intentEcho.text = reasons.joinToString("\n") { getString(R.string.warning_typing_quote, it) }
                 binding.intentEcho.visibility = View.VISIBLE
             }
             binding.timeStepTitle.isVisible = steps.isNotEmpty()
@@ -267,8 +267,8 @@ class WarningActivity : AppCompatActivity() {
     }
 
     internal fun finishStep(step: UnlockStep, unlockMs: Long) {
-        if (step.task in finishedTasks) return
-        finishedTasks[step.task] = unlockMs
+        if (step in finishedSteps) return
+        finishedSteps[step] = unlockMs
         // Android can restart this screen behind a scanner, which then answers during the new wait.
         if (step !== currentStep) return
         if (step.unlocksWhenLast && nextStep() == null && !canPickTime()) unlock() else leaveStep(step)
@@ -286,7 +286,7 @@ class WarningActivity : AppCompatActivity() {
 
     /** What the main button says on a step that ends when it is tapped. */
     internal fun continueLabel(): Int {
-        val isLast = steps.count { it.task !in finishedTasks } <= 1
+        val isLast = steps.count { it !in finishedSteps } <= 1
         return if (isLast && !canPickTime()) R.string.proceed else R.string.common_continue
     }
 
@@ -296,12 +296,20 @@ class WarningActivity : AppCompatActivity() {
 
     /**
      * The time the code, the tag, or the friend gave, or null when this screen decides it. A friend's
-     * time is a promise to them, so it also ends an "on each open" unlock.
+     * time is a promise to them, so it also ends an "on each open" unlock. With more than one friend
+     * the shortest time keeps every promise, so it only counts once they all answered.
      */
     private fun givenUnlockMs(): Long? = when (config.unlockTimeSource) {
         UnlockTimeSource.WARNING -> null
-        UnlockTimeSource.KEY -> finishedTasks.values.singleOrNull().takeIf { !endsOnLeaving }
-        UnlockTimeSource.FRIEND -> finishedTasks[UnlockTask.FRIEND]
+        UnlockTimeSource.KEY -> finishedSteps.values.singleOrNull().takeIf { !endsOnLeaving }
+        UnlockTimeSource.FRIEND -> {
+            val friends = steps.filter { it.task == UnlockTask.FRIEND }
+            if (friends.all { it in finishedSteps }) {
+                friends.mapNotNull { finishedSteps[it] }.filter { it != UNLOCK_TIME_ASKED }.minOrNull()
+            } else {
+                null
+            }
+        }
     }?.takeIf { it != UNLOCK_TIME_ASKED }
 
     /** Turning a blocker off and "on each open" have no unlock length to choose. */
@@ -572,7 +580,7 @@ class WarningActivity : AppCompatActivity() {
             }
 
             override fun onFinish() {
-                finishedTasks[step.task] = UNLOCK_TIME_ASKED
+                finishedSteps[step] = UNLOCK_TIME_ASKED
                 leaveStep(step)
             }
         }.start()
@@ -771,19 +779,22 @@ class WarningActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         // Another app's approval is never kept, so after a restart of this screen it is asked again.
-        val kept = finishedTasks.entries.takeWhile { it.key != UnlockTask.EXTERNAL }
-        outState.putStringArray(KEY_FINISHED_TASKS, kept.map { it.key.name }.toTypedArray())
+        val kept = finishedSteps.entries.takeWhile { it.key.task != UnlockTask.EXTERNAL }
+        outState.putIntArray(KEY_FINISHED_STEPS, kept.map { steps.indexOf(it.key) }.toIntArray())
         outState.putLongArray(KEY_FINISHED_TASK_TIMES, kept.map { it.value }.toLongArray())
-        steps.forEach { it.saveState(outState) }
+        // Each step keeps its state apart, since the same task can be in a stack twice.
+        steps.forEachIndexed { index, step ->
+            outState.putBundle(KEY_STEP_STATE + index, Bundle().also(step::saveState))
+        }
         super.onSaveInstanceState(outState)
     }
 
     private fun restoreProgress(savedState: Bundle) {
         val times = savedState.getLongArray(KEY_FINISHED_TASK_TIMES) ?: LongArray(0)
-        savedState.getStringArray(KEY_FINISHED_TASKS).orEmpty().zip(times.toList()).forEach { (name, unlockMs) ->
-            steps.firstOrNull { it.task.name == name }?.let { finishedTasks[it.task] = unlockMs }
+        (savedState.getIntArray(KEY_FINISHED_STEPS) ?: IntArray(0)).zip(times.toList()).forEach { (index, unlockMs) ->
+            steps.getOrNull(index)?.let { finishedSteps[it] = unlockMs }
         }
-        steps.forEach { it.restoreState(savedState) }
+        steps.forEachIndexed { index, step -> savedState.getBundle(KEY_STEP_STATE + index)?.let(step::restoreState) }
     }
 
     override fun onDestroy() {
@@ -915,8 +926,9 @@ class WarningActivity : AppCompatActivity() {
         private const val LOST_UNLOCK_METHOD_WAIT_MS = 5 * 60_000L
         /** Stands for "until the user leaves the app", which ends it sooner. */
         private const val ON_OPEN_UNLOCK_MINUTES = 1440
-        private const val KEY_FINISHED_TASKS = "finished_tasks"
+        private const val KEY_FINISHED_STEPS = "finished_steps"
         private const val KEY_FINISHED_TASK_TIMES = "finished_task_times"
+        private const val KEY_STEP_STATE = "step_state_"
         private const val PROCEED_LIMIT_PREFS = "proceed_limits"
         private const val URGE_SURF_PREFS = "urge_surf"
         private const val KEY_UNLOCK_STREAK = "unlock_streak"
